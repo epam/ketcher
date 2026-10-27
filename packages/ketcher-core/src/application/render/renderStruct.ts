@@ -6,6 +6,8 @@ import { Render } from './raphaelRender';
 import type { RenderOptions } from './render.types';
 import type ReAtom from './restruct/reatom';
 import { Coordinates } from 'application/editor/shared/coordinates';
+import { Scale } from 'domain/helpers';
+import { getPolymerPreviewSvgSize } from './polymerPreviewSize';
 
 /**
 Is used to improve search and opening tab performance in Template Dialog
@@ -65,6 +67,35 @@ export class RenderStruct {
         atom.label.path.node.remove();
       }
     });
+  }
+
+  /**
+   * In polymer mode the structure is shown at the bond length of the
+   * macromolecules canvas, so the svg has to be as large as the rendered
+   * content (labels included) is at that bond length. Otherwise the renderer
+   * squeezes the content into a box that was sized from atom coordinates only,
+   * and structures with short bonds (e.g. "R1 - CH3") come out tiny.
+   * When the content does not fit the wrapper the svg keeps filling the wrapper
+   * and the renderer fits the content into it.
+   */
+  private static fitPolymerSvgToContent(
+    render: Render,
+    wrapperDimensions: Pick<DOMRectReadOnly, 'width' | 'height'>,
+  ) {
+    const contentSizeInUnits = render.ctab
+      .getVBoxObj()
+      .transform(Scale.modelToCanvas, render.options)
+      .sz();
+    const svgSize = getPolymerPreviewSvgSize({
+      contentSizeInUnits,
+      unitsPerAngstrom: render.options.microModeScale,
+      pxPerAngstrom: Coordinates.modelToCanvas(new Vec2(1, 0)).x,
+      wrapper: wrapperDimensions,
+    });
+
+    if (svgSize !== undefined) {
+      render.setSize(svgSize, svgSize);
+    }
   }
 
   static render(
@@ -135,6 +166,28 @@ export class RenderStruct {
       autoScale: true,
       ...renderOptions,
     };
+    // const preparedStruct = this.prepareStruct(struct.clone());
+    // preparedStruct.initHalfBonds();
+    // preparedStruct.initNeighbors();
+    // preparedStruct.setImplicitHydrogen();
+    // preparedStruct.markFragments();
+
+    // // Use pre-calculated wrapper dimensions if provided to avoid forced reflow
+    // // This is critical for batch rendering scenarios (e.g., template tables)
+    // // where getBoundingClientRect() would be called multiple times per frame
+    // const wrapperElementBoundingRect = wrapperDimensions || {
+    //   width: wrapperElement.getBoundingClientRect().width,
+    //   height: wrapperElement.getBoundingClientRect().height,
+    // };
+    // const extendedOptions: Partial<RenderOptions> = {
+    //   autoScale: true,
+    //   ...renderOptions,
+    // };
+
+    // if (globalThis.isPolymerEditorTurnedOn) {
+    //   extendedOptions.fontsz = 30;
+    //   extendedOptions.fontszsub = 20;
+    // }
 
     if (globalThis.isPolymerEditorTurnedOn) {
       extendedOptions.fontsz = 30;
@@ -158,6 +211,11 @@ export class RenderStruct {
       // can paint the few pixels beyond the viewBox that they need.
       (rnd.paper.canvas as SVGSVGElement).style.overflow = 'visible';
     }
+    // if (window.isPolymerEditorTurnedOn) {
+    //   this.fitPolymerSvgToContent(rnd, wrapperElementBoundingRect);
+    // }
+
+    // this.removeSmallAttachmentPointLabelsInModal(rnd, options);
 
     this.removeSmallAttachmentPointLabelsInModal(rnd, options);
 

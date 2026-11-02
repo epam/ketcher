@@ -1,5 +1,10 @@
 import { provideEditorInstance } from 'application/editor/editorSingleton';
 import {
+  type DrawingEntitiesManagerDeps,
+  type EditorPort,
+  MissingEditorError,
+} from 'domain/entities/EditorPort';
+import {
   type AmbiguousMonomerType,
   type MonomerItemType,
   type MonomerOrAmbiguousType,
@@ -69,7 +74,6 @@ import { SequenceRenderer } from 'application/render/renderers/sequence/Sequence
 import { Nucleoside } from './Nucleoside';
 import { Nucleotide } from './Nucleotide';
 import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
-import { provideEditorSettings } from 'application/editor/editorSettings';
 import { CanvasMatrix } from 'domain/entities/canvas-matrix/CanvasMatrix';
 import { RecalculateCanvasMatrixOperation } from 'application/editor/operations/modes/snake';
 import { Matrix } from 'domain/entities/canvas-matrix/Matrix';
@@ -252,6 +256,23 @@ export class DrawingEntitiesManager {
   public snakeLayoutMatrix?: Matrix<Cell>;
   public antisenseMonomerToSenseChain: Map<BaseMonomer, Chain> = new Map();
   private nextArrowId = 0;
+
+  constructor(private readonly deps: DrawingEntitiesManagerDeps = {}) {}
+
+  // Read on every call, so a getter on `deps` is honored.
+  private get editor(): EditorPort | undefined {
+    return this.deps.editor;
+  }
+
+  private requireEditor(method: string): EditorPort {
+    const editor = this.editor;
+
+    if (!editor) {
+      throw new MissingEditorError(method);
+    }
+
+    return editor;
+  }
 
   private ensureArrowId<T extends ArrowWithId>(arrow: T): T {
     const arrowId = arrow.arrowId ?? this.nextArrowId;
@@ -593,8 +614,7 @@ export class DrawingEntitiesManager {
       }
     });
 
-    const editor = provideEditorInstance();
-    editor.events.selectEntities.dispatch(
+    this.editor?.events.selectEntities.dispatch(
       this.selectedEntities.map((entity) => entity[1]),
     );
 
@@ -623,8 +643,7 @@ export class DrawingEntitiesManager {
 
     command.merge(this.syncStereoFlagsSelectionWithMonomers());
 
-    const editor = provideEditorInstance();
-    editor.events.selectEntities.dispatch(
+    this.editor?.events.selectEntities.dispatch(
       this.selectedEntities.map((entity) => entity[1]),
     );
 
@@ -1103,9 +1122,8 @@ export class DrawingEntitiesManager {
       );
 
       let isValueChanged;
-      const editor = provideEditorInstance();
       isValueChanged =
-        editor.mode.modeName === 'sequence-layout-mode' &&
+        this.editor?.mode.modeName === 'sequence-layout-mode' &&
         drawingEntity instanceof PolymerBond
           ? this.checkBondSelectionForSequenceMode(drawingEntity)
           : drawingEntity.selectIfLocatedInRectangle(
@@ -1150,9 +1168,8 @@ export class DrawingEntitiesManager {
       );
 
       let isValueChanged;
-      const editor = provideEditorInstance();
       isValueChanged =
-        editor.mode.modeName === 'sequence-layout-mode' &&
+        this.editor?.mode.modeName === 'sequence-layout-mode' &&
         drawingEntity instanceof PolymerBond
           ? this.checkBondSelectionForSequenceMode(drawingEntity)
           : drawingEntity.selectIfLocatedInPolygon(
@@ -1420,7 +1437,6 @@ export class DrawingEntitiesManager {
     bondType = MACROMOLECULES_BOND_TYPES.SINGLE,
   ) {
     const command = new Command();
-    const editor = provideEditorInstance();
 
     const firstMonomer = polymerBond.firstMonomer;
     this.polymerBonds.delete(polymerBond.id);
@@ -1439,7 +1455,7 @@ export class DrawingEntitiesManager {
 
     command.addOperation(operation);
 
-    if (editor.mode.modeName === 'snake-layout-mode') {
+    if (this.editor?.mode.modeName === 'snake-layout-mode') {
       command.merge(this.recalculateCanvasMatrix());
     }
 
@@ -2159,11 +2175,9 @@ export class DrawingEntitiesManager {
 
     // not only snake mode???
     if (isSnakeMode) {
-      const editor = provideEditorInstance();
-      const editorSettings = provideEditorSettings();
-      const canvasWidth = editor.canvas.width.baseVal.value;
-      const cellWidthInAngstroms =
-        SnakeLayoutCellWidth / editorSettings.macroModeScale;
+      const editor = this.requireEditor('applySnakeLayout');
+      const canvasWidth = editor.canvasWidth;
+      const cellWidthInAngstroms = SnakeLayoutCellWidth / editor.macroModeScale;
 
       const lineLengthFromSettings =
         SettingsManager.editorLineLength['snake-layout-mode'];
@@ -2460,7 +2474,9 @@ export class DrawingEntitiesManager {
     const command = new Command();
     const monomerToNewMonomer = new Map<BaseMonomer, BaseMonomer>();
     const atomToNewAtom = new Map<Atom, Atom>();
-    const mergedDrawingEntities = new DrawingEntitiesManager();
+    const mergedDrawingEntities = new DrawingEntitiesManager(
+      targetDrawingEntitiesManager.deps,
+    );
     const editor = provideEditorInstance();
     const viewModel = editor.viewModel;
 
@@ -2726,7 +2742,9 @@ export class DrawingEntitiesManager {
   }
 
   public filterSelection() {
-    const filteredDrawingEntitiesManager = new DrawingEntitiesManager();
+    const filteredDrawingEntitiesManager = new DrawingEntitiesManager(
+      this.deps,
+    );
 
     this.selectedEntities.forEach(([, entity]) => {
       if (entity instanceof BaseMonomer) {
@@ -2859,7 +2877,7 @@ export class DrawingEntitiesManager {
   }
 
   public rerenderMolecules() {
-    const editor = provideEditorInstance();
+    const editor = this.requireEditor('rerenderMolecules');
 
     this.atoms.forEach((atom) => {
       editor.renderersContainer.deleteAtom(atom);
@@ -2923,7 +2941,7 @@ export class DrawingEntitiesManager {
   }
 
   public clearCanvas() {
-    const editor = provideEditorInstance();
+    const editor = this.requireEditor('clearCanvas');
 
     // TODO rewrite to work with base class (drawingEntity)
 
@@ -2983,7 +3001,7 @@ export class DrawingEntitiesManager {
   }
 
   public applyFlexLayoutMode(shouldRedrawBonds = false) {
-    const editor = provideEditorInstance();
+    const editor = this.requireEditor('applyFlexLayoutMode');
     const command = new Command();
 
     if (shouldRedrawBonds) {
@@ -3013,7 +3031,7 @@ export class DrawingEntitiesManager {
   }
 
   public rerenderBondsOverlappedByMonomers() {
-    const editor = provideEditorInstance();
+    const editor = this.requireEditor('rerenderBondsOverlappedByMonomers');
 
     if (editor.mode.modeName === 'sequence-layout-mode') {
       return;
@@ -3046,19 +3064,17 @@ export class DrawingEntitiesManager {
 
   public getAllSelectedEntitiesForEntities(drawingEntities: DrawingEntity[]) {
     const command = new Command();
-    const editor = provideEditorInstance();
-    editor.events.selectEntities.dispatch(drawingEntities);
+    this.editor?.events.selectEntities.dispatch(drawingEntities);
     const newDrawingEntities = drawingEntities.reduce(
       (
         selectedDrawingEntities: DrawingEntity[],
         drawingEntity: DrawingEntity,
       ) => {
-        const result =
-          editor.drawingEntitiesManager.getAllSelectedEntitiesForSingleEntity(
-            drawingEntity,
-            true,
-            selectedDrawingEntities,
-          );
+        const result = this.getAllSelectedEntitiesForSingleEntity(
+          drawingEntity,
+          true,
+          selectedDrawingEntities,
+        );
         result.drawingEntities.forEach((entity) =>
           command.addOperation(new DrawingEntitySelectOperation(entity)),
         );
@@ -3180,9 +3196,8 @@ export class DrawingEntitiesManager {
     drawingEntity.turnOnSelection();
     let drawingEntities: DrawingEntity[] = [drawingEntity];
 
-    const editor = provideEditorInstance();
     if (
-      editor.mode.modeName !== 'sequence-layout-mode' ||
+      this.editor?.mode.modeName !== 'sequence-layout-mode' ||
       drawingEntity instanceof PolymerBond
     ) {
       return { command, drawingEntities };
@@ -4317,7 +4332,11 @@ export class DrawingEntitiesManager {
   }
 
   public createAntisenseChain(isDnaAntisense: boolean) {
-    const editor = provideEditorInstance();
+    const editor = this.requireEditor('createAntisenseChain');
+    const rnaCanvasHost: RnaCanvasHost = {
+      monomersLibrary: editor.monomersLibrary,
+      drawingEntitiesManager: this,
+    };
     const command = new Command();
     const selectedMonomers = this.selectedEntities
       .filter(([, drawingEntity]) => drawingEntity instanceof BaseMonomer)
@@ -4402,7 +4421,7 @@ export class DrawingEntitiesManager {
         ) {
           const antisenseNodeCreationResult =
             DrawingEntitiesManager.createAntisenseNode(
-              editor,
+              rnaCanvasHost,
               senseNode,
               isDnaAntisense,
             );
@@ -4606,7 +4625,7 @@ export class DrawingEntitiesManager {
     polymerBond: PolymerBond,
     monomers?: BaseMonomer[],
   ) {
-    const editor = provideEditorInstance();
+    const editor = this.editor;
     if (!editor || editor.mode.modeName === 'sequence-layout-mode') {
       return false;
     }

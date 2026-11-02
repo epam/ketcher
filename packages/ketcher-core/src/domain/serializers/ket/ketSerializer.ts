@@ -745,6 +745,7 @@ export class KetSerializer implements Serializer<Struct> {
               superatomMonomerToUsedAttachmentPoint,
               firstMonomer,
               secondMonomer,
+              (message) => this.reportError(message),
             );
 
             command.merge(bondAdditionCommand);

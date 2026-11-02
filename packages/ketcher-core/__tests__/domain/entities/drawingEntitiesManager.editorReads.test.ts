@@ -20,11 +20,9 @@ import {
   addOverlapFixture,
   addPeptide,
   bondPeptides,
-  centerDetached,
   createEditor,
   deserializeKet,
   ETHANE_KET,
-  makeDetachedManager,
 } from './drawingEntitiesManager.editorReads.helpers';
 
 globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
@@ -561,7 +559,7 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       const a = addPeptide(editor, 'A', 0, 5);
       const b = addPeptide(editor, 'A', 3, 5);
       bondPeptides(editor, a, b);
-      const clone = makeDetachedManager(editor);
+      const clone = editor.drawingEntitiesManager.createEmptySibling();
       const initialize = vi.spyOn(editor.viewModel, 'initialize');
 
       const { mergedDrawingEntities } = dem.mergeInto(clone);
@@ -591,7 +589,7 @@ describe('DrawingEntitiesManager reads of the editor', () => {
     it('moves a detached structure to the center of the canvas', () => {
       const detached = deserializeKet(ETHANE_KET);
 
-      centerDetached(detached, editor);
+      detached.centerMacroStructure(editor.canvasOffset);
 
       expect(
         detached.monomersArray.map((monomer) => [

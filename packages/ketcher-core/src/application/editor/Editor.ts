@@ -133,8 +133,7 @@ import {
 import { SnakeLayoutCellWidth } from 'domain/constants';
 import { blurActiveElement } from '../../utilities/dom';
 import { provideEditorSettings } from 'application/editor/editorSettings';
-import { createEditorPort } from 'application/editor/editorPort';
-import type { DrawingEntitiesManagerDeps } from 'domain/entities/EditorPort';
+import { createManagerDeps } from 'application/editor/editorPort';
 import { debounce, isEqual } from 'lodash';
 import type { D3SvgElementSelection } from 'application/render/types';
 import type { EditorTheme } from 'domain/types/theme';
@@ -319,7 +318,7 @@ export class CoreEditor {
 
   private disposed = false;
   // A field, so it exists before the constructor body creates the first manager.
-  private readonly managerDeps = this.createManagerDeps();
+  private readonly managerDeps = createManagerDeps(this, () => this.disposed);
   public events: IEditorEvents;
   public readonly ketSerializerEditor: KetSerializerEditor;
   public ketcherId?: string;
@@ -347,19 +346,6 @@ export class CoreEditor {
 
   public theme: CoreEditorTheme;
   public zoomTool: ZoomTool;
-
-  // Managers created by this editor read it through the port. After destroy()
-  // they behave as managers without an editor.
-  private createManagerDeps(): DrawingEntitiesManagerDeps {
-    const port = createEditorPort(() => this);
-    const isDisposed = () => this.disposed;
-
-    return {
-      get editor() {
-        return isDisposed() ? undefined : port;
-      },
-    };
-  }
 
   public get selectedTool(): Tool | BaseTool | undefined {
     return this.tool;

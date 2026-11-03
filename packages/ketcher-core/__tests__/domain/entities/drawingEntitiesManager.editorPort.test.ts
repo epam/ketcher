@@ -5,10 +5,13 @@ import {
   SequenceMode,
   SnakeMode,
 } from 'application/editor';
+import { createEditorPort } from 'application/editor/editorPort';
 import type { BaseMode } from 'application/editor/modes/BaseMode';
+import { ReinitializeModeOperation } from 'application/editor/operations/modes';
 import { resetEditorInstance } from 'application/editor/editorSingleton';
 import { BaseMonomer, Vec2 } from 'domain/entities';
 import type { Command } from 'domain/entities/Command';
+import type { Operation } from 'domain/entities/Operation';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import {
   type EditorPort,
@@ -54,6 +57,7 @@ const createFakePort = (overrides: Partial<EditorPort> = {}): EditorPort => ({
   renderersContainer: createRenderersManager(),
   monomersLibrary: [],
   sequenceRenderer: { show: vi.fn(), clear: vi.fn() },
+  createReinitializeModeOperation: () => new ReinitializeModeOperation(),
   ...overrides,
 });
 
@@ -325,6 +329,67 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
     ])('throws MissingEditorError that names %s', (method, call) => {
       expect(() => call(dem)).toThrow(MissingEditorError);
       expect(() => call(dem)).toThrow(method);
+    });
+  });
+
+  describe('the reinitialize operation after an antisense', () => {
+    // The nucleotide is drawn by a real editor, then copied into a manager
+    // that reads a fake port.
+    const createSelectedNucleotideManager = (port: EditorPort) => {
+      const { editor } = open(new FlexMode());
+      Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0));
+      const dem = new DrawingEntitiesManager({ editor: port });
+
+      editor.drawingEntitiesManager.mergeInto(dem);
+      dem.selectDrawingEntities(dem.monomersArray);
+
+      return dem;
+    };
+
+    it('puts the operation of the port last in the command in sequence mode', () => {
+      const stub: Operation = { execute: vi.fn(), invert: vi.fn() };
+      const createReinitializeModeOperation = vi.fn(() => stub);
+      const dem = createSelectedNucleotideManager(
+        createFakePort({
+          mode: { modeName: 'sequence-layout-mode' },
+          createReinitializeModeOperation,
+        }),
+      );
+
+      const command = dem.createAntisenseChain(false);
+
+      expect(createReinitializeModeOperation).toHaveBeenCalledTimes(1);
+      expect(command.operations.at(-1)).toBe(stub);
+      expect(command.operations.length).toBeGreaterThan(1);
+    });
+
+    it('does not ask the port for the operation in flex mode', () => {
+      const stub: Operation = { execute: vi.fn(), invert: vi.fn() };
+      const createReinitializeModeOperation = vi.fn(() => stub);
+      const dem = createSelectedNucleotideManager(
+        createFakePort({
+          mode: { modeName: 'flex-layout-mode' },
+          createReinitializeModeOperation,
+        }),
+      );
+
+      const command = dem.createAntisenseChain(false);
+
+      expect(createReinitializeModeOperation).not.toHaveBeenCalled();
+      expect(command.operations).not.toContain(stub);
+      expect(command.operations.length).toBeGreaterThan(0);
+    });
+
+    it('is a new ReinitializeModeOperation on each call of the editor port', () => {
+      const { editor } = open(new SequenceMode());
+      const port = createEditorPort(editor);
+
+      const first = port.createReinitializeModeOperation();
+      const second = port.createReinitializeModeOperation();
+
+      expect(first).toBeInstanceOf(ReinitializeModeOperation);
+      expect(second).toBeInstanceOf(ReinitializeModeOperation);
+      expect(second).not.toBe(first);
     });
   });
 

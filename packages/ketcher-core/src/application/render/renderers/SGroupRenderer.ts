@@ -546,7 +546,7 @@ export class SGroupRenderer extends BaseRenderer {
   public drawSelection(): void {
     const valueBackgroundColor = this.sgroupDrawingEntity.selected
       ? SELECTION_COLOR
-      : DATA_SGROUP_BACKGROUND;
+      : CANVAS_BACKGROUND_COLOR;
 
     this.dataSGroupValueElements.forEach(({ element }) => {
       element

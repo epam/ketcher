@@ -50,6 +50,7 @@ function createStructWithSGroup(type = SGroup.TYPES.MUL) {
     }),
   );
   const sgroup = new SGroup(type);
+  sgroup.data.fieldName = 'FieldName';
   sgroup.data.fieldValue = 'Value';
   const sgroupId = struct.sgroups.add(sgroup);
   struct.atomAddToSGroup(sgroupId, firstAtomId);
@@ -109,6 +110,7 @@ describe('Drawing Entities Manager', () => {
   const originalGetBBox = SVGElement.prototype.getBBox;
 
   beforeEach(() => {
+    document.body.replaceChildren();
     Object.defineProperty(SVGElement.prototype, 'getBBox', {
       configurable: true,
       value: jest.fn(() => ({ x: 0, y: 0, width: 10, height: 10 })),
@@ -403,65 +405,72 @@ describe('Drawing Entities Manager', () => {
     expect(expandedSGroup.data.expanded).toBe(true);
   });
 
-  it('should render, select and move macro data S-group field values', () => {
-    const editor = new CoreEditor({
-      canvas: createPolymerEditorCanvas(),
-      theme: {},
-      renderersContainer: createRenderersManager(),
-    });
-    const { struct, sgroup } = createStructWithSGroup(SGroup.TYPES.DAT);
-    sgroup.pp = new Vec2(2, 2);
-    const { modelChanges } =
-      MacromoleculesConverter.convertStructToDrawingEntities(
-        struct,
-        editor.drawingEntitiesManager,
-      );
+  it.each([true, false])(
+    'should render, select and move macro data S-group field values (absolute=%s)',
+    (absolute) => {
+      const editor = new CoreEditor({
+        canvas: createPolymerEditorCanvas(),
+        theme: {},
+        renderersContainer: createRenderersManager(),
+      });
+      const { struct, sgroup } = createStructWithSGroup(SGroup.TYPES.DAT);
+      sgroup.data.absolute = absolute;
+      sgroup.pp = new Vec2(2, 2);
+      const { modelChanges } =
+        MacromoleculesConverter.convertStructToDrawingEntities(
+          struct,
+          editor.drawingEntitiesManager,
+        );
 
-    editor.renderersContainer.update(modelChanges);
+      editor.renderersContainer.update(modelChanges);
 
-    const valueElement = document.querySelector('[data-label-text="Value"]');
-    const valueGroup = valueElement?.parentElement;
-    const initialTransform = valueGroup?.getAttribute('transform');
-    expect(valueElement).toBeTruthy();
+      const valueElement = document.querySelector('[data-label-text="Value"]');
+      const valueGroup = valueElement?.parentElement;
+      const initialTransform = valueGroup?.getAttribute('transform');
+      expect(valueElement).toBeTruthy();
+      expect(
+        [...editor.renderersContainer.sgroups.values()][0].labelTooltipText,
+      ).toBe('FieldName=Value');
 
-    const sgroupDrawingEntity = [
-      ...editor.drawingEntitiesManager.sgroups.values(),
-    ][0];
-    expect(sgroupDrawingEntity.isSelectableDataSGroup).toBe(true);
-    sgroup.data.absolute = false;
-    expect(sgroupDrawingEntity.isSelectableDataSGroup).toBe(true);
-    expect((valueElement as SVGElement & { __data__?: unknown }).__data__).toBe(
-      sgroupDrawingEntity.renderer,
-    );
-    expect(
-      (valueElement?.previousSibling as SVGElement & { __data__?: unknown })
-        .__data__,
-    ).toBe(sgroupDrawingEntity.renderer);
-    const { command } =
-      editor.drawingEntitiesManager.getAllSelectedEntitiesForEntities([
+      const sgroupDrawingEntity = [
+        ...editor.drawingEntitiesManager.sgroups.values(),
+      ][0];
+      expect(sgroupDrawingEntity.isSelectableDataSGroup).toBe(true);
+      expect(
+        (valueElement as SVGElement & { __data__?: unknown }).__data__,
+      ).toBe(sgroupDrawingEntity.renderer);
+      expect(
+        (valueElement?.previousSibling as SVGElement & { __data__?: unknown })
+          .__data__,
+      ).toBe(sgroupDrawingEntity.renderer);
+      const { command } =
+        editor.drawingEntitiesManager.getAllSelectedEntitiesForEntities([
+          sgroupDrawingEntity,
+        ]);
+      editor.renderersContainer.update(command);
+
+      expect(sgroupDrawingEntity.selected).toBe(true);
+      expect(editor.drawingEntitiesManager.selectedEntitiesArr).toEqual([
         sgroupDrawingEntity,
       ]);
-    editor.renderersContainer.update(command);
+      expect(
+        (valueElement?.previousSibling as SVGElement).getAttribute('fill'),
+      ).toBe('#57FF8F');
 
-    expect(sgroupDrawingEntity.selected).toBe(true);
-    expect(editor.drawingEntitiesManager.selectedEntitiesArr).toEqual([
-      sgroupDrawingEntity,
-    ]);
-    expect(
-      (valueElement?.previousSibling as SVGElement).getAttribute('fill'),
-    ).toBe('#57FF8F');
+      const moveCommand =
+        editor.drawingEntitiesManager.moveSelectedDrawingEntities(
+          new Vec2(1, 1),
+        );
+      editor.renderersContainer.update(moveCommand);
 
-    const moveCommand =
-      editor.drawingEntitiesManager.moveSelectedDrawingEntities(new Vec2(1, 1));
-    editor.renderersContainer.update(moveCommand);
-
-    expect(sgroup.pp).toEqual(new Vec2(3, 3));
-    expect(struct.atoms.get(0)?.pp).toEqual(new Vec2(0, 0));
-    expect(document.querySelector('[data-label-text="Value"]')).toBe(
-      valueElement,
-    );
-    expect(valueGroup?.getAttribute('transform')).not.toBe(initialTransform);
-  });
+      expect(sgroup.pp).toEqual(new Vec2(3, 3));
+      expect(struct.atoms.get(0)?.pp).toEqual(new Vec2(0, 0));
+      expect(document.querySelector('[data-label-text="Value"]')).toBe(
+        valueElement,
+      );
+      expect(valueGroup?.getAttribute('transform')).not.toBe(initialTransform);
+    },
+  );
 
   it('should keep attached macro data S-group field values non-selectable', () => {
     const editor = new CoreEditor({

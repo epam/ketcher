@@ -9,6 +9,7 @@ import { isNumber } from 'lodash';
 import { MonomerToAtomBond } from './MonomerToAtomBond';
 import type { AtomCIP } from './types';
 import type { AtomList } from 'domain/entities/atomList';
+import type { AtomQueryProperties } from 'domain/entities/atom';
 import { isGenericAtom } from 'domain/helpers/isGenericAtom';
 import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
 
@@ -28,6 +29,12 @@ export interface AtomProperties {
   cip?: AtomCIP | null;
   stereoLabel?: string | null;
   atomList?: AtomList | null;
+  ringBondCount?: number;
+  substitutionCount?: number;
+  unsaturatedAtom?: number;
+  hCount?: number;
+  implicitHCount?: number | null;
+  queryProperties?: AtomQueryProperties;
   rglabel?: number | null;
 }
 
@@ -224,6 +231,26 @@ export class Atom extends DrawingEntity {
     return isNumber(this.properties.isotope) && this.properties.isotope >= 0;
   }
 
+  public get hasQueryProperties() {
+    const {
+      ringBondCount,
+      substitutionCount,
+      unsaturatedAtom,
+      hCount,
+      queryProperties,
+    } = this.properties;
+
+    return Boolean(
+      ringBondCount ||
+      substitutionCount ||
+      unsaturatedAtom ||
+      hCount ||
+      Object.values(queryProperties ?? {}).some(
+        (value) => Boolean(value) || value === 0,
+      ),
+    );
+  }
+
   // Atom lists and generic atoms (A, Q, X, …) match several elements, so they
   // have no implicit hydrogens and no bad valence, the same as `Atom.isQuery`
   // in molecules mode.
@@ -247,6 +274,22 @@ export class Atom extends DrawingEntity {
           ? (this.properties.explicitValence as number)
           : this.calculateConnections(),
         hydrogenAmount: 0,
+      };
+    }
+
+    if (this.hasQueryProperties) {
+      return {
+        valence: this.calculateConnections(),
+        hydrogenAmount: 0,
+      };
+    }
+
+    const { implicitHCount } = this.properties;
+
+    if (isNumber(implicitHCount)) {
+      return {
+        valence: this.calculateConnections() + implicitHCount,
+        hydrogenAmount: implicitHCount,
       };
     }
 

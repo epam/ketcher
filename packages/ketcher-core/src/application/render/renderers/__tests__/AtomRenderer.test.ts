@@ -761,6 +761,7 @@ describe('AtomRenderer.redrawLabel', () => {
       appendBadValenceWarning: stub('appendBadValenceWarning'),
       appendStereoLabel: stub('appendStereoLabel'),
       appendCIPLabel: stub('appendCIPLabel'),
+      appendQueryLabel: stub('appendQueryLabel'),
     };
 
     callRedrawLabel(context);
@@ -769,6 +770,9 @@ describe('AtomRenderer.redrawLabel', () => {
     expect(calls).toContain('appendCIPLabel');
     expect(calls.indexOf('appendStereoLabel')).toBeLessThan(
       calls.indexOf('appendCIPLabel'),
+    );
+    expect(calls.indexOf('appendCIPLabel')).toBeLessThan(
+      calls.indexOf('appendQueryLabel'),
     );
   });
 });

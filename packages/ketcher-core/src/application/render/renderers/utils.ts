@@ -1,11 +1,56 @@
 import { assert } from 'utilities';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
+import { Coordinates } from 'application/editor/shared/coordinates';
 import { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
 import { AtomRenderer } from 'application/render/renderers/AtomRenderer';
+import { RxnArrowRenderer } from 'application/render/renderers/RxnArrowRenderer';
+import { MultitailArrowRenderer } from 'application/render/renderers/MultitailArrowRenderer';
+import { RxnPlusRenderer } from 'application/render/renderers/RxnPlusRenderer';
 import { Chem } from 'domain/entities/Chem';
 import type { DrawingEntity } from 'domain/entities/DrawingEntity';
+import type { Vec2 } from 'domain/entities/vec2';
 import { isMonomerSgroupWithAttachmentPoints } from '../../../utilities/monomers';
+
+/*
+ * Canvas points that outline an entity for the structures bounding box.
+ * Monomers and atoms contribute their position; arrows contribute their ends
+ * (or every reference point for a multitail arrow) so the whole arrow fits;
+ * a plus contributes its center. Entities that are not rendered contribute
+ * nothing. Arrow and plus points come from the model: their root `<g>` carries
+ * a `translate`, so `rootBBox` would be relative to the arrow start.
+ */
+function getBoundingBoxPoints(drawingEntity: DrawingEntity): Vec2[] {
+  const renderer = drawingEntity.baseRenderer;
+
+  if (
+    renderer instanceof BaseSequenceItemRenderer ||
+    renderer instanceof BaseMonomerRenderer ||
+    renderer instanceof AtomRenderer
+  ) {
+    const position = renderer.scaledPosition;
+
+    assert(position);
+
+    return [position];
+  }
+
+  if (renderer instanceof RxnArrowRenderer) {
+    return [renderer.arrow.startPosition, renderer.arrow.endPosition].map(
+      (position) => Coordinates.modelToCanvas(position),
+    );
+  }
+
+  if (renderer instanceof MultitailArrowRenderer) {
+    return renderer.selectionPoints;
+  }
+
+  if (renderer instanceof RxnPlusRenderer) {
+    return [Coordinates.modelToCanvas(renderer.rxnPlus.position)];
+  }
+
+  return [];
+}
 
 export function getRenderedStructuresBbox(
   drawingEntities?: DrawingEntity[],
@@ -16,51 +61,36 @@ export function getRenderedStructuresBbox(
   let top: number | undefined;
   let bottom: number | undefined;
   const editor = provideEditorInstance();
+  const { drawingEntitiesManager } = editor;
 
   (
-    drawingEntities ||
-    [
-      ...editor.drawingEntitiesManager.monomers.values(),
-      ...editor.drawingEntitiesManager.atoms.values(),
-    ].filter(
-      (drawindEntity) =>
-        !(
-          drawindEntity instanceof Chem &&
-          drawindEntity.monomerItem.props.isMicromoleculeFragment &&
-          !isMonomerSgroupWithAttachmentPoints(drawindEntity)
-        ),
-    )
-  ).forEach((monomer) => {
-    if (
-      !(monomer.baseRenderer instanceof BaseSequenceItemRenderer) &&
-      !(monomer.baseRenderer instanceof BaseMonomerRenderer) &&
-      !(monomer.baseRenderer instanceof AtomRenderer)
-    ) {
-      return;
-    }
-
-    const monomerPosition = monomer.baseRenderer?.scaledPosition;
-
-    assert(monomerPosition);
-
-    left =
-      left === undefined
-        ? monomerPosition.x
-        : Math.min(left, monomerPosition.x);
-    right =
-      right === undefined
-        ? monomerPosition.x
-        : Math.max(right, monomerPosition.x);
-    top =
-      top === undefined ? monomerPosition.y : Math.min(top, monomerPosition.y);
-    bottom =
-      bottom === undefined
-        ? monomerPosition.y
-        : Math.max(bottom, monomerPosition.y);
+    drawingEntities || [
+      ...[
+        ...drawingEntitiesManager.monomers.values(),
+        ...drawingEntitiesManager.atoms.values(),
+      ].filter(
+        (drawindEntity) =>
+          !(
+            drawindEntity instanceof Chem &&
+            drawindEntity.monomerItem.props.isMicromoleculeFragment &&
+            !isMonomerSgroupWithAttachmentPoints(drawindEntity)
+          ),
+      ),
+      ...drawingEntitiesManager.rxnArrows.values(),
+      ...drawingEntitiesManager.multitailArrows.values(),
+      ...drawingEntitiesManager.rxnPluses.values(),
+    ]
+  ).forEach((drawingEntity) => {
+    getBoundingBoxPoints(drawingEntity).forEach((point) => {
+      left = left === undefined ? point.x : Math.min(left, point.x);
+      right = right === undefined ? point.x : Math.max(right, point.x);
+      top = top === undefined ? point.y : Math.min(top, point.y);
+      bottom = bottom === undefined ? point.y : Math.max(bottom, point.y);
+    });
   });
 
   if (includePolymerBonds) {
-    editor.drawingEntitiesManager.polymerBonds.forEach((polymerBond) => {
+    drawingEntitiesManager.polymerBonds.forEach((polymerBond) => {
       const bondBbox = polymerBond.baseRenderer?.rootBBox;
 
       if (!bondBbox) {

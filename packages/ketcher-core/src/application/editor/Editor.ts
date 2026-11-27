@@ -3075,12 +3075,19 @@ export class CoreEditor {
   public zoomToStructuresIfNeeded() {
     ZoomTool.instance.forgetRememberedZoomTransform();
 
-    if (
-      // Temporary solution to disable autozoom for the polymer editor in e2e tests
-      globalThis._ketcher_isAutozoomDisabled ||
-      !this.isCurrentModeWithAutozoom() ||
-      !this.drawingEntitiesManager.hasMonomers
-    ) {
+    // Temporary solution to disable autozoom for the polymer editor in e2e tests
+    if (globalThis._ketcher_isAutozoomDisabled) {
+      return;
+    }
+
+    const { hasMonomers, hasReactionEntities } = this.drawingEntitiesManager;
+    // Sequence mode keeps its own layout for monomers, so there only a canvas
+    // without monomers (arrows and pluses alone) is brought into view.
+    const hasEntitiesToAutozoom = this.isCurrentModeWithAutozoom()
+      ? hasMonomers || hasReactionEntities
+      : !hasMonomers && hasReactionEntities;
+
+    if (!hasEntitiesToAutozoom) {
       return;
     }
     const structureBbox = getRenderedStructuresBbox(undefined, {

@@ -25,7 +25,6 @@ import {
   type UnknownAction,
 } from 'redux';
 import type Editor from 'src/script/editor';
-import { load, onAction } from './shared';
 import optionsReducer, { initOptionsState } from './options';
 import templatesReducer, { initTmplsState } from './templates';
 import abbreviationLookupReducer from './abbreviationLookup';
@@ -52,7 +51,7 @@ import type {
   StoreOptions,
 } from './store.types';
 
-export { onAction, load };
+export { load, onAction } from './shared';
 
 export const SET_SERVER = 'SET_SERVER';
 

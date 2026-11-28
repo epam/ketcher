@@ -17,7 +17,9 @@
 import { buildRnaPresetConnections, IRnaPreset } from 'ketcher-core';
 import {
   rnaBuilderReducer,
+  isRnaBaseModificationBlocked,
   selectFilteredPresets,
+  selectIsBaseModificationBlocked,
   selectPresetFullName,
   setActivePreset,
   startPresetDuplication,
@@ -60,6 +62,25 @@ const makePreset = (
   name,
   nameInList: name,
   ...overrides,
+});
+
+describe('base modification selectors', () => {
+  it.each([
+    [[], false],
+    [[{ isInSelectedAntisensePair: false }], false],
+    [
+      [
+        { isInSelectedAntisensePair: false },
+        { isInSelectedAntisensePair: true },
+      ],
+      true,
+    ],
+  ])('returns the same blocking state for %o', (sequenceSelection, blocked) => {
+    const state = { rnaBuilder: { sequenceSelection } } as RootState;
+
+    expect(isRnaBaseModificationBlocked(state)).toBe(blocked);
+    expect(selectIsBaseModificationBlocked(state)).toBe(blocked);
+  });
 });
 
 describe('selectPresetFullName', () => {

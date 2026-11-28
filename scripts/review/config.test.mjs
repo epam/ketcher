@@ -72,6 +72,12 @@ test('skip paths cover autotests, lockfiles and snapshots', () => {
   }
 });
 
+test('glob patterns treat regex metacharacters as literal path characters', () => {
+  const pattern = globToRegExp('packages/a+b.(test)/**');
+  assert.ok(pattern.test('packages/a+b.(test)/file.ts'));
+  assert.ok(!pattern.test('packages/abXtest/file.ts'));
+});
+
 test('limits are positive and the caps fit the output contract', () => {
   for (const limits of Object.values(RUN_LIMITS)) {
     assert.ok(limits.maxTurns > 0);

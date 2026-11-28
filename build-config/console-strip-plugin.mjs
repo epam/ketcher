@@ -17,7 +17,7 @@
 import { resolve, sep } from 'node:path';
 import strip from '@rollup/plugin-strip';
 
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * The Rollup baseline ran `@rollup/plugin-strip` in production builds, which

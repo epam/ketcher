@@ -20,5 +20,6 @@ import { FragmentDelete } from './FragmentDelete';
 FragmentAdd.InverseConstructor = FragmentDelete;
 FragmentDelete.InverseConstructor = FragmentAdd;
 
-export { FragmentAdd, FragmentDelete };
+export { FragmentAdd } from './FragmentAdd';
+export { FragmentDelete } from './FragmentDelete';
 export { FragmentSetProperties } from './FragmentSetProperties';

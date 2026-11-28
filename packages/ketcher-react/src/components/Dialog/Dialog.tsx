@@ -253,6 +253,18 @@ export const Dialog: FC<PropsWithChildren & Props> = (props) => {
     };
   });
 
+  let dialogStyle: React.CSSProperties | undefined;
+  if (isDraggable) {
+    dialogStyle = rect
+      ? {
+          position: 'absolute',
+          left: rect.left,
+          top: rect.top,
+          ...(isResizable && { height: rect.height }),
+        }
+      : { visibility: 'hidden' };
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -260,18 +272,7 @@ export const Dialog: FC<PropsWithChildren & Props> = (props) => {
       data-testid={'info-modal-window'}
       tabIndex={-1}
       className={clsx(styles.dialog, className, params?.className)}
-      style={
-        isDraggable
-          ? rect
-            ? {
-                position: 'absolute',
-                left: rect.left,
-                top: rect.top,
-                ...(isResizable && { height: rect.height }),
-              }
-            : { visibility: 'hidden' }
-          : undefined
-      }
+      style={dialogStyle}
       {...rest}
     >
       {isDraggable && isResizable && (

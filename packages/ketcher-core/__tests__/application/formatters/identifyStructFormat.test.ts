@@ -25,4 +25,12 @@ describe('identifyStructFormat', () => {
       expect(identifyStructFormat('A')).not.toBe(SupportedFormat.idt);
     });
   });
+
+  describe('CDX format detection', () => {
+    it('recognizes base64 with escaped line endings', () => {
+      expect(identifyStructFormat(String.raw`VmpDRDAxMDA=\r\n`)).toBe(
+        SupportedFormat.cdx,
+      );
+    });
+  });
 });

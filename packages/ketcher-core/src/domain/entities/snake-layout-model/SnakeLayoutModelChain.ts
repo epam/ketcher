@@ -19,9 +19,10 @@ export class SnakeLayoutModelChain {
   }
 
   public get lastNode() {
-    return this.lastRow.snakeLayoutModelItems[
-      this.lastRow.snakeLayoutModelItems.length - 1
-    ];
+    return this.lastRow.snakeLayoutModelItems.at(-1) as
+      | ITwoStrandedSnakeLayoutNode
+      | EmptySnakeLayoutNode
+      | MoleculeSnakeLayoutNode;
   }
 
   public get firstRow() {

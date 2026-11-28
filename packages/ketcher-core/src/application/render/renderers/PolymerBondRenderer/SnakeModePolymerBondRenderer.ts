@@ -117,9 +117,11 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     const startCellDirection = cells?.[0].connections?.find(
       (connection) => connection.polymerBond === this.polymerBond,
     )?.direction;
-    const endCellDirection = cells?.[cells.length - 1].connections?.find(
-      (connection) => connection.polymerBond === this.polymerBond,
-    )?.direction;
+    const endCellDirection = cells
+      ?.at(-1)
+      ?.connections?.find(
+        (connection) => connection.polymerBond === this.polymerBond,
+      )?.direction;
     const startCellMonomer = cells?.[0].monomer;
     const endpointDirection =
       monomer === startCellMonomer ? startCellDirection : endCellDirection;

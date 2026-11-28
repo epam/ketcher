@@ -426,7 +426,7 @@ describe('RnaPresetTabs - applyHighlights function', () => {
 
     // Get the last call to create
     const createCalls = mockEditor.highlights.create.mock.calls;
-    const lastCall = createCalls[createCalls.length - 1];
+    const lastCall = createCalls.at(-1) as (typeof createCalls)[number];
 
     // Should only have one highlight (for base)
     expect(lastCall.length).toBe(1);

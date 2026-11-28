@@ -1057,9 +1057,9 @@ export class SequenceRenderer {
   }
 
   public static get lastChain() {
-    return this.chainsCollection.chains[
-      this.chainsCollection.chains.length - 1
-    ];
+    return this.chainsCollection.chains.at(
+      -1,
+    ) as (typeof this.chainsCollection.chains)[number];
   }
 
   public static get lastChainLength() {

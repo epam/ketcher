@@ -122,7 +122,7 @@ const initialWizardState: WizardState = getInitialWizardState();
 const formatAttachmentPoints = (points: AttachmentPointName[]): string => {
   return points.length <= 1
     ? (points[0] ?? '')
-    : `${points.slice(0, -1).join(', ')} and ${points[points.length - 1]}`;
+    : `${points.slice(0, -1).join(', ')} and ${points.at(-1)}`;
 };
 
 /**

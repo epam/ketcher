@@ -19,9 +19,7 @@ export class SequenceViewModelChain {
   }
 
   public get lastNode() {
-    return this.lastRow.sequenceViewModelItems[
-      this.lastRow.sequenceViewModelItems.length - 1
-    ];
+    return this.lastRow.sequenceViewModelItems.at(-1) as ITwoStrandedChainItem;
   }
 
   public get firstRow() {

@@ -56,7 +56,7 @@ describe('atom annotation DOM traversal', () => {
 
     reatom.show(restruct, aid, options);
 
-    const annotation = nodes[nodes.length - 1];
+    const annotation = nodes.at(-1) as SVGElement;
     const firstSpan = annotation.firstChild as SVGElement;
     expect(firstSpan.getAttribute('fill')).toBe('#123456');
     expect(firstSpan.getAttribute('fill-opacity')).toBe('0.9');

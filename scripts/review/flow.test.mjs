@@ -277,7 +277,7 @@ test('a later round reviews the whole pull request after a merge of master', asy
 
 test('a source file whose name git quotes gets the lenses of a source change', async () => {
   // git quotes a path with non-ASCII characters and escapes them in octal.
-  const quoted = '"b/packages/ketcher-core/src/\\303\\251.ts"';
+  const quoted = String.raw`"b/packages/ketcher-core/src/\303\251.ts"`;
   const diffText = [
     `diff --git ${quoted.replace('"b/', '"a/')} ${quoted}`,
     'index 1111111..2222222 100644',

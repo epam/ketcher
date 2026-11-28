@@ -219,7 +219,7 @@ function codeAroundTests(specText) {
 function linksBug(text, bug) {
   const [repoPath, number] = bug.ref.split('#');
   return new RegExp(
-    `Bug:\\s*https://github\\.com/${repoPath}/issues/${number}\\b`,
+    String.raw`Bug:\s*https://github\.com/${repoPath}/issues/${number}\b`,
     'i',
   ).test(text);
 }
@@ -320,7 +320,7 @@ export function checkBugSpec({ ticket, beforeText, afterText, changes }) {
     );
   }
   const versionLine = new RegExp(
-    `Version:?\\s*${ticket.version.replaceAll('.', '\\.')}(?![\\d.])`,
+    String.raw`Version:?\s*${ticket.version.replaceAll('.', String.raw`\.`)}(?![\d.])`,
   );
   let allTestsMatch = newTests.length === ticket.bugs.length;
   ticket.bugs.forEach((bug, index) => {

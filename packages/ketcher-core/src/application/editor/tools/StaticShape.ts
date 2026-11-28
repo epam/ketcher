@@ -1,6 +1,6 @@
 import type { CoreEditor } from 'application/editor/Editor';
-import { EditorHistory } from 'application/editor/EditorHistory';
 import { Coordinates } from 'application/editor/shared/coordinates';
+import { commitStaticObjectCommand } from 'application/editor/shared/staticObjectEditing';
 import type { BaseTool } from 'application/editor/tools/Tool';
 import type { CoreStaticObject } from 'domain/entities/CoreStaticObject';
 import { SimpleObjectMode } from 'domain/entities/simpleObject';
@@ -10,16 +10,6 @@ import {
   createShapeDrawSession,
 } from 'domain/staticObjects/drawSession';
 import type { ShapeKind } from 'domain/staticObjects/types';
-import { SettingsManager } from 'utilities';
-
-export function returnToSelectionTool(editor: CoreEditor) {
-  const savedSelectionTool = SettingsManager.getSelectionTool('macro');
-  const selectionTool = savedSelectionTool?.opts
-    ? `select-${savedSelectionTool.opts}`
-    : 'select-rectangle';
-
-  editor.events.selectTool.dispatch([selectionTool]);
-}
 
 class StaticShapeTool implements BaseTool {
   private drawSession: ShapeDrawSession | null = null;
@@ -77,13 +67,13 @@ class StaticShapeTool implements BaseTool {
       return;
     }
 
-    const command = this.editor.drawingEntitiesManager.addStaticObject({
-      type: 'shape',
-      geometry,
-    });
-    this.editor.renderersContainer.update(command);
-    EditorHistory.getInstance(this.editor).update(command);
-    returnToSelectionTool(this.editor);
+    commitStaticObjectCommand(
+      this.editor,
+      this.editor.drawingEntitiesManager.addStaticObject({
+        type: 'shape',
+        geometry,
+      }),
+    );
   }
 
   private removePreview() {

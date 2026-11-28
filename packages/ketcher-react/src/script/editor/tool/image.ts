@@ -11,7 +11,7 @@ import {
   fromImageMove,
   fromImageResize,
   IMAGE_VALIDATION_MESSAGES,
-  SUPPORTED_IMAGE_MIME_TYPES,
+  getImageFileInput,
   readImageFile,
 } from 'ketcher-core';
 import type { Tool } from './Tool';
@@ -36,24 +36,8 @@ export class ImageTool implements Tool {
     this.element = this.getElement();
   }
 
-  private createElement(): HTMLInputElement {
-    const uploader = document.createElement('input');
-    uploader.style.display = 'none';
-    uploader.id = ImageTool.INPUT_ID;
-    uploader.type = 'file';
-    uploader.accept = SUPPORTED_IMAGE_MIME_TYPES.join(',');
-    document.body.appendChild(uploader);
-    return uploader;
-  }
-
   private getElement(): HTMLInputElement {
-    const element = document.getElementById(ImageTool.INPUT_ID);
-
-    if (element instanceof HTMLInputElement) {
-      return element;
-    }
-    element?.remove();
-    return this.createElement();
+    return getImageFileInput(ImageTool.INPUT_ID);
   }
 
   private resetElementValue(): void {

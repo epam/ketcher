@@ -74,27 +74,33 @@ export function getHandlesOnOutline(
   );
 }
 
-function distanceToBoxOutline(box: Box, point: Vec2): number {
-  const { min, max } = box;
-  const isInside =
-    point.x >= min.x &&
-    point.x <= max.x &&
-    point.y >= min.y &&
-    point.y <= max.y;
+function isInsideBox(box: Box, point: Vec2): boolean {
+  return (
+    point.x >= box.min.x &&
+    point.x <= box.max.x &&
+    point.y >= box.min.y &&
+    point.y <= box.max.y
+  );
+}
 
-  if (isInside) {
-    return Math.min(
-      point.x - min.x,
-      max.x - point.x,
-      point.y - min.y,
-      max.y - point.y,
-    );
-  }
-
-  const dx = Math.max(min.x - point.x, 0, point.x - max.x);
-  const dy = Math.max(min.y - point.y, 0, point.y - max.y);
+export function distanceToBox(box: Box, point: Vec2): number {
+  const dx = Math.max(box.min.x - point.x, 0, point.x - box.max.x);
+  const dy = Math.max(box.min.y - point.y, 0, point.y - box.max.y);
 
   return Math.hypot(dx, dy);
+}
+
+function distanceToBoxOutline(box: Box, point: Vec2): number {
+  if (!isInsideBox(box, point)) {
+    return distanceToBox(box, point);
+  }
+
+  return Math.min(
+    point.x - box.min.x,
+    box.max.x - point.x,
+    point.y - box.min.y,
+    box.max.y - point.y,
+  );
 }
 
 function distanceToEllipseOutline(shape: ShapeGeometry, point: Vec2): number {

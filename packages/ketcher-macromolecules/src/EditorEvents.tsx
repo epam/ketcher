@@ -46,6 +46,7 @@ import {
   BondRenderer,
   SGroupRenderer,
   SettingsManager,
+  getSavedMacroSelectionToolName,
   guardForMacromoleculesEditor,
 } from 'ketcher-core';
 import { selectAllPresets } from 'state/rna-builder';
@@ -153,13 +154,7 @@ export const EditorEvents = () => {
       editor.events.openTextEditor.add(handleOpenTextEditor);
       editor.events.selectTool.add(selectToolHandler);
 
-      // Initialize with saved selection tool or default to rectangle
-      const savedSelectionTool = SettingsManager.getSelectionTool('macro');
-      const initialTool = savedSelectionTool?.opts
-        ? `select-${savedSelectionTool.opts}`
-        : 'select-rectangle';
-
-      editor.events.selectTool.dispatch([initialTool]);
+      editor.events.selectTool.dispatch([getSavedMacroSelectionToolName()]);
     }
 
     return () => {

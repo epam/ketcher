@@ -21,7 +21,7 @@ import { getNodeWithInvertedYCoord } from 'domain/serializers/ket/helpers';
 import { IMAGE_SERIALIZE_KEY } from 'domain/constants';
 import { getBoxHandles } from 'domain/staticObjects/geometry';
 import { getOrThrow } from 'utilities';
-import type { BoxHandle } from 'domain/staticObjects/types';
+import type { Box, BoxHandle } from 'domain/staticObjects/types';
 
 export interface KetFileImageNode extends KetFileNode<string> {
   format: string;
@@ -64,6 +64,29 @@ export const IMAGE_REFERENCE_NAME_TO_HANDLE: Record<
 export interface ImageReferencePositionInfo {
   name: ImageReferenceName;
   offset: Vec2;
+}
+
+export function imageReferencePositionsFromBox(
+  box: Box,
+): ImageReferencePositions {
+  const handles = getBoxHandles(box);
+  const positionOf = (name: ImageReferenceName) =>
+    getOrThrow(
+      handles,
+      IMAGE_REFERENCE_NAME_TO_HANDLE[name],
+      `Image handle ${name} not found`,
+    );
+
+  return {
+    topLeftPosition: positionOf('topLeftPosition'),
+    topMiddlePosition: positionOf('topMiddlePosition'),
+    topRightPosition: positionOf('topRightPosition'),
+    rightMiddlePosition: positionOf('rightMiddlePosition'),
+    bottomRightPosition: positionOf('bottomRightPosition'),
+    bottomMiddlePosition: positionOf('bottomMiddlePosition'),
+    bottomLeftPosition: positionOf('bottomLeftPosition'),
+    leftMiddlePosition: positionOf('leftMiddlePosition'),
+  };
 }
 
 export class Image extends BaseMicromoleculeEntity {
@@ -122,27 +145,10 @@ export class Image extends BaseMicromoleculeEntity {
   }
 
   getReferencePositions(): ImageReferencePositions {
-    const handles = getBoxHandles({
+    return imageReferencePositionsFromBox({
       min: this.getTopLeftPosition(),
       max: this.getBottomRightPosition(),
     });
-    const positionOf = (name: ImageReferenceName) =>
-      getOrThrow(
-        handles,
-        IMAGE_REFERENCE_NAME_TO_HANDLE[name],
-        `Image handle ${name} not found`,
-      );
-
-    return {
-      topLeftPosition: positionOf('topLeftPosition'),
-      topMiddlePosition: positionOf('topMiddlePosition'),
-      topRightPosition: positionOf('topRightPosition'),
-      rightMiddlePosition: positionOf('rightMiddlePosition'),
-      bottomRightPosition: positionOf('bottomRightPosition'),
-      bottomMiddlePosition: positionOf('bottomMiddlePosition'),
-      bottomLeftPosition: positionOf('bottomLeftPosition'),
-      leftMiddlePosition: positionOf('leftMiddlePosition'),
-    };
   }
 
   clone(): Image {

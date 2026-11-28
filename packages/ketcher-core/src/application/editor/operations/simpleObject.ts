@@ -62,7 +62,7 @@ export class SimpleObjectAdd extends Base<SimpleObjectAddData> {
 
     const positions = [...this.data.pos];
     if (this.data.toCircle) {
-      positions[1] = makeCircleFromEllipse(positions[0], positions[1]);
+      positions[1] = constrainToCircle(positions[0], positions[1]);
     }
     struct.simpleObjectSetPos(
       itemId,
@@ -225,8 +225,4 @@ export class SimpleObjectSetGeometry extends Base {
       end.y === this.geometry.end.y
     );
   }
-}
-
-export function makeCircleFromEllipse(position0: Vec2, position1: Vec2): Vec2 {
-  return constrainToCircle(position0, position1);
 }

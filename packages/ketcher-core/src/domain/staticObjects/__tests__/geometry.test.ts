@@ -2,6 +2,7 @@ import { SimpleObjectMode } from 'domain/entities/simpleObject';
 import { Vec2 } from 'domain/entities/vec2';
 import {
   constrainToCircle,
+  distanceToBox,
   getBoundingBox,
   getBoxHandles,
   getCenter,
@@ -304,5 +305,17 @@ describe('constrainToCircle', () => {
     expect(
       xy(constrainToCircle(new Vec2(0, 0), new Vec2(end[0], end[1]))),
     ).toEqual(expected);
+  });
+});
+
+describe('distanceToBox', () => {
+  const box = { min: new Vec2(0, 0), max: new Vec2(4, 2) };
+
+  it('is zero inside the box', () => {
+    expect(distanceToBox(box, new Vec2(1, 1))).toBe(0);
+  });
+
+  it('is the euclidean distance outside the box', () => {
+    expect(distanceToBox(box, new Vec2(7, 6))).toBeCloseTo(5);
   });
 });

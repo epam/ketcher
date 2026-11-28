@@ -43,7 +43,7 @@ import { RotationView } from 'application/render/renderers/TransientView/Rotatio
 import { Atom } from 'domain/entities/CoreAtom';
 import { StaticObjectResizeGesture } from './StaticObjectResizeGesture';
 import { StaticObjectRenderer } from 'application/render/renderers/StaticObjectRenderer';
-import { editStaticText } from 'application/editor/tools/StaticTextAndImage';
+import { editStaticText } from 'application/editor/shared/staticObjectEditing';
 
 type EmptySnapResult = {
   snapPosition: null;

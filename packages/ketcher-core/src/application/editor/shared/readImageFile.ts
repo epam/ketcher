@@ -1,6 +1,7 @@
 import type { Vec2 } from 'domain/entities/vec2';
 import {
   type ImageValidationError,
+  SUPPORTED_IMAGE_MIME_TYPES,
   imageHalfSizePx,
   validateImageDimensions,
   validateImageMimeType,
@@ -49,4 +50,20 @@ export async function readImageFile(file: File): Promise<ImageFileReadResult> {
   }
 
   return { dataUrl: image.src, halfSizePx: imageHalfSizePx(dimensions) };
+}
+
+export function getImageFileInput(id: string): HTMLInputElement {
+  const existing = document.getElementById(id);
+  if (existing instanceof HTMLInputElement) {
+    return existing;
+  }
+  existing?.remove();
+
+  const input = document.createElement('input');
+  input.id = id;
+  input.type = 'file';
+  input.style.display = 'none';
+  input.accept = SUPPORTED_IMAGE_MIME_TYPES.join(',');
+  document.body.appendChild(input);
+  return input;
 }

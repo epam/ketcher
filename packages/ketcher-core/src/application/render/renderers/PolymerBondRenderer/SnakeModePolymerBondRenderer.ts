@@ -99,7 +99,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
 
   public get rootBBox(): DOMRect | undefined {
     const rootNode = this.rootElement?.node();
-    return !rootNode ? undefined : rootNode.getBBox();
+    return rootNode ? rootNode.getBBox() : undefined;
   }
 
   public get width(): number {

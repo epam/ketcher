@@ -19,7 +19,7 @@ export class LocalStorageAdapter implements ISettingsStorage {
 
     try {
       const item = localStorage.getItem(key);
-      return !item ? null : JSON.parse(item);
+      return item ? JSON.parse(item) : null;
     } catch (error) {
       KetcherLogger.error(
         `Failed to load settings from localStorage (key: ${key}):`,

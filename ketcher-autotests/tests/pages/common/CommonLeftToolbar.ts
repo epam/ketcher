@@ -171,11 +171,11 @@ export const CommonLeftToolbar = (page: Page) => {
     },
 
     async isBondToolActive() {
-      return !(await locators.bondSelectionDropdownButton.isVisible())
-        ? false
-        : (await locators.bondSelectionDropdownButton.getAttribute(
+      return (await locators.bondSelectionDropdownButton.isVisible())
+        ? (await locators.bondSelectionDropdownButton.getAttribute(
             'data-is-selected',
-          )) === 'true';
+          )) === 'true'
+        : false;
     },
 
     async isBondToolSelected(bondTool: MacroBondTool | MicroBondTool) {

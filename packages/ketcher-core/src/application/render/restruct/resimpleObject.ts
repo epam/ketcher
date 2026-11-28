@@ -391,9 +391,9 @@ class ReSimpleObject extends ReObject {
 
   drawHover(render: Render): Array<Element> {
     const paths: Array<Element> = this.hoverPath(render).map((enhPath) => {
-      return !enhPath.stylesApplied
-        ? enhPath.path.attr(render.options.hoverStyle)
-        : enhPath.path;
+      return enhPath.stylesApplied
+        ? enhPath.path
+        : enhPath.path.attr(render.options.hoverStyle);
     });
 
     render.ctab.addReObjectPath(LayerMap.hovering, this.visel, paths);

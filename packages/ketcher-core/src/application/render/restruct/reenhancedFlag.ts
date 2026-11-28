@@ -63,9 +63,9 @@ class ReEnhancedFlag extends ReObject {
     options: RenderOptions,
   ): Element | null {
     // TODO: after the enhanced flag stops being displayed, need to remove the reEnhancedflag object from ctab
-    return !this.#path?.attrs
-      ? null
-      : this.hoverPath(restruct.render).attr(options.selectionStyle);
+    return this.#path?.attrs
+      ? this.hoverPath(restruct.render).attr(options.selectionStyle)
+      : null;
   }
 
   show(restruct: ReStruct, fragmentId: number, options: RenderOptions): void {

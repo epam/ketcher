@@ -6,7 +6,7 @@ export class Matrix<T> {
   }
 
   get(x: number, y: number): T | undefined {
-    return !this.matrix[x] ? undefined : this.matrix[x][y];
+    return this.matrix[x] ? this.matrix[x][y] : undefined;
   }
 
   getRow(x: number) {

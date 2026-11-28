@@ -1094,7 +1094,7 @@ function getAtomsBondIds(struct: Struct, atoms: number[]): number[] {
 
   return [...struct.bonds.keys()].filter((bid) => {
     const bond = struct.bonds.get(bid);
-    return !bond ? false : atomSet.has(bond.begin) && atomSet.has(bond.end);
+    return bond ? atomSet.has(bond.begin) && atomSet.has(bond.end) : false;
   });
 }
 

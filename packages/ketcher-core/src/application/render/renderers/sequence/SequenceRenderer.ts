@@ -698,11 +698,11 @@ export class SequenceRenderer {
   private static get currentChainRow() {
     const currentEdittingNode = this.currentEdittingNode;
 
-    return !currentEdittingNode
-      ? []
-      : (this.nodesGroupedByRows.find((idexRow) =>
+    return currentEdittingNode
+      ? (this.nodesGroupedByRows.find((idexRow) =>
           idexRow.includes(currentEdittingNode),
-        ) ?? []);
+        ) ?? [])
+      : [];
   }
 
   private static get previousRowOfNodes() {
@@ -1037,9 +1037,9 @@ export class SequenceRenderer {
   public static get previousNodeInSameChain() {
     const currentEdittingNode = this.currentEdittingNode;
 
-    return !currentEdittingNode
-      ? undefined
-      : this.getPreviousNodeInSameChain(currentEdittingNode);
+    return currentEdittingNode
+      ? this.getPreviousNodeInSameChain(currentEdittingNode)
+      : undefined;
   }
 
   private static get nextCaretPosition(): number | undefined {

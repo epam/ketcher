@@ -4185,7 +4185,7 @@ class Editor implements KetcherEditor {
     switch (eventName) {
       case 'change': {
         const subscribeFuncWrapper = (action: unknown) => {
-          customOnChangeHandler(action as unknown, handler);
+          customOnChangeHandler(action, handler);
         };
         subscriber.handler = subscribeFuncWrapper;
         ketcherProvider

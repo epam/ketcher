@@ -59,7 +59,7 @@ function languageLabel(
   overrides: Partial<Record<string, string>> = {},
 ): string {
   if (overrides[code]) {
-    return overrides[code] as string;
+    return overrides[code];
   }
   try {
     return new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;

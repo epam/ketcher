@@ -82,7 +82,7 @@ function applySchemaDefaults<T extends Record<string, unknown>>(
       return;
     }
 
-    const defaultValue = (property as SchemaProperty).default;
+    const defaultValue = property.default;
     // Only set default if key is completely missing from state
     if (defaultValue !== undefined && !(name in defaultsApplied)) {
       defaultsApplied[name] = defaultValue;

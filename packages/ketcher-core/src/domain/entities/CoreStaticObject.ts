@@ -116,6 +116,10 @@ export class CoreStaticObject extends DrawingEntity {
     return Vec2.centre(this.box.min, this.box.max);
   }
 
+  public override get position(): Vec2 {
+    return this.center;
+  }
+
   public setContent(content: StaticObjectContent): void {
     this.content = content;
   }

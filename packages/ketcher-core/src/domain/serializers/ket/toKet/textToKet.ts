@@ -22,6 +22,7 @@ import type {
   KetTextStyleOverrides,
   KetTextV2Node,
 } from '../types';
+import { LEXICAL_TEXT_FORMAT } from 'domain/staticObjects/text';
 
 interface TextNode {
   selected: boolean;
@@ -45,10 +46,12 @@ interface LexicalParagraph extends KetTextStyleOverrides {
   children?: LexicalTextChild[];
 }
 
-const BOLD_FLAG = 1;
-const ITALIC_FLAG = 2;
-const SUBSCRIPT_FLAG = 32;
-const SUPERSCRIPT_FLAG = 64;
+const {
+  bold: BOLD_FLAG,
+  italic: ITALIC_FLAG,
+  subscript: SUBSCRIPT_FLAG,
+  superscript: SUPERSCRIPT_FLAG,
+} = LEXICAL_TEXT_FORMAT;
 
 /**
 Extracts font style overrides from a Lexical text node and applies them

@@ -26,10 +26,19 @@ export interface TextRun {
 
 export type TextParagraph = ReadonlyArray<TextRun>;
 
-const BOLD_FLAG = 1;
-const ITALIC_FLAG = 2;
-const SUBSCRIPT_FLAG = 32;
-const SUPERSCRIPT_FLAG = 64;
+export const LEXICAL_TEXT_FORMAT = {
+  bold: 1,
+  italic: 2,
+  subscript: 32,
+  superscript: 64,
+} as const;
+
+const {
+  bold: BOLD_FLAG,
+  italic: ITALIC_FLAG,
+  subscript: SUBSCRIPT_FLAG,
+  superscript: SUPERSCRIPT_FLAG,
+} = LEXICAL_TEXT_FORMAT;
 const NON_BREAKING_SPACE = ' ';
 
 interface LexicalTextNode {

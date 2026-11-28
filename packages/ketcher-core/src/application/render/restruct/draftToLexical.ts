@@ -6,11 +6,14 @@ import type {
   SerializedParagraphNode,
   SerializedTextNode,
 } from './retext';
+import { LEXICAL_TEXT_FORMAT } from 'domain/staticObjects/text';
 
-const BOLD_FLAG = 1;
-const ITALIC_FLAG = 2;
-const SUBSCRIPT_FLAG = 32;
-const SUPERSCRIPT_FLAG = 64;
+const {
+  bold: BOLD_FLAG,
+  italic: ITALIC_FLAG,
+  subscript: SUBSCRIPT_FLAG,
+  superscript: SUPERSCRIPT_FLAG,
+} = LEXICAL_TEXT_FORMAT;
 
 export interface DraftInlineStyleRange {
   offset: number;

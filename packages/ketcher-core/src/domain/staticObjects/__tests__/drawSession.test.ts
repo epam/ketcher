@@ -64,3 +64,15 @@ describe('createShapeDrawSession', () => {
     },
   );
 });
+
+describe('createShapeDrawSession input safety', () => {
+  it('keeps its own copy of the start point', () => {
+    const start = new Vec2(1, 1);
+    const session = createShapeDrawSession(SimpleObjectMode.line, start);
+    start.x = 100;
+
+    const result = session.update(new Vec2(2, 2), NO_SHIFT);
+
+    expect([result.start.x, result.start.y]).toEqual([1, 1]);
+  });
+});

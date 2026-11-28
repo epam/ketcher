@@ -319,3 +319,47 @@ describe('distanceToBox', () => {
     expect(distanceToBox(box, new Vec2(7, 6))).toBeCloseTo(5);
   });
 });
+
+describe('shared geometry does not mutate its inputs', () => {
+  it('leaves the shape and the pointer untouched when resizing', () => {
+    const original = shape(SimpleObjectMode.rectangle, [0, 0], [4, 2]);
+    const pointer = new Vec2(9, 9);
+
+    resizeShape(original, 'bottomRight', pointer);
+    resizeShape(original, 'start', pointer);
+
+    expect(xy(original.start)).toEqual([0, 0]);
+    expect(xy(original.end)).toEqual([4, 2]);
+    expect(xy(pointer)).toEqual([9, 9]);
+  });
+
+  it('leaves the box untouched when resizing', () => {
+    const box = { min: new Vec2(0, 0), max: new Vec2(4, 2) };
+
+    resizeBox(box, 'topLeft', new Vec2(-1, -1));
+
+    expect(xy(box.min)).toEqual([0, 0]);
+    expect(xy(box.max)).toEqual([4, 2]);
+  });
+});
+
+describe('hitTest tolerances', () => {
+  it('treats the outline tolerance as an exclusive limit', () => {
+    const line = shape(SimpleObjectMode.line, [0, 0], [10, 0]);
+
+    expect(
+      hitTest(line, new Vec2(5, 0.3), { outline: 0.3, handle: 0 }),
+    ).toBeNull();
+    expect(
+      hitTest(line, new Vec2(5, 0.29), { outline: 0.3, handle: 0 }),
+    ).not.toBeNull();
+  });
+
+  it('prefers the later handle when two handles are equally close', () => {
+    const line = shape(SimpleObjectMode.line, [0, 0], [0, 0]);
+
+    expect(
+      hitTest(line, new Vec2(0, 0), { outline: 1, handle: 1 })?.handle,
+    ).toBe('end');
+  });
+});

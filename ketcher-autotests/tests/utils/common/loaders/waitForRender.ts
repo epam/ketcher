@@ -116,7 +116,7 @@ export async function waitForCustomEvent(
       const waiter = waiterValue as CustomEventWaiter;
       const cleanup = () => {
         if (waiter.timeoutId !== undefined) {
-          window.clearTimeout(waiter.timeoutId);
+          globalThis.clearTimeout(waiter.timeoutId);
         }
         globalThis.removeEventListener(eventName, waiter.handler);
         Reflect.deleteProperty(globalThis, waiterKey);
@@ -133,7 +133,7 @@ export async function waitForCustomEvent(
           resolve(eventReceived);
         };
 
-        waiter.timeoutId = window.setTimeout(
+        waiter.timeoutId = (globalThis as unknown as Window).setTimeout(
           () => waiter.resolve?.(false),
           timeout,
         );

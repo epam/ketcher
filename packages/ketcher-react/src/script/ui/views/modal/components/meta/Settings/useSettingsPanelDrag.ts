@@ -198,14 +198,14 @@ export function useSettingsPanelDrag({
 
       const onPointerUp = () => {
         setIsDragging(false);
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-        window.removeEventListener('pointercancel', onPointerUp);
+        globalThis.removeEventListener('pointermove', onPointerMove);
+        globalThis.removeEventListener('pointerup', onPointerUp);
+        globalThis.removeEventListener('pointercancel', onPointerUp);
       };
 
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
+      globalThis.addEventListener('pointermove', onPointerMove);
+      globalThis.addEventListener('pointerup', onPointerUp);
+      globalThis.addEventListener('pointercancel', onPointerUp);
     },
     [getBounds, gutter, panelRef],
   );
@@ -239,14 +239,14 @@ export function useSettingsPanelDrag({
       };
 
       const onPointerUp = () => {
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-        window.removeEventListener('pointercancel', onPointerUp);
+        globalThis.removeEventListener('pointermove', onPointerMove);
+        globalThis.removeEventListener('pointerup', onPointerUp);
+        globalThis.removeEventListener('pointercancel', onPointerUp);
       };
 
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
+      globalThis.addEventListener('pointermove', onPointerMove);
+      globalThis.addEventListener('pointerup', onPointerUp);
+      globalThis.addEventListener('pointercancel', onPointerUp);
     },
     [getBounds, gutter, panelRef],
   );
@@ -283,14 +283,14 @@ export function useSettingsPanelDrag({
       };
 
       const onPointerUp = () => {
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-        window.removeEventListener('pointercancel', onPointerUp);
+        globalThis.removeEventListener('pointermove', onPointerMove);
+        globalThis.removeEventListener('pointerup', onPointerUp);
+        globalThis.removeEventListener('pointercancel', onPointerUp);
       };
 
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
+      globalThis.addEventListener('pointermove', onPointerMove);
+      globalThis.addEventListener('pointerup', onPointerUp);
+      globalThis.addEventListener('pointercancel', onPointerUp);
     },
     [getBounds, gutter, panelRef],
   );

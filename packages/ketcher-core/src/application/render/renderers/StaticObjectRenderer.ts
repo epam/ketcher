@@ -2,7 +2,10 @@ import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { SELECTION_COLOR } from 'application/render/renderers/constants';
-import type { CoreStaticObject } from 'domain/entities/CoreStaticObject';
+import {
+  type CoreStaticObject,
+  getImageContentBox,
+} from 'domain/entities/CoreStaticObject';
 import { SimpleObjectMode } from 'domain/entities/simpleObject';
 import type { Vec2 } from 'domain/entities/vec2';
 import { getBoxHandles, getHandles } from 'domain/staticObjects/geometry';
@@ -72,7 +75,7 @@ export class StaticObjectRenderer extends BaseRenderer {
       return getHandles(content.geometry);
     }
     if (content.type === 'image') {
-      return getBoxHandles(content.box);
+      return getBoxHandles(getImageContentBox(content));
     }
     return new Map();
   }
@@ -104,8 +107,9 @@ export class StaticObjectRenderer extends BaseRenderer {
     }
 
     if (content.type === 'image') {
-      const topLeft = toCanvas(content.box.min);
-      const bottomRight = toCanvas(content.box.max);
+      const box = getImageContentBox(content);
+      const topLeft = toCanvas(box.min);
+      const bottomRight = toCanvas(box.max);
       this.rootElement
         .append('image')
         .attr('href', content.bitmap)

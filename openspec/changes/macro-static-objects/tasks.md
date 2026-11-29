@@ -8,7 +8,6 @@
 - [x] 2.1 Shapes: hit test, handles and resize through the core; `SimpleObjectSetGeometry` replaces `SimpleObjectResize`
 - [x] 2.2 Images: handles and resize through the core; upload validation through `readImageFile`
 - [x] 2.3 Text: extract `TextEditorDialog`; resolve edits through `fromTextEdit`
-- [x] 2.4 Scale the image centre when a struct is rescaled
 
 ## 3. Macromolecules mode
 

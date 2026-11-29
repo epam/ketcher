@@ -21,12 +21,32 @@ export type StaticObjectContent =
       readonly position: Vec2;
       readonly pos: ReadonlyArray<Vec2>;
     }
-  | { readonly type: 'image'; readonly bitmap: string; readonly box: Box };
+  | ImageContent;
+
+export interface ImageContent {
+  readonly type: 'image';
+  readonly bitmap: string;
+  readonly center: Vec2;
+  readonly halfSize: Vec2;
+}
 
 export type StructStaticObject = SimpleObject | Text | Image;
 
-function moveBox(box: Box, delta: Vec2): Box {
-  return { min: box.min.add(delta), max: box.max.add(delta) };
+export function getImageContentBox(content: ImageContent): Box {
+  return {
+    min: content.center.sub(content.halfSize),
+    max: content.center.add(content.halfSize),
+  };
+}
+
+export function imageContentFromBox(bitmap: string, box: Box): ImageContent {
+  const { min, max } = boxFromPoints(box.min, box.max);
+  return {
+    type: 'image',
+    bitmap,
+    center: Vec2.centre(min, max),
+    halfSize: Vec2.diff(max, min).scaled(0.5),
+  };
 }
 
 export class CoreStaticObject extends DrawingEntity {
@@ -61,10 +81,8 @@ export class CoreStaticObject extends DrawingEntity {
       {
         type: 'image',
         bitmap: entity.bitmap,
-        box: {
-          min: entity.getTopLeftPosition(),
-          max: entity.getBottomRightPosition(),
-        },
+        center: new Vec2(entity.center()),
+        halfSize: entity.getHalfSize(),
       },
       entity.initiallySelected,
     );
@@ -89,8 +107,8 @@ export class CoreStaticObject extends DrawingEntity {
       case 'image': {
         const image = new Image(
           content.bitmap,
-          Vec2.centre(content.box.min, content.box.max),
-          Vec2.diff(content.box.max, content.box.min).scaled(0.5),
+          new Vec2(content.center),
+          new Vec2(content.halfSize),
         );
         image.initiallySelected = this.initiallySelected;
         return image;
@@ -108,7 +126,7 @@ export class CoreStaticObject extends DrawingEntity {
           ? boxFromPoints(content.pos[0], content.pos[2])
           : { min: content.position, max: content.position };
       default:
-        return content.box;
+        return getImageContentBox(content);
     }
   }
 
@@ -136,7 +154,7 @@ export class CoreStaticObject extends DrawingEntity {
           pos: content.pos.map((point) => point.add(delta)),
         };
       case 'image':
-        return { ...content, box: moveBox(content.box, delta) };
+        return { ...content, center: content.center.add(delta) };
     }
   }
 

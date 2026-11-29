@@ -82,7 +82,8 @@ export class StaticImageTool implements BaseTool {
       this.editor.drawingEntitiesManager.addStaticObject({
         type: 'image',
         bitmap: result.dataUrl,
-        box: { min: center.sub(halfSize), max: center.add(halfSize) },
+        center,
+        halfSize,
       }),
     );
   }

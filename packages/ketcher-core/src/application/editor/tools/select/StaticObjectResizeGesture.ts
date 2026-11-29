@@ -4,17 +4,15 @@ import {
   StaticObjectRenderer,
 } from 'application/render/renderers/StaticObjectRenderer';
 import type { Command } from 'domain/entities/Command';
-import type {
-  CoreStaticObject,
-  StaticObjectContent,
+import {
+  type CoreStaticObject,
+  type StaticObjectContent,
+  getImageContentBox,
+  imageContentFromBox,
 } from 'domain/entities/CoreStaticObject';
 import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import type { Vec2 } from 'domain/entities/vec2';
-import {
-  boxFromPoints,
-  resizeBox,
-  resizeShape,
-} from 'domain/staticObjects/geometry';
+import { resizeBox, resizeShape } from 'domain/staticObjects/geometry';
 import type { BoxHandle, Handle } from 'domain/staticObjects/types';
 
 function resizeContent(
@@ -28,10 +26,11 @@ function resizeContent(
         type: 'shape',
         geometry: resizeShape(content.geometry, handle, pointer),
       };
-    case 'image': {
-      const { min, max } = resizeBox(content.box, handle as BoxHandle, pointer);
-      return { ...content, box: boxFromPoints(min, max) };
-    }
+    case 'image':
+      return imageContentFromBox(
+        content.bitmap,
+        resizeBox(getImageContentBox(content), handle as BoxHandle, pointer),
+      );
     default:
       return content;
   }

@@ -101,6 +101,23 @@ describe('static objects in macromolecules mode', () => {
     expect(reloaded.images.size).toBe(1);
   });
 
+  it('keeps image coordinates bit-exact through KET serialization', () => {
+    const struct = new Struct();
+    const image = new Image(
+      BITMAP,
+      new Vec2(0.1 + 0.2, -3.906708646423676),
+      new Vec2(2.0491915999822217 / 2, 2.0991717666068643 / 2),
+    );
+    struct.images.add(image);
+
+    const serialized = JSON.parse(new KetSerializer().serialize(struct));
+    const imageNode = serialized.root.nodes.find(
+      (node: { type?: string }) => node.type === 'image',
+    );
+
+    expect(imageNode.boundingBox).toEqual(image.toKetNode().boundingBox);
+  });
+
   it('deletes and restores a static object through its command', () => {
     const manager = new DrawingEntitiesManager();
     const renderers = fakeRenderersManager();
@@ -128,16 +145,15 @@ describe('static objects in macromolecules mode', () => {
     manager.addStaticObject({
       type: 'image',
       bitmap: BITMAP,
-      box: { min: new Vec2(0, 0), max: new Vec2(2, 2) },
+      center: new Vec2(1, 1),
+      halfSize: new Vec2(1, 1),
     });
     const [staticObject] = manager.staticObjects.values();
     staticObject.turnOnSelection();
 
     manager.moveDrawingEntityModelChange(staticObject, new Vec2(1, 3));
 
-    expect(
-      staticObject.content.type === 'image' && staticObject.content.box,
-    ).toEqual({
+    expect(staticObject.box).toEqual({
       min: new Vec2(1, 3),
       max: new Vec2(3, 5),
     });
@@ -166,7 +182,8 @@ describe('static objects in macromolecules mode', () => {
     const staticObject = new CoreStaticObject({
       type: 'image',
       bitmap: BITMAP,
-      box: { min: new Vec2(0, 0), max: new Vec2(2, 2) },
+      center: new Vec2(1, 1),
+      halfSize: new Vec2(1, 1),
     });
     const renderer = Object.create(
       StaticObjectRenderer.prototype,
@@ -182,18 +199,14 @@ describe('static objects in macromolecules mode', () => {
     expect(gesture).not.toBeNull();
 
     gesture?.update(new Vec2(3, -1), renderers);
-    expect(
-      staticObject.content.type === 'image' && staticObject.content.box,
-    ).toEqual({
+    expect(staticObject.box).toEqual({
       min: new Vec2(2, -1),
       max: new Vec2(3, 2),
     });
 
     const command = gesture?.finish(manager);
     command?.invert(renderers);
-    expect(
-      staticObject.content.type === 'image' && staticObject.content.box,
-    ).toEqual({
+    expect(staticObject.box).toEqual({
       min: new Vec2(0, 0),
       max: new Vec2(2, 2),
     });

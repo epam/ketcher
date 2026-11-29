@@ -109,38 +109,38 @@ export function LeftMenuComponent() {
       <Menu.Group>
         <Menu.Submenu
           disabled={isDisabled}
-          testId="shapes-drop-down-button"
+          testId="macro-shapes-drop-down-button"
           needOpenByMenuItemClick={false}
         >
           <Menu.Item
             itemId="shape-ellipse"
             title={t('toolbar:tools.shapeEllipse')}
-            testId="shape-ellipse"
+            testId="macro-shape-ellipse"
             disabled={isDisabled}
           />
           <Menu.Item
             itemId="shape-rectangle"
             title={t('toolbar:tools.shapeRectangle')}
-            testId="shape-rectangle"
+            testId="macro-shape-rectangle"
             disabled={isDisabled}
           />
           <Menu.Item
             itemId="shape-line"
             title={t('toolbar:tools.shapeLine')}
-            testId="shape-line"
+            testId="macro-shape-line"
             disabled={isDisabled}
           />
         </Menu.Submenu>
         <Menu.Item
           itemId="text"
           title={t('toolbar:tools.addText')}
-          testId="text"
+          testId="macro-text"
           disabled={isDisabled}
         />
         <Menu.Item
           itemId="images"
           title={t('toolbar:tools.addImage')}
-          testId="images"
+          testId="macro-images"
           disabled={isDisabled}
         />
       </Menu.Group>

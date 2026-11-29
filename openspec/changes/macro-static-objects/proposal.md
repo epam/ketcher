@@ -9,7 +9,6 @@ Shapes (ellipse, rectangle, line), text boxes and images are not chemistry, yet 
 - Let users select, move, resize by handle, delete and undo static objects in Macromolecules mode.
 - Add a static-object section to the Macromolecules left toolbar: a shapes submenu (ellipse, rectangle, line), a text button and an image button.
 - Snake, flex and sequence layouts neither move nor hide static objects. The static-object tools are disabled in sequence layout, like the erase and bond tools.
-- Fix: an image's centre is now scaled together with its size when a structure is rescaled, for example on a mode switch between different bond-length scales.
 
 ## Capabilities
 

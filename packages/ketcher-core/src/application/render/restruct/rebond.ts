@@ -1217,6 +1217,12 @@ function getVisibleNeighborLineShift(
     side === 'left' ? halfBond.leftNeighbor : halfBond.rightNeighbor;
   let neighbor = struct.halfBonds.get(neighborId);
 
+  if (!neighbor || !isHiddenHydrogenBond(struct, neighbor)) {
+    return side === 'left'
+      ? getBondLineShift(halfBond.leftCos, halfBond.leftSin)
+      : getBondLineShift(halfBond.rightCos, halfBond.rightSin);
+  }
+
   while (neighbor && neighbor !== halfBond) {
     if (!isHiddenHydrogenBond(struct, neighbor)) break;
     neighborId =

@@ -66,7 +66,7 @@
           "failing"
         ],
         "conventions": 0,
-        "note": "Cases 1, 2 and 8 expect a section to be hidden that the app shows; the wizard stays open and the later tests fail to clear the canvas. The reference and Opus pass all 9."
+        "note": "Cases 1, 2, 6 and 8 fail on their own expectations (a section they expect hidden is shown, or the reverse). Cases 3-5, 7 and 9 end with the wizard open, and the MoleculesCanvas fixture then fails in teardown (#12953); their assertions pass. The reference and Opus pass all 9."
       },
       "10009": {
         "cases": [
@@ -83,7 +83,7 @@
           "skipped"
         ],
         "conventions": 0,
-        "note": "Most tests fail at the start with 'Failed to click Clear Canvas button': an earlier test leaves the wizard open. One unused helper is a type error. Case 10 is test.skip, but the reference automates it; Case 11 is skipped in the reference too."
+        "note": "Cases 1-3, 5 and 7-9 fail with 'Failed to click Clear Canvas button': the afterEach requests MoleculesCanvas and closes the wizard only in its body, after the fixture has already failed on the open wizard (#12953). With the fixture closing the wizard, all 9 run tests pass. One unused helper is a type error. Case 10 is test.skip, but the reference automates it; Case 11 is skipped in the reference too."
       },
       "10010": {
         "cases": [

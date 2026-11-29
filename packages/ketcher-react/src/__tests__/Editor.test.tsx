@@ -273,7 +273,7 @@ describe('Editor', () => {
     expect(original.switchToMicromolecules).toHaveBeenCalledTimes(1);
     const conversionOrder =
       original.switchToMicromolecules.mock.invocationCallOrder;
-    expect(conversionOrder.at(-1) as number).toBeLessThan(
+    expect(conversionOrder.at(-1)).toBeLessThan(
       original.destroy.mock.invocationCallOrder[0],
     );
 

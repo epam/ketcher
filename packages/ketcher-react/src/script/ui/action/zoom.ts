@@ -66,7 +66,10 @@ const zoom: ZoomActions = {
     shortcut: ['Mod+Equal', 'Mod+NumpadAdd'],
     title: 'toolbar:zoom.in',
     enabledInViewOnly: true,
-    disabled: (editor) => (zoomList.at(-1) as number) <= editor.zoom(),
+    disabled: (editor) => {
+      const maxZoom = zoomList.at(-1);
+      return maxZoom !== undefined && maxZoom <= editor.zoom();
+    },
     action: (event) => (editor) => {
       const zoom = editor.zoom();
       const i = findIndex((z) => z >= zoom, zoomList);

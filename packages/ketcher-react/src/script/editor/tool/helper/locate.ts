@@ -404,7 +404,13 @@ function getElementsInPolygon(restruct: ReStruct, r: Vec2[]) {
 function isPointInPolygon(r: Vec2[], p: Vec2) {
   const d = new Vec2(0, 1);
   const n = d.rotate(Math.PI / 2);
-  let v0 = Vec2.diff(r.at(-1) as Vec2, p);
+  const lastPoint = r.at(-1);
+
+  if (!lastPoint) {
+    return false;
+  }
+
+  let v0 = Vec2.diff(lastPoint, p);
   let n0 = Vec2.dot(n, v0);
   let d0 = Vec2.dot(d, v0);
   let w0 = new Vec2(0, 0);

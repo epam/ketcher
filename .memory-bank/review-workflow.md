@@ -83,7 +83,7 @@ The `Run Claude Review` label starts `claude-review.yml`, which runs the review 
 5. **Linked issue.** One run answers whether the diff fixes the issue the PR links.
 6. **Output.** At most ten verified findings, at most ten inline comments, and the review brief as one top-level comment. Every finding follows the [output contract](#output-contract).
 
-Rounds are manual. The hub removes the label when the run ends, so a new round needs the label again, and that round comments only on what the earlier rounds did not. A later round reviews only the new commits. It reviews the whole pull request again when the branch was force-pushed or the base branch was merged into it, because then the new commits are no longer the pull request's alone. After three rounds the hub posts the round-limit comment and runs no model.
+Rounds are manual. The hub removes the label when the run ends, so a new round needs the label again, and that round comments only on what the earlier rounds did not. A later round reviews only the new commits. It reviews the whole pull request again when the branch was force-pushed or the base branch was merged into it, because then the new commits are no longer the pull request's alone. After three rounds the hub posts the round-limit comment and runs no model. The rounds are a budget, not a plan, so the brief says so under its heading: a pull request gets at most three rounds, and the next one runs only when someone adds the `Run Claude Review` label again. The brief of the third round says it was the last.
 
 Both roles run on `claude-sonnet-5-5`, and the `Claude Review: Opus` label runs them on `claude-opus-5-5`. The finder model runs the lens passes; the verifier model runs the verifier, the duplicates and the linked-issue runs. The `REVIEW_FINDER_MODEL` and `REVIEW_VERIFIER_MODEL` repository variables change a role's model without a pull request, and `REVIEW_STRONG_MODEL` changes the model the `Claude Review: Opus` label sets.
 
@@ -102,6 +102,7 @@ Planned:
 - Today, `.github/auto_assign.yml` assigns one reviewer from the `core` group.
 - Large-scale change PRs need two reviewers, one of them a code owner (planned: task 4.3; decision D9). A 30-minute walkthrough call replaces the first async review round.
 - The brief is one top-level comment. It states whether the diff fixes the linked issue, the PR type, the panel, the count of findings per severity, the findings that did not fit the comment cap, the feedback ask, and, for large-scale changes, the review map.
+- A brief with no finding says so in words, not with a count of zeroes: the lenses ran and found no problem. When it cannot say that, it says why: no lens applies to the diff, or a pass gave no result.
 
 ## Output contract
 

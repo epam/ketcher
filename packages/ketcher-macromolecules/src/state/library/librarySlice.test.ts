@@ -388,3 +388,22 @@ describe('selectFilteredMonomers — hyphen and underscore (isShortNameOnlySearc
     ).toEqual([`label${char}match`, `amb${char}match`]);
   });
 });
+
+describe('selectMonomerGroups', () => {
+  it('groups a monomer with no natural analogue under X', () => {
+    const monomer = createNonAminoAcid(
+      'Y88',
+      'Y88',
+      KetMonomerClass.Base,
+      'RNA',
+    );
+    monomer.props.MonomerNaturalAnalogCode = '';
+
+    const groups = selectMonomerGroups([monomer]);
+
+    expect(groups.map(({ groupTitle }) => groupTitle)).toEqual(['X']);
+    expect(groups[0].groupItems.map(({ props }) => props.MonomerName)).toEqual([
+      'Y88',
+    ]);
+  });
+});

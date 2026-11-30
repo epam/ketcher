@@ -23,7 +23,7 @@ import {
 } from 'ketcher-core';
 import { AMINO_ACID_ONE_TO_THREE_LETTER_CODE } from 'src/constants';
 import { RootState } from 'state';
-import { selectFilteredMonomers } from './librarySlice';
+import { selectFilteredMonomers, selectMonomerGroups } from './librarySlice';
 
 const sortLabels = (labels: string[]) =>
   labels.sort((firstLabel, secondLabel) =>
@@ -361,35 +361,21 @@ describe('selectFilteredMonomers — hyphen and underscore (isShortNameOnlySearc
   });
 });
 
-describe('selectFilteredMonomers — hyphen and underscore (isShortNameOnlySearch)', () => {
-  const makeMonomer = (
-    label: string,
-    monomerName: string,
-    name: string,
-  ): MonomerItemType => ({
-    label,
-    struct: {} as MonomerItemType['struct'],
-    props: {
-      MonomerName: monomerName,
-      Name: name,
-      MonomerNaturalAnalogCode: '',
-      MonomerType: 'RNA',
-      MonomerClass: KetMonomerClass.Sugar,
-    },
-  });
+describe('selectMonomerGroups', () => {
+  it('groups a monomer with no natural analogue under X', () => {
+    const monomer = createNonAminoAcid(
+      'Y88',
+      'Y88',
+      KetMonomerClass.Base,
+      'RNA',
+    );
+    monomer.props.MonomerNaturalAnalogCode = '';
 
-  it.each(['-', '_'])('filters on label only for "%s"', (char) => {
-    const monomers: MonomerOrAmbiguousType[] = [
-      makeMonomer(`label${char}match`, 'noChar', 'No Char'), // label → matches
-      makeMonomer('noChar', `name${char}only`, 'No Char'), // MonomerName only → no match
-      makeMonomer('noChar2', 'testName', `full${char}name`), // Name only → no match
-      createAmbiguous(`amb${char}match`, [createComponent('A', 'Alanine')]), // ambiguous label → matches
-      createAmbiguous('ambNoMatch', [
-        createComponent(`comp${char}name`, 'Alanine'),
-      ]), // component only → no match
-    ];
-    expect(
-      selectFilteredMonomers(buildState(char, monomers)).map((m) => m.label),
-    ).toEqual([`label${char}match`, `amb${char}match`]);
+    const groups = selectMonomerGroups([monomer]);
+
+    expect(groups.map(({ groupTitle }) => groupTitle)).toEqual(['X']);
+    expect(groups[0].groupItems.map(({ props }) => props.MonomerName)).toEqual([
+      'Y88',
+    ]);
   });
 });

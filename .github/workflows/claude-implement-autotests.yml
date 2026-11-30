@@ -218,6 +218,18 @@ jobs:
             echo 'EOF_CASE_PLAN'
           } >> "$GITHUB_OUTPUT"
 
+      # The family alias of the model (claude-opus-5-5 -> opus), for
+      # --fallback-model, so a retired model ID falls back to the current model
+      # of the same family instead of failing the job. The review hub does the
+      # same (familyAlias in scripts/review/runner.mjs). An AUTOTEST_MODEL that
+      # is already an alias, such as `opus`, gets no fallback.
+      - name: Pick the fallback model
+        id: model
+        run: |
+          if [[ "$AUTOTEST_MODEL" =~ ^claude-([a-z]+)-[0-9] ]]; then
+            echo "fallback=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          fi
+
       # The issue text is part of the prompt, so Claude gets only what writing
       # the spec needs: it can read the repository and write files under
       # ketcher-autotests/. Read the issue text, and for a bug ticket the
@@ -235,6 +247,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: |
             --model ${{ env.AUTOTEST_MODEL }}
+            ${{ steps.model.outputs.fallback && format('--fallback-model {0}', steps.model.outputs.fallback) || '' }}
             --allowedTools "Read" "Glob" "Grep" "Edit(ketcher-autotests/**)" "Write(ketcher-autotests/**)"
             --disallowedTools "Bash" "WebFetch" "WebSearch" "Read(./.git/**)" "Read(//proc/**)"
           prompt: |

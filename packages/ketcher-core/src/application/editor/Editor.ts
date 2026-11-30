@@ -268,7 +268,7 @@ const findDefaultMonomerTemplateByRef = (
   defaultMonomersLibrarySnapshot.find(
     (item) =>
       !isAmbiguousMonomerLibraryItem(item) &&
-      getMonomerTemplateRefFromMonomerItem(item) === ref,
+      getMonomerTemplateReferenceFromMonomerItem(item) === ref,
   );
 
 const loadDefaultMonomersData = async () =>
@@ -1165,7 +1165,7 @@ export class CoreEditor {
   }
 
   public isEditedDefaultMonomer(monomer: MonomerItemType): boolean {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
 
     if (!defaultMonomersLibraryParsedJsonSnapshot?.[ref]) {
       return false;
@@ -1178,7 +1178,7 @@ export class CoreEditor {
   }
 
   public canDefaultMonomerSatisfyPresets(monomer: MonomerItemType): boolean {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     const defaultMonomer = findDefaultMonomerTemplateByRef(ref);
     if (!defaultMonomer) {
       return true;
@@ -1245,7 +1245,7 @@ export class CoreEditor {
   }
 
   public revertMonomerToDefault(monomer: MonomerItemType) {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     const defaultMonomer = findDefaultMonomerTemplateByRef(ref);
 
     if (!defaultMonomer || !defaultMonomersLibraryParsedJsonSnapshot?.[ref]) {
@@ -1259,7 +1259,7 @@ export class CoreEditor {
     const existingMonomerIndex = this._monomersLibrary.findIndex(
       (item) =>
         !isAmbiguousMonomerLibraryItem(item) &&
-        getMonomerTemplateRefFromMonomerItem(item) === ref,
+        getMonomerTemplateReferenceFromMonomerItem(item) === ref,
     );
 
     if (existingMonomerIndex === -1) {

@@ -1,6 +1,6 @@
 import { SettingsManager } from 'utilities';
 import {
-  getMonomerTemplateRefFromMonomerItem,
+  getMonomerTemplateReferenceFromMonomerItem,
   setMonomerTemplatePrefix,
 } from 'domain/serializers';
 import { isAmbiguousMonomerLibraryItem } from 'domain/helpers/monomers';
@@ -8,7 +8,7 @@ import type { MonomerItemType } from 'domain/types';
 import type { IKetMonomerTemplate } from 'application/formatters/types/ket';
 import type { CoreEditor as CoreEditorType } from '../Editor';
 
-// Mirrors the `!isAmbiguousMonomerLibraryItem(item) && getMonomerTemplateRefFromMonomerItem(item) === ref`
+// Mirrors the `!isAmbiguousMonomerLibraryItem(item) && getMonomerTemplateReferenceFromMonomerItem(item) === ref`
 // idiom used throughout `Editor.ts` itself (e.g. `isMonomerPlacedOnCanvas`).
 const findByRef = (
   monomersLibrary: CoreEditorType['monomersLibrary'],
@@ -17,7 +17,7 @@ const findByRef = (
   monomersLibrary.find(
     (item): item is MonomerItemType =>
       !isAmbiguousMonomerLibraryItem(item) &&
-      getMonomerTemplateRefFromMonomerItem(item) === ref,
+      getMonomerTemplateReferenceFromMonomerItem(item) === ref,
   );
 
 /*
@@ -95,7 +95,7 @@ describe('Editor monomer library revert-to-default', () => {
     const originalMonomer = editor.monomersLibrary.find(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
     ) as MonomerItemType;
-    const ref = getMonomerTemplateRefFromMonomerItem(originalMonomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(originalMonomer);
     const originalTemplate = editor.monomersLibraryParsedJson[
       ref
     ] as IKetMonomerTemplate;
@@ -150,7 +150,7 @@ describe('Editor monomer library revert-to-default', () => {
     const originalMonomer = editor.monomersLibrary.find(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
     ) as MonomerItemType;
-    const ref = getMonomerTemplateRefFromMonomerItem(originalMonomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(originalMonomer);
     const originalTemplate = editor.monomersLibraryParsedJson[
       ref
     ] as IKetMonomerTemplate;
@@ -208,8 +208,8 @@ describe('Editor monomer library revert-to-default', () => {
     const [firstMonomer, secondMonomer] = editor.monomersLibrary.filter(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
     );
-    const firstRef = getMonomerTemplateRefFromMonomerItem(firstMonomer);
-    const secondRef = getMonomerTemplateRefFromMonomerItem(secondMonomer);
+    const firstRef = getMonomerTemplateReferenceFromMonomerItem(firstMonomer);
+    const secondRef = getMonomerTemplateReferenceFromMonomerItem(secondMonomer);
     const firstTemplate = editor.monomersLibraryParsedJson[
       firstRef
     ] as IKetMonomerTemplate;
@@ -257,7 +257,7 @@ describe('Editor monomer library revert-to-default', () => {
     const editor = createBareEditor(CoreEditor);
     await editor.ensureDefaultMonomersLibraryLoaded();
 
-    // `getMonomerTemplateRefFromMonomerItem` (and thus the ref that
+    // `getMonomerTemplateReferenceFromMonomerItem` (and thus the ref that
     // `updateMonomersLibrary` actually upserts under) is derived from the
     // parsed item's `props.id`, not from whatever key wraps it in the
     // input JSON — fix the id so the resulting ref is predictable.

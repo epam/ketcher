@@ -2637,6 +2637,8 @@ export class CoreEditor {
       return false;
     }
     const conditions = [
+      // Reflect.has on purpose: tool event handlers are class methods on the
+      // prototype, so Object.hasOwn would miss them.
       Reflect.has(editorTool, eventHandlerName),
       this.canvas.contains(event?.target) || editorTool.isSelectionRunning?.(),
     ];

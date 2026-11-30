@@ -4432,6 +4432,8 @@ function useToolIfNeeded(
 
   editor.lastEvent = event;
   const conditions = [
+    // Reflect.has on purpose: tool event handlers are class methods on the
+    // prototype, so Object.hasOwn would miss them.
     Reflect.has(editorTool, eventHandlerName),
     clientArea.contains(event.target as Node | null) ||
       editorTool.isSelectionRunning?.(),

@@ -107,7 +107,7 @@ export function fromAtomsAttributes(
     }
 
     attributeNames.forEach((key) => {
-      const hasAttribute = Reflect.has(atomAttributes, key);
+      const hasAttribute = Object.hasOwn(atomAttributes, key);
       if (key === 'attachmentPoints' && !hasAttribute) return;
       if (!reset && !hasAttribute) return;
 

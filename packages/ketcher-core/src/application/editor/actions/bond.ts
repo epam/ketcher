@@ -256,7 +256,7 @@ export function fromBondsAttributes(
     let shouldUpdateStereo = false;
 
     Object.keys(Bond.attrlist).forEach((key) => {
-      const hasAttribute = Reflect.has(attributes, key);
+      const hasAttribute = Object.hasOwn(attributes, key);
       if (!hasAttribute && !shouldReset) return;
 
       const value = hasAttribute ? attributes[key] : Bond.attrGetDefault(key);

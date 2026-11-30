@@ -138,7 +138,7 @@ import type { EditorTheme } from 'domain/types/theme';
 import { SelectBase } from 'application/editor/tools/select/SelectBase';
 import {
   getKetRef,
-  getMonomerTemplateRefFromMonomerItem,
+  getMonomerTemplateReferenceFromMonomerItem,
   setMonomerTemplatePrefix,
   KetSerializer,
 } from 'domain/serializers';
@@ -588,7 +588,7 @@ export class CoreEditor {
         const monomer = this._monomersLibrary.find(
           (item) =>
             !isAmbiguousMonomerLibraryItem(item) &&
-            getMonomerTemplateRefFromMonomerItem(item) === ref,
+            getMonomerTemplateReferenceFromMonomerItem(item) === ref,
         );
         if (monomer) {
           this.removeMonomerFromLibrary(monomer, false);
@@ -635,7 +635,7 @@ export class CoreEditor {
     } = parseMonomersLibrary(monomersDataRaw);
     const isEditedMonomer = (monomer: MonomerItemType) =>
       !isAmbiguousMonomerLibraryItem(monomer) &&
-      getMonomerTemplateRefFromMonomerItem(monomer) === editedMonomerRef;
+      getMonomerTemplateReferenceFromMonomerItem(monomer) === editedMonomerRef;
     const editedMonomer = editedMonomerRef
       ? this._monomersLibrary.find(isEditedMonomer)
       : undefined;
@@ -901,7 +901,7 @@ export class CoreEditor {
       );
 
       const newMonomerTemplateRef =
-        getMonomerTemplateRefFromMonomerItem(newMonomer);
+        getMonomerTemplateReferenceFromMonomerItem(newMonomer);
 
       if (existingMonomerIndex === -1) {
         this._monomersLibrary.push(newMonomer);
@@ -915,9 +915,10 @@ export class CoreEditor {
           persistentUserCreatedMonomerRefs.add(newMonomerTemplateRef);
         }
       } else {
-        const existingMonomerTemplateRef = getMonomerTemplateRefFromMonomerItem(
-          this._monomersLibrary[existingMonomerIndex],
-        );
+        const existingMonomerTemplateRef =
+          getMonomerTemplateReferenceFromMonomerItem(
+            this._monomersLibrary[existingMonomerIndex],
+          );
 
         const existingMonomerReferenceIndex =
           monomersLibraryParsedJson.root.templates.findIndex(
@@ -1074,7 +1075,7 @@ export class CoreEditor {
   }
 
   public isMonomerReferencedInLibrary(monomer: MonomerItemType) {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return (
       this._monomersLibraryParsedJson?.root.templates.some(({ $ref }) => {
         const template = this._monomersLibraryParsedJson?.[$ref];
@@ -1101,7 +1102,7 @@ export class CoreEditor {
   public getReferencingPresets(
     monomer: MonomerItemType,
   ): IKetMonomerGroupTemplate[] {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     const parsedJson = this._monomersLibraryParsedJson;
     if (!parsedJson) return [];
     const presets: IKetMonomerGroupTemplate[] = [];
@@ -1125,7 +1126,7 @@ export class CoreEditor {
   user-made and cannot be deleted by the user.
   */
   public isUserMadeMonomer(monomer: MonomerItemType): boolean {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return persistentUserCreatedMonomerRefs.has(ref);
   }
 
@@ -1135,12 +1136,12 @@ export class CoreEditor {
   `invalidateNextAutochainPositionIfNeeded`, `replaceMonomerInstances`).
   */
   public isMonomerPlacedOnCanvas(monomer: MonomerItemType): boolean {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return this.drawingEntitiesManager.monomersArray.some((placedMonomer) => {
       const placedMonomerItem = placedMonomer.monomerItem;
       return (
         !isAmbiguousMonomerLibraryItem(placedMonomerItem) &&
-        getMonomerTemplateRefFromMonomerItem(placedMonomerItem) === ref
+        getMonomerTemplateReferenceFromMonomerItem(placedMonomerItem) === ref
       );
     });
   }
@@ -1154,11 +1155,11 @@ export class CoreEditor {
         'A monomer used in an ambiguous monomer cannot be deleted.',
       );
     }
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     const index = this._monomersLibrary.findIndex(
       (item) =>
         !isAmbiguousMonomerLibraryItem(item) &&
-        getMonomerTemplateRefFromMonomerItem(item) === ref,
+        getMonomerTemplateReferenceFromMonomerItem(item) === ref,
     );
     if (index === -1 || !this._monomersLibraryParsedJson) return;
     this._monomersLibrary.splice(index, 1);
@@ -1268,10 +1269,12 @@ export class CoreEditor {
   }
 
   public cancelLibraryItemDrag() {
-    if (this.dragDropHandler.isDragging) {
-      this.libraryItemDragCancelled = true;
-      this.events.setLibraryItemDragState.dispatch(null);
+    if (!this.dragDropHandler.isDragging) {
+      return;
     }
+
+    this.libraryItemDragCancelled = true;
+    this.events.setLibraryItemDragState.dispatch(null);
   }
 
   private handleHotKeyEvents(event: KeyboardEvent) {
@@ -1282,16 +1285,18 @@ export class CoreEditor {
     const shortcutKey = keyNorm.lookup(hotKeys, event)?.[0];
 
     if (
-      shortcutKey &&
-      keySettings[shortcutKey]?.handler &&
-      !isEditableInputTarget(event.target)
+      !shortcutKey ||
+      !keySettings[shortcutKey]?.handler ||
+      isEditableInputTarget(event.target)
     ) {
-      if (shortcutKey === 'undo' || shortcutKey === 'redo') {
-        event.stopImmediatePropagation();
-      }
-      keySettings[shortcutKey].handler(this);
-      event.preventDefault();
+      return;
     }
+
+    if (shortcutKey === 'undo' || shortcutKey === 'redo') {
+      event.stopImmediatePropagation();
+    }
+    keySettings[shortcutKey].handler(this);
+    event.preventDefault();
   }
 
   private setupKeyboardEvents() {
@@ -1513,6 +1518,9 @@ export class CoreEditor {
       this.onSelectTool(tool, options),
     );
     this.events.createBondViaModal.add((payload) => this.onCreateBond(payload));
+    this.events.createInsertionBondsViaModal.add((payload) =>
+      this.dragDropHandler.handleInsertionConnection(payload),
+    );
     this.events.cancelBondCreationViaModal.add((secondMonomer: BaseMonomer) =>
       this.onCancelBondCreation(secondMonomer),
     );
@@ -2335,15 +2343,17 @@ export class CoreEditor {
     this.monomersLibrary.forEach((monomerItem) => {
       const naturalAnalogue = monomerItem.props?.MonomerNaturalAnalogCode;
 
-      if (monomerItem.props?.modificationTypes) {
-        if (!grouped[naturalAnalogue]) {
-          grouped[naturalAnalogue] = new Set<string>();
-        }
-
-        monomerItem.props.modificationTypes.forEach((modificationType) => {
-          grouped[naturalAnalogue].add(modificationType);
-        });
+      if (!monomerItem.props?.modificationTypes) {
+        return;
       }
+
+      if (!grouped[naturalAnalogue]) {
+        grouped[naturalAnalogue] = new Set<string>();
+      }
+
+      monomerItem.props.modificationTypes.forEach((modificationType) => {
+        grouped[naturalAnalogue].add(modificationType);
+      });
     });
 
     // Convert sets to sorted arrays, with 'Natural amino acid' first if present
@@ -2607,17 +2617,19 @@ export class CoreEditor {
 
   private updateLastCursorPosition(event) {
     const events = ['mousemove', 'click', 'mousedown', 'mouseup', 'mouseover'];
-    if (events.includes(event.type)) {
-      const clientAreaBoundingBox = this.canvasOffset;
-
-      this.lastCursorPosition = new Vec2({
-        x: event.pageX - clientAreaBoundingBox.x,
-        y: event.pageY - clientAreaBoundingBox.y,
-      });
-      this.lastCursorPositionOfCanvas = Coordinates.viewToCanvas(
-        this.lastCursorPosition,
-      );
+    if (!events.includes(event.type)) {
+      return;
     }
+
+    const clientAreaBoundingBox = this.canvasOffset;
+
+    this.lastCursorPosition = new Vec2({
+      x: event.pageX - clientAreaBoundingBox.x,
+      y: event.pageY - clientAreaBoundingBox.y,
+    });
+    this.lastCursorPositionOfCanvas = Coordinates.viewToCanvas(
+      this.lastCursorPosition,
+    );
   }
 
   private useToolIfNeeded(eventHandlerName: ToolEventHandlerName, event) {
@@ -2887,21 +2899,23 @@ export class CoreEditor {
   }
 
   private resetModeIfNeeded() {
-    if (this.previousModes.length === 0) {
-      const ketcher = ketcherProvider.getKetcher();
-      const isBlank = ketcher?.editor?.struct().isBlank();
-      const oldModeName = this.mode?.modeName;
-      const newModeName = isBlank ? DEFAULT_LAYOUT_MODE : CONTENT_LAYOUT_MODE;
-
-      if (oldModeName === newModeName) {
-        return;
-      }
-
-      this.mode.destroy();
-      this.previousModes.push(this.mode);
-      this.mode = new (getModeConstructor(newModeName))();
-      this.events.layoutModeChange.dispatch(newModeName);
+    if (this.previousModes.length !== 0) {
+      return;
     }
+
+    const ketcher = ketcherProvider.getKetcher();
+    const isBlank = ketcher?.editor?.struct().isBlank();
+    const oldModeName = this.mode?.modeName;
+    const newModeName = isBlank ? DEFAULT_LAYOUT_MODE : CONTENT_LAYOUT_MODE;
+
+    if (oldModeName === newModeName) {
+      return;
+    }
+
+    this.mode.destroy();
+    this.previousModes.push(this.mode);
+    this.mode = new (getModeConstructor(newModeName))();
+    this.events.layoutModeChange.dispatch(newModeName);
   }
 
   public switchToMacromolecules() {

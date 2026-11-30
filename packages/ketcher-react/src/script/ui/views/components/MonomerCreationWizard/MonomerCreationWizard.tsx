@@ -1,5 +1,4 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-/* eslint-disable react-hooks/immutability */
 import styles from './MonomerCreationWizard.module.less';
 import selectStyles from '../../../component/form/Select/Select.module.less';
 import { Dialog, Icon } from 'components';
@@ -90,6 +89,7 @@ import type {
 } from '../../../../editor/Editor';
 import { isNumber } from 'lodash';
 import { showSnackbarNotification } from '../../../state/notifications';
+import { buildAssignedAttachmentPointsMap } from './MonomerCreationWizard.utils';
 import { useTranslation } from 'react-i18next';
 import i18n from 'src/i18n/i18n';
 import {
@@ -348,6 +348,13 @@ const wizardReducer = (
       return {
         ...state,
         notifications,
+      };
+    }
+
+    case 'SetStructure': {
+      return {
+        ...state,
+        structure: action.structure,
       };
     }
 
@@ -730,34 +737,38 @@ const validateInputs = (
       }
     }
 
-    if (key === 'aliasBILN') {
-      if (value && !isValidBilnAlias(value)) {
-        errors[key as WizardFormFieldId] = true;
-        notifications.set('invalidBILNAlias', {
-          type: 'error',
-          message: NotificationMessages.invalidBILNAlias,
-        });
-
-        return;
-      }
-
-      if (
-        !shouldSkipUniquenessChecks &&
-        hasMonomerFieldCollision(
-          library,
-          'aliasBILN',
-          value,
-          values.type,
-          originalMonomerItem,
-        )
-      ) {
-        errors[key as WizardFormFieldId] = true;
-        notifications.set('notUniqueBILNAlias', {
-          type: 'error',
-          message: NotificationMessages.notUniqueBILNAlias,
-        });
-      }
+    if (key !== 'aliasBILN') {
+      return;
     }
+
+    if (value && !isValidBilnAlias(value)) {
+      errors[key as WizardFormFieldId] = true;
+      notifications.set('invalidBILNAlias', {
+        type: 'error',
+        message: NotificationMessages.invalidBILNAlias,
+      });
+
+      return;
+    }
+
+    if (
+      shouldSkipUniquenessChecks ||
+      !hasMonomerFieldCollision(
+        library,
+        'aliasBILN',
+        value,
+        values.type,
+        originalMonomerItem,
+      )
+    ) {
+      return;
+    }
+
+    errors[key as WizardFormFieldId] = true;
+    notifications.set('notUniqueBILNAlias', {
+      type: 'error',
+      message: NotificationMessages.notUniqueBILNAlias,
+    });
   });
 
   return { errors, notifications };
@@ -798,10 +809,12 @@ const validateAttachmentPoints = (attachmentPoints: AttachmentPointName[]) => {
     .sort((a, b) => a - b);
 
   actualNumbers.forEach((actualNumber) => {
-    if (!expectedSequence.includes(actualNumber)) {
-      const problematicPointName = getAttachmentPointLabel(actualNumber);
-      problematicAttachmentPoints.add(problematicPointName);
+    if (expectedSequence.includes(actualNumber)) {
+      return;
     }
+
+    const problematicPointName = getAttachmentPointLabel(actualNumber);
+    problematicAttachmentPoints.add(problematicPointName);
   });
 
   if (problematicAttachmentPoints.size > 0) {
@@ -884,27 +897,31 @@ const validateModificationTypes = (
       (type) => type === modificationType,
     ).length;
 
-    if (occurrences > 1) {
-      errors[modificationType] = true;
-      notifications.set('symbolExists', {
-        type: 'error',
-        message: NotificationMessages.notUniqueModificationTypes,
-      });
+    if (occurrences <= 1) {
+      return;
     }
+
+    errors[modificationType] = true;
+    notifications.set('symbolExists', {
+      type: 'error',
+      message: NotificationMessages.notUniqueModificationTypes,
+    });
   });
 
   // Check if same modification types exist for same natural analogues
   existingModificationTypes.forEach(
     (modificationTypeInsideSameNaturalAnalogue) => {
       if (
-        modificationTypes.includes(modificationTypeInsideSameNaturalAnalogue)
+        !modificationTypes.includes(modificationTypeInsideSameNaturalAnalogue)
       ) {
-        errors[modificationTypeInsideSameNaturalAnalogue] = true;
-        notifications.set('modificationTypeExists', {
-          type: 'error',
-          message: NotificationMessages.modificationTypeExists,
-        });
+        return;
       }
+
+      errors[modificationTypeInsideSameNaturalAnalogue] = true;
+      notifications.set('modificationTypeExists', {
+        type: 'error',
+        message: NotificationMessages.modificationTypeExists,
+      });
     },
   );
 
@@ -1402,17 +1419,18 @@ const MonomerCreationWizardInternal = ({
 
   const validateMonomerWizard = (
     assignedAttachmentPointsByMonomer: AssignedAttachmentPointsByMonomerType,
+    currentWizardState: WizardState = wizardState,
   ) => {
     let canSaveMonomers = true;
 
-    if (!wizardState.structure) {
+    if (!currentWizardState.structure) {
       KetcherLogger.error('Monomer structure is undefined');
 
       return;
     }
 
     const monomerAssignedAttachmentPoints =
-      assignedAttachmentPointsByMonomer.get(wizardState);
+      assignedAttachmentPointsByMonomer.get(currentWizardState);
 
     if (!monomerAssignedAttachmentPoints) {
       KetcherLogger.error('Monomer attachment points map is undefined');
@@ -1465,8 +1483,8 @@ const MonomerCreationWizardInternal = ({
       }
     }
 
-    const structure = editor.structSelected(wizardState.structure);
-    const { values: valuesToSave } = wizardState;
+    const structure = editor.structSelected(currentWizardState.structure);
+    const { values: valuesToSave } = currentWizardState;
     const { errors: inputsErrors, notifications: inputsNotifications } =
       validateInputs(
         valuesToSave,
@@ -1829,15 +1847,17 @@ const MonomerCreationWizardInternal = ({
       }
 
       const structureNotifications = validateStructure(structure, editor);
-      if (structureNotifications.size > 0) {
-        canSaveMonomers = false;
-        rnaPresetWizardStateDispatch({
-          type: 'SetNotifications',
-          notifications: structureNotifications,
-          rnaComponentKey,
-          editor,
-        });
+      if (structureNotifications.size === 0) {
+        return;
       }
+
+      canSaveMonomers = false;
+      rnaPresetWizardStateDispatch({
+        type: 'SetNotifications',
+        notifications: structureNotifications,
+        rnaComponentKey,
+        editor,
+      });
     });
 
     return canSaveMonomers;
@@ -1845,10 +1865,15 @@ const MonomerCreationWizardInternal = ({
 
   const validateOnSubmit = (
     assignedAttachmentPointsByMonomer: AssignedAttachmentPointsByMonomerType,
+    monomersToSave: WizardState[],
+    localWizardState?: WizardState,
   ) => {
     return isRnaPresetType
       ? validateRnaPresetWizard(assignedAttachmentPointsByMonomer)
-      : validateMonomerWizard(assignedAttachmentPointsByMonomer);
+      : validateMonomerWizard(
+          assignedAttachmentPointsByMonomer,
+          localWizardState || monomersToSave[0],
+        );
   };
 
   const finishMonomerCreation = async (
@@ -1890,301 +1915,288 @@ const MonomerCreationWizardInternal = ({
     editor.setProblematicAtoms(new Set());
     setHasActiveRnaPresetAtomValidationErrors(false);
 
-    const monomersToSave = isRnaPresetType
+    let monomersToSave = isRnaPresetType
       ? getRnaPresetComponentKeysToSave(rnaPresetWizardState).map(
           (componentKey) => rnaPresetWizardState[componentKey],
         )
       : [wizardState];
     const monomersData: FinishNewMonomersCreationData[] = [];
-    const assignedAttachmentPointsByMonomer: AssignedAttachmentPointsByMonomerType =
-      new Map();
 
     if (!isRnaPresetType) {
-      wizardState.structure = {
+      const selection: Selection = {
         atoms: [...editor.render.ctab.molecule.atoms.keys()],
         bonds: [...editor.render.ctab.molecule.bonds.keys()],
       };
-    }
-
-    // separate attachment points by preset components
-    if (isRnaPresetType) {
-      monomersToSave.forEach((componentWizardState) => {
-        const assignedAttachmentPointsForComponent = new Map();
-
-        assignedAttachmentPoints.forEach(
-          ([attachmentAtomId, leavingGroupAtomId], attachmentPointName) => {
-            if (
-              componentWizardState.structure?.atoms?.includes(attachmentAtomId)
-            ) {
-              assignedAttachmentPointsForComponent.set(attachmentPointName, [
-                attachmentAtomId,
-                leavingGroupAtomId,
-              ]);
-            }
-          },
-        );
-
-        assignedAttachmentPointsByMonomer.set(
-          componentWizardState,
-          assignedAttachmentPointsForComponent,
-        );
+      const currentWizardState = {
+        ...wizardState,
+        structure: selection,
+      };
+      wizardStateDispatch({
+        type: 'SetStructure',
+        structure: selection,
       });
-    } else {
-      assignedAttachmentPointsByMonomer.set(
-        wizardState,
-        assignedAttachmentPoints,
-      );
+      monomersToSave = [currentWizardState];
     }
+
+    const assignedAttachmentPointsByMonomer = buildAssignedAttachmentPointsMap(
+      monomersToSave,
+      assignedAttachmentPoints,
+      isRnaPresetType,
+    );
 
     // validation
-    const canSaveMonomers = validateOnSubmit(assignedAttachmentPointsByMonomer);
+    const canSaveMonomers = validateOnSubmit(
+      assignedAttachmentPointsByMonomer,
+      monomersToSave,
+      !isRnaPresetType ? monomersToSave[0] : undefined,
+    );
 
     // save
-    if (canSaveMonomers) {
-      if (isRnaPresetType) {
-        // fill attachment points between RNA preset components
-        const struct = editor.struct();
-        const baseStructure = rnaPresetWizardState.base.structure;
-        const sugarStructure = rnaPresetWizardState.sugar.structure;
-        const phosphateStructure = rnaPresetWizardState.phosphate.structure;
+    if (!canSaveMonomers) {
+      return;
+    }
 
-        const bondBetweenSugarAndBase =
-          sugarStructure && baseStructure
-            ? findBondBetweenRnaPresetComponents(
-                struct,
-                sugarStructure.atoms || [],
-                baseStructure.atoms || [],
-              )
-            : undefined;
-        const bondBetweenSugarAndPhosphate =
-          sugarStructure && phosphateStructure
-            ? findBondBetweenRnaPresetComponents(
-                struct,
-                sugarStructure.atoms || [],
-                phosphateStructure.atoms || [],
-              )
-            : undefined;
-        const sugarPhosphateAttachmentPointName =
-          phosphatePosition === '5'
-            ? AttachmentPointName.R1
-            : AttachmentPointName.R2;
-        const phosphateSugarAttachmentPointName =
-          phosphatePosition === '5'
-            ? AttachmentPointName.R2
-            : AttachmentPointName.R1;
+    if (isRnaPresetType) {
+      // fill attachment points between RNA preset components
+      const struct = editor.struct();
+      const baseStructure = rnaPresetWizardState.base.structure;
+      const sugarStructure = rnaPresetWizardState.sugar.structure;
+      const phosphateStructure = rnaPresetWizardState.phosphate.structure;
 
-        // Helper: returns user override if set, otherwise falls back to default.
-        // Composite key "<componentKey>:<apName>" disambiguates components that
-        // share the same AP name (e.g. base:R1 vs phosphate:R1 at position 3').
-        const monomerClassToComponentKey: Partial<
-          Record<KetMonomerClass, RnaPresetComponentKey>
-        > = {
-          [KetMonomerClass.Base]: 'base',
-          [KetMonomerClass.Sugar]: 'sugar',
-          [KetMonomerClass.Phosphate]: 'phosphate',
-        };
-        const getConnectionLeavingAtom = (
-          componentType: KetMonomerClass,
-          apName: AttachmentPointName,
-        ): AtomLabel => {
-          const componentKey = monomerClassToComponentKey[componentType];
-          const override = componentKey
-            ? connectionLeavingAtoms.get(`${componentKey}:${apName}`)
-            : undefined;
-          return (
-            override ?? getLeavingAtomForAttachmentPoint(componentType, apName)
-          );
-        };
+      const bondBetweenSugarAndBase =
+        sugarStructure && baseStructure
+          ? findBondBetweenRnaPresetComponents(
+              struct,
+              sugarStructure.atoms || [],
+              baseStructure.atoms || [],
+            )
+          : undefined;
+      const bondBetweenSugarAndPhosphate =
+        sugarStructure && phosphateStructure
+          ? findBondBetweenRnaPresetComponents(
+              struct,
+              sugarStructure.atoms || [],
+              phosphateStructure.atoms || [],
+            )
+          : undefined;
+      const sugarPhosphateAttachmentPointName =
+        phosphatePosition === '5'
+          ? AttachmentPointName.R1
+          : AttachmentPointName.R2;
+      const phosphateSugarAttachmentPointName =
+        phosphatePosition === '5'
+          ? AttachmentPointName.R2
+          : AttachmentPointName.R1;
 
-        if (bondBetweenSugarAndBase && sugarStructure && baseStructure) {
-          const sugarAtoms = sugarStructure.atoms || [];
-          const baseAtoms = baseStructure.atoms || [];
-          const sugarR3AttachmentPointAtomId = sugarAtoms.includes(
-            bondBetweenSugarAndBase.begin,
-          )
-            ? bondBetweenSugarAndBase.begin
-            : bondBetweenSugarAndBase.end;
-          const sugarR3AttachmentAtom = struct.atoms.get(
-            sugarR3AttachmentPointAtomId,
-          );
-          const baseR1AttachmentPointAtomId = baseAtoms.includes(
-            bondBetweenSugarAndBase.begin,
-          )
-            ? bondBetweenSugarAndBase.begin
-            : bondBetweenSugarAndBase.end;
-          const baseR1AttachmentAtom = struct.atoms.get(
-            baseR1AttachmentPointAtomId,
-          );
+      // Helper: returns user override if set, otherwise falls back to default.
+      // Composite key "<componentKey>:<apName>" disambiguates components that
+      // share the same AP name (e.g. base:R1 vs phosphate:R1 at position 3').
+      const monomerClassToComponentKey: Partial<
+        Record<KetMonomerClass, RnaPresetComponentKey>
+      > = {
+        [KetMonomerClass.Base]: 'base',
+        [KetMonomerClass.Sugar]: 'sugar',
+        [KetMonomerClass.Phosphate]: 'phosphate',
+      };
+      const getConnectionLeavingAtom = (
+        componentType: KetMonomerClass,
+        apName: AttachmentPointName,
+      ): AtomLabel => {
+        const componentKey = monomerClassToComponentKey[componentType];
+        const override = componentKey
+          ? connectionLeavingAtoms.get(`${componentKey}:${apName}`)
+          : undefined;
+        return (
+          override ?? getLeavingAtomForAttachmentPoint(componentType, apName)
+        );
+      };
 
-          editor.assignConnectionPointAtom(
-            baseR1AttachmentPointAtomId,
+      if (bondBetweenSugarAndBase && sugarStructure && baseStructure) {
+        const sugarAtoms = sugarStructure.atoms || [];
+        const baseAtoms = baseStructure.atoms || [];
+        const sugarR3AttachmentPointAtomId = sugarAtoms.includes(
+          bondBetweenSugarAndBase.begin,
+        )
+          ? bondBetweenSugarAndBase.begin
+          : bondBetweenSugarAndBase.end;
+        const sugarR3AttachmentAtom = struct.atoms.get(
+          sugarR3AttachmentPointAtomId,
+        );
+        const baseR1AttachmentPointAtomId = baseAtoms.includes(
+          bondBetweenSugarAndBase.begin,
+        )
+          ? bondBetweenSugarAndBase.begin
+          : bondBetweenSugarAndBase.end;
+        const baseR1AttachmentAtom = struct.atoms.get(
+          baseR1AttachmentPointAtomId,
+        );
+
+        editor.assignConnectionPointAtom(
+          baseR1AttachmentPointAtomId,
+          AttachmentPointName.R1,
+          assignedAttachmentPointsByMonomer.get(rnaPresetWizardState.base),
+          rnaPresetWizardState.base.structure,
+          true,
+          getConnectionLeavingAtom(
+            KetMonomerClass.Base,
             AttachmentPointName.R1,
-            assignedAttachmentPointsByMonomer.get(rnaPresetWizardState.base),
-            rnaPresetWizardState.base.structure,
-            true,
-            getConnectionLeavingAtom(
-              KetMonomerClass.Base,
-              AttachmentPointName.R1,
-            ),
-            sugarR3AttachmentAtom?.pp,
-          );
-          editor.assignConnectionPointAtom(
-            sugarR3AttachmentPointAtomId,
+          ),
+          sugarR3AttachmentAtom?.pp,
+        );
+        editor.assignConnectionPointAtom(
+          sugarR3AttachmentPointAtomId,
+          AttachmentPointName.R3,
+          assignedAttachmentPointsByMonomer.get(rnaPresetWizardState.sugar),
+          rnaPresetWizardState.sugar.structure,
+          true,
+          getConnectionLeavingAtom(
+            KetMonomerClass.Sugar,
             AttachmentPointName.R3,
-            assignedAttachmentPointsByMonomer.get(rnaPresetWizardState.sugar),
-            rnaPresetWizardState.sugar.structure,
-            true,
-            getConnectionLeavingAtom(
-              KetMonomerClass.Sugar,
-              AttachmentPointName.R3,
-            ),
-            baseR1AttachmentAtom?.pp,
-          );
-        }
-
-        if (
-          bondBetweenSugarAndPhosphate &&
-          sugarStructure &&
-          phosphateStructure
-        ) {
-          const sugarAtoms = sugarStructure.atoms || [];
-          const phosphateAtoms = phosphateStructure.atoms || [];
-          const sugarPhosphateAttachmentPointAtomId = sugarAtoms.includes(
-            bondBetweenSugarAndPhosphate.begin,
-          )
-            ? bondBetweenSugarAndPhosphate.begin
-            : bondBetweenSugarAndPhosphate.end;
-          const sugarPhosphateAttachmentAtom = struct.atoms.get(
-            sugarPhosphateAttachmentPointAtomId,
-          );
-          const phosphateSugarAttachmentPointAtomId = phosphateAtoms.includes(
-            bondBetweenSugarAndPhosphate.begin,
-          )
-            ? bondBetweenSugarAndPhosphate.begin
-            : bondBetweenSugarAndPhosphate.end;
-          const phosphateSugarAttachmentAtom = struct.atoms.get(
-            phosphateSugarAttachmentPointAtomId,
-          );
-
-          editor.assignConnectionPointAtom(
-            sugarPhosphateAttachmentPointAtomId,
-            sugarPhosphateAttachmentPointName,
-            assignedAttachmentPointsByMonomer.get(rnaPresetWizardState.sugar),
-            rnaPresetWizardState.sugar.structure,
-            true,
-            getConnectionLeavingAtom(
-              KetMonomerClass.Sugar,
-              sugarPhosphateAttachmentPointName,
-            ),
-            phosphateSugarAttachmentAtom?.pp,
-          );
-          editor.assignConnectionPointAtom(
-            phosphateSugarAttachmentPointAtomId,
-            phosphateSugarAttachmentPointName,
-            assignedAttachmentPointsByMonomer.get(
-              rnaPresetWizardState.phosphate,
-            ),
-            rnaPresetWizardState.phosphate.structure,
-            true,
-            getConnectionLeavingAtom(
-              KetMonomerClass.Phosphate,
-              phosphateSugarAttachmentPointName,
-            ),
-            sugarPhosphateAttachmentAtom?.pp,
-          );
-        }
+          ),
+          baseR1AttachmentAtom?.pp,
+        );
       }
 
-      monomersToSave.forEach((monomerToSave) => {
-        const atomIdMap = new Map<number, number>();
-        const bondIdMap = new Map<number, number>();
-        const structure = editor.structSelected(
-          monomerToSave.structure,
-          atomIdMap,
-          bondIdMap,
+      if (
+        bondBetweenSugarAndPhosphate &&
+        sugarStructure &&
+        phosphateStructure
+      ) {
+        const sugarAtoms = sugarStructure.atoms || [];
+        const phosphateAtoms = phosphateStructure.atoms || [];
+        const sugarPhosphateAttachmentPointAtomId = sugarAtoms.includes(
+          bondBetweenSugarAndPhosphate.begin,
+        )
+          ? bondBetweenSugarAndPhosphate.begin
+          : bondBetweenSugarAndPhosphate.end;
+        const sugarPhosphateAttachmentAtom = struct.atoms.get(
+          sugarPhosphateAttachmentPointAtomId,
         );
-        const monomerAssignedAttachmentPoints =
-          assignedAttachmentPointsByMonomer.get(monomerToSave);
+        const phosphateSugarAttachmentPointAtomId = phosphateAtoms.includes(
+          bondBetweenSugarAndPhosphate.begin,
+        )
+          ? bondBetweenSugarAndPhosphate.begin
+          : bondBetweenSugarAndPhosphate.end;
+        const phosphateSugarAttachmentAtom = struct.atoms.get(
+          phosphateSugarAttachmentPointAtomId,
+        );
 
-        const remappedAttachmentPoints = new Map<
+        editor.assignConnectionPointAtom(
+          sugarPhosphateAttachmentPointAtomId,
+          sugarPhosphateAttachmentPointName,
+          assignedAttachmentPointsByMonomer.get(rnaPresetWizardState.sugar),
+          rnaPresetWizardState.sugar.structure,
+          true,
+          getConnectionLeavingAtom(
+            KetMonomerClass.Sugar,
+            sugarPhosphateAttachmentPointName,
+          ),
+          phosphateSugarAttachmentAtom?.pp,
+        );
+        editor.assignConnectionPointAtom(
+          phosphateSugarAttachmentPointAtomId,
+          phosphateSugarAttachmentPointName,
+          assignedAttachmentPointsByMonomer.get(rnaPresetWizardState.phosphate),
+          rnaPresetWizardState.phosphate.structure,
+          true,
+          getConnectionLeavingAtom(
+            KetMonomerClass.Phosphate,
+            phosphateSugarAttachmentPointName,
+          ),
+          sugarPhosphateAttachmentAtom?.pp,
+        );
+      }
+    }
+
+    monomersToSave.forEach((monomerToSave) => {
+      const atomIdMap = new Map<number, number>();
+      const bondIdMap = new Map<number, number>();
+      const structure = editor.structSelected(
+        monomerToSave.structure,
+        atomIdMap,
+        bondIdMap,
+      );
+      const monomerAssignedAttachmentPoints =
+        assignedAttachmentPointsByMonomer.get(monomerToSave);
+
+      const remappedAttachmentPoints = new Map<
+        AttachmentPointName,
+        [number, number]
+      >();
+      monomerAssignedAttachmentPoints?.forEach(
+        ([attachmentAtomId, leavingGroupAtomId], attachmentPointKey) => {
+          const mappedAttachmentAtomId = atomIdMap.get(attachmentAtomId);
+          const mappedLeavingGroupAtomId = atomIdMap.get(leavingGroupAtomId);
+
+          if (
+            !isNumber(mappedAttachmentAtomId) ||
+            !isNumber(mappedLeavingGroupAtomId)
+          ) {
+            return;
+          }
+
+          remappedAttachmentPoints.set(attachmentPointKey, [
+            mappedAttachmentAtomId,
+            mappedLeavingGroupAtomId,
+          ]);
+        },
+      );
+
+      // Determine if this monomer should be hidden
+      const shouldBeHidden = isRnaPresetType;
+
+      // Auto-assign properties for hidden monomers
+      const valuesToSave = shouldBeHidden
+        ? autoAssignPropertiesForHiddenMonomer(
+            monomerToSave.values,
+            rnaPresetWizardState.preset.name,
+          )
+        : monomerToSave.values;
+
+      const result = editor.saveNewMonomer({
+        type: valuesToSave.type as KetMonomerClass,
+        symbol: valuesToSave.symbol,
+        name: valuesToSave.name || valuesToSave.symbol,
+        naturalAnalogue: valuesToSave.naturalAnalogue,
+        modificationTypes:
+          modificationTypes.length > 0 ? modificationTypes : undefined,
+        aliasHELM: valuesToSave.aliasHELM,
+        aliasBILN: valuesToSave.aliasBILN,
+        structure,
+        attachmentPoints: remappedAttachmentPoints as Map<
           AttachmentPointName,
           [number, number]
-        >();
-        monomerAssignedAttachmentPoints?.forEach(
-          ([attachmentAtomId, leavingGroupAtomId], attachmentPointKey) => {
-            const mappedAttachmentAtomId = atomIdMap.get(attachmentAtomId);
-            const mappedLeavingGroupAtomId = atomIdMap.get(leavingGroupAtomId);
-
-            if (
-              !isNumber(mappedAttachmentAtomId) ||
-              !isNumber(mappedLeavingGroupAtomId)
-            ) {
-              return;
-            }
-
-            remappedAttachmentPoints.set(attachmentPointKey, [
-              mappedAttachmentAtomId,
-              mappedLeavingGroupAtomId,
-            ]);
-          },
-        );
-
-        // Determine if this monomer should be hidden
-        const shouldBeHidden = isRnaPresetType;
-
-        // Auto-assign properties for hidden monomers
-        const valuesToSave = shouldBeHidden
-          ? autoAssignPropertiesForHiddenMonomer(
-              monomerToSave.values,
-              rnaPresetWizardState.preset.name,
-            )
-          : monomerToSave.values;
-
-        const result = editor.saveNewMonomer({
-          type: valuesToSave.type as KetMonomerClass,
-          symbol: valuesToSave.symbol,
-          name: valuesToSave.name || valuesToSave.symbol,
-          naturalAnalogue: valuesToSave.naturalAnalogue,
-          modificationTypes:
-            modificationTypes.length > 0 ? modificationTypes : undefined,
-          aliasHELM: valuesToSave.aliasHELM,
-          aliasBILN: valuesToSave.aliasBILN,
-          structure,
-          attachmentPoints: remappedAttachmentPoints as Map<
-            AttachmentPointName,
-            [number, number]
-          >,
-          // Mark monomers as hidden when they are part of a preset and don't have all properties filled
-          hidden: shouldBeHidden,
-        });
-
-        monomersData.push({
-          ...result,
-          monomerStructureInWizard: monomerToSave.structure as Selection,
-          atomIdMap,
-        });
+        >,
+        // Mark monomers as hidden when they are part of a preset and don't have all properties filled
+        hidden: shouldBeHidden,
       });
 
-      const saved = await finishMonomerCreation(monomersData, {
-        rnaPresetName: rnaPresetWizardState.preset.name,
-        phosphatePosition,
+      monomersData.push({
+        ...result,
+        monomerStructureInWizard: monomerToSave.structure as Selection,
+        atomIdMap,
       });
-      if (!saved) {
-        return;
-      }
+    });
 
-      dispatch(onAction(selectRectangleAction));
-      resetWizard();
-      dispatch(
-        showSnackbarNotification(
-          isRnaPresetType
-            ? NotificationMessages.creationRNASuccessful
-            : originalMonomerItem
-              ? 'The monomer was successfully updated in the library.'
-              : NotificationMessages.creationSuccessful,
-        ),
-      );
+    const saved = await finishMonomerCreation(monomersData, {
+      rnaPresetName: rnaPresetWizardState.preset.name,
+      phosphatePosition,
+    });
+    if (!saved) {
+      return;
     }
+
+    dispatch(onAction(selectRectangleAction));
+    resetWizard();
+    dispatch(
+      showSnackbarNotification(
+        isRnaPresetType
+          ? NotificationMessages.creationRNASuccessful
+          : originalMonomerItem
+            ? 'The monomer was successfully updated in the library.'
+            : NotificationMessages.creationSuccessful,
+      ),
+    );
   };
 
   const ketcherEditorRootElement = document.querySelector(
@@ -2363,15 +2375,19 @@ const MonomerCreationWizardInternal = ({
                 onOk: async () => {
                   setLeavingGroupDialogMessage('');
 
-                  wizardState.structure = {
+                  const selection: Selection = {
                     atoms: [...editor.render.ctab.molecule.atoms.keys()],
                     bonds: [...editor.render.ctab.molecule.bonds.keys()],
                   };
+                  wizardStateDispatch({
+                    type: 'SetStructure',
+                    structure: selection,
+                  });
 
                   const atomIdMap = new Map<number, number>();
                   const bondIdMap = new Map<number, number>();
                   const structure = editor.structSelected(
-                    wizardState.structure,
+                    selection,
                     atomIdMap,
                     bondIdMap,
                   );
@@ -2393,7 +2409,7 @@ const MonomerCreationWizardInternal = ({
                   const saved = await finishMonomerCreation([
                     {
                       ...monomerData,
-                      monomerStructureInWizard: wizardState.structure,
+                      monomerStructureInWizard: selection,
                       atomIdMap,
                     },
                   ]);

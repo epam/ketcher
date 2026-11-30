@@ -839,21 +839,25 @@ export class Struct {
       if (!a1 || !a2) return;
 
       a1.sgs.forEach((sgid) => {
-        if (!a2.sgs.has(sgid)) {
-          const sg = this.sgroups.get(sgid);
-          assert(sg, `SGroup ${sgid} not found`);
-          sg.xBonds.push(bid);
-          arrayAddIfMissing(sg.neiAtoms, bond.end);
+        if (a2.sgs.has(sgid)) {
+          return;
         }
+
+        const sg = this.sgroups.get(sgid);
+        assert(sg, `SGroup ${sgid} not found`);
+        sg.xBonds.push(bid);
+        arrayAddIfMissing(sg.neiAtoms, bond.end);
       });
 
       a2.sgs.forEach((sgid) => {
-        if (!a1.sgs.has(sgid)) {
-          const sg = this.sgroups.get(sgid);
-          assert(sg, `SGroup ${sgid} not found`);
-          sg.xBonds.push(bid);
-          arrayAddIfMissing(sg.neiAtoms, bond.begin);
+        if (a1.sgs.has(sgid)) {
+          return;
         }
+
+        const sg = this.sgroups.get(sgid);
+        assert(sg, `SGroup ${sgid} not found`);
+        sg.xBonds.push(bid);
+        arrayAddIfMissing(sg.neiAtoms, bond.begin);
       });
     });
   }
@@ -1049,26 +1053,26 @@ export class Struct {
   }
 
   getAvgClosestAtomDistance(): number {
-    let totalDist = 0;
-    let minDist;
+    let totalDistance = 0;
+    let minDistance;
     const keys = [...this.atoms.keys()];
     let k;
     let j;
     for (k = 0; k < keys.length; ++k) {
-      minDist = -1;
+      minDistance = -1;
       for (j = 0; j < keys.length; ++j) {
         if (j === k) continue;
         const atomJ = this.atoms.get(keys[j]);
         const atomK = this.atoms.get(keys[k]);
         assert(atomJ, `Atom ${keys[j]} not found`);
         assert(atomK, `Atom ${keys[k]} not found`);
-        const dist = Vec2.dist(atomJ.pp, atomK.pp);
-        if (minDist < 0 || minDist > dist) minDist = dist;
+        const distance = Vec2.dist(atomJ.pp, atomK.pp);
+        if (minDistance < 0 || minDistance > distance) minDistance = distance;
       }
-      totalDist += minDist;
+      totalDistance += minDistance;
     }
 
-    return keys.length > 0 ? totalDist / keys.length : -1;
+    return keys.length > 0 ? totalDistance / keys.length : -1;
   }
 
   checkBondExists(begin: number, end: number): boolean {
@@ -1145,14 +1149,16 @@ export class Struct {
     const components: ConnectedComponent[] = [];
     this.atoms.forEach((atom, aid) => {
       if (
-        (shouldDiscardExistingFragments || atom.fragment < 0) &&
-        !addedAtoms.has(aid) &&
-        !this.isAtomFromMacromolecule(aid)
+        (!shouldDiscardExistingFragments && atom.fragment >= 0) ||
+        addedAtoms.has(aid) ||
+        this.isAtomFromMacromolecule(aid)
       ) {
-        const component = this.findConnectedComponent(aid);
-        components.push(component);
-        addedAtoms = addedAtoms.union(component);
+        return;
       }
+
+      const component = this.findConnectedComponent(aid);
+      components.push(component);
+      addedAtoms = addedAtoms.union(component);
     });
 
     return components;
@@ -1353,8 +1359,11 @@ export class Struct {
   }
 
   loopIsConvex(loop: LoopHalfBondIds): boolean {
-    return loop.every((item, k, loopArr) => {
-      const angle = this.halfBondAngle(item, loopArr[(k + 1) % loopArr.length]);
+    return loop.every((item, k, loopArray) => {
+      const angle = this.halfBondAngle(
+        item,
+        loopArray[(k + 1) % loopArray.length],
+      );
       return angle <= 0;
     });
   }
@@ -1363,8 +1372,8 @@ export class Struct {
   //  by measuring the total angle between bonds
   loopIsInner(loop: LoopHalfBondIds): boolean {
     let totalAngle = 2 * Math.PI;
-    loop.forEach((hbida, k, loopArr) => {
-      const hbidb = loopArr[(k + 1) % loopArr.length];
+    loop.forEach((hbida, k, loopArray) => {
+      const hbidb = loopArray[(k + 1) % loopArray.length];
       const hbb = this.halfBonds.get(hbidb);
       assert(hbb, `HalfBond ${hbidb} not found`);
       const angle = this.halfBondAngle(hbida, hbidb);
@@ -1491,8 +1500,8 @@ export class Struct {
     }
 
     if (atom.explicitValence >= 0) {
-      const elem = Elements.get(atom.label);
-      atom.implicitH = elem
+      const element = Elements.get(atom.label);
+      atom.implicitH = element
         ? atom.explicitValence - atom.calcValenceMinusHyd(correctConn)
         : 0;
       if (atom.implicitH < 0) {
@@ -1509,11 +1518,13 @@ export class Struct {
     shouldIncludeAtomsInCollapsedSgroups = false,
   ) {
     this.sgroups.forEach((item) => {
-      if (item.data.fieldName === 'MRV_IMPLICIT_H') {
-        const atom = this.atoms.get(item.atoms[0]);
-        assert(atom, `Atom ${item.atoms[0]} not found`);
-        atom.hasImplicitH = true;
+      if (item.data.fieldName !== 'MRV_IMPLICIT_H') {
+        return;
       }
+
+      const atom = this.atoms.get(item.atoms[0]);
+      assert(atom, `Atom ${item.atoms[0]} not found`);
+      atom.hasImplicitH = true;
     });
 
     if (list) {
@@ -1537,10 +1548,10 @@ export class Struct {
         atom.stereoLabel = null;
         atom.stereoParity = 0;
       } else {
-        const stereoProp = stereAtomsMap.get(id);
-        if (stereoProp) {
-          atom.stereoLabel = stereoProp.stereoLabel;
-          atom.stereoParity = stereoProp.stereoParity;
+        const stereoProperty = stereAtomsMap.get(id);
+        if (stereoProperty) {
+          atom.stereoLabel = stereoProperty.stereoLabel;
+          atom.stereoParity = stereoProperty.stereoParity;
         }
       }
     });
@@ -1852,37 +1863,39 @@ export class Struct {
       }
 
       const flipValue = sGroup.monomer.monomerItem.transformation?.flip;
-      if (flipValue) {
-        sGroup.atoms.forEach((atomId) => {
-          const atom = this.atoms.get(atomId);
-          if (!atom) {
-            return;
-          }
-
-          atom.pp = atom.pp.add(flipPointByCenter(atom.pp, center, flipValue));
-        });
-
-        const sGroupBonds = new Set<number>(
-          sGroup.atoms.flatMap((atomId) => atomToBonds.get(atomId) ?? []),
-        );
-
-        sGroupBonds.forEach((bondId) => {
-          const bond = this.bonds.get(bondId);
-          if (!bond || bond.type !== Bond.PATTERN.TYPE.SINGLE) {
-            return;
-          }
-
-          if (
-            bond.stereo === Bond.PATTERN.STEREO.UP ||
-            bond.stereo === Bond.PATTERN.STEREO.DOWN
-          ) {
-            bond.stereo =
-              bond.stereo === Bond.PATTERN.STEREO.UP
-                ? Bond.PATTERN.STEREO.DOWN
-                : Bond.PATTERN.STEREO.UP;
-          }
-        });
+      if (!flipValue) {
+        return;
       }
+
+      sGroup.atoms.forEach((atomId) => {
+        const atom = this.atoms.get(atomId);
+        if (!atom) {
+          return;
+        }
+
+        atom.pp = atom.pp.add(flipPointByCenter(atom.pp, center, flipValue));
+      });
+
+      const sGroupBonds = new Set<number>(
+        sGroup.atoms.flatMap((atomId) => atomToBonds.get(atomId) ?? []),
+      );
+
+      sGroupBonds.forEach((bondId) => {
+        const bond = this.bonds.get(bondId);
+        if (!bond || bond.type !== Bond.PATTERN.TYPE.SINGLE) {
+          return;
+        }
+
+        if (
+          bond.stereo === Bond.PATTERN.STEREO.UP ||
+          bond.stereo === Bond.PATTERN.STEREO.DOWN
+        ) {
+          bond.stereo =
+            bond.stereo === Bond.PATTERN.STEREO.UP
+              ? Bond.PATTERN.STEREO.DOWN
+              : Bond.PATTERN.STEREO.UP;
+        }
+      });
     });
   }
 
@@ -2026,15 +2039,17 @@ export class Struct {
     this.bonds.set(bondId, newBond);
 
     this.bondInitHalfBonds(bondId);
-    const newBondObj = this.bonds.get(bondId);
-    if (newBondObj?.hb1 && newBondObj?.hb2) {
-      // Populate dir/norm/ang before atomAddNeighbor, which sorts neighbors
-      // by hb.ang — inserting with ang=0 (the HalfBond default) would place
-      // the half-bond in the wrong position in the neighbor list.
-      this.halfBondUpdate(newBondObj.hb1);
-      this.halfBondUpdate(newBondObj.hb2);
-      this.atomAddNeighbor(newBondObj.hb1);
-      this.atomAddNeighbor(newBondObj.hb2);
+    const newBondObject = this.bonds.get(bondId);
+    if (!newBondObject?.hb1 || !newBondObject?.hb2) {
+      return;
     }
+
+    // Populate dir/norm/ang before atomAddNeighbor, which sorts neighbors
+    // by hb.ang — inserting with ang=0 (the HalfBond default) would place
+    // the half-bond in the wrong position in the neighbor list.
+    this.halfBondUpdate(newBondObject.hb1);
+    this.halfBondUpdate(newBondObject.hb2);
+    this.atomAddNeighbor(newBondObject.hb1);
+    this.atomAddNeighbor(newBondObject.hb2);
   }
 }

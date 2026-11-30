@@ -210,6 +210,17 @@ The system SHALL ensure that _Edit_ loads the original attributes, while _Duplic
 - **THEN** _Edit_ loads the original attributes, while _Duplicate and Edit_ loads copied attributes with the existing copy suffix rules
 - **AND** saving a duplicate adds a new library monomer without replacing the original canvas instances
 
+### Requirement: Reverting an edited library monomer to its default
+
+The system SHALL ensure that a monomer card's three-dot menu offers _Revert to Default…_ only for a monomer that still shares its type and code with a bundled default monomer but whose content was since edited; choosing it restores that one library entry to the bundled version, leaving canvas instances and every other library entry untouched, closes the menu, and the option no longer appears for it afterward. If the monomer is on canvas and/or participates in a library preset the default version can still satisfy, a matching confirmation is shown first; if the default version is missing an attachment point the monomer currently has and it participates in a preset, reverting is blocked with an error instead, regardless of canvas presence.
+
+#### Scenario: Reverting an edited library monomer to its default
+
+- **WHEN** the user chooses _Revert to Default…_ for an edited default monomer
+- **THEN** the library entry is restored to the bundled default version, canvas instances and other library entries are untouched, the menu closes, and _Revert to Default…_ no longer appears for it
+- **AND** if the monomer is on canvas and/or participates in a satisfiable preset, a matching confirmation is shown before reverting
+- **AND** if the default version cannot satisfy a preset the monomer participates in, reverting is blocked with an error instead, regardless of canvas presence
+
 ### Requirement: Returning from the monomer wizard
 
 The system SHALL ensure that the previous Flex, Snake, or Sequence mode is restored; and discarding preserves the original canvas; saving canvas changes preserves Flex placement and lays out structured modes.

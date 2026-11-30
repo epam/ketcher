@@ -47,11 +47,7 @@ describe('ServerFormatter Mol V3000 monomer library context', () => {
       new DrawingEntitiesManager(),
     );
 
-    expect(convert).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      undefined,
-    );
+    expect(convert).toHaveBeenCalledWith(expect.anything(), expect.anything());
   });
 
   it('keeps library transfer enabled for Mol V3000 exports containing monomers', async () => {

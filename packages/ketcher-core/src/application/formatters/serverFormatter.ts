@@ -70,18 +70,20 @@ export class ServerFormatter implements StructFormatter {
         struct,
         drawingEntitiesManager,
       );
-      const convertResult = await this.#structService.convert(
-        {
-          struct: stringifiedStruct,
-          output_format: formatProperties.mime,
-        },
-        { ...this.#options, ...formatProperties.options },
+      const convertData = {
+        struct: stringifiedStruct,
+        output_format: formatProperties.mime,
+      };
+      const convertOptions = {
+        ...this.#options,
+        ...formatProperties.options,
+      };
+      const convertResult =
         this.#format === SupportedFormat.molV3000 && drawingEntitiesManager
-          ? {
+          ? await this.#structService.convert(convertData, convertOptions, {
               skipMonomerLibraryTransfer: !drawingEntitiesManager.hasMonomers,
-            }
-          : undefined,
-      );
+            })
+          : await this.#structService.convert(convertData, convertOptions);
 
       return convertResult.struct;
     } catch (error: unknown) {

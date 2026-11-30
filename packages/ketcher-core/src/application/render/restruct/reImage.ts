@@ -2,11 +2,14 @@ import { LayerMap } from './generalEnumTypes';
 import ReObject from './reobject';
 import type ReStruct from './restruct';
 import type { RaphaelPath } from './raphaelTypes';
-import type {
-  Image,
-  ImageReferenceName,
-  ImageReferencePositionInfo,
+import {
+  type Image,
+  type ImageReferenceName,
+  type ImageReferencePositionInfo,
+  imageReferencePositionsFromBox,
 } from 'domain/entities/image';
+import { distanceToBox } from 'domain/staticObjects/geometry';
+import type { Box } from 'domain/staticObjects/types';
 import type { RenderOptions } from 'application/render/render.types';
 import { Scale } from 'domain/helpers';
 import type { RaphaelPaper, RaphaelSet } from 'raphael';
@@ -68,54 +71,27 @@ export class ReImage extends ReObject {
     );
   }
 
+  private getSelectionBox(renderOptions: RenderOptions): Box {
+    // We need just one additional pixel for selection dots to not overlap with image
+    const padding = this.getScale(renderOptions) + 1;
+    const offset = new Vec2(padding, padding);
+
+    return {
+      min: Scale.modelToCanvas(
+        this.image.getTopLeftPosition(),
+        renderOptions,
+      ).sub(offset),
+      max: Scale.modelToCanvas(
+        this.image.getBottomRightPosition(),
+        renderOptions,
+      ).add(offset),
+    };
+  }
+
   private getSelectionReferencePositions(
     renderOptions: RenderOptions,
   ): GetReferencePositions {
-    // We need just one additional pixel for selection dots to not overlap with image
-    const scale = this.getScale(renderOptions) + 1;
-    const [
-      topLeftPosition,
-      topRightPosition,
-      bottomRightPosition,
-      bottomLeftPosition,
-    ] = this.image
-      .getCornerPositions()
-      .map((position) => Scale.modelToCanvas(position, renderOptions));
-    const selectionTopLeftPosition = topLeftPosition.sub(
-      new Vec2(scale, scale),
-    );
-    const selectionTopRightPosition = topRightPosition.add(
-      new Vec2(scale, -1 * scale),
-    );
-    const selectionBottomRightPosition = bottomRightPosition.add(
-      new Vec2(scale, scale),
-    );
-    const selectionBottomLeftPosition = bottomLeftPosition.add(
-      new Vec2(-1 * scale, scale),
-    );
-
-    return {
-      topLeftPosition: selectionTopLeftPosition,
-      topMiddlePosition: Vec2.centre(
-        selectionTopLeftPosition,
-        selectionTopRightPosition,
-      ),
-      topRightPosition: selectionTopRightPosition,
-      rightMiddlePosition: Vec2.centre(
-        selectionTopRightPosition,
-        selectionBottomRightPosition,
-      ),
-      bottomRightPosition: selectionBottomRightPosition,
-      bottomMiddlePosition: Vec2.centre(
-        selectionBottomLeftPosition,
-        selectionBottomRightPosition,
-      ),
-      bottomLeftPosition: selectionBottomLeftPosition,
-      leftMiddlePosition: Vec2.centre(
-        selectionTopLeftPosition,
-        selectionBottomLeftPosition,
-      ),
-    };
+    return imageReferencePositionsFromBox(this.getSelectionBox(renderOptions));
   }
 
   private drawSelectionLine(
@@ -301,22 +277,7 @@ export class ReImage extends ReObject {
   }
 
   calculateDistanceToPoint(point: Vec2, renderOptions: RenderOptions): number {
-    if (this.isPointInsidePolygon(point, renderOptions)) {
-      return 0;
-    }
-    const {
-      topLeftPosition,
-      topRightPosition,
-      bottomRightPosition,
-      bottomLeftPosition,
-    } = this.getSelectionReferencePositions(renderOptions);
-
-    return Math.min(
-      point.calculateDistanceToLine([topLeftPosition, topRightPosition]),
-      point.calculateDistanceToLine([topRightPosition, bottomRightPosition]),
-      point.calculateDistanceToLine([bottomRightPosition, bottomLeftPosition]),
-      point.calculateDistanceToLine([bottomLeftPosition, topLeftPosition]),
-    );
+    return distanceToBox(this.getSelectionBox(renderOptions), point);
   }
 
   calculateClosestReferencePosition(
@@ -347,17 +308,5 @@ export class ReImage extends ReObject {
         distance: Number.POSITIVE_INFINITY,
       } as ClosestReferencePosition,
     );
-  }
-
-  isPointInsidePolygon(point: Vec2, renderOptions: RenderOptions): boolean {
-    const referencePositions =
-      this.getSelectionReferencePositions(renderOptions);
-
-    return point.isInsidePolygon([
-      referencePositions.topLeftPosition,
-      referencePositions.topRightPosition,
-      referencePositions.bottomRightPosition,
-      referencePositions.bottomLeftPosition,
-    ]);
   }
 }

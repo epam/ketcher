@@ -106,6 +106,44 @@ export function LeftMenuComponent() {
           />
         </Menu.Submenu>
       </Menu.Group>
+      <Menu.Group>
+        <Menu.Submenu
+          disabled={isDisabled}
+          testId="macro-shapes-drop-down-button"
+          needOpenByMenuItemClick={false}
+        >
+          <Menu.Item
+            itemId="shape-ellipse"
+            title={t('toolbar:tools.shapeEllipse')}
+            testId="macro-shape-ellipse"
+            disabled={isDisabled}
+          />
+          <Menu.Item
+            itemId="shape-rectangle"
+            title={t('toolbar:tools.shapeRectangle')}
+            testId="macro-shape-rectangle"
+            disabled={isDisabled}
+          />
+          <Menu.Item
+            itemId="shape-line"
+            title={t('toolbar:tools.shapeLine')}
+            testId="macro-shape-line"
+            disabled={isDisabled}
+          />
+        </Menu.Submenu>
+        <Menu.Item
+          itemId="text"
+          title={t('toolbar:tools.addText')}
+          testId="macro-text"
+          disabled={isDisabled}
+        />
+        <Menu.Item
+          itemId="images"
+          title={t('toolbar:tools.addImage')}
+          testId="macro-images"
+          disabled={isDisabled}
+        />
+      </Menu.Group>
     </Menu>
   );
 }

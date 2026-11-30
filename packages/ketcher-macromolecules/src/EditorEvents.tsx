@@ -25,6 +25,7 @@ import {
 import { openErrorModal, openErrorTooltip, openModal } from 'state/modal';
 import {
   ConfirmationDialogOnlyProps,
+  TextEditorModalOnlyProps,
   InsertionConnectionOnlyProps,
   MonomerConnectionOnlyProps,
 } from 'components/modal/modalContainer';
@@ -45,6 +46,7 @@ import {
   BondRenderer,
   SGroupRenderer,
   SettingsManager,
+  getSavedMacroSelectionToolName,
   guardForMacromoleculesEditor,
 } from 'ketcher-core';
 import { selectAllPresets } from 'state/rna-builder';
@@ -136,6 +138,8 @@ export const EditorEvents = () => {
     const handleOpenConfirmationDialog = (
       additionalProps: ConfirmationDialogOnlyProps,
     ) => dispatch(openModal({ name: 'confirmationDialog', additionalProps }));
+    const handleOpenTextEditor = (additionalProps: TextEditorModalOnlyProps) =>
+      dispatch(openModal({ name: 'textEditor', additionalProps }));
 
     if (editor) {
       editor.events.error.add(handleError);
@@ -147,15 +151,10 @@ export const EditorEvents = () => {
         handleOpenInsertionConnectionModal,
       );
       editor.events.openConfirmationDialog.add(handleOpenConfirmationDialog);
+      editor.events.openTextEditor.add(handleOpenTextEditor);
       editor.events.selectTool.add(selectToolHandler);
 
-      // Initialize with saved selection tool or default to rectangle
-      const savedSelectionTool = SettingsManager.getSelectionTool('macro');
-      const initialTool = savedSelectionTool?.opts
-        ? `select-${savedSelectionTool.opts}`
-        : 'select-rectangle';
-
-      editor.events.selectTool.dispatch([initialTool]);
+      editor.events.selectTool.dispatch([getSavedMacroSelectionToolName()]);
     }
 
     return () => {
@@ -172,6 +171,7 @@ export const EditorEvents = () => {
       editor?.events.openConfirmationDialog.remove(
         handleOpenConfirmationDialog,
       );
+      editor?.events.openTextEditor.remove(handleOpenTextEditor);
     };
   }, [editor, dispatch]);
 

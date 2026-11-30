@@ -136,8 +136,8 @@ describe('TemplateTool collapsed group placement', () => {
       configurable: true,
       value: () => document.documentElement.getBoundingClientRect(),
     });
-    jest.spyOn(ketcherProvider, 'getKetcher').mockReturnValue({
-      changeEvent: { dispatch: jest.fn() },
+    vi.spyOn(ketcherProvider, 'getKetcher').mockReturnValue({
+      changeEvent: { dispatch: vi.fn() },
     } as unknown as ReturnType<typeof ketcherProvider.getKetcher>);
     const salt = new Struct();
     salt.name = salt.abbreviation = 'acetic acid';
@@ -147,7 +147,7 @@ describe('TemplateTool collapsed group placement', () => {
   afterEach(() => {
     Reflect.deleteProperty(document, 'getBoundingClientRect');
     SaltsAndSolventsProvider.getInstance().setSaltsAndSolventsList([]);
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it.each([
@@ -171,7 +171,7 @@ describe('TemplateTool collapsed group placement', () => {
         {},
         {},
       );
-      const removeFG = jest.fn(() => Promise.resolve());
+      const removeFG = vi.fn(() => Promise.resolve());
       editor.event.removeFG.add(removeFG);
       const struct = groupStructure(name);
       if (attached) {
@@ -432,7 +432,7 @@ describe('TemplateTool collapsed group placement', () => {
     const group = [...struct.sgroups.values()][0];
     group.data.expanded = true;
     editor.struct(struct);
-    const removeFG = jest.fn(() => Promise.resolve());
+    const removeFG = vi.fn(() => Promise.resolve());
     editor.event.removeFG.add(removeFG);
     const before = chemicalState(editor.struct());
     const atom = [...editor.struct().atoms.values()][1];
@@ -483,14 +483,12 @@ describe('TemplateTool collapsed group placement', () => {
         const bond = editor.render.ctab.bonds.get(0);
         if (!bond) throw new Error('Target bond not found');
         const center = Scale.modelToCanvas(position, editor.render.options);
-        jest
-          .spyOn(bond, 'getSelectionPoints')
-          .mockReturnValue([
-            center.add(new Vec2(-10, -5)),
-            center.add(new Vec2(-10, 5)),
-            center.add(new Vec2(10, 5)),
-            center.add(new Vec2(10, -5)),
-          ]);
+        vi.spyOn(bond, 'getSelectionPoints').mockReturnValue([
+          center.add(new Vec2(-10, -5)),
+          center.add(new Vec2(-10, 5)),
+          center.add(new Vec2(10, 5)),
+          center.add(new Vec2(10, -5)),
+        ]);
       }
       const event = new MouseEvent('mousedown', {
         clientX: point.x,

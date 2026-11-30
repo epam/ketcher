@@ -13,7 +13,7 @@ permissions:
 # The model Claude runs on. Set the AUTOTEST_MODEL repository variable to
 # change it without a code change; the default applies when it is unset.
 env:
-  AUTOTEST_MODEL: ${{ vars.AUTOTEST_MODEL || 'claude-sonnet-5-5' }}
+  AUTOTEST_MODEL: ${{ vars.AUTOTEST_MODEL || 'claude-opus-5-5' }}
 
 jobs:
   implement-autotests:

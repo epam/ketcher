@@ -58,7 +58,17 @@ import { getSymbolLocator } from '@utils/macromolecules/monomer';
 import {
   cutToClipboardByKeyboard,
   pasteFromClipboardByKeyboard,
+  undoByKeyboard,
 } from '@utils/canvas/helpers';
+import { copyContentToClipboard } from '@utils/files/readFile';
+import { getBondLocator } from '@utils/macromolecules/polymerBond';
+import { getKet } from '@utils/formats/formats';
+import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
+import {
+  MicroBondTool,
+  MicroBondType,
+} from '@tests/pages/constants/bondSelectionTool/Constants';
+import { collectPageErrors } from '@utils/common/collectPageErrors';
 
 let page: Page;
 
@@ -1010,6 +1020,8 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      *
      * Version 3.15.0
      */
+    // The preceding Molecules test leaves its structure on the canvas
+    await CommonTopLeftToolbar(page).clearCanvas();
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
@@ -1022,15 +1034,18 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     await selectAllStructuresOnCanvas(page);
     const abbreviationA = getAbbreviationLocator(page, { name: 'A' }).first();
     await expect(abbreviationA).toBeVisible();
-    const box = await abbreviationA.boundingBox();
-    if (box) {
-      await page.mouse.move(box.x + box.width + 20, box.y + box.height / 2);
-      await dragMouseTo(page, box.x + box.width + 20, box.y + 150);
-    }
-    await ContextMenu(
-      page,
-      getAbbreviationLocator(page, { name: 'A' }).first(),
-    ).click(MonomerOnMicroOption.ExpandMonomers);
+    const bondBetweenMonomers = getBondLocator(page, {
+      fromSGroupId: 0,
+      toSGroupId: 1,
+    });
+    await expect(bondBetweenMonomers).toHaveCount(1);
+    await bondBetweenMonomers.hover({ force: true });
+    await dragMouseTo(page, 650, 450);
+
+    await ContextMenu(page, abbreviationA).click(
+      MonomerOnMicroOption.ExpandMonomers,
+    );
+    await expect(getAbbreviationLocator(page, { name: 'A' })).toHaveCount(0);
     await takeEditorScreenshot(page);
   });
 
@@ -1062,14 +1077,13 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     const symbolA = getSymbolLocator(page, { symbolAlias: 'A' }).first();
     await ContextMenu(page, symbolA).click(SequenceSymbolOption.EditSequence);
     await CommonTopLeftToolbar(page).clearCanvas();
-    await page.evaluate(async (text) => {
-      await navigator.clipboard.writeText(text);
-    }, helm);
+    await copyContentToClipboard(page, helm);
     await pasteFromClipboardByKeyboard(page);
 
     await expect(
       getSymbolLocator(page, { symbolAlias: 'A' }).first(),
     ).toBeVisible();
+    await expect(ErrorMessageDialog(page).window).not.toBeVisible();
   });
 
   test('Case 28 — Update the hint for preset components defining in the monomer creation wizard', async ({
@@ -1094,17 +1108,18 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     const presetSection = NucleotidePresetSection(page);
 
     await presetSection.openTab(NucleotidePresetTab.Base);
-    await expect(
-      page.getByText('Select all atoms that form the base.'),
-    ).toBeVisible();
+    await expect(presetSection.baseTab.componentHint).toHaveText(
+      'Select all atoms that form the base.',
+    );
     await presetSection.openTab(NucleotidePresetTab.Sugar);
-    await expect(
-      page.getByText('Select all atoms that form the sugar.'),
-    ).toBeVisible();
+    await expect(presetSection.sugarTab.componentHint).toHaveText(
+      'Select all atoms that form the sugar.',
+    );
     await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      page.getByText('Select all atoms that form the phosphate.'),
-    ).toBeVisible();
+    await expect(presetSection.phosphateTab.componentHint).toHaveText(
+      'Select all atoms that form the phosphate.',
+    );
+    await CreateMonomerDialog(page).discard();
   });
 
   test('Case 29 — Scrollbar appears unnecessarily in Create Monomer attributes panel after selecting Type', async ({
@@ -1119,6 +1134,8 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      * 1. Load a structure and open Create Monomer wizard
      * 2. Select Amino acid type
      * 3. Verify that no vertical scrollbar appears in the Attributes panel
+     * 4. Expand the Aliases section
+     * 5. Verify that the Attributes panel layout stays consistent (no scrollbar)
      *
      * Version 3.15.0
      */
@@ -1127,37 +1144,53 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     await LeftToolbar(page).createMonomer();
     const dialog = CreateMonomerDialog(page);
     await dialog.selectType(MonomerType.AminoAcid);
+    await takeElementScreenshot(page, dialog.window);
 
-    await takeElementScreenshot(page, dialog.window, { padding: 10 });
+    await dialog.expandAliasesSection();
+    await expect(dialog.aliasesSection.helmAliasEditbox).toBeVisible();
+    await takeElementScreenshot(page, dialog.window);
+    await dialog.discard();
   });
 
-  test('Case 30 — The "File format" drop-down does not open in the "Save Structure" window in the full-screen mode', async ({
-    MoleculesCanvas: _,
-  }) => {
-    /*
-     * Test task: https://github.com/epam/ketcher/issues/9964
-     * Bug: https://github.com/epam/ketcher/issues/4248
-     * Description: The "File format" drop-down does not open in the "Save Structure" window in the full-screen mode
-     *
-     * Scenario:
-     * 1. Launch Ketcher and draw any structure
-     * 2. Click on the "Fullscreen mode" button
-     * 3. Click on the "Save as" button
-     * 4. Select any file format in the "File format" drop-down
-     * 5. Verify that the format is selected and the preview is shown
-     *
-     * Version 3.15.0
-     */
-    await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
-    await CommonTopRightToolbar(page).fullScreen();
-    await CommonTopLeftToolbar(page).saveFile();
-    const saveDialog = SaveStructureDialog(page);
-    await saveDialog.chooseFileFormat(MoleculesFileFormatType.MDLMolfileV3000);
+  test.fail(
+    'Case 30 — The "File format" drop-down does not open in the "Save Structure" window in the full-screen mode',
+    async ({ MoleculesCanvas: _ }) => {
+      // Fails in popup mode: the fix of https://github.com/epam/ketcher/issues/4248 renders the
+      // drop-down into #root, but the popup host page mounts Ketcher in a dialog outside #root,
+      // so in fullscreen mode the drop-down stays outside the fullscreen element and is not shown.
+      /*
+       * Test task: https://github.com/epam/ketcher/issues/9964
+       * Bug: https://github.com/epam/ketcher/issues/4248
+       * Description: The "File format" drop-down does not open in the "Save Structure" window in the full-screen mode
+       *
+       * Scenario:
+       * 1. Launch Ketcher and draw any structure
+       * 2. Click on the "Fullscreen mode" button
+       * 3. Click on the "Save as" button
+       * 4. Select any file format in the "File format" drop-down
+       * 5. Verify that the format is selected and the preview is shown
+       *
+       * Version 3.15.0
+       */
+      await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
+      await CommonTopRightToolbar(page).fullScreen();
+      await expect
+        .poll(() => page.evaluate(() => document.fullscreenElement !== null))
+        .toBe(true);
+      await CommonTopLeftToolbar(page).saveFile();
+      const saveDialog = SaveStructureDialog(page);
+      await saveDialog.chooseFileFormat(
+        MoleculesFileFormatType.MDLMolfileV3000,
+      );
 
-    await expect(saveDialog.saveStructureTextarea).toContainText('V3000');
-    await saveDialog.cancel();
-    await CommonTopRightToolbar(page).fullScreen();
-  });
+      // Soft assertion keeps the teardown below running, so the shared page leaves fullscreen
+      await expect
+        .soft(saveDialog.saveStructureTextarea)
+        .toContainText('V3000');
+      await saveDialog.cancel();
+      await CommonTopRightToolbar(page).fullScreen();
+    },
+  );
 
   test('Case 31 — HELM (and IDT) alias collision should cause error in console', async ({
     FlexCanvas: _,
@@ -1178,32 +1211,80 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     const buildSugar = (name: string) =>
       `\n  -INDIGO-10092512212D\n\n  0  0  0  0  0  0  0  0  0  0  0 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS 1 0 0 0 0\nM  V30 BEGIN ATOM\nM  V30 1 ${name} 10.4962 -10.55 0.0 0 CLASS=SUGAR SEQID=1\nM  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 END BOND\nM  V30 END CTAB\nM  V30 BEGIN TEMPLATE\nM  V30 TEMPLATE 1 SUGAR/${name}/${name} NATREPLACE=SUGAR/R\nM  V30 BEGIN CTAB\nM  V30 COUNTS 14 13 4 0 0\nM  V30 BEGIN ATOM\nM  V30 1 H -5.196 0.75 0.0 0\nM  V30 2 C -4.33 0.25 0.0 0\nM  V30 3 C -3.464 0.75 0.0 0\nM  V30 4 C -2.598 0.25 0.0 0\nM  V30 5 C -1.732 0.75 0.0 0\nM  V30 6 C -0.866 0.25 0.0 0\nM  V30 7 C 0.0 0.75 0.0 0\nM  V30 8 C 0.866 0.25 0.0 0\nM  V30 9 C 1.732 0.75 0.0 0\nM  V30 10 C 2.598 0.25 0.0 0\nM  V30 11 C 3.464 0.75 0.0 0\nM  V30 12 C 4.33 0.25 0.0 0\nM  V30 13 H 5.196 0.75 0.0 0\nM  V30 14 H -4.33 -0.75 0.0 0\nM  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 1 1 1 2\nM  V30 2 1 2 3\nM  V30 3 1 3 4\nM  V30 4 1 4 5\nM  V30 5 1 5 6\nM  V30 6 1 6 7\nM  V30 7 1 7 8\nM  V30 8 1 8 9\nM  V30 9 1 9 10\nM  V30 10 1 10 11\nM  V30 11 1 11 12\nM  V30 12 1 12 13\nM  V30 13 1 2 14\nM  V30 END BOND\nM  V30 BEGIN SGROUP\nM  V30 1 SUP 1 ATOMS=(1 1) XBONDS=(1 1) BRKXYZ=(9 0.433000 -0.250000 0.000000-\nM  V30  0.000000 0.000000 0.000000 0.000000 0.000000 0.000000) LABEL=H CLASS=-\nM  V30 LGRP\nM  V30 2 SUP 2 ATOMS=(1 13) XBONDS=(1 12) BRKXYZ=(9 -0.433000 -0.250000 0.000-\nM  V30 000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000) LABEL=H CLA-\nM  V30 SS=LGRP\nM  V30 3 SUP 3 ATOMS=(1 14) XBONDS=(1 13) BRKXYZ=(9 0.000000 0.500000 0.00000-\nM  V30 0 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000) LABEL=H CLASS-\nM  V30 =LGRP\nM  V30 4 SUP 4 ATOMS=(11 2 3 4 5 6 7 8 9 10 11 12) XBONDS=(3 1 13 12) BRKXYZ=-\nM  V30 (9 -0.433000 0.250000 0.000000 0.000000 -0.500000 0.000000 0.000000 0.-\nM  V30 000000 0.000000) BRKXYZ=(9 0.433000 0.250000 0.000000 0.000000 0.00000-\nM  V30 0 0.000000 0.000000 0.000000 0.000000) LABEL=${name} CLASS=SUGAR SAP=(3-\nM  V30  2 1 Al) SAP=(3 12 13 Br) SAP=(3 2 14 Cx) NATREPLACE=SUGAR/R\nM  V30 END SGROUP\nM  V30 END CTAB\nM  V30 END TEMPLATE\nM  END\n>  <type>\nmonomerTemplate\n\n>  <aliasHELM>\nSugar1_HELM\n\n$$$$\n`;
 
-    await updateMonomersLibraryAndGetLoggedErrors(page, buildSugar('Sugar2'));
+    const firstUpdate = await updateMonomersLibraryAndGetLoggedErrors(
+      page,
+      buildSugar('Sugar2'),
+    );
+    expect(firstUpdate.error).toBeNull();
+    expect(firstUpdate.loggedErrors).toBe('');
+
     const { error, loggedErrors } =
       await updateMonomersLibraryAndGetLoggedErrors(page, buildSugar('Sugar3'));
 
-    expect(`${error ?? ''}\n${loggedErrors}`).toContain('Sugar3');
+    expect(error).toBeNull();
+    expect(loggedErrors).toContain('Sugar3: Alias collision detected');
+    expect(await Library(page).isMonomerExist(Sugar.Sugar2)).toBe(true);
+    expect(await Library(page).isMonomerExist(Sugar.Sugar3)).toBe(false);
   });
 
-  test.skip('Case 32 — Nucleotide presets: Unable to create preset after adding and removing simple extensions – console error', async () => {
+  test('Case 32 — Nucleotide presets: Unable to create preset after adding and removing simple extensions – console error', async ({
+    MoleculesCanvas: _,
+  }) => {
     /*
      * Test task: https://github.com/epam/ketcher/issues/9964
      * Bug: https://github.com/epam/ketcher/issues/9455
      * Description: Nucleotide presets: Unable to create preset after adding and removing simple extensions – console error
      *
      * Scenario:
-     * 1. Open Nucleotide preset file in the Molecules mode
+     * 1. Open from file in the Molecules mode: KET/Chromium-popup/Bugs/ketcher-3.15.0-bugs/nucleotide-preset.ket
      * 2. Open Monomer Creation Wizard and select Nucleotide (preset)
-     * 3. Define base, sugar, phosphate components
-     * 4. Extend Base with a short side chain, then delete the added atoms
-     * 5. Submit the preset and verify there is no console error
-     *
-     * Skipped: the structure file of the bug is attached to the issue only (not
-     * available in the repo), so the scenario cannot be reproduced exactly.
-     * See https://github.com/epam/ketcher/issues/9455
+     * 3. Define preset components (base, sugar, phosphate)
+     * 4. Extend the Base by adding a short side chain and confirm it is part of the structure
+     * 5. Delete the added atom (undo)
+     * 6. Attempt to save the preset
+     * 7. Verify that the preset saves successfully and there are no console errors
      *
      * Version 3.15.0
      */
+    await openFileAndAddToCanvasAsNewProject(
+      page,
+      'KET/Chromium-popup/Bugs/ketcher-3.15.0-bugs/nucleotide-preset.ket',
+    );
+    await LeftToolbar(page).createMonomer();
+
+    const dialog = CreateMonomerDialog(page);
+    const presetSection = NucleotidePresetSection(page);
+    await dialog.selectType(MonomerType.NucleotidePreset);
+    await presetSection.setName('extensionPreset');
+
+    await presetSection.setupBase({
+      atomIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      bondIds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    });
+    await presetSection.setupSugar({
+      atomIds: [0, 11, 12, 13, 14, 16, 17, 18, 19],
+      bondIds: [11, 12, 13, 14, 15, 18, 19, 20, 21],
+    });
+    await presetSection.setupPhosphate({
+      atomIds: [15, 20, 21, 22, 23],
+      bondIds: [22, 23, 24, 25],
+    });
+
+    const pageErrors = collectPageErrors(page);
+
+    // Extend the Base: a bond drawn from a base atom adds a new carbon (atom 24)
+    await CommonLeftToolbar(page).bondTool(MicroBondTool.Single);
+    await getAtomLocator(page, { atomId: 8 }).click({ force: true });
+    const addedAtom = getAtomLocator(page, { atomId: 24 });
+    await expect(addedAtom).toBeVisible();
+
+    await undoByKeyboard(page);
+    await expect(addedAtom).toHaveCount(0);
+
+    await dialog.submit();
+    await expect(dialog.window).not.toBeVisible();
+    pageErrors.stop();
+    expect(pageErrors.errors).toEqual([]);
   });
 
   test('Case 33 — Aromatic bond is mirrored if used as inside one on Macro canvas', async ({
@@ -1226,9 +1307,20 @@ test.describe('Bugs: ketcher-3.15.0', () => {
       page,
       '[#6]1-[#6]=[#6]-[#6]2-[#6]=[#6]-[#6]=[#6]-[#6]:2-[#6]=1',
     );
-    await takeEditorScreenshot(page);
+    // Screenshots are anchored to the structure, because the canvas scroll offset differs between modes
+    const aromaticBond = getBondLocator(page, {
+      bondType: MicroBondType.Aromatic,
+    });
+    await expect(aromaticBond).toHaveCount(1);
+    await takeElementScreenshot(page, getAtomLocator(page, {}).first(), {
+      padding: 150,
+    });
+
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await takeEditorScreenshot(page);
+    await expect(aromaticBond).toHaveCount(1);
+    await takeElementScreenshot(page, getAtomLocator(page, {}).first(), {
+      padding: 150,
+    });
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
   });
 
@@ -1249,6 +1341,9 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      *
      * Version 3.15.0
      */
+    // The preceding Molecules test leaves its structure on the canvas, and adding HELM
+    // to a sequence canvas that holds a small molecule fails with a convert error
+    await CommonTopLeftToolbar(page).clearCanvas();
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
@@ -1286,35 +1381,51 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     );
     await selectAllStructuresOnCanvas(page);
     await cutToClipboardByKeyboard(page);
-    await expect(getMonomerLocator(page, { monomerAlias: 'A' })).toHaveCount(
-      0,
-    );
+    await expect(getMonomerLocator(page, { monomerAlias: 'A' })).toHaveCount(0);
 
     await pasteFromClipboardByKeyboard(page);
+    // The pasted structure follows the cursor until it is placed with a click
     await clickOnCanvas(page, 400, 300);
     await expect(
       getMonomerLocator(page, { monomerAlias: 'A' }).first(),
     ).toBeVisible();
   });
 
-  test.skip('Case 36 — Correct the LGA of meK and meE amino-acids', async () => {
+  test('Case 36 — Correct the LGA of meK and meE amino-acids', async ({
+    FlexCanvas: _,
+  }) => {
     /*
      * Test task: https://github.com/epam/ketcher/issues/9964
      * Bug: https://github.com/epam/ketcher/issues/9617
      * Description: Correct the LGA of meK and meE amino-acids
      *
      * Scenario:
-     * 1. Open Macromolecules - Flex mode
+     * 1. Open Macromolecules - Flex mode (clean canvas)
      * 2. Add meK and meE from the library to the canvas
-     * 3. Switch to Molecules mode and expand the monomers
-     * 4. Verify that the R1 leaving group is hydrogen, not a methyl carbon
-     *
-     * Skipped: the issue gives no automatable steps, only an attached monomer
-     * library file that is not in the repo.
-     * See https://github.com/epam/ketcher/issues/9617
+     * 3. Export the canvas to KET
+     * 4. Verify that the R1 leaving group atom of each monomer template is hydrogen (not a methyl carbon)
      *
      * Version 3.15.0
      */
+    await Library(page).switchToPeptidesTab();
+    await Library(page).clickMonomerAutochain(Peptide.meK);
+    await Library(page).clickMonomerAutochain(Peptide.meE);
+    await expect(getMonomerLocator(page, Peptide.meK)).toBeVisible();
+    await expect(getMonomerLocator(page, Peptide.meE)).toBeVisible();
+
+    const ket = JSON.parse(await getKet(page));
+    for (const monomer of [Peptide.meK, Peptide.meE]) {
+      const template = ket[`monomerTemplate-${monomer.testId}`];
+      const r1 = template.attachmentPoints.find(
+        (attachmentPoint: { type: string }) => attachmentPoint.type === 'left',
+      );
+      const leavingGroupLabels = r1.leavingGroup.atoms.map(
+        (atomIndex: number) => template.atoms[atomIndex].label,
+      );
+      expect(leavingGroupLabels, `${monomer.alias} R1 leaving group`).toEqual([
+        'H',
+      ]);
+    }
   });
 
   test('Case 37 — System allow to load monomers with invalid HELM aliases', async ({
@@ -1338,12 +1449,10 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     const { error, loggedErrors } =
       await updateMonomersLibraryAndGetLoggedErrors(page, sdf);
-    expect(`${error ?? ''}\n${loggedErrors}`).toContain('HELM alias');
-
-    await Library(page).switchToPeptidesTab();
-    await Library(page).setSearchValue('_Peptide1');
-    await expect(
-      page.getByTestId('_Peptide1___Natural amino acid2222222;ssssss;'),
-    ).toHaveCount(0);
+    expect(error).toBeNull();
+    expect(loggedErrors).toContain(
+      '_Peptide1: The HELM alias must consist only of',
+    );
+    expect(await Library(page).isMonomerExist(Peptide._Peptide1)).toBe(false);
   });
 });

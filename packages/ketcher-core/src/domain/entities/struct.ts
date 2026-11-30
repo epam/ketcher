@@ -194,11 +194,11 @@ export class Struct {
   }
 
   hasRxnArrow(): boolean {
-    return this.rxnArrows.size >= 1;
+    return this.rxnArrows.size > 0;
   }
 
   hasMultitailArrow(): boolean {
-    return this.multitailArrows.size >= 1;
+    return this.multitailArrows.size > 0;
   }
 
   hasRxnPluses(): boolean {
@@ -223,7 +223,7 @@ export class Struct {
   }
 
   isSingleGroup(): boolean {
-    if (!this.sgroups.size || this.sgroups.size > 1) return false;
+    if (this.sgroups.size === 0 || this.sgroups.size > 1) return false;
     const sgroup = this.sgroups.values().next().value; // get sgroup from map
     return sgroup !== undefined && this.atoms.size === sgroup.atoms.length;
   }
@@ -293,7 +293,7 @@ export class Struct {
   }
 
   getFragment(fid: number | number[], aidMap?: Map<number, number>): Struct {
-    return this.clone(this.getFragmentIds(fid), null, true, aidMap);
+    return this.clone(this.getFragmentIds(fid), undefined, true, aidMap);
   }
 
   getFragmentOnly(
@@ -315,7 +315,7 @@ export class Struct {
     });
     return this.clone(
       atomSet,
-      null,
+      undefined,
       true,
       aidMap,
       new Pile(),
@@ -323,7 +323,7 @@ export class Struct {
       rgroupAttachmentPointSet,
       new Pile(),
       new Pile(),
-      null,
+      undefined,
       false,
       attachmentGroupSet,
     );
@@ -348,7 +348,7 @@ export class Struct {
     const atoms: Pile<number> = atomSet ?? new Pile<number>(this.atoms.keys());
     const requestedAttachmentGroups =
       attachmentGroupSet ??
-      (atomSet == null
+      (atomSet == undefined
         ? new Pile<number>(this.attachmentGroups.keys())
         : new Pile<number>());
     const attachmentGroups = requestedAttachmentGroups.filter((id) =>
@@ -569,28 +569,37 @@ export class Struct {
       }
 
       switch (bond.type) {
-        case Bond.PATTERN.TYPE.SINGLE:
+        case Bond.PATTERN.TYPE.SINGLE: {
           conn += 1;
           break;
-        case Bond.PATTERN.TYPE.DOUBLE:
+        }
+        case Bond.PATTERN.TYPE.DOUBLE: {
           conn += 2;
           break;
-        case Bond.PATTERN.TYPE.TRIPLE:
+        }
+        case Bond.PATTERN.TYPE.TRIPLE: {
           conn += 3;
           break;
+        }
         case Bond.PATTERN.TYPE.DATIVE:
-        case Bond.PATTERN.TYPE.HYDROGEN:
+        case Bond.PATTERN.TYPE.HYDROGEN: {
           break;
-        case Bond.PATTERN.TYPE.HAPTIC:
+        }
+        case Bond.PATTERN.TYPE.HAPTIC: {
           if (!isAllowedNonAttachmentGroupHapticBondMetal(atom)) {
             conn += 1;
           }
           break;
-        case Bond.PATTERN.TYPE.AROMATIC:
-          if (atom.neighbors.length === 1) return [-1, true];
-          return [atom.neighbors.length, true];
-        default:
+        }
+        case Bond.PATTERN.TYPE.AROMATIC: {
+          return [
+            atom.neighbors.length === 1 ? -1 : atom.neighbors.length,
+            true,
+          ];
+        }
+        default: {
           return [-1, false];
+        }
       }
     }
     return [conn, false];
@@ -830,21 +839,25 @@ export class Struct {
       if (!a1 || !a2) return;
 
       a1.sgs.forEach((sgid) => {
-        if (!a2.sgs.has(sgid)) {
-          const sg = this.sgroups.get(sgid);
-          assert(sg, `SGroup ${sgid} not found`);
-          sg.xBonds.push(bid);
-          arrayAddIfMissing(sg.neiAtoms, bond.end);
+        if (a2.sgs.has(sgid)) {
+          return;
         }
+
+        const sg = this.sgroups.get(sgid);
+        assert(sg, `SGroup ${sgid} not found`);
+        sg.xBonds.push(bid);
+        arrayAddIfMissing(sg.neiAtoms, bond.end);
       });
 
       a2.sgs.forEach((sgid) => {
-        if (!a1.sgs.has(sgid)) {
-          const sg = this.sgroups.get(sgid);
-          assert(sg, `SGroup ${sgid} not found`);
-          sg.xBonds.push(bid);
-          arrayAddIfMissing(sg.neiAtoms, bond.begin);
+        if (a1.sgs.has(sgid)) {
+          return;
         }
+
+        const sg = this.sgroups.get(sgid);
+        assert(sg, `SGroup ${sgid} not found`);
+        sg.xBonds.push(bid);
+        arrayAddIfMissing(sg.neiAtoms, bond.begin);
       });
     });
   }
@@ -896,7 +909,7 @@ export class Struct {
   }
 
   getCoordBoundingBox(atomSet?: Pile<number>): CoordBoundingBox {
-    let bb: CoordBoundingBox | null = null;
+    let bb: CoordBoundingBox | undefined;
     function extend(pp: Vec2 | Vec2[]) {
       const points = Array.isArray(pp) ? pp : [pp];
       if (points.length === 0) {
@@ -944,7 +957,7 @@ export class Struct {
   }
 
   getCoordBoundingBoxObj(): CoordBoundingBox {
-    let bb: CoordBoundingBox | null = null;
+    let bb: CoordBoundingBox | undefined;
     function extend(pp: Vec2) {
       if (bb) {
         bb.min = Vec2.min(bb.min, pp);
@@ -1026,11 +1039,11 @@ export class Struct {
   }
 
   /**
-   * A scale factor outside [0.01, 100] means the source geometry is degenerate;
-   * normalizing it would distort the drawing more than leaving it alone. Shared
-   * with rescaleMolecules() in serializers/mol/utils.js so the reaction-merge
-   * path applies the same rule rather than a copy of these bounds.
-   */
+  A scale factor outside [0.01, 100] means the source geometry is degenerate;
+  normalizing it would distort the drawing more than leaving it alone. Shared
+  with rescaleMolecules() in serializers/mol/utils.js so the reaction-merge
+  path applies the same rule rather than a copy of these bounds.
+  */
   static isRescaleFactorSane(scale: number): boolean {
     return (
       Number.isFinite(scale) &&
@@ -1040,27 +1053,26 @@ export class Struct {
   }
 
   getAvgClosestAtomDistance(): number {
-    let totalDist = 0;
-    let minDist;
-    let dist: number;
+    let totalDistance = 0;
+    let minDistance;
     const keys = [...this.atoms.keys()];
     let k;
     let j;
     for (k = 0; k < keys.length; ++k) {
-      minDist = -1;
+      minDistance = -1;
       for (j = 0; j < keys.length; ++j) {
         if (j === k) continue;
         const atomJ = this.atoms.get(keys[j]);
         const atomK = this.atoms.get(keys[k]);
         assert(atomJ, `Atom ${keys[j]} not found`);
         assert(atomK, `Atom ${keys[k]} not found`);
-        dist = Vec2.dist(atomJ.pp, atomK.pp);
-        if (minDist < 0 || minDist > dist) minDist = dist;
+        const distance = Vec2.dist(atomJ.pp, atomK.pp);
+        if (minDistance < 0 || minDistance > distance) minDistance = distance;
       }
-      totalDist += minDist;
+      totalDistance += minDistance;
     }
 
-    return keys.length > 0 ? totalDist / keys.length : -1;
+    return keys.length > 0 ? totalDistance / keys.length : -1;
   }
 
   checkBondExists(begin: number, end: number): boolean {
@@ -1121,7 +1133,7 @@ export class Struct {
   findConnectedComponents(shouldDiscardExistingFragments?: boolean) {
     // NB: this is a hack
     // TODO: need to maintain half-bond and neighbor structure permanently
-    if (!this.halfBonds.size) {
+    if (this.halfBonds.size === 0) {
       this.initHalfBonds();
       this.initNeighbors();
       const endpointIds = [
@@ -1137,14 +1149,16 @@ export class Struct {
     const components: ConnectedComponent[] = [];
     this.atoms.forEach((atom, aid) => {
       if (
-        (shouldDiscardExistingFragments || atom.fragment < 0) &&
-        !addedAtoms.has(aid) &&
-        !this.isAtomFromMacromolecule(aid)
+        (!shouldDiscardExistingFragments && atom.fragment >= 0) ||
+        addedAtoms.has(aid) ||
+        this.isAtomFromMacromolecule(aid)
       ) {
-        const component = this.findConnectedComponent(aid);
-        components.push(component);
-        addedAtoms = addedAtoms.union(component);
+        return;
       }
+
+      const component = this.findConnectedComponent(aid);
+      components.push(component);
+      addedAtoms = addedAtoms.union(component);
     });
 
     return components;
@@ -1250,14 +1264,14 @@ export class Struct {
   }
 
   /**
-   * Normalizes coordinates so the median bond length becomes 1 (Ketcher's canvas
-   * unit). Applied identically to every input format; rescaleMolecules() in
-   * serializers/mol/utils.js follows the same rule for the reaction-merge path.
-   *
-   * The median rather than the mean: a handful of distorted bonds used to drag the
-   * average far from 1, shrinking the whole drawing — shapes, texts and images
-   * included — on load. See issue #5275.
-   */
+  Normalizes coordinates so the median bond length becomes 1 (Ketcher's canvas
+  unit). Applied identically to every input format; rescaleMolecules() in
+  serializers/mol/utils.js follows the same rule for the reaction-merge path.
+
+  The median rather than the mean: a handful of distorted bonds used to drag the
+  average far from 1, shrinking the whole drawing — shapes, texts and images
+  included — on load. See issue #5275.
+  */
   rescale() {
     const median = this.getMedianBondLength();
     if (median <= 0) {
@@ -1345,8 +1359,11 @@ export class Struct {
   }
 
   loopIsConvex(loop: LoopHalfBondIds): boolean {
-    return loop.every((item, k, loopArr) => {
-      const angle = this.halfBondAngle(item, loopArr[(k + 1) % loopArr.length]);
+    return loop.every((item, k, loopArray) => {
+      const angle = this.halfBondAngle(
+        item,
+        loopArray[(k + 1) % loopArray.length],
+      );
       return angle <= 0;
     });
   }
@@ -1355,8 +1372,8 @@ export class Struct {
   //  by measuring the total angle between bonds
   loopIsInner(loop: LoopHalfBondIds): boolean {
     let totalAngle = 2 * Math.PI;
-    loop.forEach((hbida, k, loopArr) => {
-      const hbidb = loopArr[(k + 1) % loopArr.length];
+    loop.forEach((hbida, k, loopArray) => {
+      const hbidb = loopArray[(k + 1) % loopArray.length];
       const hbb = this.halfBonds.get(hbidb);
       assert(hbb, `HalfBond ${hbidb} not found`);
       const angle = this.halfBondAngle(hbida, hbidb);
@@ -1483,8 +1500,8 @@ export class Struct {
     }
 
     if (atom.explicitValence >= 0) {
-      const elem = Elements.get(atom.label);
-      atom.implicitH = elem
+      const element = Elements.get(atom.label);
+      atom.implicitH = element
         ? atom.explicitValence - atom.calcValenceMinusHyd(correctConn)
         : 0;
       if (atom.implicitH < 0) {
@@ -1501,11 +1518,13 @@ export class Struct {
     shouldIncludeAtomsInCollapsedSgroups = false,
   ) {
     this.sgroups.forEach((item) => {
-      if (item.data.fieldName === 'MRV_IMPLICIT_H') {
-        const atom = this.atoms.get(item.atoms[0]);
-        assert(atom, `Atom ${item.atoms[0]} not found`);
-        atom.hasImplicitH = true;
+      if (item.data.fieldName !== 'MRV_IMPLICIT_H') {
+        return;
       }
+
+      const atom = this.atoms.get(item.atoms[0]);
+      assert(atom, `Atom ${item.atoms[0]} not found`);
+      atom.hasImplicitH = true;
     });
 
     if (list) {
@@ -1529,10 +1548,10 @@ export class Struct {
         atom.stereoLabel = null;
         atom.stereoParity = 0;
       } else {
-        const stereoProp = stereAtomsMap.get(id);
-        if (stereoProp) {
-          atom.stereoLabel = stereoProp.stereoLabel;
-          atom.stereoParity = stereoProp.stereoParity;
+        const stereoProperty = stereAtomsMap.get(id);
+        if (stereoProperty) {
+          atom.stereoLabel = stereoProperty.stereoLabel;
+          atom.stereoParity = stereoProperty.stereoParity;
         }
       }
     });
@@ -1555,7 +1574,7 @@ export class Struct {
     */
     const connectedComponents = this.findConnectedComponents(true);
     const barriers: number[] = [];
-    let arrowPos: number | null = null;
+    let arrowPos: number | undefined;
 
     this.rxnArrows.forEach((item) => {
       // there's just one arrow
@@ -1566,7 +1585,7 @@ export class Struct {
       barriers.push(item.pp.x);
     });
 
-    if (arrowPos !== null) barriers.push(arrowPos);
+    if (arrowPos !== undefined) barriers.push(arrowPos);
 
     barriers.sort((a, b) => a - b);
 
@@ -1715,17 +1734,14 @@ export class Struct {
 
   getBondIdByHalfBond(halfBondId: number) {
     const halfBond = this.halfBonds.get(halfBondId);
-    if (halfBond) {
-      return halfBond.bid;
-    }
-    return undefined;
+    return halfBond ? halfBond.bid : undefined;
   }
 
   /**
-   * @returns visibleAtoms = selected atoms
-   *                       - atoms in contracted functional groups
-   *                       + functional groups's attachment atoms
-   */
+  @returns visibleAtoms = selected atoms
+                        - atoms in contracted functional groups
+                        + functional groups's attachment atoms
+  */
   getSelectedVisibleAtoms(selection: EditorSelection | null) {
     return (
       selection?.atoms?.filter((atomId) => {
@@ -1847,37 +1863,39 @@ export class Struct {
       }
 
       const flipValue = sGroup.monomer.monomerItem.transformation?.flip;
-      if (flipValue) {
-        sGroup.atoms.forEach((atomId) => {
-          const atom = this.atoms.get(atomId);
-          if (!atom) {
-            return;
-          }
-
-          atom.pp = atom.pp.add(flipPointByCenter(atom.pp, center, flipValue));
-        });
-
-        const sGroupBonds = new Set<number>(
-          sGroup.atoms.flatMap((atomId) => atomToBonds.get(atomId) ?? []),
-        );
-
-        sGroupBonds.forEach((bondId) => {
-          const bond = this.bonds.get(bondId);
-          if (!bond || bond.type !== Bond.PATTERN.TYPE.SINGLE) {
-            return;
-          }
-
-          if (
-            bond.stereo === Bond.PATTERN.STEREO.UP ||
-            bond.stereo === Bond.PATTERN.STEREO.DOWN
-          ) {
-            bond.stereo =
-              bond.stereo === Bond.PATTERN.STEREO.UP
-                ? Bond.PATTERN.STEREO.DOWN
-                : Bond.PATTERN.STEREO.UP;
-          }
-        });
+      if (!flipValue) {
+        return;
       }
+
+      sGroup.atoms.forEach((atomId) => {
+        const atom = this.atoms.get(atomId);
+        if (!atom) {
+          return;
+        }
+
+        atom.pp = atom.pp.add(flipPointByCenter(atom.pp, center, flipValue));
+      });
+
+      const sGroupBonds = new Set<number>(
+        sGroup.atoms.flatMap((atomId) => atomToBonds.get(atomId) ?? []),
+      );
+
+      sGroupBonds.forEach((bondId) => {
+        const bond = this.bonds.get(bondId);
+        if (!bond || bond.type !== Bond.PATTERN.TYPE.SINGLE) {
+          return;
+        }
+
+        if (
+          bond.stereo === Bond.PATTERN.STEREO.UP ||
+          bond.stereo === Bond.PATTERN.STEREO.DOWN
+        ) {
+          bond.stereo =
+            bond.stereo === Bond.PATTERN.STEREO.UP
+              ? Bond.PATTERN.STEREO.DOWN
+              : Bond.PATTERN.STEREO.UP;
+        }
+      });
     });
   }
 
@@ -2021,15 +2039,17 @@ export class Struct {
     this.bonds.set(bondId, newBond);
 
     this.bondInitHalfBonds(bondId);
-    const newBondObj = this.bonds.get(bondId);
-    if (newBondObj?.hb1 && newBondObj?.hb2) {
-      // Populate dir/norm/ang before atomAddNeighbor, which sorts neighbors
-      // by hb.ang — inserting with ang=0 (the HalfBond default) would place
-      // the half-bond in the wrong position in the neighbor list.
-      this.halfBondUpdate(newBondObj.hb1);
-      this.halfBondUpdate(newBondObj.hb2);
-      this.atomAddNeighbor(newBondObj.hb1);
-      this.atomAddNeighbor(newBondObj.hb2);
+    const newBondObject = this.bonds.get(bondId);
+    if (!newBondObject?.hb1 || !newBondObject?.hb2) {
+      return;
     }
+
+    // Populate dir/norm/ang before atomAddNeighbor, which sorts neighbors
+    // by hb.ang — inserting with ang=0 (the HalfBond default) would place
+    // the half-bond in the wrong position in the neighbor list.
+    this.halfBondUpdate(newBondObject.hb1);
+    this.halfBondUpdate(newBondObject.hb2);
+    this.atomAddNeighbor(newBondObject.hb1);
+    this.atomAddNeighbor(newBondObject.hb2);
   }
 }

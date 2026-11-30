@@ -143,6 +143,15 @@ const defaults = [
     },
   },
   {
+    files: ['demo/src/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: {
+        KetcherAPI: 'readonly',
+        KetcherFunctions: 'readonly',
+      },
+    },
+  },
+  {
     files: ['ketcher-autotests/**/*.{ts,tsx,js,jsx}'],
     rules: {
       'no-unused-vars': 'off',

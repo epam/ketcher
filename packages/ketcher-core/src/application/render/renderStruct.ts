@@ -77,6 +77,14 @@ export class RenderStruct {
     });
   }
 
+  private static getPolymerPxPerAngstrom(
+    usage: UsageInMacromolecule | undefined,
+  ) {
+    return usage === UsageInMacromolecule.MonomerPreview
+      ? MONOMER_PREVIEW_PX_PER_ANGSTROM
+      : Coordinates.modelToCanvas(new Vec2(1, 0)).x;
+  }
+
   /**
    * In polymer mode the structure is shown at the bond length of the
    * macromolecules canvas, so the svg has to be as large as the rendered
@@ -86,14 +94,6 @@ export class RenderStruct {
    * When the content does not fit the wrapper the svg keeps filling the wrapper
    * and the renderer fits the content into it.
    */
-  private static getPolymerPxPerAngstrom(
-    usage: UsageInMacromolecule | undefined,
-  ) {
-    return usage === UsageInMacromolecule.MonomerPreview
-      ? MONOMER_PREVIEW_PX_PER_ANGSTROM
-      : Coordinates.modelToCanvas(new Vec2(1, 0)).x;
-  }
-
   private static fitPolymerSvgToContent(
     render: Render,
     wrapperDimensions: Pick<DOMRectReadOnly, 'width' | 'height'>,
@@ -150,13 +150,6 @@ export class RenderStruct {
     preparedStruct.initNeighbors();
     preparedStruct.setImplicitHydrogen();
     preparedStruct.markFragments();
-    const structureSize = preparedStruct.getCoordBoundingBox();
-    const structureSizeInPixels = Coordinates.modelToCanvas(
-      new Vec2(
-        structureSize.max.x - structureSize.min.x,
-        structureSize.max.y - structureSize.min.y,
-      ),
-    );
 
     // Use pre-calculated wrapper dimensions if provided to avoid forced reflow
     // This is critical for batch rendering scenarios (e.g., template tables)
@@ -165,72 +158,26 @@ export class RenderStruct {
       width: wrapperElement.getBoundingClientRect().width,
       height: wrapperElement.getBoundingClientRect().height,
     };
-      // if (globalThis.isPolymerEditorTurnedOn) {
-      //   // Labels get the Molecules mode font size on screen, whatever the
-      //   // preview scale is
-      //   const labelFontSizeInUnits = getFontSizeInUnits(
-      //     MICRO_LABEL_FONT_PX,
-      //     renderOptions.microModeScale ?? DEFAULT_MICRO_MODE_SCALE,
-      //     this.getPolymerPxPerAngstrom(renderOptions.usageInMacromolecule),
-      //   );
-      //   extendedOptions.fontsz = labelFontSizeInUnits;
-      //   extendedOptions.fontszUnit = MeasurementUnits.Px;
-      //   extendedOptions.fontszsub = labelFontSizeInUnits;
-      //   extendedOptions.fontszsubUnit = MeasurementUnits.Px;
-      // }
-
-    const isStructureLessThanWrapper =
-      structureSizeInPixels.x < wrapperElementBoundingRect.width &&
-      structureSizeInPixels.y < wrapperElementBoundingRect.height;
-    const structureRectangleSize = Math.max(
-      structureSizeInPixels.x,
-      structureSizeInPixels.y,
-    );
-    const svgSize = isStructureLessThanWrapper
-      ? Math.min(
-          structureRectangleSize,
-          wrapperElementBoundingRect.width,
-          wrapperElementBoundingRect.height,
-        )
-      : undefined;
     const extendedOptions: Partial<RenderOptions> = {
       autoScale: true,
       ...renderOptions,
     };
-    // const preparedStruct = this.prepareStruct(struct.clone());
-    // preparedStruct.initHalfBonds();
-    // preparedStruct.initNeighbors();
-    // preparedStruct.setImplicitHydrogen();
-    // preparedStruct.markFragments();
-
-    // // Use pre-calculated wrapper dimensions if provided to avoid forced reflow
-    // // This is critical for batch rendering scenarios (e.g., template tables)
-    // // where getBoundingClientRect() would be called multiple times per frame
-    // const wrapperElementBoundingRect = wrapperDimensions || {
-    //   width: wrapperElement.getBoundingClientRect().width,
-    //   height: wrapperElement.getBoundingClientRect().height,
-    // };
-    // const extendedOptions: Partial<RenderOptions> = {
-    //   autoScale: true,
-    //   ...renderOptions,
-    // };
-
-    // if (globalThis.isPolymerEditorTurnedOn) {
-    //   extendedOptions.fontsz = 30;
-    //   extendedOptions.fontszsub = 20;
-    // }
 
     if (globalThis.isPolymerEditorTurnedOn) {
-      extendedOptions.fontsz = 30;
-      extendedOptions.fontszsub = 20;
-      extendedOptions.width = svgSize;
-      extendedOptions.height = svgSize;
+      // Labels get the Molecules mode font size on screen, whatever the
+      // preview scale is
+      const labelFontSizeInUnits = getFontSizeInUnits(
+        MICRO_LABEL_FONT_PX,
+        renderOptions.microModeScale ?? DEFAULT_MICRO_MODE_SCALE,
+        this.getPolymerPxPerAngstrom(renderOptions.usageInMacromolecule),
+      );
+      extendedOptions.fontsz = labelFontSizeInUnits;
+      extendedOptions.fontszUnit = MeasurementUnits.Px;
+      extendedOptions.fontszsub = labelFontSizeInUnits;
+      extendedOptions.fontszsubUnit = MeasurementUnits.Px;
     }
 
     const rnd = new Render(wrapperElement, extendedOptions);
-      // if (globalThis.isPolymerEditorTurnedOn) {
-      //   this.fitPolymerSvgToContent(rnd, wrapperElementBoundingRect);
-      // }
 
     if (!globalThis.isPolymerEditorTurnedOn) {
       preparedStruct.rescale();
@@ -239,17 +186,13 @@ export class RenderStruct {
     rnd.setMolecule(preparedStruct);
 
     if (globalThis.isPolymerEditorTurnedOn) {
+      this.fitPolymerSvgToContent(rnd, wrapperElementBoundingRect);
       // Raphael sets overflow:hidden as an inline style on the SVG element,
       // which clips bond strokes at the bounding-box edge and makes them
       // appear thinner than bonds in the interior. Override it so strokes
       // can paint the few pixels beyond the viewBox that they need.
       (rnd.paper.canvas as SVGSVGElement).style.overflow = 'visible';
     }
-    // if (window.isPolymerEditorTurnedOn) {
-    //   this.fitPolymerSvgToContent(rnd, wrapperElementBoundingRect);
-    // }
-
-    // this.removeSmallAttachmentPointLabelsInModal(rnd, options);
 
     this.removeSmallAttachmentPointLabelsInModal(rnd, options);
 

@@ -110,8 +110,9 @@ export class Bond extends BaseMicromoleculeEntity {
     > = {};
     for (const attribute in this.attrlist) {
       const key = attribute as keyof typeof Bond.attrlist;
-      if (key === 'stereo' || bond[key]) {
-        attributes[key] = bond[key] as never;
+      const value = bond[key];
+      if (key === 'stereo' || value) {
+        attributes[key] = value as never;
       }
     }
     return attributes;
@@ -226,7 +227,7 @@ export class Bond extends BaseMicromoleculeEntity {
   }
 
   static attrGetDefault(attribute: string) {
-    if (attribute in this.attrlist) {
+    if (Object.hasOwn(this.attrlist, attribute)) {
       return this.attrlist[attribute];
     }
   }

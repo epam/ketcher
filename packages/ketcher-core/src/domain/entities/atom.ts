@@ -194,7 +194,7 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
   }
 
   static attrGetDefault(attribute: string) {
-    if (attribute in Atom.attrlist) {
+    if (Object.hasOwn(Atom.attrlist, attribute)) {
       return Atom.attrlist[attribute];
     }
   }

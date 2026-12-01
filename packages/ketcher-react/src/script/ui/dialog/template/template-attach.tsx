@@ -275,7 +275,7 @@ class Attach extends Component<AttachProps> {
         bondid !== this.tmpl.props.bondid) &&
       name.trim().length > 0
       ? { name, attach: { atomid, bondid } }
-      : null;
+      : undefined;
   }
 
   checkIsValidName(name: string) {

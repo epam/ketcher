@@ -83,7 +83,7 @@ class OpenButton extends Component<OpenButtonProps, OpenButtonState> {
 
   open(ev: ChangeEvent<HTMLInputElement>) {
     const files = ev.target.files;
-    const noop = () => null;
+    const noop = () => {};
     const { onLoad = noop, onError = noop } = this.props;
 
     const opener = this.state.opener;

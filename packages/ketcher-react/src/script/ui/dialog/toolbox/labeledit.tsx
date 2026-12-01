@@ -61,7 +61,8 @@ export function serialize(lc: AtomLabelData): string {
 const LABEL_REGEX = /^(\d+)?([a-z*]{1,3})(\.|:|\^\^)?(\d+[-+]|[-+])?$/i;
 const VALID_GENERIC_LABELS = new Set(['A', 'Q', 'X', 'M']);
 
-const isValidLabel = (value: string): boolean => deserialize(value) !== null;
+const isValidLabel = (value: string): boolean =>
+  deserialize(value) !== undefined;
 
 function parseCharge(chargeStr: string): number {
   let charge = Number.parseInt(chargeStr, 10);
@@ -74,10 +75,10 @@ function parseCharge(chargeStr: string): number {
   return charge;
 }
 
-export function deserialize(value: string): AtomLabelData | null {
+export function deserialize(value: string): AtomLabelData | undefined {
   const match = LABEL_REGEX.exec(value);
   if (!match) {
-    return null;
+    return;
   }
 
   const label = match[2] === '*' ? 'A' : capitalize(match[2]);
@@ -89,7 +90,7 @@ export function deserialize(value: string): AtomLabelData | null {
 
   return VALID_GENERIC_LABELS.has(label) || Elements.get(label)
     ? { label, charge, isotope, radical }
-    : null;
+    : undefined;
 }
 
 function LabelEdit(props: Readonly<LabelEditProps>) {

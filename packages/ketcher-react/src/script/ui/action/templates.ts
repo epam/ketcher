@@ -33,7 +33,7 @@ const templateLib: Record<string, UiAction> = {
   'template-lib': {
     shortcut: 'Shift+t',
     title: 'toolbar:templates.structureLibrary',
-    action: { dialog: 'templates', prop: { tab: null } },
+    action: { dialog: 'templates', prop: { tab: undefined } },
     selected: (editor) =>
       isToolWithMode(editor._tool) && editor._tool.mode === 'classic',
     disabled: (_editor, _server, options) => !options.app.templates,

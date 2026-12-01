@@ -45,7 +45,7 @@ type Props = {
 type SaveButtonProps = PropsWithChildren<Props>;
 
 const SaveButton = (props: SaveButtonProps) => {
-  const noop = () => null;
+  const noop = () => {};
   const {
     server,
     filename = 'unnamed',

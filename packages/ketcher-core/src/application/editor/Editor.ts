@@ -132,7 +132,7 @@ import {
 import { SnakeLayoutCellWidth } from 'domain/constants';
 import { blurActiveElement } from '../../utilities/dom';
 import { provideEditorSettings } from 'application/editor/editorSettings';
-import { debounce } from 'lodash';
+import { debounce, isEqual } from 'lodash';
 import type { D3SvgElementSelection } from 'application/render/types';
 import type { EditorTheme } from 'domain/types/theme';
 import { SelectBase } from 'application/editor/tools/select/SelectBase';
@@ -250,6 +250,26 @@ let persistentMonomersLibraryParsedJson: IKetMacromoleculesContent | null =
 // via ketcher.updateMonomersLibrary or ketcher.replaceMonomersLibrary — are
 // never added here. See Editor.isUserMadeMonomer.
 let persistentUserCreatedMonomerRefs: Set<string> = new Set();
+
+// A pristine copy of the bundled default library, captured the first time
+// it is parsed from `monomers.ket` and before any stored/session edit is
+// replayed on top of it. `_monomersLibrary` / `_monomersLibraryParsedJson`
+// are mutated in place by `updateMonomersLibrary`, so this is the only
+// surviving record of a monomer's original definition once it is edited.
+// Never mutated after capture. See Editor.isEditedDefaultMonomer and
+// Editor.revertMonomerToDefault.
+let defaultMonomersLibrarySnapshot: MonomerItemType[] = [];
+let defaultMonomersLibraryParsedJsonSnapshot: IKetMacromoleculesContent | null =
+  null;
+
+const findDefaultMonomerTemplateByRef = (
+  ref: string,
+): MonomerItemType | undefined =>
+  defaultMonomersLibrarySnapshot.find(
+    (item) =>
+      !isAmbiguousMonomerLibraryItem(item) &&
+      getMonomerTemplateReferenceFromMonomerItem(item) === ref,
+  );
 
 const loadDefaultMonomersData = async () =>
   (await import('./data/monomers.ket')).default;
@@ -541,7 +561,21 @@ export class CoreEditor {
   > {
     try {
       const monomersDataRaw = await loadDefaultMonomersData();
-      return this.setMonomersLibrary(monomersDataRaw);
+      const result = this.setMonomersLibrary(monomersDataRaw);
+      // Only a fresh parse holds the untouched defaults; a 'cached' result
+      // reuses a previous editor's already-edited library, which is not a
+      // snapshot source. Capture once — this never runs again afterward.
+      if (result === 'loaded') {
+        defaultMonomersLibrarySnapshot = [...this._monomersLibrary];
+        defaultMonomersLibraryParsedJsonSnapshot = {
+          ...this._monomersLibraryParsedJson,
+          root: {
+            ...this._monomersLibraryParsedJson.root,
+            templates: [...this._monomersLibraryParsedJson.root.templates],
+          },
+        } as IKetMacromoleculesContent;
+      }
+      return result;
     } catch (error) {
       KetcherLogger.error('Editor::loadDefaultMonomersLibrary failed:', error);
       this.clearMonomersLibrary();
@@ -1130,6 +1164,40 @@ export class CoreEditor {
     return persistentUserCreatedMonomerRefs.has(ref);
   }
 
+  public isEditedDefaultMonomer(monomer: MonomerItemType): boolean {
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
+
+    if (!defaultMonomersLibraryParsedJsonSnapshot?.[ref]) {
+      return false;
+    }
+
+    return !isEqual(
+      this._monomersLibraryParsedJson[ref],
+      defaultMonomersLibraryParsedJsonSnapshot[ref],
+    );
+  }
+
+  public canDefaultMonomerSatisfyPresets(monomer: MonomerItemType): boolean {
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
+    const defaultMonomer = findDefaultMonomerTemplateByRef(ref);
+    if (!defaultMonomer) {
+      return true;
+    }
+
+    const { attachmentPointsList: requiredAttachmentPoints } =
+      BaseMonomer.getAttachmentPointDictFromMonomerDefinition(
+        monomer.attachmentPoints ?? [],
+      );
+    const { attachmentPointsList: defaultAttachmentPoints } =
+      BaseMonomer.getAttachmentPointDictFromMonomerDefinition(
+        defaultMonomer.attachmentPoints ?? [],
+      );
+
+    return requiredAttachmentPoints.every((attachmentPoint) =>
+      defaultAttachmentPoints.includes(attachmentPoint),
+    );
+  }
+
   /**
   Whether at least one instance of `monomer` is currently placed on the
   canvas, following the same ref-comparison idiom used elsewhere (e.g.
@@ -1173,6 +1241,52 @@ export class CoreEditor {
         JSON.stringify({ removedMonomerRef: ref }),
       );
     }
+    this.events.updateMonomersLibrary.dispatch();
+  }
+
+  public revertMonomerToDefault(monomer: MonomerItemType) {
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
+    const defaultMonomer = findDefaultMonomerTemplateByRef(ref);
+
+    if (!defaultMonomer || !defaultMonomersLibraryParsedJsonSnapshot?.[ref]) {
+      KetcherLogger.error(
+        `There is no default monomer with ref ${ref} to revert`,
+      );
+
+      return;
+    }
+
+    const existingMonomerIndex = this._monomersLibrary.findIndex(
+      (item) =>
+        !isAmbiguousMonomerLibraryItem(item) &&
+        getMonomerTemplateReferenceFromMonomerItem(item) === ref,
+    );
+
+    if (existingMonomerIndex === -1) {
+      return;
+    }
+
+    // Cloned so a later edit mutating `props.id` in place never reaches
+    // back into the shared, never-mutated snapshot.
+    this._monomersLibrary[existingMonomerIndex] = {
+      ...defaultMonomer,
+      props: { ...defaultMonomer.props },
+    };
+    this._monomersLibraryParsedJson[ref] = {
+      ...defaultMonomersLibraryParsedJsonSnapshot[ref],
+    };
+
+    SettingsManager.monomerLibraryUpdates =
+      SettingsManager.monomerLibraryUpdates.filter((update) => {
+        try {
+          return JSON.parse(update)?.editedMonomerRef !== ref;
+        } catch {
+          // Not an edit-update wrapper (e.g. a bare KET creation payload),
+          // so it cannot be one of this ref's edits — keep it.
+          return true;
+        }
+      });
+
     this.events.updateMonomersLibrary.dispatch();
   }
 

@@ -82,7 +82,8 @@
     "react-scripts": {
       "eslint": "10.9.0"
     },
-    "cross-spawn": "^7.1.0"
+    "cross-spawn": "^7.1.0",
+    "websocket-driver": "^0.8.0"
   },
   "dependencies": {
     "@playwright/test": "^1.65.0",

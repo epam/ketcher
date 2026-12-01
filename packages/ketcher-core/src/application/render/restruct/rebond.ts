@@ -1629,10 +1629,8 @@ function getBondMark(
   const p = c.add(new Vec2(n.x * (s.x + fixed), n.y * (s.y + fixed)));
   const path = draw.bondMark(render.paper, p, mark, options);
   if (tooltip) {
-    path.node.firstChild.setAttribute(
-      'data-tooltip',
-      utility.escapeHtml(tooltip),
-    );
+    (path.node.firstChild as SVGElement).dataset.tooltip =
+      utility.escapeHtml(tooltip);
   }
 
   return path;

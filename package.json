@@ -81,7 +81,8 @@
     "eslint": "10.9.0",
     "react-scripts": {
       "eslint": "10.9.0"
-    }
+    },
+    "cross-spawn": "^7.1.0"
   },
   "dependencies": {
     "@playwright/test": "^1.65.0",

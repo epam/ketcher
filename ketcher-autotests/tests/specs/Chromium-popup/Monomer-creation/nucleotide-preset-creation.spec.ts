@@ -4,6 +4,7 @@ import { pasteFromClipboardAndOpenAsNewProject } from '@utils/files/readFile';
 import {
   MonomerType,
   PresetType,
+  getVisibleCanvas,
   takeEditorScreenshot,
   takeElementScreenshot,
 } from '@utils/index';
@@ -826,5 +827,21 @@ test('Problematic atom is highlighted in red when Phosphate tab is active', asyn
 
   await dialog.submit();
 
-  await takeEditorScreenshot(page);
+  await expect(presetSection.phosphateTab).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const sharedAtom = getAtomLocator(page, { atomId: 4 });
+  const canvas = await getVisibleCanvas(page);
+  const redOutline = canvas.locator('circle[stroke="#f40724"]');
+  await expect(redOutline).toBeVisible();
+  await expect(redOutline).toHaveCSS('stroke', 'rgb(244, 7, 36)');
+  await expect(redOutline).toHaveAttribute(
+    'cx',
+    (await sharedAtom.getAttribute('cx')) ?? '',
+  );
+  await expect(redOutline).toHaveAttribute(
+    'cy',
+    (await sharedAtom.getAttribute('cy')) ?? '',
+  );
 });

@@ -125,6 +125,7 @@ export const Editor = (props: Props) => {
   const pendingWizardFinish = useRef<PendingWizardFinish | undefined>(
     undefined,
   );
+  const wizardFinishEditor = useRef<CoreEditor | undefined>(undefined);
   const togglePolymerEditor = useCallback(
     (isPolymerEditorVisible: boolean) => {
       const nextValue = isMacromoleculesEditorEnabled && isPolymerEditorVisible;
@@ -213,6 +214,22 @@ export const Editor = (props: Props) => {
       globalThis.isPolymerEditorTurnedOn = false;
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (!isMacromoleculesEditorEnabled || !macromoleculesEditor) return;
+
+    wizardFinishEditor.current = macromoleculesEditor;
+    return () => {
+      wizardFinishEditor.current = undefined;
+      const finish = pendingWizardFinish.current;
+      if (finish?.kind === 'preset') {
+        pendingWizardFinish.current = undefined;
+        finish.reject(
+          new Error('The RNA preset editor is no longer available.'),
+        );
+      }
+    };
+  }, [isMacromoleculesEditorEnabled, macromoleculesEditor]);
 
   /*
    * Runs after the macromolecules canvas is shown but before the browser
@@ -357,6 +374,11 @@ export const Editor = (props: Props) => {
         completePreset?: () => void,
       ) => {
         if (completePreset) {
+          if (wizardFinishEditor.current !== macromoleculesEditor) {
+            return Promise.reject(
+              new Error('The RNA preset editor is no longer available.'),
+            );
+          }
           return new Promise<void>((resolve, reject) => {
             pendingWizardFinish.current = {
               kind: 'preset',

@@ -211,6 +211,31 @@ describe('Editor monomer library revert-to-default', () => {
     ).toBe(originalFullName);
   });
 
+  it('reverts the live monomer without removing the stored edit when persistence is disabled', () => {
+    const [originalMonomer] = editor.monomersLibrary.filter(
+      (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
+    );
+    const ref = getMonomerTemplateReferenceFromMonomerItem(originalMonomer);
+    const originalTemplate = editor.monomersLibraryParsedJson[
+      ref
+    ] as IKetMonomerTemplate;
+    editMonomerLikeTheWizardDoes(editor, SettingsManager, ref, {
+      ...originalTemplate,
+      fullName: 'Stored name',
+    });
+    const storedUpdates = SettingsManager.monomerLibraryUpdates;
+    SettingsManager.persistMonomerLibraryUpdates = false;
+
+    const editedMonomer = findByRef(
+      editor.monomersLibrary,
+      ref,
+    ) as MonomerItemType;
+    editor.revertMonomerToDefault(editedMonomer);
+
+    expect(editor.monomersLibraryParsedJson[ref]).toEqual(originalTemplate);
+    expect(SettingsManager.monomerLibraryUpdates).toEqual(storedUpdates);
+  });
+
   it('keeps other edits and leaves a change from another tab unapplied when reverting a monomer', () => {
     const [firstMonomer, secondMonomer] = editor.monomersLibrary.filter(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),

@@ -77,12 +77,6 @@ Action factory functions (the `fromXxx(...)` helpers, organized by concern such 
 
 **Standard macro mutation pattern** (repeated across the editor, modes, and tools): get the editor's history adapter, build a Command from a drawing-entities-manager method, then hand the Command to both the history and the renderers container. The drawing-entities manager is the factory that produces Commands, and it is where the vast majority of Command construction happens.
 
-**Loaded RNA preset sessions**:
-
-- The wizard edits a temporary document with separate history while retaining the original shared stack and pointer. Closing restores the original history; restoring the original document adds no history entry.
-- Successful loaded-preset canvas replacement adds one micro Action or one macro Command. Saving without canvas targets adds no canvas entry. Canvas Undo does not remove the saved library version.
-- Precommit failure rolls back the canvas application and keeps the wizard retryable.
-
 ## Assumptions & constraints
 
 - UI/tools must never mutate `Struct` or the drawing-entities manager directly — always go through an Action/Command.

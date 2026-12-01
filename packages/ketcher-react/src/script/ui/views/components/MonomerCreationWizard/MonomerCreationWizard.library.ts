@@ -110,6 +110,7 @@ export const getCachedRnaPresetSource = (
 const persistPresetSave = (
   editor: CoreEditor,
   prepared: PreparedRnaPresetSave,
+  journalAtValidation: readonly string[] | undefined,
 ) => {
   if (prepared.source) {
     const library = editor.monomersLibraryParsedJson;
@@ -153,10 +154,17 @@ const persistPresetSave = (
       writes.set(CUSTOM_PRESETS, JSON.stringify(cached));
     }
   }
-  if (SettingsManager.persistMonomerLibraryUpdates) {
+  if (journalAtValidation !== undefined) {
     const settings = SettingsManager.getSettings();
+    const journal = settings.monomerLibraryUpdates ?? [];
+    SettingsManager.assertMonomerLibraryJournalCurrent(journal);
+    if (!isEqual(journal, journalAtValidation)) {
+      throw new Error(
+        'The monomer library changed while the RNA preset was being saved. Reload the editor and try again.',
+      );
+    }
     persistedUpdates = [
-      ...(settings.monomerLibraryUpdates ?? []),
+      ...journal,
       JSON.stringify({ presetUpdates: prepared.updates }),
     ];
     writes.set(
@@ -238,17 +246,11 @@ export const saveLibraryPreset = (
     const publish = (applyCanvas: () => void) => {
       if (provideEditorInstance(ketcher.id) !== editor)
         throw new Error('The RNA preset editor is no longer available.');
-      if (
-        SettingsManager.persistMonomerLibraryUpdates &&
-        SettingsManager.appliedMonomerLibraryUpdates !== undefined &&
-        !isEqual(
-          SettingsManager.monomerLibraryUpdates,
-          SettingsManager.appliedMonomerLibraryUpdates,
-        )
-      ) {
-        throw new Error(
-          'The monomer library has changed in another tab. Reload the editor before saving the RNA preset.',
-        );
+      const journalAtValidation = SettingsManager.persistMonomerLibraryUpdates
+        ? SettingsManager.monomerLibraryUpdates
+        : undefined;
+      if (journalAtValidation !== undefined) {
+        SettingsManager.assertMonomerLibraryJournalCurrent(journalAtValidation);
       }
       if (
         newPresetCodes.size &&
@@ -258,19 +260,13 @@ export const saveLibraryPreset = (
       }
       editor.updateRnaPresetLibrary(prepared.updates, () => {
         applyCanvas();
-        persistPresetSave(editor, prepared);
+        persistPresetSave(editor, prepared, journalAtValidation);
       });
     };
-    const complete = async () => {
+    await SettingsManager.withMonomerLibraryLock(async () => {
       if (completeCanvas) await completeCanvas(publish);
       else publish(() => undefined);
-    };
-    if (SettingsManager.persistMonomerLibraryUpdates && navigator.locks) {
-      await navigator.locks.request(
-        `${KETCHER_SAVED_SETTINGS_KEY}:rna-preset-save`,
-        complete,
-      );
-    } else await complete();
+    });
     try {
       ketcher.libraryUpdateEvent.dispatch(sdf);
     } catch (error) {
@@ -354,44 +350,53 @@ export const saveLibraryMonomer = async (
   const sdf = await ketcher.ensureMonomersLibraryDataInSdfFormat(ket, {
     format: 'ket',
   });
-  if (
-    !originalRef &&
-    editor.checkIfMonomerSymbolClassPairExists(template.alias, template.class)
-  ) {
-    throw new Error('A monomer with this code already exists.');
-  }
-  editor.updateMonomersLibrary(ket, originalRef, true);
-
-  /*
-   * Submitting after "Edit" replaces every instance of that monomer on the
-   * canvas with the new version. "Duplicate and Edit" leaves the canvas alone,
-   * and it is the only library entry point that passes no `original`.
-   *
-   * The canvas cannot be touched here — macromolecules mode is still hidden —
-   * so the swap is queued and performed by the editor on the way back.
-   */
-  if (original) {
-    const savedMonomerItem = editor.monomersLibrary.find(
-      (item) =>
-        !isAmbiguousMonomerLibraryItem(item) &&
-        getMonomerTemplateReferenceFromMonomerItem(item) === ref,
-    );
-
-    if (savedMonomerItem) {
-      editor.scheduleMonomerWizardInstanceReplacement({
-        monomerClass: original.props.MonomerClass,
-        symbol: original.props.MonomerCode ?? original.label,
-        newMonomerItem: savedMonomerItem,
-      });
+  await SettingsManager.withMonomerLibraryLock(() => {
+    SettingsManager.assertMonomerLibraryJournalCurrent();
+    if (
+      editedRef &&
+      !isEqual(editor.monomersLibraryParsedJson?.[editedRef], editedTemplate)
+    ) {
+      throw new Error('The original monomer has changed.');
     }
-  }
+    if (
+      !originalRef &&
+      editor.checkIfMonomerSymbolClassPairExists(template.alias, template.class)
+    ) {
+      throw new Error('A monomer with this code already exists.');
+    }
+    editor.updateMonomersLibrary(ket, originalRef, true);
 
-  if (SettingsManager.persistMonomerLibraryUpdates) {
-    SettingsManager.addMonomerLibraryUpdate(
-      originalRef
-        ? JSON.stringify({ data: ket, editedMonomerRef: originalRef })
-        : ket,
-    );
-  }
+    /*
+     * Submitting after "Edit" replaces every instance of that monomer on the
+     * canvas with the new version. "Duplicate and Edit" leaves the canvas alone,
+     * and it is the only library entry point that passes no `original`.
+     *
+     * The canvas cannot be touched here — macromolecules mode is still hidden —
+     * so the swap is queued and performed by the editor on the way back.
+     */
+    if (original) {
+      const savedMonomerItem = editor.monomersLibrary.find(
+        (item) =>
+          !isAmbiguousMonomerLibraryItem(item) &&
+          getMonomerTemplateReferenceFromMonomerItem(item) === ref,
+      );
+
+      if (savedMonomerItem) {
+        editor.scheduleMonomerWizardInstanceReplacement({
+          monomerClass: original.props.MonomerClass,
+          symbol: original.props.MonomerCode ?? original.label,
+          newMonomerItem: savedMonomerItem,
+        });
+      }
+    }
+
+    if (SettingsManager.persistMonomerLibraryUpdates) {
+      SettingsManager.addMonomerLibraryUpdate(
+        originalRef
+          ? JSON.stringify({ data: ket, editedMonomerRef: originalRef })
+          : ket,
+      );
+    }
+  });
   ketcher.libraryUpdateEvent.dispatch(sdf);
 };

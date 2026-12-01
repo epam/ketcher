@@ -918,6 +918,10 @@ test.describe('Image files', () => {
         throw new Error(`${handle.locator} bounding box not found`);
       }
 
+      const before = await image.imageBoxBody.boundingBox();
+      if (!before)
+        throw new Error('Image geometry unavailable before dragging');
+
       const startX = box.x + box.width / 2;
       const startY = box.y + box.height / 2;
 
@@ -930,7 +934,21 @@ test.describe('Image files', () => {
         await page.mouse.up();
       });
 
-      await takeEditorScreenshot(page);
+      const after = await image.imageBoxBody.boundingBox();
+      if (!after) throw new Error('Image geometry unavailable after dragging');
+
+      const widthChange = after.width - before.width;
+      const heightChange = after.height - before.height;
+      if (handle.moveX) {
+        expect.soft(widthChange).toBeGreaterThan(0);
+      } else {
+        expect.soft(Math.abs(widthChange)).toBeLessThan(0.01);
+      }
+      if (handle.moveY) {
+        expect.soft(heightChange).toBeGreaterThan(0);
+      } else {
+        expect.soft(Math.abs(heightChange)).toBeLessThan(0.01);
+      }
     }
   });
 

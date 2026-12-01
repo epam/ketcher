@@ -67,7 +67,7 @@ exports[`Delete component > should render correctly 1`] = `
             class="MuiDialogContent-root evy8q2c4 css-1p0tn8w-MuiDialogContent-root-Content-scrollbarThin"
           >
             <div
-              class="css-1t7fiom-DeleteTextWrapper e31kuz00"
+              class="css-1t7fiom-DeleteTextWrapper e1bjithy0"
               data-testid="delete-preset-popup-content"
             >
               <div>

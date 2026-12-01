@@ -22,6 +22,8 @@ import type { ValenceMode } from 'application/settings/types';
 export const KETCHER_SAVED_SETTINGS_KEY = 'ketcher_editor_saved_settings';
 export const KETCHER_SAVED_OPTIONS_KEY = 'ketcher-opts';
 
+const MONOMER_LIBRARY_LOCK = `${KETCHER_SAVED_SETTINGS_KEY}:rna-preset-save`;
+
 export type EditorLineLength = Record<
   Exclude<LayoutMode, 'flex-layout-mode'>,
   number
@@ -227,6 +229,28 @@ export class SettingsManager {
     updates: readonly string[] | undefined,
   ) {
     this.appliedMonomerLibraryUpdatesValue = updates?.slice();
+  }
+
+  static async withMonomerLibraryLock<T>(
+    update: () => T | Promise<T>,
+  ): Promise<T> {
+    const locks = globalThis.navigator?.locks;
+    return this.persistMonomerLibraryUpdates && locks
+      ? locks.request(MONOMER_LIBRARY_LOCK, update)
+      : update();
+  }
+
+  static assertMonomerLibraryJournalCurrent(updates?: readonly string[]): void {
+    const appliedUpdates = this.appliedMonomerLibraryUpdates;
+    if (
+      this.persistMonomerLibraryUpdates &&
+      appliedUpdates !== undefined &&
+      !isEqual(updates ?? this.monomerLibraryUpdates, appliedUpdates)
+    ) {
+      throw new Error(
+        'The monomer library has changed in another tab. Reload the editor before making changes.',
+      );
+    }
   }
 
   static addMonomerLibraryUpdate(newUpdate: string, onPersisted?: () => void) {

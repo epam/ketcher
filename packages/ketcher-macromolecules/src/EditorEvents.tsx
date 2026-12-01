@@ -72,6 +72,23 @@ import { useIndigoVersionToRedux } from './hooks/useIndigoVersionToRedux';
 
 const noPreviewTools = new Set([ToolName.bondSingle, ToolName.selectRectangle]);
 
+function matchesDefaultPresetComponent(
+  component: MonomerItemType,
+  defaultComponent?: MonomerItemType,
+): boolean {
+  if (!defaultComponent) return false;
+  if (hasSameRnaPresetComponent(component, defaultComponent)) return true;
+
+  // Legacy monomer templates identify attachment points by array position.
+  const points = component.attachmentPoints;
+  return (
+    component.label === defaultComponent.label &&
+    component.props.Name === defaultComponent.props.Name &&
+    !!points?.length &&
+    points.every(({ label, type }) => label === undefined && type === undefined)
+  );
+}
+
 export const EditorEvents = () => {
   const editor = useAppSelector(selectEditor);
   const activeTool = useAppSelector(selectEditorActiveTool);
@@ -324,7 +341,19 @@ export const EditorEvents = () => {
                   hasSameRnaPresetComponent(sugar, preset.sugar) &&
                   hasSameRnaPresetComponent(base, preset.base),
               )
-            : undefined);
+            : undefined) ??
+          presets.find(
+            (preset) =>
+              // Bundled presets use their code as the group ID.
+              preset.default &&
+              preset.name &&
+              preset.id === preset.name &&
+              matchesDefaultPresetComponent(sugar, preset.sugar) &&
+              matchesDefaultPresetComponent(base, preset.base) &&
+              (!phosphate ||
+                (preset.phosphatePosition === composition.phosphatePosition &&
+                  matchesDefaultPresetComponent(phosphate, preset.phosphate))),
+          );
 
         let position: PresetPosition;
         if (sequenceNode instanceof Nucleoside) {

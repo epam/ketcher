@@ -17,10 +17,6 @@ Load, cache, validate, merge, and serve monomer templates and RNA presets so use
   - **Merge/upsert path** — validates disallowed modification types and HELM/BILN/IDT alias rules, detects alias collisions, then upserts (matching monomers are replaced in place preserving their id, new ones are appended) and merges RNA preset group templates. An update event is dispatched, and an error is raised if any items had to be skipped.
   - **Initialize from Ketcher** — an optional `replace` mode clears the existing library first, then converts the incoming data to KET and merges it.
   - Updates can be persisted to localStorage (replayed on next load) when the corresponding setting is enabled.
-- **Preset versions:** `CoreEditor.updateRnaPresetLibrary` validates scoped preset updates before persistence and append. Persisted updates replay through the same path. See [D3](../invariants.md) for identity and alias constraints.
-- **Conversion aliases:** `prepareMonomersLibraryConversion` supplies request-local aliases for preset-owned components during sequence conversion and AxoLabs export without mutating the canonical library.
-- **Wizard publication:** `saveLibraryPreset` converts the prepared version before publishing it and coordinates canvas completion with the scoped library update. Canvas history and rollback are described in [operations-history](./operations-history.md).
-- **Saved preset journal:** Editors validate persisted preset codes and aliases against the library used on reload, including updates from other editors on the page. A stored version with a new code can be restored from its captured source after a temporary library replacement. Publication checks for changes from other tabs under an available browser origin lock. Replay logs and skips invalid batches without rewriting them.
 - **Reverting an edited default monomer:** The first full parse of the bundled default library, before any stored edits are replayed, is also kept as a pristine snapshot alongside the persistent cache, never mutated afterward. A monomer is "edited" when its current parsed content differs from its snapshot entry — derived by comparison on demand rather than tracked separately, so a monomer with no snapshot entry (one with no bundled counterpart) is never considered edited. Reverting overwrites just that one entry in the live library and parsed-JSON structures with a clone of the snapshot, then removes the monomer's persisted edit(s) from localStorage — nothing else in the library is touched, and no new storage entry is written for the revert itself.
 - **Into the UI:** Because the default library now arrives asynchronously, the UI can render before it is present. It subscribes to library-update events and is seeded with the current library and default presets once the load resolves.
 
@@ -34,11 +30,9 @@ Load, cache, validate, merge, and serve monomer templates and RNA presets so use
 
 ## RNA builder & presets
 
-A preset groups a **Sugar** with a **Base**, a **Phosphate**, or both, retaining the phosphate position ('left'/'right') and the AP connections between the components.
+A preset bundles a **Sugar + Base + Phosphate** with a phosphate position ('left'/'right') and the connections between them.
 
 - **Default presets** are monomer-group templates of class RNA from monomer library, exposed by the editor and resolved into preset objects by the macromolecules helpers.
-- **Identity and resolution:** Presets use KET group IDs, with name-based fallback for legacy Builder records. `getPresets` resolves components by exact reference from canonical KET when they are absent from the standalone index.
-- **Loaded presets:** The wizard retains source component properties and prepares a new preset version without overwriting its source definitions. Cache-only Builder sources remain in their existing cache. Request routing and canvas recognition are described in [editor-engine](./editor-engine.md).
 - **Placement:** The drawing-entities manager positions the three monomers, determines the 5′/3′ phosphate from attachment points, and creates the monomer-add operations plus inter-monomer bonds. A dedicated preset tool drives placement on the canvas, while sequence mode has its own path for inserting a preset from the library.
 - **State:** The RNA-builder store slice tracks the active preset, default and custom presets, group validations, and a phosphate filter (5′/3′/no-phosphate, persisted). Custom presets are cached in localStorage, and a hook seeds default + custom presets on mount.
 

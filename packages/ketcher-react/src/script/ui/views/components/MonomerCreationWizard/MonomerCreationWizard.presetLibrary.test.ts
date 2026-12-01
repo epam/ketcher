@@ -117,6 +117,23 @@ describe('RNA preset save publication', () => {
     expect(dispatch).toHaveBeenCalledWith('sdf');
   });
 
+  it('does not publish a preset if another edit changes the journal after validation', async () => {
+    const concurrentJournal = ['ordinary monomer edit'];
+    publish.mockImplementationOnce((updates, persist) => {
+      SettingsManager.monomerLibraryUpdates = concurrentJournal;
+      persist?.();
+      published.push(...updates);
+    });
+
+    await expect(saveLibraryPreset(ketcher, createPrepared())).rejects.toThrow(
+      'The monomer library changed while the RNA preset was being saved.',
+    );
+
+    expect(SettingsManager.monomerLibraryUpdates).toEqual(concurrentJournal);
+    expect(published).toEqual([]);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
   it.each(['rejected', 'empty'] as const)(
     'preserves the library and storage when conversion is %s',
     async (result) => {

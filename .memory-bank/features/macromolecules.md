@@ -46,29 +46,6 @@ The system SHALL ensure that the dialog prefers a position above the attachment 
 - **AND** it follows the attachment point when the canvas is scrolled or zoomed
 - **AND** its position is constrained to the visible canvas; when no non-overlapping placement fits, keeping the controls reachable takes priority
 
-### Requirement: Create and edit RNA presets in the monomer creation wizard
-
-The wizard SHALL open from a valid selection in Molecules or Macromolecules, or from a preset's library menu. A selection contains one sugar, optionally a base joined at sugar R3 to base R1, and optionally a phosphate joined at sugar R1 to phosphate R2 or sugar R2 to phosphate R1. At least one partner is required. Sequence mode supports the sugar–base pair and either composition with a phosphate on the sugar's R2 side.
-
-#### Scenario: Create from an unregistered composition
-
-- **WHEN** the user selects the components and chooses _Create Preset_ above _Create monomer_
-- **THEN** the wizard loads the component properties and leaves the preset Code empty
-- **AND** exiting the wizard returns the user to the original editor mode
-
-#### Scenario: Edit a single instance or duplicate a library preset
-
-- **WHEN** the user chooses _Edit Instance of Preset_ on the canvas or _Duplicate and Edit in Wizard..._ in the library
-- **THEN** the wizard appends `_Copy` to the preset Code, clears the preset's IDT and AxoLabs aliases, and retains the component properties
-- **AND** submitting from the canvas replaces only the selected instance
-
-#### Scenario: Edit all instances from the canvas or the library
-
-- **WHEN** the user chooses _Edit all Instances of Preset_ on the canvas or _Edit in Wizard..._ in the library
-- **THEN** the wizard loads the original preset and component properties
-- **AND** submitting updates every matching canvas instance and adds the edited preset alongside the original in the library
-- **AND** keeping the Code retains the loaded IDT and AxoLabs aliases, while changing the Code drops those inherited aliases
-
 ### Requirement: Default backbone connection
 
 The system SHALL ensure that R1-R2 backbone connections are established automatically (e.g. a peptide bond between amino acids).

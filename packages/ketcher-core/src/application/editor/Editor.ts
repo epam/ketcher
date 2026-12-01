@@ -1528,19 +1528,21 @@ export class CoreEditor {
       ...defaultMonomersLibraryParsedJsonSnapshot[ref],
     };
 
-    const updates = SettingsManager.monomerLibraryUpdates;
-    const filteredUpdates = updates.filter((update) => {
-      try {
-        return JSON.parse(update)?.editedMonomerRef !== ref;
-      } catch {
-        // Not an edit-update wrapper (e.g. a bare KET creation payload),
-        // so it cannot be one of this ref's edits — keep it.
-        return true;
+    if (SettingsManager.persistMonomerLibraryUpdates) {
+      const updates = SettingsManager.monomerLibraryUpdates;
+      const filteredUpdates = updates.filter((update) => {
+        try {
+          return JSON.parse(update)?.editedMonomerRef !== ref;
+        } catch {
+          // Not an edit-update wrapper (e.g. a bare KET creation payload),
+          // so it cannot be one of this ref's edits — keep it.
+          return true;
+        }
+      });
+      SettingsManager.monomerLibraryUpdates = filteredUpdates;
+      if (isEqual(updates, SettingsManager.appliedMonomerLibraryUpdates)) {
+        SettingsManager.appliedMonomerLibraryUpdates = filteredUpdates;
       }
-    });
-    SettingsManager.monomerLibraryUpdates = filteredUpdates;
-    if (isEqual(updates, SettingsManager.appliedMonomerLibraryUpdates)) {
-      SettingsManager.appliedMonomerLibraryUpdates = filteredUpdates;
     }
 
     this.events.updateMonomersLibrary.dispatch();

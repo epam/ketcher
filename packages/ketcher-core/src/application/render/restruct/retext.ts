@@ -223,6 +223,16 @@ class ReText extends ReObject {
     const paragraphs = editorState.root.children.filter(
       (child) => child.type === 'paragraph',
     );
+    // Keep legacy positioning unless a fragment requires multiline layout.
+    const hasEmbeddedLineBreak = paragraphs.some((paragraph) =>
+      paragraph.children.some(
+        (child) =>
+          child.type === 'text' &&
+          'text' in child &&
+          typeof child.text === 'string' &&
+          /[\r\n]/.test(child.text),
+      ),
+    );
 
     paragraphs.forEach((paragraph: SerializedParagraphNode) => {
       const textNodes = paragraph.children.filter(
@@ -252,8 +262,7 @@ class ReText extends ReObject {
       const finishRow = () => {
         if (row.length === 0) addText('\u00a0', emptyLineStyles);
         let { p0, p1 } = this.getRelBox([row]);
-        if (previousRowBottom === undefined) {
-          // KET positions identify the top edge, not the SVG text baseline.
+        if (previousRowBottom === undefined && hasEmbeddedLineBreak) {
           const anchorShift = paperScale.y - p0.y;
           row.forEach((path) => path.translateAbs(0, anchorShift));
           shiftY += anchorShift;

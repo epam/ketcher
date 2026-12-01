@@ -5,13 +5,16 @@ import { Struct } from 'domain/entities';
 import { textToStruct } from 'domain/serializers/ket/fromKet/textToStruct';
 import type { KetTextV2Node } from 'domain/serializers/ket/types';
 
-function renderParts(parts: KetTextV2Node['paragraphs'][number]['parts']) {
+function renderParts(
+  parts: KetTextV2Node['paragraphs'][number]['parts'],
+  followingParagraphs: KetTextV2Node['paragraphs'] = [],
+) {
   const molecule = new Struct();
   textToStruct(
     {
       type: 'text',
       boundingBox: { x: 0, y: 0, width: 10, height: 1 },
-      paragraphs: [{ parts }],
+      paragraphs: [{ parts }, ...followingParagraphs],
     },
     molecule,
   );
@@ -132,6 +135,26 @@ describe('rendering imported multiline styled text', () => {
     expect(retext.paths).toHaveLength(1);
   });
 
+  it.each([15, 32])(
+    'keeps single-line text at the original anchor with font size %i',
+    (fontSize) => {
+      const { rendered } = renderParts([
+        { text: 'TEST', font: { size: fontSize } },
+      ]);
+
+      expect(rendered[0].y).toBe(0);
+    },
+  );
+
+  it('keeps the original anchor for text split into paragraphs', () => {
+    const { rendered } = renderParts(
+      [{ text: 'name', bold: true }],
+      [{ parts: [] }, { parts: [{ text: 'conditions', italic: true }] }],
+    );
+
+    expect(rendered.map(({ y }) => y)).toEqual([0, 15, 30]);
+  });
+
   it('does not overlap when the next line has a larger font', () => {
     const { rendered } = renderParts([
       { text: 'small\n', font: { size: 10 } },
@@ -162,7 +185,6 @@ describe('rendering imported multiline styled text', () => {
   });
 
   it.each([
-    { parts: [{ text: 'single', font: { size: 15 } }] },
     { parts: [{ text: 'first\nsecond', font: { size: 15 } }] },
     {
       parts: [

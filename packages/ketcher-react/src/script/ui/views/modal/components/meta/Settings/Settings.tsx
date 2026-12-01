@@ -354,6 +354,17 @@ const SettingsDialog = (props: Props) => {
             name="mass-skip-error-on-pseudoatoms"
             data-testid="mass-skip-error-on-pseudoatoms"
           />
+          <Field name="dearomatize-on-load" data-testid="dearomatize-on-load" />
+          <Field
+            name="valence-mode"
+            component={Select}
+            className={classes.stackedField}
+            options={getSelectOptionsFromSchema(
+              settingsProps?.['valence-mode'],
+              t,
+            )}
+            data-testid="valence-mode"
+          />
         </fieldset>
       </fieldset>
     ),

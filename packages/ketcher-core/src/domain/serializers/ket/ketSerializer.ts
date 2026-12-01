@@ -90,6 +90,7 @@ import {
   type AmbiguousMonomerType,
   type MonomerItemType,
   AttachmentPointName,
+  attachmentPointNames,
 } from 'domain/types';
 import type { PolymerBond } from 'domain/entities/PolymerBond';
 import { imageToKet } from 'domain/serializers/ket/toKet/imageToKet';
@@ -411,6 +412,17 @@ export class KetSerializer implements Serializer<Struct> {
       return true;
     }
 
+    // Attachment points beyond R8 can be neither drawn nor bonded (#3741)
+    if (
+      'attachmentPoints' in template &&
+      (template.attachmentPoints?.length ?? 0) > attachmentPointNames.length
+    ) {
+      editor.events.error.dispatch(
+        `Monomers with more than ${attachmentPointNames.length} attachment points are not supported.`,
+      );
+      return true;
+    }
+
     return false;
   }
 
@@ -441,17 +453,19 @@ export class KetSerializer implements Serializer<Struct> {
       );
       return { error: true };
     }
-    let hasError = false;
-    parsedFileContent.root.nodes.forEach((node) => {
+    // Stop at the first invalid monomer, so a valid one after it cannot clear
+    // the error and only one message is shown
+    const hasError = parsedFileContent.root.nodes.some((node) => {
       const nodeDefinition = parsedFileContent[node.$ref];
 
-      if (nodeDefinition?.type === 'monomer') {
-        hasError = this.validateMonomerNodeTemplate(
+      return (
+        nodeDefinition?.type === 'monomer' &&
+        this.validateMonomerNodeTemplate(
           nodeDefinition,
           parsedFileContent,
           editor,
-        );
-      }
+        )
+      );
     });
     if (hasError) {
       return { error: true };

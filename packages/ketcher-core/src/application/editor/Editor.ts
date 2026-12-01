@@ -138,7 +138,7 @@ import type { EditorTheme } from 'domain/types/theme';
 import { SelectBase } from 'application/editor/tools/select/SelectBase';
 import {
   getKetRef,
-  getMonomerTemplateRefFromMonomerItem,
+  getMonomerTemplateReferenceFromMonomerItem,
   setMonomerTemplatePrefix,
   KetSerializer,
 } from 'domain/serializers';
@@ -588,7 +588,7 @@ export class CoreEditor {
         const monomer = this._monomersLibrary.find(
           (item) =>
             !isAmbiguousMonomerLibraryItem(item) &&
-            getMonomerTemplateRefFromMonomerItem(item) === ref,
+            getMonomerTemplateReferenceFromMonomerItem(item) === ref,
         );
         if (monomer) {
           this.removeMonomerFromLibrary(monomer, false);
@@ -635,7 +635,7 @@ export class CoreEditor {
     } = parseMonomersLibrary(monomersDataRaw);
     const isEditedMonomer = (monomer: MonomerItemType) =>
       !isAmbiguousMonomerLibraryItem(monomer) &&
-      getMonomerTemplateRefFromMonomerItem(monomer) === editedMonomerRef;
+      getMonomerTemplateReferenceFromMonomerItem(monomer) === editedMonomerRef;
     const editedMonomer = editedMonomerRef
       ? this._monomersLibrary.find(isEditedMonomer)
       : undefined;
@@ -901,7 +901,7 @@ export class CoreEditor {
       );
 
       const newMonomerTemplateRef =
-        getMonomerTemplateRefFromMonomerItem(newMonomer);
+        getMonomerTemplateReferenceFromMonomerItem(newMonomer);
 
       if (existingMonomerIndex === -1) {
         this._monomersLibrary.push(newMonomer);
@@ -915,9 +915,10 @@ export class CoreEditor {
           persistentUserCreatedMonomerRefs.add(newMonomerTemplateRef);
         }
       } else {
-        const existingMonomerTemplateRef = getMonomerTemplateRefFromMonomerItem(
-          this._monomersLibrary[existingMonomerIndex],
-        );
+        const existingMonomerTemplateRef =
+          getMonomerTemplateReferenceFromMonomerItem(
+            this._monomersLibrary[existingMonomerIndex],
+          );
 
         const existingMonomerReferenceIndex =
           monomersLibraryParsedJson.root.templates.findIndex(
@@ -1074,7 +1075,7 @@ export class CoreEditor {
   }
 
   public isMonomerReferencedInLibrary(monomer: MonomerItemType) {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return (
       this._monomersLibraryParsedJson?.root.templates.some(({ $ref }) => {
         const template = this._monomersLibraryParsedJson?.[$ref];
@@ -1101,7 +1102,7 @@ export class CoreEditor {
   public getReferencingPresets(
     monomer: MonomerItemType,
   ): IKetMonomerGroupTemplate[] {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     const parsedJson = this._monomersLibraryParsedJson;
     if (!parsedJson) return [];
     const presets: IKetMonomerGroupTemplate[] = [];
@@ -1125,7 +1126,7 @@ export class CoreEditor {
   user-made and cannot be deleted by the user.
   */
   public isUserMadeMonomer(monomer: MonomerItemType): boolean {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return persistentUserCreatedMonomerRefs.has(ref);
   }
 
@@ -1135,12 +1136,12 @@ export class CoreEditor {
   `invalidateNextAutochainPositionIfNeeded`, `replaceMonomerInstances`).
   */
   public isMonomerPlacedOnCanvas(monomer: MonomerItemType): boolean {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return this.drawingEntitiesManager.monomersArray.some((placedMonomer) => {
       const placedMonomerItem = placedMonomer.monomerItem;
       return (
         !isAmbiguousMonomerLibraryItem(placedMonomerItem) &&
-        getMonomerTemplateRefFromMonomerItem(placedMonomerItem) === ref
+        getMonomerTemplateReferenceFromMonomerItem(placedMonomerItem) === ref
       );
     });
   }
@@ -1154,11 +1155,11 @@ export class CoreEditor {
         'A monomer used in an ambiguous monomer cannot be deleted.',
       );
     }
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     const index = this._monomersLibrary.findIndex(
       (item) =>
         !isAmbiguousMonomerLibraryItem(item) &&
-        getMonomerTemplateRefFromMonomerItem(item) === ref,
+        getMonomerTemplateReferenceFromMonomerItem(item) === ref,
     );
     if (index === -1 || !this._monomersLibraryParsedJson) return;
     this._monomersLibrary.splice(index, 1);
@@ -2337,27 +2338,27 @@ export class CoreEditor {
   }
 
   public getAllAminoAcidsModificationTypesGroupedByNaturalAnalogue() {
-    const grouped: Record<string, Set<string>> = {};
+    const grouped = new Map<string, Set<string>>();
 
     this.monomersLibrary.forEach((monomerItem) => {
-      const naturalAnalogue = monomerItem.props?.MonomerNaturalAnalogCode;
+      const naturalAnalogue = String(
+        monomerItem.props?.MonomerNaturalAnalogCode,
+      );
 
       if (!monomerItem.props?.modificationTypes) {
         return;
       }
 
-      if (!grouped[naturalAnalogue]) {
-        grouped[naturalAnalogue] = new Set<string>();
-      }
+      const types = grouped.get(naturalAnalogue) ?? new Set<string>();
+      grouped.set(naturalAnalogue, types);
 
       monomerItem.props.modificationTypes.forEach((modificationType) => {
-        grouped[naturalAnalogue].add(modificationType);
+        types.add(modificationType);
       });
     });
 
     // Convert sets to sorted arrays, with 'Natural amino acid' first if present
-    const result: Record<string, string[]> = {};
-    Object.entries(grouped).forEach(([analogue, typesSet]) => {
+    const result = Array.from(grouped, ([analogue, typesSet]) => {
       const types = [...typesSet].sort((a, b) => {
         const aTitle = a.toLowerCase();
         const bTitle = b.toLowerCase();
@@ -2368,10 +2369,10 @@ export class CoreEditor {
 
         return aTitle.localeCompare(bTitle);
       });
-      result[analogue] = types;
+      return [analogue, types] as const;
     });
 
-    return result;
+    return Object.fromEntries(result);
   }
 
   private onModifyAminoAcids(
@@ -2637,7 +2638,9 @@ export class CoreEditor {
       return false;
     }
     const conditions = [
-      eventHandlerName in editorTool,
+      // Reflect.has on purpose: tool event handlers are class methods on the
+      // prototype, so Object.hasOwn would miss them.
+      Reflect.has(editorTool, eventHandlerName),
       this.canvas.contains(event?.target) || editorTool.isSelectionRunning?.(),
     ];
 

@@ -84,8 +84,7 @@ export const AMINO_ACID_ONE_TO_THREE_LETTER_CODE: Record<string, string> = {
   Z: 'Glx',
 } as const;
 
-export const FAVORITE_ITEMS_UNIQUE_KEYS = 'favoriteItemsUniqueKeys';
-export const CUSTOM_PRESETS = 'ketcher_custom_presets';
+export { CUSTOM_PRESETS, FAVORITE_ITEMS_UNIQUE_KEYS } from 'ketcher-core';
 export const PRESET_PHOSPHATE_FILTER_STORAGE_KEY =
   'ketcher_preset_phosphate_filter';
 export const SEQUENCE_TYPE_STORAGE_KEY = 'ketcher_polymer_sequence_type';

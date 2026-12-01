@@ -1,4 +1,8 @@
-import type { KetMonomerClass, AttachmentPointName } from 'ketcher-core';
+import type {
+  KetMonomerClass,
+  AttachmentPointName,
+  RnaPresetWizardSource,
+} from 'ketcher-core';
 import type { IconName } from 'components';
 import type { Editor } from '../../../../editor';
 import type { Selection } from '../../../../editor/Editor';
@@ -91,10 +95,12 @@ export type WizardState = {
   errors: WizardErrors;
   notifications: WizardNotifications;
   structure?: Selection;
+  modificationTypes?: string[];
 };
 
 export type RnaPresetWizardStatePresetFieldValue = {
   name: string;
+  properties?: Omit<RnaPresetWizardSource['properties'], 'name'>;
   errors: {
     name?: boolean;
     phosphatePosition?: boolean;
@@ -157,6 +163,11 @@ export type RnaPresetWizardAction =
       rnaComponentKey: RnaPresetWizardStateFieldId;
       editor: Editor;
     })
+  | {
+      type: 'SetModificationTypes';
+      rnaComponentKey: RnaPresetWizardComponentStateFieldId;
+      modificationTypes: string[];
+    }
   | {
       type: 'SetRnaPresetComponentStructure';
       rnaComponentKey: RnaPresetWizardStateFieldId;

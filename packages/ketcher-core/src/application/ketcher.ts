@@ -976,7 +976,9 @@ export class Ketcher {
       parameters?.shouldPersist
     ) {
       const updateString = ensureString(dataInKetFormat);
-      SettingsManager.addMonomerLibraryUpdate(updateString);
+      SettingsManager.addMonomerLibraryUpdate(updateString, () =>
+        editor.rememberPersistedRnaPresetGroups(updateString),
+      );
     }
     if (parameters?.needDispatchLibraryUpdateEvent) {
       this.libraryUpdateEvent.dispatch(dataInSdfFormat);

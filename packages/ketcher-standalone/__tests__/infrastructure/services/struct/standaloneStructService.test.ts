@@ -17,6 +17,7 @@ const { fakeEditor, order } = vi.hoisted(() => {
   return {
     fakeEditor: {
       ensureDefaultMonomersLibraryLoaded: vi.fn(),
+      prepareMonomersLibraryConversion: vi.fn(),
       get monomersLibraryParsedJson() {
         order.push('monomer-library-read');
         return {};

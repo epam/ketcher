@@ -85,8 +85,9 @@ const MonomerLibrary = ({ toggleLibraryVisibility }: Props) => {
       }
 
       const nameToSet = presetWithSameName ? `${name}${COPY}` : name;
+      const { id: _id, ...presetToDuplicate } = preset ?? {};
       const duplicatedPreset = {
-        ...preset,
+        ...presetToDuplicate,
         name: nameToSet,
         nameInList: nameToSet,
         default: false,
@@ -94,7 +95,7 @@ const MonomerLibrary = ({ toggleLibraryVisibility }: Props) => {
       };
       dispatch(startPresetDuplication(duplicatedPreset));
       dispatch(setIsEditMode(true));
-      scrollToSelectedPreset(preset?.name);
+      scrollToSelectedPreset(preset?.name, preset?.id);
     },
     [dispatch, presets],
   );

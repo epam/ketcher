@@ -17,3 +17,8 @@
 import './i18n/registerNamespaces';
 
 export { default } from './Editor';
+export {
+  getRnaPresetRecognition,
+  getRnaPresetCreationWizardRequest,
+  getLibraryRnaPresetCreationWizardRequest,
+} from './helpers/rnaPresetRecognition';

@@ -78,6 +78,13 @@ Neither editor is a global singleton so multiple independent Ketcher instances �
 - Macro → micro: converts drawing entities back into a `Struct` and render-structure (used when switching back to micromolecules mode).
 - It also provides the monomer↔S-group conversion helpers shared with the Monomer Creation Wizard.
 
+### Wizard request contracts
+
+- `MonomerCreationWizardRequest` handles monomer requests; `RnaPresetCreationWizardRequest` requires `kind: 'preset'`. Preset requests distinguish canvas create/instance/all and library edit/duplicate, carrying component structures, properties and AP mappings, source preset identity, and original canvas targets.
+- `CoreEditor.getSelectedRnaPreset` reads current component definitions and applies mode-specific selection rules. `findRnaPresetTargets` finds exact matches across the requested canvas independently of selection. Both entry points only read the model.
+- The wizard session owns the original document, selection, history, viewport and macro mode. Loaded RNA components own separate attachment-point maps.
+- `prepareRnaPresetSave` and `prepareRnaPresetCanvas` build detached save and canvas candidates. The React bridge applies the prepared canvas before finishing the session; successful completion returns to the original mode, while precommit failures keep the wizard retryable. See [monomer-library](./monomer-library.md) for component identity and publication, and [operations-history](./operations-history.md) for history and rollback.
+
 ## Assumptions & constraints
 
 - Only one input pipeline is live at a time; a global flag selects which editor receives DOM events. The global flag is a known bad pattern, can affect multiple ketcher instances on the same page and is planned for removal.

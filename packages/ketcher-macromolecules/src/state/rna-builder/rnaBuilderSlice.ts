@@ -33,11 +33,13 @@ import {
 } from 'src/constants';
 import {
   deleteCachedCustomRnaPreset,
+  getCachedCustomRnaPresets,
   setCachedCustomRnaPreset,
   toggleCachedCustomRnaPresetFavorites,
 } from 'helpers/manipulateCachedRnaPresets';
 import { transformRnaPresetToRnaLabeledPreset } from './rnaBuilderSlice.helper';
 import { getValidations } from 'helpers/rnaValidations';
+import { getRnaPresetKey } from 'helpers/getPreset';
 import {
   isShortNameOnlySearch,
   selectAxoLabsAliasesByPresetName,
@@ -132,6 +134,10 @@ const initialState: IRnaBuilderState = {
   presetPhosphateFilter: readPersistedPresetPhosphateFilter(),
   presetBeforeDuplicate: null,
 };
+
+const getPresetFavoriteKey = (preset: IRnaPreset) =>
+  `${preset.id ? getRnaPresetKey(preset) : preset.name}_${MONOMER_CONST.RNA}`;
+
 export const monomerGroupToPresetGroup = {
   [MonomerGroups.BASES]: 'base',
   [MonomerGroups.SUGARS]: 'sugar',
@@ -253,9 +259,14 @@ export const rnaBuilderSlice = createSlice({
       setCachedCustomRnaPreset(transformRnaPresetToRnaLabeledPreset(newPreset));
 
       // Save or update preset in Store
-      if (newPreset.nameInList) {
+      if (newPreset.id || newPreset.nameInList) {
         const presetIndexInList = state.presetsCustom.findIndex(
-          (presetInList) => presetInList.name === newPreset.nameInList,
+          (presetInList) =>
+            getRnaPresetKey(presetInList) ===
+            getRnaPresetKey({
+              id: newPreset.id,
+              name: newPreset.nameInList,
+            }),
         );
         newPreset.nameInList = newPreset.name;
         if (presetIndexInList === -1) {
@@ -273,15 +284,40 @@ export const rnaBuilderSlice = createSlice({
     deletePreset: (state, action: PayloadAction<IRnaPreset>) => {
       const preset = action.payload;
 
-      deleteCachedCustomRnaPreset(preset.name);
+      deleteCachedCustomRnaPreset(preset.name, preset.id);
 
       // Delete preset from Store
       const presetIndexInList = state.presetsCustom.findIndex(
-        (presetInList) => presetInList.name === preset.name,
+        (presetInList) =>
+          getRnaPresetKey(presetInList) === getRnaPresetKey(preset),
       );
-      state.presetsCustom.splice(presetIndexInList, 1);
+      if (presetIndexInList >= 0) {
+        state.presetsCustom.splice(presetIndexInList, 1);
+      }
+      state.presetsDefault = state.presetsDefault.filter(
+        (item) => getRnaPresetKey(item) !== getRnaPresetKey(preset),
+      );
 
-      if (preset.nameInList) {
+      const favorites: string[] =
+        localStorageWrapper.getItem(FAVORITE_ITEMS_UNIQUE_KEYS) ?? [];
+      const hasLegacyPresetWithSameName = [
+        ...state.presetsDefault,
+        ...state.presetsCustom,
+      ].some((item) => !item.id && item.name === preset.name);
+      localStorageWrapper.setItem(
+        FAVORITE_ITEMS_UNIQUE_KEYS,
+        favorites.filter(
+          (key) =>
+            key !== getPresetFavoriteKey(preset) &&
+            (hasLegacyPresetWithSameName ||
+              key !== `${preset.name}_${MONOMER_CONST.RNA}`),
+        ),
+      );
+
+      if (
+        state.activePreset &&
+        getRnaPresetKey(state.activePreset) === getRnaPresetKey(preset)
+      ) {
         state.activePreset = null;
       }
     },
@@ -301,16 +337,6 @@ export const rnaBuilderSlice = createSlice({
       state: RootState,
       action: PayloadAction<IRnaPreset[]>,
     ) => {
-      const defaultNucleotide = action.payload[0];
-      if (!defaultNucleotide) {
-        return;
-      }
-      const presetExists = state.presetsDefault.find(
-        (item: IRnaPreset) => item.name === defaultNucleotide.name,
-      );
-      if (presetExists) {
-        return;
-      }
       state.presetsDefault = action.payload;
     },
     setCustomPresets: (
@@ -329,14 +355,27 @@ export const rnaBuilderSlice = createSlice({
         return;
       }
 
+      const favoriteKeys = new Set(favoritesInLocalStorage);
+      const presetNameCounts = new Map<IRnaPreset['name'], number>();
+      for (const { name } of [
+        ...state.presetsDefault,
+        ...state.presetsCustom,
+      ]) {
+        presetNameCounts.set(name, (presetNameCounts.get(name) ?? 0) + 1);
+      }
+      let migratedLegacyFavorite = false;
       state.presetsDefault = state.presetsDefault.map((preset) => {
-        const uniqueKey = `${preset.name}_${MONOMER_CONST.RNA}`;
+        const uniqueKey = getPresetFavoriteKey(preset);
+        const legacyKey = `${preset.name}_${MONOMER_CONST.RNA}`;
+        const canUseLegacyKey = presetNameCounts.get(preset.name) === 1;
 
-        const favoriteItem = favoritesInLocalStorage.find(
-          (key) => key === uniqueKey,
-        );
+        if (preset.id && canUseLegacyKey && favoriteKeys.has(legacyKey)) {
+          favoriteKeys.add(uniqueKey);
+          favoriteKeys.delete(legacyKey);
+          migratedLegacyFavorite = true;
+        }
 
-        if (favoriteItem) {
+        if (favoriteKeys.has(uniqueKey)) {
           return {
             ...preset,
             favorite: true,
@@ -345,6 +384,11 @@ export const rnaBuilderSlice = createSlice({
 
         return preset;
       });
+      if (migratedLegacyFavorite) {
+        localStorageWrapper.setItem(FAVORITE_ITEMS_UNIQUE_KEYS, [
+          ...favoriteKeys,
+        ]);
+      }
     },
 
     clearFavorites: (state: RootState) => {
@@ -358,34 +402,54 @@ export const rnaBuilderSlice = createSlice({
     togglePresetFavorites: (state, action: PayloadAction<IRnaPreset>) => {
       // Find preset to update in default presets
       const presetIndex = state.presetsDefault.findIndex(
-        (presetInList) => presetInList.name === action.payload.name,
+        (presetInList) =>
+          getRnaPresetKey(presetInList) === getRnaPresetKey(action.payload),
       );
       // Find preset to update in custom presets
       const presetCustomIndex = state.presetsCustom.findIndex(
-        (presetInList) => presetInList.name === action.payload.name,
+        (presetInList) =>
+          getRnaPresetKey(presetInList) === getRnaPresetKey(action.payload),
       );
 
       // If updating default preset
       if (presetIndex >= 0) {
         const favorite = state.presetsDefault[presetIndex].favorite;
         state.presetsDefault[presetIndex].favorite = !favorite;
+        const cachedSource = getCachedCustomRnaPresets()?.find(
+          (preset) => preset.id && preset.id === action.payload.id,
+        );
+        if (cachedSource) {
+          setCachedCustomRnaPreset({ ...cachedSource, favorite: !favorite });
+        }
         // If updating custom preset
       } else if (presetCustomIndex >= 0) {
         toggleCachedCustomRnaPresetFavorites(
           state.presetsCustom[presetCustomIndex].name,
+          state.presetsCustom[presetCustomIndex].id,
         );
         const favorite = state.presetsCustom[presetCustomIndex].favorite;
         state.presetsCustom[presetCustomIndex].favorite = !favorite;
         return;
       }
 
-      const uniquePresetKey = `${action.payload.name}_${MONOMER_CONST.RNA}`;
-      const favoriteItemsUniqueKeys = (localStorageWrapper.getItem(
-        FAVORITE_ITEMS_UNIQUE_KEYS,
-      ) ?? []) as string[];
+      const uniquePresetKey = getPresetFavoriteKey(action.payload);
+      const legacyKey = `${action.payload.name}_${MONOMER_CONST.RNA}`;
+      const hasLegacyPresetWithSameName = [
+        ...state.presetsDefault,
+        ...state.presetsCustom,
+      ].some((item) => !item.id && item.name === action.payload.name);
+      const favoriteItemsUniqueKeys = (
+        (localStorageWrapper.getItem(FAVORITE_ITEMS_UNIQUE_KEYS) ??
+          []) as string[]
+      ).filter(
+        (key) =>
+          !action.payload.id ||
+          hasLegacyPresetWithSameName ||
+          key !== legacyKey,
+      );
 
       const isKeyAlreadyExisted: boolean =
-        favoriteItemsUniqueKeys.includes(uniquePresetKey);
+        !state.presetsDefault[presetIndex]?.favorite;
 
       if (isKeyAlreadyExisted) {
         localStorageWrapper.setItem(
@@ -567,7 +631,9 @@ export const selectFilteredPresets = createSelector(
         const idtName = item.idtAliases?.base?.toLowerCase();
         const axoLabsAlias =
           item.aliasAxoLabs?.toLowerCase() ??
-          (name ? axoLabsAliasesByPresetName.get(name) : undefined) ??
+          (!item.id && name
+            ? axoLabsAliasesByPresetName.get(name)
+            : undefined) ??
           '';
         const modifications = item.idtAliases?.modifications;
         const modificationAliases = modifications

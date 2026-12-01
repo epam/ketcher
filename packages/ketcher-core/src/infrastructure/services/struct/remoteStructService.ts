@@ -298,11 +298,12 @@ export class RemoteStructService implements StructService {
     data: ConvertData,
     options?: StructServiceOptions,
   ): Promise<ConvertResult> {
+    const editor = provideEditorInstance(this.ketcherId);
     // Without this, the server gets no monomer library if macromolecules mode was never opened.
-    await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
-
+    await editor?.ensureDefaultMonomersLibraryLoaded();
+    const conversion = editor?.prepareMonomersLibraryConversion(data);
     const monomerLibrary = JSON.stringify(
-      provideEditorInstance()?.monomersLibraryParsedJson,
+      conversion?.library ?? editor?.monomersLibraryParsedJson,
     );
     const expandedOptions = {
       monomerLibrary,
@@ -321,13 +322,14 @@ export class RemoteStructService implements StructService {
       'sequence-type': options?.['sequence-type'],
     };
 
-    return indigoCall<ConvertData, ConvertResult>(
+    const result = indigoCall<ConvertData, ConvertResult>(
       'POST',
       'indigo/convert',
       this.apiPath,
       this.defaultOptions,
       this.customHeaders,
-    )(data, expandedOptions);
+    )(conversion?.data ?? data, expandedOptions);
+    return conversion ? result.then(conversion.restore) : result;
   }
 
   layout(

@@ -105,9 +105,9 @@ function atomToKet(source: Atom, monomer?: BaseMonomer): KetAtomNode {
       result,
       'label',
       monomer && source.label === 'R#'
-        ? monomer.monomerItem.props.MonomerCaps?.[
+        ? (monomer.monomerItem.props.MonomerCaps?.[
             getAttachmentPointLabelWithBinaryShift(source.rglabel ?? 0)
-          ]
+          ] ?? source.label)
         : source.label,
     );
     // reaction

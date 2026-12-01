@@ -26,6 +26,7 @@ import {
 import { StyledActionButton } from 'components/modal/Delete/styledComponents';
 import styled from '@emotion/styled';
 import { selectEditor } from 'state/common';
+import { KetTemplateType } from 'ketcher-core';
 
 export interface Props {
   onClose: () => void;
@@ -53,6 +54,17 @@ const Delete = ({ isModalOpen, onClose }: Props) => {
 
   const deleteHandler = () => {
     onCloseCallback();
+    const parsedJson = editor?.monomersLibraryParsedJson;
+    if (parsedJson && activePresetForContextMenu.id) {
+      const presetRef = parsedJson.root.templates.find(({ $ref }) => {
+        const template = parsedJson[$ref];
+        return (
+          template?.type === KetTemplateType.MONOMER_GROUP_TEMPLATE &&
+          template.id === activePresetForContextMenu.id
+        );
+      });
+      if (presetRef) editor?.removePresetFromLibrary(presetRef.$ref);
+    }
     dispatch(deletePreset(activePresetForContextMenu));
     dispatch(setIsEditMode(false));
     dispatch(createNewPreset());

@@ -15,6 +15,7 @@
  ***************************************************************************/
 
 import { KetcherLogger } from './KetcherLogger';
+import { isEqual } from 'lodash';
 import type { LayoutMode } from 'application/editor/modes/types';
 import type { ValenceMode } from 'application/settings/types';
 
@@ -68,6 +69,7 @@ export class SettingsManager {
   private static disableCustomQueryValue?: boolean;
   private static persistMonomerLibraryUpdatesValue = true;
   private static valenceModeValue: ValenceMode = 'default';
+  private static appliedMonomerLibraryUpdatesValue?: readonly string[];
 
   static getSettings(): SavedSettings {
     try {
@@ -216,14 +218,28 @@ export class SettingsManager {
     });
   }
 
-  static addMonomerLibraryUpdate(newUpdate: string) {
+  /** The persisted journal last replayed or saved by the page's Core library. */
+  static get appliedMonomerLibraryUpdates(): readonly string[] | undefined {
+    return this.appliedMonomerLibraryUpdatesValue;
+  }
+
+  static set appliedMonomerLibraryUpdates(
+    updates: readonly string[] | undefined,
+  ) {
+    this.appliedMonomerLibraryUpdatesValue = updates?.slice();
+  }
+
+  static addMonomerLibraryUpdate(newUpdate: string, onPersisted?: () => void) {
     const updates = this.monomerLibraryUpdates;
     if (updates.includes(newUpdate)) {
       return;
     }
 
+    const isApplied = isEqual(updates, this.appliedMonomerLibraryUpdates);
     updates.push(newUpdate);
     this.monomerLibraryUpdates = updates;
+    if (isApplied) this.appliedMonomerLibraryUpdates = updates;
+    onPersisted?.();
   }
 
   static get persistMonomerLibraryUpdates(): boolean {

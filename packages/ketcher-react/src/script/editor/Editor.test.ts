@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import {
   Bond,
   ketcherProvider,
+  notifyRenderComplete,
   resetEditorInstance,
   setEditorInstance,
   type CoreEditor,
@@ -364,6 +365,7 @@ describe('Editor.options', () => {
   });
 
   afterEach(() => {
+    notifyRenderComplete.cancel();
     ketcherProvider.removeKetcherInstance(ketcherId);
   });
 

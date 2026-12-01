@@ -22,6 +22,7 @@ import {
   type CoreEditor,
   ketcherProvider,
   type MonomerCreationWizardRequest,
+  type RnaPresetCreationWizardRequest,
 } from 'ketcher-core';
 
 type Props = Omit<EditorProps, 'ketcherId'> &
@@ -31,6 +32,15 @@ type Props = Omit<EditorProps, 'ketcherId'> &
   > & {
     disableMacromoleculesEditor?: boolean;
   };
+
+type PendingWizardFinish =
+  | { kind: 'ordinary'; hasSavedCanvas: boolean }
+  | {
+      kind: 'preset';
+      complete: () => void;
+      resolve: () => void;
+      reject: (error: unknown) => void;
+    };
 
 interface MacromoleculesEditorProps {
   ketcherId: string;
@@ -107,12 +117,14 @@ export const Editor = (props: Props) => {
   const macromoleculesEditorRef = useRef<CoreEditor | undefined>(undefined);
 
   const [isMonomerWizardOpen, setIsMonomerWizardOpen] = useState(false);
-  const pendingWizard = useRef<MonomerCreationWizardRequest | undefined>(
-    undefined,
-  );
+  const pendingWizard = useRef<
+    MonomerCreationWizardRequest | RnaPresetCreationWizardRequest | undefined
+  >(undefined);
   const wizardSessionActive = useRef(false);
   const skipModeConversion = useRef(false);
-  const pendingWizardFinish = useRef<boolean | undefined>(undefined);
+  const pendingWizardFinish = useRef<PendingWizardFinish | undefined>(
+    undefined,
+  );
   const togglePolymerEditor = useCallback(
     (isPolymerEditorVisible: boolean) => {
       const nextValue = isMacromoleculesEditorEnabled && isPolymerEditorVisible;
@@ -153,7 +165,9 @@ export const Editor = (props: Props) => {
       if (wizardSessionActive.current) return;
       togglePolymerEditor(false);
     };
-    const openWizardHandler = (request: MonomerCreationWizardRequest) => {
+    const openWizardHandler = (
+      request: MonomerCreationWizardRequest | RnaPresetCreationWizardRequest,
+    ) => {
       if (wizardSessionActive.current) return;
       wizardSessionActive.current = true;
       pendingWizard.current = request;
@@ -206,23 +220,41 @@ export const Editor = (props: Props) => {
    * and the user never sees the pre-wizard canvas flash.
    */
   useLayoutEffect(() => {
-    const hasSavedCanvas = pendingWizardFinish.current;
+    const finish = pendingWizardFinish.current;
 
-    if (hasSavedCanvas === undefined || !macromoleculesEditor) {
+    if (!finish || !macromoleculesEditor) {
       return;
     }
 
     pendingWizardFinish.current = undefined;
 
     try {
-      macromoleculesEditor.finishMonomerWizardSession(hasSavedCanvas);
+      if (finish.kind === 'preset') {
+        macromoleculesEditor.finishMonomerWizardSession(true, finish.complete);
+        wizardSessionActive.current = false;
+        finish.resolve();
+      } else {
+        macromoleculesEditor.finishMonomerWizardSession(finish.hasSavedCanvas);
+      }
       notifyCanvasModeSwitchComplete(ketcherId, 'macromolecules');
     } catch (error) {
-      moleculesEditor?.errorHandler?.(
-        error instanceof Error ? error.message : String(error),
-      );
+      if (finish.kind === 'preset') {
+        skipModeConversion.current = true;
+        togglePolymerEditor(false);
+        finish.reject(error);
+      } else {
+        moleculesEditor?.errorHandler?.(
+          error instanceof Error ? error.message : String(error),
+        );
+      }
     }
-  }, [showPolymerEditor, macromoleculesEditor, moleculesEditor, ketcherId]);
+  }, [
+    showPolymerEditor,
+    macromoleculesEditor,
+    moleculesEditor,
+    togglePolymerEditor,
+    ketcherId,
+  ]);
 
   useEffect(() => {
     globalThis.isPolymerEditorTurnedOn = isMacromoleculesEditorTurnedOn;
@@ -304,6 +336,8 @@ export const Editor = (props: Props) => {
       return;
     }
 
+    if (wizardSessionActive.current && !pendingWizard.current) return;
+
     if (skipModeConversion.current) {
       skipModeConversion.current = false;
       return;
@@ -318,12 +352,28 @@ export const Editor = (props: Props) => {
        * that canvas is still hidden until React re-renders in macro mode.
        * The layout effect above performs it once the canvas is on screen.
        */
-      const finishSession = (hasSavedCanvas: boolean) => {
+      const finishSession = (
+        hasSavedCanvas: boolean,
+        completePreset?: () => void,
+      ) => {
+        if (completePreset) {
+          return new Promise<void>((resolve, reject) => {
+            pendingWizardFinish.current = {
+              kind: 'preset',
+              complete: completePreset,
+              resolve,
+              reject,
+            };
+            skipModeConversion.current = true;
+            togglePolymerEditor(true);
+          }).then(() => setIsMonomerWizardOpen(false));
+        }
         wizardSessionActive.current = false;
         skipModeConversion.current = true;
-        pendingWizardFinish.current = hasSavedCanvas;
+        pendingWizardFinish.current = { kind: 'ordinary', hasSavedCanvas };
         setIsMonomerWizardOpen(false);
         togglePolymerEditor(true);
+        return undefined;
       };
       try {
         moleculesEditor.openMonomerCreationWizardFromMacro(

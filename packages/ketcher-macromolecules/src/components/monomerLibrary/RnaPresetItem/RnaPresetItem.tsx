@@ -116,6 +116,7 @@ const RnaPresetItem = ({
       isDragging={isDragging}
       code={preset.name}
       data-rna-preset-item-name={preset.name}
+      data-rna-preset-item-id={preset.id}
       ref={cardRef}
     >
       {!isSequenceMode && (

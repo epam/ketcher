@@ -24,6 +24,7 @@ import {
   RxnPlus,
   SimpleObject,
   Struct,
+  Sugar,
   Text,
   Vec2,
 } from 'domain/entities';
@@ -54,6 +55,12 @@ import {
 } from '../../../helpers/dom';
 import { CoreEditor } from 'application/editor';
 import { KetcherLogger } from 'utilities';
+import {
+  type IKetMonomerTemplate,
+  KetTemplateType,
+} from 'application/formatters/types/ket';
+import { KetMonomerClass } from 'domain/constants/monomers';
+import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 
 const ket = new KetSerializer();
 
@@ -833,4 +840,112 @@ describe('serialize (ToKet)', () => {
     };
     expect(checkForSelected(parsed)).toBe(false);
   });
+});
+
+describe('monomer R# serialization', () => {
+  it.each([false, true])(
+    'preserves an unassigned R# through later canonical export (retained mask: %s)',
+    (retainMask) => {
+      const source: IKetMonomerTemplate = JSON.parse(
+        JSON.stringify({
+          type: KetTemplateType.MONOMER_TEMPLATE,
+          id: 'caps',
+          class: KetMonomerClass.Sugar,
+          classHELM: 'RNA',
+          alias: 'R',
+          fullName: 'Cap fixture',
+          naturalAnalogShort: 'R',
+          root: { nodes: [] },
+          atoms: [
+            { label: 'C', location: [0, 0, 0] },
+            { label: 'H', location: [1, 0, 0] },
+            {
+              label: 'R#',
+              location: [-1, 0, 0],
+              charge: 1,
+              isotope: 13,
+              alias: 'unassigned',
+            },
+          ],
+          bonds: [
+            { type: 1, atoms: [0, 1] },
+            { type: 1, atoms: [0, 2], stereo: 1 },
+          ],
+          attachmentPoints: [
+            {
+              label: 'R1',
+              type: 'left',
+              attachmentAtom: 0,
+              leavingGroup: { atoms: [1] },
+            },
+            {
+              label: 'R2',
+              type: 'right',
+              attachmentAtom: 2,
+              leavingGroup: { atoms: [] },
+            },
+          ],
+        }),
+      );
+      const item = ket.convertMonomerTemplateToLibraryItem(source);
+      const assigned = item.struct.atoms.get(1);
+      const unassigned = item.struct.atoms.get(2);
+      if (!assigned || !unassigned) {
+        throw new Error('Expected assigned and unassigned cap atoms');
+      }
+      // The wizard displays an assigned explicit cap as R#; the parser supplies
+      // its mask and the original H cap. The second AP has since been deleted.
+      assigned.label = 'R#';
+      item.attachmentPoints = item.attachmentPoints?.slice(0, 1);
+      delete item.props.MonomerCaps?.R2;
+      if (!retainMask) unassigned.rglabel = null;
+      const originalMask = unassigned.rglabel;
+      const monomer = new Sugar(item);
+
+      const first = JSON.parse(
+        ket.serializeMicromolecules(item.struct, monomer),
+      );
+
+      expect(first.mol0.atoms).toEqual(source.atoms);
+      expect(first.mol0.bonds).toEqual(source.bonds);
+      const canonical: IKetMonomerTemplate = {
+        ...source,
+        ...first.mol0,
+        type: KetTemplateType.MONOMER_TEMPLATE,
+        attachmentPoints: item.attachmentPoints,
+      };
+      const restored = new Sugar(
+        ket.convertMonomerTemplateToLibraryItem(canonical),
+      );
+      const manager = new DrawingEntitiesManager();
+      manager.monomers.set(restored.id, restored);
+
+      const later = ket.serializeMacromolecules(new Struct(), manager)
+        .serializedMacromolecules[
+        'monomerTemplate-caps'
+      ] as IKetMonomerTemplate;
+
+      expect(later.atoms).toEqual(source.atoms);
+      expect(later.bonds).toEqual(source.bonds);
+      expect(later.attachmentPoints).toEqual(
+        source.attachmentPoints?.slice(0, 1),
+      );
+      expect(restored.monomerItem.struct.atoms.get(2)).toMatchObject({
+        label: 'R#',
+        charge: 1,
+        isotope: 13,
+        alias: 'unassigned',
+        rglabel: null,
+      });
+      expect(unassigned.rglabel).toBe(originalMask);
+      const plain = JSON.parse(ket.serializeMicromolecules(item.struct));
+      expect(plain.mol0.atoms[1]).toMatchObject({
+        type: 'rg-label',
+        $refs: ['rg-1'],
+      });
+      expect(plain.mol0.atoms[2].type).toBe('rg-label');
+      if (retainMask) expect(plain.mol0.atoms[2].$refs).toEqual(['rg-2']);
+      else expect(plain.mol0.atoms[2]).not.toHaveProperty('$refs');
+    },
+  );
 });

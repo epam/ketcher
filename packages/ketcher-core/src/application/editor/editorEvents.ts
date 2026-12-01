@@ -12,6 +12,7 @@ import type {
   CreateInsertionBondsViaModalPayload,
   SelectLayoutModePayload,
   MonomerCreationWizardRequest,
+  RnaPresetCreationWizardRequest,
 } from './editor.types';
 import type { HistoryOperationType } from './EditorHistory';
 import type { AmbiguousMonomerType, MonomerItemType } from 'domain/types';
@@ -93,7 +94,9 @@ export interface IEditorEvents {
   removeAutochainPreview: Subscription;
   switchToMacromoleculesMode: Subscription;
   switchToMoleculesMode: Subscription;
-  openMonomerCreationWizard: Subscription<MonomerCreationWizardRequest>;
+  openMonomerCreationWizard: Subscription<
+    MonomerCreationWizardRequest | RnaPresetCreationWizardRequest
+  >;
   layoutCircular: Subscription;
   flipHorizontal: Subscription;
   flipVertical: Subscription;
@@ -179,7 +182,9 @@ export const editorEvents: IEditorEvents = {
   removeAutochainPreview: new Subscription(),
   switchToMacromoleculesMode: new Subscription(),
   switchToMoleculesMode: new Subscription(),
-  openMonomerCreationWizard: new Subscription<MonomerCreationWizardRequest>(),
+  openMonomerCreationWizard: new Subscription<
+    MonomerCreationWizardRequest | RnaPresetCreationWizardRequest
+  >(),
   layoutCircular: new Subscription(),
   flipHorizontal: new Subscription(),
   flipVertical: new Subscription(),

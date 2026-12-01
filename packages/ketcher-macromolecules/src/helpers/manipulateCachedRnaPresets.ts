@@ -1,14 +1,21 @@
 import { IRnaLabeledPreset } from 'ketcher-core';
 import { localStorageWrapper } from './localStorage';
 import { CUSTOM_PRESETS } from '../constants';
+import { getRnaPresetKey } from './getPreset';
 
 // Get custom presets from LocalStorage
 export const getCachedCustomRnaPresets = (): IRnaLabeledPreset[] | undefined =>
   localStorageWrapper.getItem(CUSTOM_PRESETS);
 
-const getPresetIndexInList = (name?: string): number => {
+const getPresetIndexInList = (name?: string, presetId?: string): number => {
   const presets = getCachedCustomRnaPresets();
-  return presets?.findIndex((cachedPreset) => cachedPreset.name === name) ?? -1;
+  return (
+    presets?.findIndex(
+      (cachedPreset) =>
+        getRnaPresetKey(cachedPreset) ===
+        getRnaPresetKey({ name, id: presetId }),
+    ) ?? -1
+  );
 };
 
 // Save or update custom preset in LocalStorage
@@ -16,7 +23,10 @@ export const setCachedCustomRnaPreset = (preset: IRnaLabeledPreset) => {
   const presetToSet = { ...preset };
   const cachedPresets = getCachedCustomRnaPresets() ?? [];
 
-  const presetIndexInCachedList = getPresetIndexInList(presetToSet.nameInList);
+  const presetIndexInCachedList = getPresetIndexInList(
+    presetToSet.nameInList,
+    presetToSet.id,
+  );
 
   presetToSet.nameInList = presetToSet.name;
 
@@ -32,13 +42,16 @@ export const setCachedCustomRnaPreset = (preset: IRnaLabeledPreset) => {
 };
 
 // Delete custom preset from LocalStorage
-export const deleteCachedCustomRnaPreset = (presetName?: string) => {
-  if (!presetName) return;
+export const deleteCachedCustomRnaPreset = (
+  presetName?: string,
+  presetId?: string,
+) => {
+  if (!presetName && !presetId) return;
 
   const cachedPresets = getCachedCustomRnaPresets();
-  const presetIndexInCachedList = getPresetIndexInList(presetName);
+  const presetIndexInCachedList = getPresetIndexInList(presetName, presetId);
 
-  if (!cachedPresets) {
+  if (!cachedPresets || presetIndexInCachedList < 0) {
     return;
   }
 
@@ -50,11 +63,14 @@ export const deleteCachedCustomRnaPreset = (presetName?: string) => {
 };
 
 // Toggle 'favorite' field in custom preset from LocalStorage
-export const toggleCachedCustomRnaPresetFavorites = (presetName?: string) => {
-  if (!presetName) return;
+export const toggleCachedCustomRnaPresetFavorites = (
+  presetName?: string,
+  presetId?: string,
+) => {
+  if (!presetName && !presetId) return;
 
   const cachedPresets = getCachedCustomRnaPresets();
-  const presetIndexInCachedList = getPresetIndexInList(presetName);
+  const presetIndexInCachedList = getPresetIndexInList(presetName, presetId);
 
   if (!cachedPresets || presetIndexInCachedList <= -1) {
     return;

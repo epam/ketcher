@@ -15,7 +15,9 @@ Each attachment point on a monomer (R1, R2, …) may be occupied by at most one 
 A `PolymerBond` always connects exactly two different monomers. Self-bonds are not valid.
 
 **D3 — Monomer library identity**
-A monomer in the library is uniquely identified by the combination of `(MonomerName, MonomerClass)`. Alias collisions across monomers (HELM alias, BILN alias, IDT aliases) are rejected at insert time and must never exist in the in-memory library.
+A standalone monomer in the library is uniquely identified by the combination of `(MonomerName, MonomerClass)`. Alias collisions across standalone monomers (HELM alias, BILN alias, IDT aliases) are rejected at insert time and must never exist in the standalone monomer index.
+
+RNA preset versions and their owned components use exact template references and must not overwrite existing definitions. Owned components remain outside the standalone monomer index. A version saved with unchanged Code may retain aliases in their original fields when the colliding presets share an alias owner. A cached RNA Builder preset can inherit that owner when its complete set of aliases matches the library and all matches agree on ownership. New alias collisions remain invalid.
 
 **D4 — RNA preset class constraint**
 `MonomerGroupTemplate` entries in the library must have class `RNA`. Non-RNA monomer group templates are not handled.

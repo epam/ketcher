@@ -419,6 +419,8 @@ describe('SequenceItemContextMenu helpers', () => {
           type: Entities.Nucleotide,
           baseLabel: 'A',
           phosphateLabel: 'P',
+          sugarMonomerItem: { label: 'R' },
+          phosphateMonomerItem: { label: 'P' },
           rnaBaseMonomerItem: {
             label: 'A',
           },
@@ -449,6 +451,8 @@ describe('SequenceItemContextMenu helpers', () => {
           type: Entities.Nucleotide,
           baseLabel: 'C',
           phosphateLabel: 'P',
+          sugarMonomerItem: { label: 'R' },
+          phosphateMonomerItem: { label: 'P' },
           rnaBaseMonomerItem: {
             label: 'C',
           },
@@ -479,6 +483,7 @@ describe('SequenceItemContextMenu helpers', () => {
           type: Entities.Nucleoside,
           baseLabel: 'C',
           sugarLabel: 'R',
+          sugarMonomerItem: { label: 'R' },
           nodeIndexOverall: 1,
           rnaBaseMonomerItem: {
             label: 'C',
@@ -510,6 +515,8 @@ describe('SequenceItemContextMenu helpers', () => {
           baseLabel: 'A',
           phosphateLabel: 'P',
           sugarLabel: 'R',
+          sugarMonomerItem: { label: 'R' },
+          phosphateMonomerItem: { label: 'P' },
           nodeIndexOverall: 0,
           rnaBaseMonomerItem: {
             label: 'A',
@@ -523,6 +530,8 @@ describe('SequenceItemContextMenu helpers', () => {
           baseLabel: 'C',
           phosphateLabel: 'P',
           sugarLabel: 'R',
+          sugarMonomerItem: { label: 'R' },
+          phosphateMonomerItem: { label: 'P' },
           nodeIndexOverall: 1,
           rnaBaseMonomerItem: {
             label: 'C',
@@ -552,6 +561,7 @@ describe('SequenceItemContextMenu helpers', () => {
           type: Entities.Nucleoside,
           baseLabel: 'C',
           sugarLabel: 'R',
+          sugarMonomerItem: { label: 'R' },
           nodeIndexOverall: 1,
           rnaBaseMonomerItem: {
             label: 'C',
@@ -564,6 +574,7 @@ describe('SequenceItemContextMenu helpers', () => {
         {
           type: Entities.Phosphate,
           phosphateLabel: 'P',
+          phosphateMonomerItem: { label: 'P' },
           nodeIndexOverall: 2,
           strandType: STRAND_TYPE.SENSE,
           isInSelectedAntisensePair: false,
@@ -588,6 +599,7 @@ describe('SequenceItemContextMenu helpers', () => {
         {
           type: Entities.Phosphate,
           phosphateLabel: 'P',
+          phosphateMonomerItem: { label: 'P' },
           nodeIndexOverall: 2,
           strandType: STRAND_TYPE.SENSE,
           isInSelectedAntisensePair: false,
@@ -596,6 +608,7 @@ describe('SequenceItemContextMenu helpers', () => {
           type: Entities.Nucleoside,
           baseLabel: 'C',
           sugarLabel: 'R',
+          sugarMonomerItem: { label: 'R' },
           nodeIndexOverall: 3,
           rnaBaseMonomerItem: {
             label: 'C',
@@ -626,6 +639,8 @@ describe('SequenceItemContextMenu helpers', () => {
           baseLabel: 'A',
           nodeIndexOverall: 0,
           phosphateLabel: 'P',
+          sugarMonomerItem: { label: 'R' },
+          phosphateMonomerItem: { label: 'P' },
           rnaBaseMonomerItem: {
             label: 'A',
           },
@@ -639,6 +654,8 @@ describe('SequenceItemContextMenu helpers', () => {
           baseLabel: 'C',
           nodeIndexOverall: 1,
           phosphateLabel: 'P',
+          sugarMonomerItem: { label: 'R' },
+          phosphateMonomerItem: { label: 'P' },
           rnaBaseMonomerItem: {
             label: 'C',
           },
@@ -651,6 +668,7 @@ describe('SequenceItemContextMenu helpers', () => {
         {
           nodeIndexOverall: 2,
           phosphateLabel: 'P',
+          phosphateMonomerItem: { label: 'P' },
           type: Entities.Phosphate,
           strandType: STRAND_TYPE.SENSE,
           isInSelectedAntisensePair: false,
@@ -737,8 +755,9 @@ describe('SequenceItemContextMenu helpers', () => {
       base.setBond(AttachmentPointName.R1, baseSugarBond);
       sugar.setBond(AttachmentPointName.R3, baseSugarBond);
 
+      let phosphate: Phosphate | undefined;
       if (withBackbone) {
-        const phosphate = Object.assign(Object.create(Phosphate.prototype), {
+        phosphate = Object.assign(Object.create(Phosphate.prototype), {
           monomerItem: {
             label: 'P',
             props: { MonomerClass: KetMonomerClass.Phosphate },
@@ -755,6 +774,7 @@ describe('SequenceItemContextMenu helpers', () => {
       const nucleotide = Object.assign(Object.create(Nucleotide.prototype), {
         rnaBase: base,
         sugar,
+        phosphate,
       });
 
       return { base, nucleotide };

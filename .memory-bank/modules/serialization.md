@@ -28,7 +28,7 @@ The **central** serializer — the only one that handles **both** micro `Struct`
 
 ### MOL
 
-A mol serializer on ketcher side handles **only V2000**. `FormatterFactory` never selects it: user-facing MOL, V2000 and V3000, is read and written by Indigo. It remains for the bundled static libraries, see SDF below, and for a few UI paths that do not go through the factory: the clipboard, the Structure Library SDF export, and the debug action.
+A mol serializer on ketcher side handles **only V2000**. `FormatterFactory` never selects it: user-facing MOL, V2000 and V3000, is read and written by Indigo. It remains for the bundled static libraries, see SDF below, and for a few UI paths that do not go through the factory: the Structure Library SDF export and the debug action.
 
 ### SDF
 

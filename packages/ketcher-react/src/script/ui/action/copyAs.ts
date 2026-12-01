@@ -14,10 +14,39 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { KetcherLogger, KetSerializer, MolSerializer } from 'ketcher-core';
+import {
+  getStructure,
+  KetcherLogger,
+  ketcherProvider,
+  KetSerializer,
+  type Struct,
+  SupportedFormat,
+} from 'ketcher-core';
 import i18n from '../../../i18n/i18n';
 import type { CurrentAppState } from '../state/store.types';
-import type { SerializationType, StructSerializer } from '../../../types';
+import type { SerializationType } from '../../../types';
+
+function getMolText(ketcherId: string, struct: Struct): Promise<string> {
+  const ketcherInstance = ketcherProvider.getKetcher(ketcherId);
+
+  return getStructure(
+    ketcherId,
+    ketcherInstance.formatterFactory,
+    struct,
+    struct.hasRxnArrow() ? SupportedFormat.rxn : SupportedFormat.mol,
+  );
+}
+
+async function writeToClipboard(text: string): Promise<void> {
+  const { clipboardData } = globalThis as typeof globalThis & {
+    clipboardData?: DataTransfer;
+  };
+  if (clipboardData) {
+    clipboardData.setData('text', text);
+  } else {
+    await navigator.clipboard.writeText(text);
+  }
+}
 
 /**
 Copies the selected structure to clipboard in the specified format (MOL or KET).
@@ -25,7 +54,7 @@ Simple objects and text objects are not supported in MOL format.
 
 @param type - The serialization format: 'mol' for MOL format or 'ket' for KET format
 */
-export default function copyAs(type: SerializationType): void {
+export default async function copyAs(type: SerializationType): Promise<void> {
   const { editor } = (
     globalThis as typeof globalThis & { currentState: CurrentAppState }
   ).currentState;
@@ -35,51 +64,42 @@ export default function copyAs(type: SerializationType): void {
     return;
   }
 
+  if (type !== 'mol' && type !== 'ket') {
+    const exhaustiveCheck: never = type;
+    KetcherLogger.error(
+      'copyAs.ts::copyAs',
+      `Unknown serialization type: ${exhaustiveCheck}`,
+    );
+    return;
+  }
+
   const struct = editor.structSelected();
   const errorHandler = editor.errorHandler;
 
-  let serializer: StructSerializer;
+  const hasSimpleObjectsOrTexts =
+    struct.simpleObjects.size > 0 || struct.texts.size > 0;
+
+  // MOL format doesn't support simple objects and text objects
+  if (hasSimpleObjectsOrTexts && type === 'mol') {
+    errorHandler?.(i18n.t('toolbar:copy.notAvailableForSimpleObjects'));
+    return;
+  }
+
+  let structData: string;
 
   try {
-    switch (type) {
-      case 'mol': {
-        serializer = new MolSerializer();
-        break;
-      }
-      case 'ket': {
-        serializer = new KetSerializer();
-        break;
-      }
-      default: {
-        const exhaustiveCheck: never = type;
-        KetcherLogger.error(
-          'copyAs.ts::copyAs',
-          `Unknown serialization type: ${exhaustiveCheck}`,
-        );
-        return;
-      }
-    }
+    structData =
+      type === 'mol'
+        ? await getMolText(editor.ketcherId, struct)
+        : new KetSerializer().serialize(struct);
+  } catch (error) {
+    KetcherLogger.error('copyAs.ts::copyAs', error);
+    errorHandler?.(error instanceof Error ? error.message : String(error));
+    return;
+  }
 
-    const hasSimpleObjectsOrTexts = Boolean(
-      struct.simpleObjects.size > 0 || struct.texts.size > 0,
-    );
-
-    // MOL format doesn't support simple objects and text objects
-    if (hasSimpleObjectsOrTexts && serializer instanceof MolSerializer) {
-      errorHandler?.(i18n.t('toolbar:copy.notAvailableForSimpleObjects'));
-      return;
-    }
-
-    const structData = serializer.serialize(struct);
-
-    const { clipboardData } = globalThis as typeof globalThis & {
-      clipboardData?: DataTransfer;
-    };
-    if (clipboardData) {
-      clipboardData.setData('text', structData);
-    } else {
-      navigator.clipboard.writeText(structData);
-    }
+  try {
+    await writeToClipboard(structData);
   } catch (error) {
     KetcherLogger.error('copyAs.ts::copyAs', error);
     errorHandler?.(i18n.t('common:errors.featureNotAvailableInBrowser'));

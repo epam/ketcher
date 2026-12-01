@@ -132,13 +132,13 @@ import {
 import { SnakeLayoutCellWidth } from 'domain/constants';
 import { blurActiveElement } from '../../utilities/dom';
 import { provideEditorSettings } from 'application/editor/editorSettings';
-import { debounce } from 'lodash';
+import { debounce, isEqual } from 'lodash';
 import type { D3SvgElementSelection } from 'application/render/types';
 import type { EditorTheme } from 'domain/types/theme';
 import { SelectBase } from 'application/editor/tools/select/SelectBase';
 import {
   getKetRef,
-  getMonomerTemplateRefFromMonomerItem,
+  getMonomerTemplateReferenceFromMonomerItem,
   setMonomerTemplatePrefix,
   KetSerializer,
 } from 'domain/serializers';
@@ -250,6 +250,26 @@ let persistentMonomersLibraryParsedJson: IKetMacromoleculesContent | null =
 // via ketcher.updateMonomersLibrary or ketcher.replaceMonomersLibrary — are
 // never added here. See Editor.isUserMadeMonomer.
 let persistentUserCreatedMonomerRefs: Set<string> = new Set();
+
+// A pristine copy of the bundled default library, captured the first time
+// it is parsed from `monomers.ket` and before any stored/session edit is
+// replayed on top of it. `_monomersLibrary` / `_monomersLibraryParsedJson`
+// are mutated in place by `updateMonomersLibrary`, so this is the only
+// surviving record of a monomer's original definition once it is edited.
+// Never mutated after capture. See Editor.isEditedDefaultMonomer and
+// Editor.revertMonomerToDefault.
+let defaultMonomersLibrarySnapshot: MonomerItemType[] = [];
+let defaultMonomersLibraryParsedJsonSnapshot: IKetMacromoleculesContent | null =
+  null;
+
+const findDefaultMonomerTemplateByRef = (
+  ref: string,
+): MonomerItemType | undefined =>
+  defaultMonomersLibrarySnapshot.find(
+    (item) =>
+      !isAmbiguousMonomerLibraryItem(item) &&
+      getMonomerTemplateReferenceFromMonomerItem(item) === ref,
+  );
 
 const loadDefaultMonomersData = async () =>
   (await import('./data/monomers.ket')).default;
@@ -541,7 +561,21 @@ export class CoreEditor {
   > {
     try {
       const monomersDataRaw = await loadDefaultMonomersData();
-      return this.setMonomersLibrary(monomersDataRaw);
+      const result = this.setMonomersLibrary(monomersDataRaw);
+      // Only a fresh parse holds the untouched defaults; a 'cached' result
+      // reuses a previous editor's already-edited library, which is not a
+      // snapshot source. Capture once — this never runs again afterward.
+      if (result === 'loaded') {
+        defaultMonomersLibrarySnapshot = [...this._monomersLibrary];
+        defaultMonomersLibraryParsedJsonSnapshot = {
+          ...this._monomersLibraryParsedJson,
+          root: {
+            ...this._monomersLibraryParsedJson.root,
+            templates: [...this._monomersLibraryParsedJson.root.templates],
+          },
+        } as IKetMacromoleculesContent;
+      }
+      return result;
     } catch (error) {
       KetcherLogger.error('Editor::loadDefaultMonomersLibrary failed:', error);
       this.clearMonomersLibrary();
@@ -588,7 +622,7 @@ export class CoreEditor {
         const monomer = this._monomersLibrary.find(
           (item) =>
             !isAmbiguousMonomerLibraryItem(item) &&
-            getMonomerTemplateRefFromMonomerItem(item) === ref,
+            getMonomerTemplateReferenceFromMonomerItem(item) === ref,
         );
         if (monomer) {
           this.removeMonomerFromLibrary(monomer, false);
@@ -635,7 +669,7 @@ export class CoreEditor {
     } = parseMonomersLibrary(monomersDataRaw);
     const isEditedMonomer = (monomer: MonomerItemType) =>
       !isAmbiguousMonomerLibraryItem(monomer) &&
-      getMonomerTemplateRefFromMonomerItem(monomer) === editedMonomerRef;
+      getMonomerTemplateReferenceFromMonomerItem(monomer) === editedMonomerRef;
     const editedMonomer = editedMonomerRef
       ? this._monomersLibrary.find(isEditedMonomer)
       : undefined;
@@ -901,7 +935,7 @@ export class CoreEditor {
       );
 
       const newMonomerTemplateRef =
-        getMonomerTemplateRefFromMonomerItem(newMonomer);
+        getMonomerTemplateReferenceFromMonomerItem(newMonomer);
 
       if (existingMonomerIndex === -1) {
         this._monomersLibrary.push(newMonomer);
@@ -915,9 +949,10 @@ export class CoreEditor {
           persistentUserCreatedMonomerRefs.add(newMonomerTemplateRef);
         }
       } else {
-        const existingMonomerTemplateRef = getMonomerTemplateRefFromMonomerItem(
-          this._monomersLibrary[existingMonomerIndex],
-        );
+        const existingMonomerTemplateRef =
+          getMonomerTemplateReferenceFromMonomerItem(
+            this._monomersLibrary[existingMonomerIndex],
+          );
 
         const existingMonomerReferenceIndex =
           monomersLibraryParsedJson.root.templates.findIndex(
@@ -1074,7 +1109,7 @@ export class CoreEditor {
   }
 
   public isMonomerReferencedInLibrary(monomer: MonomerItemType) {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return (
       this._monomersLibraryParsedJson?.root.templates.some(({ $ref }) => {
         const template = this._monomersLibraryParsedJson?.[$ref];
@@ -1101,7 +1136,7 @@ export class CoreEditor {
   public getReferencingPresets(
     monomer: MonomerItemType,
   ): IKetMonomerGroupTemplate[] {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     const parsedJson = this._monomersLibraryParsedJson;
     if (!parsedJson) return [];
     const presets: IKetMonomerGroupTemplate[] = [];
@@ -1125,8 +1160,42 @@ export class CoreEditor {
   user-made and cannot be deleted by the user.
   */
   public isUserMadeMonomer(monomer: MonomerItemType): boolean {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return persistentUserCreatedMonomerRefs.has(ref);
+  }
+
+  public isEditedDefaultMonomer(monomer: MonomerItemType): boolean {
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
+
+    if (!defaultMonomersLibraryParsedJsonSnapshot?.[ref]) {
+      return false;
+    }
+
+    return !isEqual(
+      this._monomersLibraryParsedJson[ref],
+      defaultMonomersLibraryParsedJsonSnapshot[ref],
+    );
+  }
+
+  public canDefaultMonomerSatisfyPresets(monomer: MonomerItemType): boolean {
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
+    const defaultMonomer = findDefaultMonomerTemplateByRef(ref);
+    if (!defaultMonomer) {
+      return true;
+    }
+
+    const { attachmentPointsList: requiredAttachmentPoints } =
+      BaseMonomer.getAttachmentPointDictFromMonomerDefinition(
+        monomer.attachmentPoints ?? [],
+      );
+    const { attachmentPointsList: defaultAttachmentPoints } =
+      BaseMonomer.getAttachmentPointDictFromMonomerDefinition(
+        defaultMonomer.attachmentPoints ?? [],
+      );
+
+    return requiredAttachmentPoints.every((attachmentPoint) =>
+      defaultAttachmentPoints.includes(attachmentPoint),
+    );
   }
 
   /**
@@ -1135,12 +1204,12 @@ export class CoreEditor {
   `invalidateNextAutochainPositionIfNeeded`, `replaceMonomerInstances`).
   */
   public isMonomerPlacedOnCanvas(monomer: MonomerItemType): boolean {
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return this.drawingEntitiesManager.monomersArray.some((placedMonomer) => {
       const placedMonomerItem = placedMonomer.monomerItem;
       return (
         !isAmbiguousMonomerLibraryItem(placedMonomerItem) &&
-        getMonomerTemplateRefFromMonomerItem(placedMonomerItem) === ref
+        getMonomerTemplateReferenceFromMonomerItem(placedMonomerItem) === ref
       );
     });
   }
@@ -1154,11 +1223,11 @@ export class CoreEditor {
         'A monomer used in an ambiguous monomer cannot be deleted.',
       );
     }
-    const ref = getMonomerTemplateRefFromMonomerItem(monomer);
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     const index = this._monomersLibrary.findIndex(
       (item) =>
         !isAmbiguousMonomerLibraryItem(item) &&
-        getMonomerTemplateRefFromMonomerItem(item) === ref,
+        getMonomerTemplateReferenceFromMonomerItem(item) === ref,
     );
     if (index === -1 || !this._monomersLibraryParsedJson) return;
     this._monomersLibrary.splice(index, 1);
@@ -1172,6 +1241,52 @@ export class CoreEditor {
         JSON.stringify({ removedMonomerRef: ref }),
       );
     }
+    this.events.updateMonomersLibrary.dispatch();
+  }
+
+  public revertMonomerToDefault(monomer: MonomerItemType) {
+    const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
+    const defaultMonomer = findDefaultMonomerTemplateByRef(ref);
+
+    if (!defaultMonomer || !defaultMonomersLibraryParsedJsonSnapshot?.[ref]) {
+      KetcherLogger.error(
+        `There is no default monomer with ref ${ref} to revert`,
+      );
+
+      return;
+    }
+
+    const existingMonomerIndex = this._monomersLibrary.findIndex(
+      (item) =>
+        !isAmbiguousMonomerLibraryItem(item) &&
+        getMonomerTemplateReferenceFromMonomerItem(item) === ref,
+    );
+
+    if (existingMonomerIndex === -1) {
+      return;
+    }
+
+    // Cloned so a later edit mutating `props.id` in place never reaches
+    // back into the shared, never-mutated snapshot.
+    this._monomersLibrary[existingMonomerIndex] = {
+      ...defaultMonomer,
+      props: { ...defaultMonomer.props },
+    };
+    this._monomersLibraryParsedJson[ref] = {
+      ...defaultMonomersLibraryParsedJsonSnapshot[ref],
+    };
+
+    SettingsManager.monomerLibraryUpdates =
+      SettingsManager.monomerLibraryUpdates.filter((update) => {
+        try {
+          return JSON.parse(update)?.editedMonomerRef !== ref;
+        } catch {
+          // Not an edit-update wrapper (e.g. a bare KET creation payload),
+          // so it cannot be one of this ref's edits — keep it.
+          return true;
+        }
+      });
+
     this.events.updateMonomersLibrary.dispatch();
   }
 
@@ -2337,27 +2452,27 @@ export class CoreEditor {
   }
 
   public getAllAminoAcidsModificationTypesGroupedByNaturalAnalogue() {
-    const grouped: Record<string, Set<string>> = {};
+    const grouped = new Map<string, Set<string>>();
 
     this.monomersLibrary.forEach((monomerItem) => {
-      const naturalAnalogue = monomerItem.props?.MonomerNaturalAnalogCode;
+      const naturalAnalogue = String(
+        monomerItem.props?.MonomerNaturalAnalogCode,
+      );
 
       if (!monomerItem.props?.modificationTypes) {
         return;
       }
 
-      if (!grouped[naturalAnalogue]) {
-        grouped[naturalAnalogue] = new Set<string>();
-      }
+      const types = grouped.get(naturalAnalogue) ?? new Set<string>();
+      grouped.set(naturalAnalogue, types);
 
       monomerItem.props.modificationTypes.forEach((modificationType) => {
-        grouped[naturalAnalogue].add(modificationType);
+        types.add(modificationType);
       });
     });
 
     // Convert sets to sorted arrays, with 'Natural amino acid' first if present
-    const result: Record<string, string[]> = {};
-    Object.entries(grouped).forEach(([analogue, typesSet]) => {
+    const result = Array.from(grouped, ([analogue, typesSet]) => {
       const types = [...typesSet].sort((a, b) => {
         const aTitle = a.toLowerCase();
         const bTitle = b.toLowerCase();
@@ -2368,10 +2483,10 @@ export class CoreEditor {
 
         return aTitle.localeCompare(bTitle);
       });
-      result[analogue] = types;
+      return [analogue, types] as const;
     });
 
-    return result;
+    return Object.fromEntries(result);
   }
 
   private onModifyAminoAcids(
@@ -2637,7 +2752,9 @@ export class CoreEditor {
       return false;
     }
     const conditions = [
-      eventHandlerName in editorTool,
+      // Reflect.has on purpose: tool event handlers are class methods on the
+      // prototype, so Object.hasOwn would miss them.
+      Reflect.has(editorTool, eventHandlerName),
       this.canvas.contains(event?.target) || editorTool.isSelectionRunning?.(),
     ];
 

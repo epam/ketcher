@@ -34,7 +34,7 @@ const ElementAndDropdown = styled('div')`
   justifycontent: flex-end;
 
   @media only screen {
-    @container (min-width: 900px) {
+    @container (min-width: 990px) {
       width: 162px;
       padding: 6px 3px;
     }
@@ -66,7 +66,7 @@ const StyledIcon = styled(Icon)<IStyledIconProps>`
 const StyledIconForMacromoleculesToggler = styled(StyledIcon)<IStyledIconProps>`
   display: none;
   @media only screen {
-    @container (min-width: 900px) {
+    @container (min-width: 990px) {
       display: flex;
     }
   }
@@ -87,7 +87,7 @@ const CornerIcon = styled(Icon)`
   bottom: 0;
   fill: @main-color;
   @media only screen {
-    @container (min-width: 900px) {
+    @container (min-width: 990px) {
       display: none;
     }
   }
@@ -100,7 +100,7 @@ const ModeLabel = styled('span')`
   text-align: left;
   flex-grow: 1;
   @media only screen {
-    @container (min-width: 900px) {
+    @container (min-width: 990px) {
       display: inline;
     }
   }

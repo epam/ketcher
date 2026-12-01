@@ -76,6 +76,16 @@
       "deleteAllHydrogenBondsConfirm": "Deleting all hydrogen bonds will cause the separation of two chains. Do you wish to proceed?",
       "nucleotidesCount": "{count} nucleotides",
       "elementsCount": "{count} elements"
+    },
+    "monomerLibrary": {
+      "revertOnCanvasTitle": "Monomer present on canvas",
+      "revertOnCanvasMessage": "Reverting the monomer in the library will not change the instances of the monomer present on canvas. Do you wish to proceed?",
+      "revertInPresetTitle": "Monomer participates in a preset",
+      "revertInPresetMessage": "Reverting this monomer will change the library presets it participates in. Do you wish to proceed?",
+      "revertOnCanvasAndInPresetTitle": "Monomer present on canvas and participates in a preset",
+      "revertOnCanvasAndInPresetMessage": "Reverting the monomer will not cause instances of this monomer on canvas to be changes, but will change all library presets it participates in. Do you wish to proceed?",
+      "revertBlockedByPresetErrorTitle": "Monomer participates in a preset",
+      "revertBlockedByPresetErrorMessage": "Reverting is not allowed as the library default monomer cannot participate in the same presets because it lacks needed attachment points."
     }
   },
   "settings": {

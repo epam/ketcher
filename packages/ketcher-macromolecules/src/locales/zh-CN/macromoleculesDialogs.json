@@ -76,6 +76,16 @@
       "deleteAllHydrogenBondsConfirm": "删除所有氢键将导致两条链分离。是否继续？",
       "nucleotidesCount": "{count} 个核苷酸",
       "elementsCount": "{count} 个元素"
+    },
+    "monomerLibrary": {
+      "revertOnCanvasTitle": "单体存在于画布上",
+      "revertOnCanvasMessage": "在库中还原该单体不会更改画布上该单体的实例。是否继续？",
+      "revertInPresetTitle": "该单体参与了某个预设",
+      "revertInPresetMessage": "还原该单体将更改它所参与的库预设。是否继续？",
+      "revertOnCanvasAndInPresetTitle": "单体存在于画布上并参与了某个预设",
+      "revertOnCanvasAndInPresetMessage": "还原该单体不会更改画布上该单体的实例，但会更改它所参与的所有库预设。是否继续？",
+      "revertBlockedByPresetErrorTitle": "该单体参与了某个预设",
+      "revertBlockedByPresetErrorMessage": "无法还原，因为库中的默认单体缺少所需的连接点，无法参与相同的预设。"
     }
   },
   "settings": {

@@ -21,6 +21,7 @@ Load, cache, validate, merge, and serve monomer templates and RNA presets so use
 - **Conversion aliases:** `prepareMonomersLibraryConversion` supplies request-local aliases for preset-owned components during sequence conversion and AxoLabs export without mutating the canonical library.
 - **Wizard publication:** `saveLibraryPreset` converts the prepared version before publishing it and coordinates canvas completion with the scoped library update. Canvas history and rollback are described in [operations-history](./operations-history.md).
 - **Saved preset journal:** Editors validate persisted preset codes and aliases against the library used on reload, including updates from other editors on the page. A stored version with a new code can be restored from its captured source after a temporary library replacement. Publication checks for changes from other tabs under an available browser origin lock. Replay logs and skips invalid batches without rewriting them.
+- **Reverting an edited default monomer:** The first full parse of the bundled default library, before any stored edits are replayed, is also kept as a pristine snapshot alongside the persistent cache, never mutated afterward. A monomer is "edited" when its current parsed content differs from its snapshot entry — derived by comparison on demand rather than tracked separately, so a monomer with no snapshot entry (one with no bundled counterpart) is never considered edited. Reverting overwrites just that one entry in the live library and parsed-JSON structures with a clone of the snapshot, then removes the monomer's persisted edit(s) from localStorage — nothing else in the library is touched, and no new storage entry is written for the revert itself.
 - **Into the UI:** Because the default library now arrives asynchronously, the UI can render before it is present. It subscribes to library-update events and is seeded with the current library and default presets once the load resolves.
 
 ## Data model
@@ -55,5 +56,6 @@ The panel lives in the macromolecules package and is composed of:
 ## Assumptions & constraints
 
 - The persistent cache means the (large) default library is parsed once per page, not per editor instance.
+- The pristine default-library snapshot used for reverting shares the persistent cache's lifetime (captured once per page); it does not refresh if a host app replaces the library after startup.
 - Custom-library upserts have **no rollback**: valid items commit even if others are skipped.
 - Preset components created in monomer creation wizard are marked `hidden` so they don't appear as standalone monomers in search.

@@ -30,7 +30,7 @@
   },
   "scripts": {
     "ajv": "node ./scripts/compile-ket-schema.cjs",
-    "prebuild": "npm run ajv && shx rm -rf dist",
+    "prebuild": "npm run ajv && zx --eval 'await $`rm -rf dist`'",
     "build": "cross-env NODE_ENV=production vite build && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "prestart": "npm run ajv",
     "start": "run-p --print-label start:vite start:typecheck",

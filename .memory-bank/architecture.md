@@ -131,13 +131,13 @@ flowchart TD
 
 **Format conversion flow** — see [serialization deep-dive](./modules/serialization.md) for full details, and [formats/ket-1.0-specification.md](./formats/ket-1.0-specification.md) / [formats/ket-2.0-specification.md](./formats/ket-2.0-specification.md) for the full KET JSON schema.
 
-When the user exports or imports a structure, the formatter factory picks the right strategy based on the requested format. KET and MOL V2000 are handled by Ketcher itself. Every other format (SMILES, InChI, HELM, FASTA, and so on) is routed through Indigo — either a remote server or the embedded WASM build. In that case the model is first serialized to KET (the universal interchange format), sent to Indigo for conversion, and the result is returned. Import is the mirror: non-local formats are sent to Indigo, which returns KET, and KET is then deserialized into the internal model.
+When the user exports or imports a structure, the formatter factory picks the right strategy based on the requested format. KET is handled by Ketcher itself. Every other format (MOL, SMILES, InChI, HELM, FASTA, and so on) is routed through Indigo — either a remote server or the embedded WASM build. In that case the model is first serialized to KET (the universal interchange format), sent to Indigo for conversion, and the result is returned. Import is the mirror: non-local formats are sent to Indigo, which returns KET, and KET is then deserialized into the internal model.
 
 ```mermaid
 flowchart LR
     subgraph Export
         IM[internal model] --> FF1[formatter factory]
-        FF1 -->|KET / MOL V2000| LS[local serializer]
+        FF1 -->|KET| LS[local serializer]
         FF1 -->|other formats| IND1[Indigo HTTP/WASM]
         LS --> OS1[output string]
         IND1 -->|convert to target format| OS1
@@ -145,7 +145,7 @@ flowchart LR
 
     subgraph Import
         IS[input string] --> FD[format detection]
-        FD -->|KET / MOL V2000| LD[local deserializer]
+        FD -->|KET| LD[local deserializer]
         FD -->|other formats| IND2[Indigo HTTP/WASM]
         IND2 -->|convert to KET| KD[KET deserializer]
         LD --> MDL[internal model]

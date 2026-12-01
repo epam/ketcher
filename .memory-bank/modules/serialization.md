@@ -12,7 +12,7 @@ Convert between the internal model (`Struct` / drawing-entities manager) and ext
 2. **Formatters** — a strategy layer that picks local serialization or routes through Indigo per format.
 3. **StructService** — the Indigo backend abstraction (remote HTTP or standalone WASM), with a thin convenience wrapper on top.
 
-**End-to-end flow:** raw text → format identification → formatter selection → a local formatter (KET / MOL V2000) **or** the server formatter → Indigo convert/layout returning KET → KET deserialization → `Struct` / drawing-entities manager. Serialization is the reverse. KET is the universal interchange format.
+**End-to-end flow:** raw text → format identification → formatter selection → the local KET formatter **or** the server formatter → Indigo convert/layout returning KET → KET deserialization → `Struct` / drawing-entities manager. Serialization is the reverse. KET is the universal interchange format.
 
 ## 1. Serializers
 
@@ -28,21 +28,21 @@ The **central** serializer — the only one that handles **both** micro `Struct`
 
 ### MOL
 
-A mol serializer on ketcher side handles **only V2000**. **V3000** is handled by Indigo.
+A mol serializer on ketcher side handles **only V2000**. `FormatterFactory` never selects it: user-facing MOL, V2000 and V3000, is read and written by Indigo. It remains for the bundled static libraries, see SDF below, and for a few UI paths that do not go through the factory: the clipboard, the Structure Library SDF export, the Recognize preview, and the debug action.
 
 ### SDF
 
-Splits records on the record separator, parses each MOL block via the MOL serializer, and parses the property blocks into associated structure data. `FormatterFactory` never selects this serializer, though — it's used only to load Ketcher's bundled static template libraries (functional groups, salts/solvents, RNA presets) at startup. See [invariants.md#a7](../invariants.md).
+Splits records on the record separator, parses each MOL block via the MOL serializer, and parses the property blocks into associated structure data. `FormatterFactory` never selects this serializer, though — it loads Ketcher's bundled static libraries (Template Library, functional groups, salts/solvents) at startup and writes the Structure Library SDF export. See [invariants.md#a7](../invariants.md).
 
 ## 2. Formatters
 
 A formatter exposes async methods to get a string from a structure and a structure from a string. A factory chooses the implementation per format:
 
 - **KET** → local KET formatter.
-- **MOL V2000** → local formatter — unless query properties are used, in which case it falls back to the server formatter. A structure over the V2000 limit of 999 atoms or bonds goes to the server in auto mode instead, which writes V3000; this check comes first, query properties or not.
+- **MOL V2000** → the server formatter. A structure over the V2000 limit of 999 atoms or bonds is sent in auto mode, which writes V3000. When the Open dialog asks for it, a molfile that Indigo rejects is retried once without its first line and once with an empty line added, because pasted molfiles often gain or lose the header line.
 - **Everything else** (V3000, SMILES/SMARTS variants, RXN, InChI, CML, CDX/CDXML, SDF, FASTA, sequence, IDT, HELM, BILN, AxoLabs, …) → the server formatter (Indigo).
 
-So only **KET and plain MOL V2000** are local; all other formats require Indigo.
+So only **KET** is local; all other formats require Indigo.
 
 The server formatter serializes to KET, calls Indigo convert or layout (chosen by whether the format carries coordinates).It also deserializes the KET result returned by Indigo. A format-identification step sniffs raw input (JSON → KET, reaction marker → RXN, version markers → MOL, InChI prefix → InChI, etc.). A format-properties table maps each supported format to its MIME type, extensions, and Indigo options.
 
@@ -61,6 +61,6 @@ A provider abstraction exposes a mode (`standalone` or `remote`) and a factory t
 
 ## Assumptions & constraints
 
-- KET is the interchange format between the model and Indigo for all non-KET/non-MOL-V2000 formats.
+- KET is the interchange format between the model and Indigo for all non-KET formats.
 - Coordinate systems differ between browser and chemistry conventions; the KET serializer flips the Y-axis.
-- **`FormatterFactory` routes only KET and plain MOL V2000 to a local formatter** ([invariants.md#a7](../invariants.md)); every other format case — SDF, RXN, SMILES/SMARTS, InChI, CML, CDX/CDXML, FASTA, HELM, IDT, BILN, AxoLabs, MOL V3000 — resolves to the server formatter (Indigo). The local `SdfSerializer` is never selected by `FormatterFactory`; it exists only for internal template-library loading. A user-facing import bug in a non-local format belongs in Indigo or in how Ketcher consumes Indigo's KET/error result — not in a new client-side parser, and not in `SdfSerializer`.
+- **`FormatterFactory` routes only KET to a local formatter** ([invariants.md#a7](../invariants.md)); every other format case — MOL V2000 and V3000, SDF, RXN, SMILES/SMARTS, InChI, CML, CDX/CDXML, FASTA, HELM, IDT, BILN, AxoLabs — resolves to the server formatter (Indigo). The local `MolSerializer` and `SdfSerializer` are never selected by `FormatterFactory`; they exist for internal template-library loading and for the UI paths named above. A user-facing import bug in a non-local format belongs in Indigo or in how Ketcher consumes Indigo's KET/error result — not in a new client-side parser, and not in `MolSerializer` or `SdfSerializer`.

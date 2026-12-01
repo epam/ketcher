@@ -367,23 +367,9 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
     } else {
       this.setState({ disableControls: true, isLoading: true });
       const factory = new FormatterFactory(server);
-      // temporary check if query properties are used
-      const hasQueryProperties = !!(
-        type === SupportedFormat.mol &&
-        [...struct.atoms].some(
-          ([_, atom]) =>
-            atom.queryProperties.aromaticity ||
-            atom.queryProperties.connectivity ||
-            atom.queryProperties.ringMembership ||
-            atom.queryProperties.ringSize ||
-            atom.queryProperties.customQuery ||
-            atom.implicitHCount,
-        )
-      );
       const service = factory.create(
         type,
         { ...options, ignoreChiralFlag },
-        hasQueryProperties,
         struct,
       );
       const getStructFromStringByType = () => {

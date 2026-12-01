@@ -30,8 +30,8 @@ describe('getStructure: MDL Molfile V2000 size handling', () => {
 
   /*
    * Guards the wiring: getStructure must hand the structure to the factory,
-   * otherwise oversized structures silently fall back to the JS V2000
-   * serializer again (https://github.com/epam/ketcher/issues/6142).
+   * otherwise oversized structures are written as V2000 again
+   * (https://github.com/epam/ketcher/issues/6142).
    */
   it('saves an oversized structure through the server in auto mode', async () => {
     const convert = vi.fn().mockResolvedValue({ struct: 'SERVER-OUTPUT' });
@@ -53,7 +53,7 @@ describe('getStructure: MDL Molfile V2000 size handling', () => {
     });
   });
 
-  it('keeps using the JS serializer for a structure within the limit', async () => {
+  it('saves a structure within the limit as V2000 through the server', async () => {
     const convert = vi.fn().mockResolvedValue({ struct: 'SERVER-OUTPUT' });
     const factory = new FormatterFactory({
       convert,
@@ -67,7 +67,10 @@ describe('getStructure: MDL Molfile V2000 size handling', () => {
       SupportedFormat.mol,
     );
 
-    expect(convert).not.toHaveBeenCalled();
-    expect(result).toContain('V2000');
+    expect(result).toBe('SERVER-OUTPUT');
+    expect(convert).toHaveBeenCalledTimes(1);
+    expect(convert.mock.calls[0][1]).toMatchObject({
+      'molfile-saving-mode': '2000',
+    });
   });
 });

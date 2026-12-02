@@ -15,6 +15,7 @@ import {
   ketcherProvider,
   KetcherFunctionality,
   MonomerMicromolecule,
+  provideEditorInstance,
 } from 'ketcher-core';
 import { useAppContext, useIsFunctionalityDisabled } from 'src/hooks';
 import type Editor from 'src/script/editor';
@@ -110,7 +111,10 @@ const MacromoleculeMenuItems = (
     });
   };
 
-  const handleEdit = (shouldEditAllInstances = false) => {
+  const handleEdit = async (shouldEditAllInstances = false) => {
+    // Reachable from molecules mode before macromolecules mode has loaded the library.
+    await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+
     const editor = ketcherProvider.getKetcher(ketcherId).editor as Editor;
     const sgroupIds = (functionalGroups ?? []).map((fg) => fg.relatedSGroupId);
 
@@ -129,7 +133,7 @@ const MacromoleculeMenuItems = (
         okButtonLabel: t('common:button.yes'),
       });
       // Promise resolves when the user clicks OK; do nothing on Cancel (caught below).
-      handleEdit(true);
+      await handleEdit(true);
     } catch {
       // User clicked Cancel — no action needed.
     }

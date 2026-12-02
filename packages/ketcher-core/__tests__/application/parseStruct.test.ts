@@ -1,3 +1,4 @@
+import { vi, type MockInstance } from 'vitest';
 import { parseStruct } from 'application/utils';
 import { isMolfileWithQueryFeatures } from 'application/formatters/constants';
 import { MolfileV2000Formatter } from 'application/formatters/molfileV2000Formatter';
@@ -15,10 +16,12 @@ const queryMolfile =
   '  1  2  1  0  0  0  0\nM  MRV SMA   2 [#6;a]\nM  END\n';
 const plainMolfile = queryMolfile.replace('M  MRV SMA   2 [#6;a]\n', '');
 
-const ketcherInstance = {
+// parseStruct only reads editor options; the parsers that would use the
+// struct service are replaced by spies below
+const ketcherInstance: Ketcher = Object.assign(Object.create(null), {
   editor: { options: () => ({}) },
-} as unknown as Ketcher;
-const structService = {} as StructService;
+});
+const structService: StructService = Object.create(null);
 
 describe('isMolfileWithQueryFeatures', () => {
   it('is true for a V2000 molfile with MRV query lines', () => {
@@ -41,20 +44,20 @@ describe('isMolfileWithQueryFeatures', () => {
 });
 
 describe('parseStruct (#9905)', () => {
-  let serverParse: jest.SpyInstance;
-  let jsParse: jest.SpyInstance;
+  let serverParse: MockInstance;
+  let jsParse: MockInstance;
 
   beforeEach(() => {
-    serverParse = jest
+    serverParse = vi
       .spyOn(ServerFormatter.prototype, 'getStructureFromStringAsync')
       .mockResolvedValue(new Struct());
-    jsParse = jest
+    jsParse = vi
       .spyOn(MolfileV2000Formatter.prototype, 'getStructureFromStringAsync')
       .mockResolvedValue(new Struct());
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('loads a molfile with query features through Indigo', async () => {

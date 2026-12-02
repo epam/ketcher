@@ -166,9 +166,8 @@ export const MacromoleculesTopToolbar = (page: Page) => {
       }
       const ketcherId = await locators.switchLayoutModeDropdownButton.evaluate(
         (element) =>
-          element
-            .closest('[data-ketcher-editor]')
-            ?.getAttribute('data-ketcher-id'),
+          element.closest<HTMLElement>('[data-ketcher-editor]')?.dataset
+            .ketcherId,
       );
       if (!ketcherId) {
         throw new Error('Cannot identify the active Ketcher editor.');

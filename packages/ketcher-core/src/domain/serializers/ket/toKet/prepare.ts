@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -13,26 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ***************************************************************************/
-import { Pile, Pool, SGroup, Struct, Vec2 } from 'domain/entities';
-
-type KetNode = {
-  type: string;
-  fragment?: Struct;
-  center: Vec2;
-  data?: any;
-};
+import { Pile } from 'domain/entities/pile';
+import { Pool } from 'domain/entities/pool';
+import type { SGroup } from 'domain/entities/sgroup';
+import type { Struct } from 'domain/entities/struct';
+import { Vec2 } from 'domain/entities/vec2';
+import type { KetFileNode } from '../../serializers.types';
 
 export function prepareStructForKet(struct: Struct) {
-  const ketNodes: KetNode[] = [];
+  const ketNodes: KetFileNode[] = [];
 
   const rgFrags = new Set(); // skip this when writing molecules
   for (const [rgnumber, rgroup] of struct.rgroups.entries()) {
     // RGroups writing
     rgroup.frags.forEach((frid) => rgFrags.add(frid));
 
-    const fragsAtoms = Array.from(rgroup.frags.values()).reduce(
-      (res, frid) => res.union(struct.getFragmentIds(frid)),
-      new Pile(),
+    const fragsAtoms = [...rgroup.frags.values()].reduce(
+      (result, frid) => result.union(struct.getFragmentIds(frid)),
+      new Pile<number>(),
     );
 
     ketNodes.push({
@@ -43,7 +41,7 @@ export function prepareStructForKet(struct: Struct) {
     });
   }
 
-  const filteredFragmentIds = Array.from(struct.frags.keys()).filter(
+  const filteredFragmentIds = [...struct.frags.keys()].filter(
     (fid) => !rgFrags.has(fid),
   );
   addMolecules(ketNodes, filteredFragmentIds, struct);
@@ -91,18 +89,28 @@ export function prepareStructForKet(struct: Struct) {
     });
   });
 
+  struct.images.forEach((image) => {
+    ketNodes.push(image.toKetNode());
+  });
+
+  struct.multitailArrows.forEach((multitailArrow) => {
+    ketNodes.push(multitailArrow.toKetNode());
+  });
+
   ketNodes.forEach((ketNode) => {
-    if (ketNode.fragment) {
-      const sgroups: SGroup[] = Array.from(ketNode.fragment.sgroups.values());
-      const filteredSGroups = sgroups.filter((sg: SGroup) =>
-        sg.atoms.every((atom) => atom !== undefined),
-      );
-      const filteredSGroupsMap = new Pool<SGroup>();
-      filteredSGroups.forEach((sg, index) => {
-        filteredSGroupsMap.set(index, sg);
-      });
-      ketNode.fragment.sgroups = filteredSGroupsMap;
+    if (!ketNode.fragment) {
+      return;
     }
+
+    const sgroups: SGroup[] = [...ketNode.fragment.sgroups.values()];
+    const filteredSGroups = sgroups.filter((sg: SGroup) =>
+      sg.atoms.every((atom) => atom !== undefined),
+    );
+    const filteredSGroupsMap = new Pool<SGroup>();
+    filteredSGroups.forEach((sg, index) => {
+      filteredSGroupsMap.set(index, sg);
+    });
+    ketNode.fragment.sgroups = filteredSGroupsMap;
   });
 
   // TODO: check if this sorting operation is needed
@@ -116,12 +124,12 @@ function getFragmentCenter(struct, atomSet) {
 }
 
 /**
- * Merge fragments which are in the same S-Groups to one fragment(molecule)
- * and add new fragments(molecules) to KetNodes
- * See: https://github.com/epam/ketcher/issues/2142
- */
+Merge fragments which are in the same S-Groups to one fragment(molecule)
+and add new fragments(molecules) to KetNodes
+See: https://github.com/epam/ketcher/issues/2142
+*/
 function addMolecules(
-  ketNodes: KetNode[],
+  ketNodes: KetFileNode[],
   fragmentIds: number[],
   struct: Struct,
 ) {
@@ -130,37 +138,39 @@ function addMolecules(
     fragmentIds,
     struct,
   );
-  const mergedFragments = Pile.unionIntersections(
-    Array.from(sGroupFragmentsMap.values()),
-  );
+  const mergedFragments = Pile.unionIntersections([
+    ...sGroupFragmentsMap.values(),
+  ]);
 
   mergedFragments.forEach((fragments) => {
     let atomSet = new Pile<number>();
     fragments.forEach((fragmentId) => {
       atomSet = atomSet.union(struct.getFragmentIds(fragmentId));
     });
+    const sourceAtomIdMap = new Map<number, number>();
     ketNodes.push({
       type: 'molecule',
-      fragment: struct.clone(atomSet),
+      fragment: struct.clone(atomSet, undefined, false, sourceAtomIdMap),
+      sourceAtomIdMap,
       center: getFragmentCenter(struct, atomSet),
     });
   });
 }
 
 /**
- * @example Give `fragmentIds` is `[0, 1]`,
- * and S-Group0 includes fragment0 and fragment1,
- * and S-Group1 includes fragment1,
- * then return value should be
- * ```
- * {
- *   0: [0, 1],
- *   1: [1]
- * }
- * ```
- */
+@example Give `fragmentIds` is `[0, 1]`,
+and S-Group0 includes fragment0 and fragment1,
+and S-Group1 includes fragment1,
+then return value should be
+```
+{
+  0: [0, 1],
+  1: [1]
+}
+```
+*/
 function generateSGroupFragmentsMap(
-  ketNodes: KetNode[],
+  ketNodes: KetFileNode[],
   fragmentIds: number[],
   struct: Struct,
 ) {
@@ -182,13 +192,22 @@ function generateSGroupFragmentsMap(
       });
     });
 
-    if (!hasAtomInSGroup) {
-      ketNodes.push({
-        type: 'molecule',
-        fragment: struct.clone(atomsInFragment),
-        center: getFragmentCenter(struct, atomsInFragment),
-      });
+    if (hasAtomInSGroup) {
+      return;
     }
+
+    const sourceAtomIdMap = new Map<number, number>();
+    ketNodes.push({
+      type: 'molecule',
+      fragment: struct.clone(
+        atomsInFragment,
+        undefined,
+        false,
+        sourceAtomIdMap,
+      ),
+      sourceAtomIdMap,
+      center: getFragmentCenter(struct, atomsInFragment),
+    });
   });
 
   return sGroupFragmentsMap;

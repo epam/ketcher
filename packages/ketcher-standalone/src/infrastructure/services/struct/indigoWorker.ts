@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ***************************************************************************/
-/* eslint-disable no-restricted-globals */
 
 import {
   AromatizeCommandData,
@@ -29,53 +28,68 @@ import {
   DearomatizeCommandData,
   GenerateImageCommandData,
   GenerateInchIKeyCommandData,
+  IndigoModule,
+  IndigoOptions,
   InputMessage,
   LayoutCommandData,
   OutputMessage,
-  IndigoStandalone,
+  ExplicitHydrogensCommandData,
+  CalculateMacromoleculePropertiesCommandData,
 } from './indigoWorker.types';
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-import indigoModuleFn from 'indigo-ketcher';
+import indigoModuleFn from '_indigo-ketcher-import-alias_';
 
-interface IndigoOptions {
-  set: (key: string, value: string) => void;
-}
+const normalizeError = (error: unknown): Error => {
+  if (error instanceof Error) return error;
+  if (typeof error === 'string') return new Error(error);
+
+  try {
+    return new Error(JSON.stringify(error));
+  } catch {
+    return new Error(String(error));
+  }
+};
 
 type HandlerType = (
-  indigo: IndigoStandalone,
+  indigo: IndigoModule,
   indigoOptions: IndigoOptions,
 ) => string;
 
-const module = indigoModuleFn();
+const indigoModulePromise = indigoModuleFn();
 
 function handle(
   handler: HandlerType,
   options?: CommandOptions,
   messageType?: Command,
+  inputData?: string,
 ) {
-  module.then((indigo: IndigoStandalone) => {
+  void (async () => {
+    const indigo = await indigoModulePromise;
     const indigoOptions = new indigo.MapStringString();
-    setOptions(indigoOptions, options || {});
     let msg: OutputMessage<string>;
     try {
+      setOptions(indigoOptions, options ?? {});
       const payload = handler(indigo, indigoOptions);
       msg = {
         type: messageType,
         payload,
         hasError: false,
+        inputData,
       };
     } catch (error) {
+      const errorMessage = normalizeError(error).message;
       msg = {
         type: messageType,
         hasError: true,
-        error: error as string,
+        error: errorMessage,
+        inputData,
       };
+    } finally {
+      indigoOptions.delete();
     }
 
-    self.postMessage(msg);
-  });
+    globalThis.postMessage(msg);
+  })();
 }
 
 function setOptions(indigoOptions: IndigoOptions, options: CommandOptions) {
@@ -85,7 +99,7 @@ function setOptions(indigoOptions: IndigoOptions, options: CommandOptions) {
   }
 }
 
-self.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
+globalThis.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
   const message = e.data;
 
   switch (message.type) {
@@ -97,11 +111,12 @@ self.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
         {
           ...data.options,
           'render-output-format': data.outputFormat,
-          'render-background-color': data.backgroundColor,
-          'render-coloring': true,
-          'render-bond-line-width': data.bondThickness,
+          ...(data.backgroundColor === undefined
+            ? {}
+            : { 'render-background-color': data.backgroundColor }),
         },
         Command.GenerateImageAsBase64,
+        data.struct,
       );
       break;
     }
@@ -167,10 +182,14 @@ self.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
       handle(
         (indigo, indigoOptions) => {
           const selectedAtoms = new indigo.VectorInt();
-          data.selectedAtoms.forEach((atomId) =>
-            selectedAtoms.push_back(atomId),
-          );
-          return indigo.calculate(data.struct, indigoOptions, selectedAtoms);
+          try {
+            data.selectedAtoms.forEach((atomId) =>
+              selectedAtoms.push_back(atomId),
+            );
+            return indigo.calculate(data.struct, indigoOptions, selectedAtoms);
+          } finally {
+            selectedAtoms.delete();
+          }
         },
         data.options,
         Command.Calculate,
@@ -205,15 +224,19 @@ self.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
       handle(
         (indigo, indigoOptions) => {
           const selectedAtoms = new indigo.VectorInt();
-          data.selectedAtoms.forEach((atomId) =>
-            selectedAtoms.push_back(atomId),
-          );
-          return indigo.clean2d(
-            data.struct,
-            data.format,
-            indigoOptions,
-            selectedAtoms,
-          );
+          try {
+            data.selectedAtoms.forEach((atomId) =>
+              selectedAtoms.push_back(atomId),
+            );
+            return indigo.clean2d(
+              data.struct,
+              data.format,
+              indigoOptions,
+              selectedAtoms,
+            );
+          } finally {
+            selectedAtoms.delete();
+          }
         },
         data.options,
         Command.Clean,
@@ -228,6 +251,7 @@ self.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
           indigo.convert(data.struct, data.format, indigoOptions),
         data.options,
         Command.Convert,
+        data.struct,
       );
       break;
     }
@@ -249,7 +273,37 @@ self.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
       break;
     }
 
-    default:
-      throw Error('Unsupported enum type');
+    case Command.ExplicitHydrogens: {
+      const data: ExplicitHydrogensCommandData =
+        message.data as ExplicitHydrogensCommandData;
+      handle(
+        (indigo, indigoOptions) =>
+          indigo.convert_explicit_hydrogens(
+            data.struct,
+            data.mode,
+            data.format,
+            indigoOptions,
+          ),
+        { 'valence-mode': data?.options?.['valence-mode'] },
+        Command.ExplicitHydrogens,
+      );
+      break;
+    }
+
+    case Command.CalculateMacromoleculeProperties: {
+      const data: CalculateMacromoleculePropertiesCommandData =
+        message.data as CalculateMacromoleculePropertiesCommandData;
+      handle(
+        (indigo, indigoOptions) =>
+          indigo.calculateMacroProperties(data.struct, indigoOptions),
+        data.options,
+        Command.CalculateMacromoleculeProperties,
+      );
+      break;
+    }
+
+    default: {
+      throw new Error('Unsupported enum type');
+    }
   }
 };

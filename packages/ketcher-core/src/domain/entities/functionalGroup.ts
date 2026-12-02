@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -13,41 +13,41 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ***************************************************************************/
-import { ReSGroup } from 'application/render';
-import assert from 'assert';
-import { FunctionalGroupsProvider } from '../helpers';
-import { Atom } from './atom';
-import { Bond } from './bond';
-import { Pool } from './pool';
+import type { ReSGroup } from 'application/render';
+import { assert } from 'utilities';
+import { FunctionalGroupsProvider, SaltsAndSolventsProvider } from '../helpers';
+import type { Atom } from './atom';
+import type { Bond } from './bond';
+import type { Pool } from './pool';
 import { SGroup } from './sgroup';
-import { Struct } from './struct';
-import { HalfBond } from './halfBond';
+import type { Struct } from './struct';
+import type { HalfBond } from './halfBond';
+
+const isSaltOrSolvent = (moleculeName: string): boolean => {
+  const saltsAndSolventsProvider = SaltsAndSolventsProvider.getInstance();
+  const saltsAndSolvents = saltsAndSolventsProvider.getSaltsAndSolventsList();
+  return saltsAndSolvents.some(
+    ({ name, abbreviation }) =>
+      name === moleculeName || moleculeName === abbreviation,
+  );
+};
+
+const getSGroupBonds = (molecule: Struct, sgroup: SGroup): number[] => {
+  const atoms = sgroup.allAtoms
+    ? [...molecule.atoms.keys()]
+    : (sgroup.atoms as number[]);
+  const bonds: number[] = [];
+
+  molecule.bonds.forEach((bond, bid) => {
+    if (atoms.includes(bond.begin) && atoms.includes(bond.end)) {
+      bonds.push(bid);
+    }
+  });
+
+  return bonds;
+};
 
 export class FunctionalGroup {
-  #sgroup: SGroup;
-
-  constructor(sgroup: SGroup) {
-    assert(sgroup != null);
-
-    this.#sgroup = sgroup;
-  }
-
-  get name(): string {
-    return this.#sgroup.data.name;
-  }
-
-  get relatedSGroupId(): number {
-    return this.#sgroup.id;
-  }
-
-  get isExpanded(): boolean {
-    return this.#sgroup.data.expanded;
-  }
-
-  get relatedSGroup(): SGroup {
-    return this.#sgroup;
-  }
-
   static isFunctionalGroup(sgroup): boolean {
     const provider = FunctionalGroupsProvider.getInstance();
     const functionalGroups = provider.getFunctionalGroupsList();
@@ -58,16 +58,24 @@ export class FunctionalGroup {
     return (
       type === 'SUP' &&
       (functionalGroups.some((type) => type.name === name) ||
-        SGroup.isSaltOrSolvent(name))
+        isSaltOrSolvent(name))
     );
   }
 
-  static atomsInFunctionalGroup(functionalGroups, atom): number | null {
+  static atomsInFunctionalGroup(
+    functionalGroups,
+    atom,
+    isNeedCheckForGroups = false,
+  ): number | null {
     if (functionalGroups.size === 0) {
       return null;
     }
     for (const fg of functionalGroups.values()) {
-      if (fg.relatedSGroup.atoms.includes(atom)) return atom;
+      const isFunctionalGroup = isNeedCheckForGroups
+        ? this.isFunctionalGroup(fg.relatedSGroup)
+        : true;
+      if (isFunctionalGroup && fg.relatedSGroup.atoms.includes(atom))
+        return atom;
     }
     return null;
   }
@@ -81,7 +89,7 @@ export class FunctionalGroup {
       return null;
     }
     for (const fg of functionalGroups.values()) {
-      const bonds = SGroup.getBonds(molecule, fg.relatedSGroup);
+      const bonds = getSGroupBonds(molecule, fg.relatedSGroup);
       if (bonds.includes(bond)) return bond;
     }
     return null;
@@ -92,12 +100,9 @@ export class FunctionalGroup {
     id: number,
   ) {
     const rgroupAttachmentPoint = molecule.rgroupAttachmentPoints.get(id);
-    assert(rgroupAttachmentPoint != null);
+    assert(rgroupAttachmentPoint != undefined);
     const attachedAtom = rgroupAttachmentPoint.atomId;
-    return FunctionalGroup.atomsInFunctionalGroup(
-      molecule.functionalGroups,
-      attachedAtom,
-    );
+    return this.atomsInFunctionalGroup(molecule.functionalGroups, attachedAtom);
   }
 
   static findFunctionalGroupByAtom(
@@ -117,7 +122,10 @@ export class FunctionalGroup {
     isFunctionalGroupReturned?: boolean,
   ): number | FunctionalGroup | null {
     for (const fg of functionalGroups.values()) {
-      if (fg.relatedSGroup.atoms.includes(atomId))
+      if (
+        !fg.relatedSGroup.isSuperatomWithoutLabel &&
+        fg.relatedSGroup.atoms.includes(atomId)
+      )
         return isFunctionalGroupReturned ? fg : fg.relatedSGroupId;
     }
     return null;
@@ -143,8 +151,12 @@ export class FunctionalGroup {
     isFunctionalGroupReturned?: boolean,
   ): FunctionalGroup | number | null {
     for (const fg of functionalGroups.values()) {
-      const bonds = SGroup.getBonds(molecule, fg.relatedSGroup);
-      if (bonds.includes(bondId)) {
+      const bonds = getSGroupBonds(molecule, fg.relatedSGroup);
+      if (
+        bondId !== null &&
+        !fg.relatedSGroup.isSuperatomWithoutLabel &&
+        bonds.includes(bondId)
+      ) {
         return isFunctionalGroupReturned ? fg : fg.relatedSGroupId;
       }
     }
@@ -158,7 +170,7 @@ export class FunctionalGroup {
     const key = functionalGroups.find(
       (_, functionalGroup) => functionalGroup.relatedSGroupId === sGroup?.id,
     );
-    return key !== null ? functionalGroups.get(key) : undefined;
+    return key === null ? undefined : functionalGroups.get(key);
   }
 
   static clone(functionalGroup: FunctionalGroup): FunctionalGroup {
@@ -167,32 +179,21 @@ export class FunctionalGroup {
 
   static isAtomInContractedFunctionalGroup(
     atom: Atom,
-    sgroups,
+    sgroups: Map<number, ReSGroup> | Pool<SGroup>,
     functionalGroups,
-    sgroupsFromReStruct: boolean,
   ): boolean {
-    const contractedFunctionalGroups: number[] = [];
-    if (sgroupsFromReStruct) {
-      sgroups.forEach((sg) => {
-        if (
-          FunctionalGroup.isContractedFunctionalGroup(
-            sg.item.id,
-            functionalGroups,
-          )
-        ) {
-          contractedFunctionalGroups.push(sg.item.id);
-        }
-      });
-    } else {
-      sgroups.forEach((sg) => {
-        if (
-          FunctionalGroup.isContractedFunctionalGroup(sg.id, functionalGroups)
-        ) {
-          contractedFunctionalGroups.push(sg.id);
-        }
-      });
-    }
-    return contractedFunctionalGroups.some((sg) => atom.sgs.has(sg));
+    return [...atom.sgs.values()].some((sgid) => {
+      const sgroup = sgroups.get(sgid);
+
+      if (!sgroup) {
+        return false;
+      }
+
+      return this.isContractedFunctionalGroup(
+        'item' in sgroup ? sgroup.item : sgroup,
+        functionalGroups,
+      );
+    });
   }
 
   static isBondInContractedFunctionalGroup(
@@ -200,12 +201,11 @@ export class FunctionalGroup {
     sGroups: Map<number, ReSGroup> | Pool<SGroup>,
     functionalGroups: Pool<FunctionalGroup>,
   ) {
-    return [...sGroups.values()].some((sGroup) => {
-      const sGroupId = 'item' in sGroup ? sGroup?.item?.id : sGroup.id;
-      const atomsInSGroup =
-        'item' in sGroup ? sGroup?.item?.atoms : sGroup.atoms;
-      const isContracted = FunctionalGroup.isContractedFunctionalGroup(
-        sGroupId,
+    return [...sGroups.values()].some((_sGroup) => {
+      const sGroup = 'item' in _sGroup ? _sGroup?.item : _sGroup;
+      const atomsInSGroup = sGroup?.atoms ?? [];
+      const isContracted = this.isContractedFunctionalGroup(
+        sGroup,
         functionalGroups,
       );
       return (
@@ -221,7 +221,7 @@ export class FunctionalGroup {
     struct: Struct,
   ) {
     const bond = struct.bonds.get(halfBond.bid);
-    assert(bond != null);
+    assert(bond != undefined);
     return this.isBondInContractedFunctionalGroup(
       bond,
       struct.sgroups,
@@ -229,15 +229,50 @@ export class FunctionalGroup {
     );
   }
 
-  static isContractedFunctionalGroup(sgroupId, functionalGroups): boolean {
+  static isContractedFunctionalGroup(sgroup, functionalGroups): boolean {
     let isFunctionalGroup = false;
-    let expanded = false;
-    functionalGroups.forEach((fg) => {
-      if (fg.relatedSGroupId === sgroupId) {
+    let isExpanded = false;
+
+    if (sgroup instanceof SGroup) {
+      if (sgroup.functionalGroup) {
         isFunctionalGroup = true;
-        expanded = fg.isExpanded;
+        isExpanded = sgroup.functionalGroup.isExpanded;
       }
-    });
-    return !expanded && isFunctionalGroup;
+    } else {
+      functionalGroups.forEach((fg) => {
+        if (fg.relatedSGroupId !== sgroup) {
+          return;
+        }
+
+        isFunctionalGroup = true;
+        isExpanded = fg.isExpanded;
+      });
+    }
+    return !isExpanded && isFunctionalGroup;
+  }
+
+  readonly #sgroup: SGroup;
+
+  constructor(sgroup: SGroup) {
+    assert(sgroup != undefined);
+
+    this.#sgroup = sgroup;
+    sgroup.setFunctionalGroup(this);
+  }
+
+  get name(): string {
+    return this.#sgroup.data.name;
+  }
+
+  get relatedSGroupId(): number {
+    return this.#sgroup.id;
+  }
+
+  get isExpanded(): boolean {
+    return Boolean(this.#sgroup.data.expanded);
+  }
+
+  get relatedSGroup(): SGroup {
+    return this.#sgroup;
   }
 }

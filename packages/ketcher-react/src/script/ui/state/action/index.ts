@@ -1,0 +1,212 @@
+/****************************************************************************
+ * Copyright 2021 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *    https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ ***************************************************************************/
+
+import { isEmpty, isEqual, pickBy } from 'lodash/fp';
+import { type Struct, SettingsManager } from 'ketcher-core';
+import actions, { type UiAction, type UiActionAction } from '../../action';
+import type Editor from '../../../editor/Editor';
+import {
+  normalizeSelectionToolForPersistence,
+  restorePersistedSelectionTool,
+} from '../selectionToolPersistence';
+
+type ActionParams = {
+  editor: Editor & {
+    struct(): Struct;
+    struct(value: Struct | null): Struct;
+  };
+  server: unknown;
+  options: {
+    app: {
+      server?: unknown;
+      templates?: unknown;
+      functionalGroups?: unknown;
+    };
+    buttons?: Record<string, { hidden?: boolean }>;
+  };
+  /**
+  The Settings window is non-modal: the canvas stays visible, so every toolbar
+  button has to be reported disabled for as long as the window is open.
+  */
+  isSettingsPanelOpen?: boolean;
+};
+
+type ExecuteParams = ActionParams & {
+  action: UiActionAction;
+};
+
+export type ActionStatus = {
+  selected?: boolean;
+  disabled?: boolean;
+  hidden?: boolean;
+};
+
+type ActionState = {
+  activeTool: UiActionAction | null | undefined;
+  [actionName: string]: ActionStatus | UiActionAction | null | undefined;
+};
+
+type ReducerAction = {
+  type: string;
+  action?: UiActionAction;
+} & Partial<ActionParams>;
+
+function execute(
+  activeTool: UiActionAction | null | undefined,
+  { action, editor, server, options }: ExecuteParams,
+): UiActionAction | null | undefined {
+  if (typeof action !== 'function' && action.tool) {
+    if (editor.tool(action.tool, action.opts)) {
+      return action;
+    }
+  } else if (typeof action === 'function') {
+    (
+      action as (
+        editor: ActionParams['editor'],
+        server: ActionParams['server'],
+        options: ActionParams['options'],
+      ) => void
+    )(editor, server, options);
+  } else {
+    console.info('no action');
+  }
+  return activeTool;
+}
+
+function isSelected(
+  actObj: UiAction,
+  activeTool: UiActionAction | null | undefined,
+  { editor, server }: Pick<ActionParams, 'editor' | 'server'>,
+): boolean {
+  if (typeof actObj.selected === 'function')
+    return actObj.selected(editor, server);
+  else if (typeof actObj.action !== 'function' && actObj.action?.tool)
+    return isEqual(activeTool, actObj.action);
+  return false;
+}
+
+function isDisabled(
+  actObj: UiAction,
+  { editor, server, options }: ActionParams,
+): boolean {
+  return typeof actObj.disabled === 'function'
+    ? actObj.disabled(editor, server, options)
+    : false;
+}
+
+function isHidden(
+  actObj: UiAction,
+  { options }: Pick<ActionParams, 'options'>,
+): boolean {
+  return typeof actObj.hidden === 'function' ? actObj.hidden(options) : false;
+}
+
+function status(
+  actionName: string,
+  activeTool: UiActionAction | null | undefined,
+  params: ActionParams,
+): ActionStatus {
+  const actObj = actions[actionName];
+  return pickBy((x) => x, {
+    selected: isSelected(actObj, activeTool, params),
+    disabled: params.isSettingsPanelOpen || isDisabled(actObj, params),
+    hidden: isHidden(actObj, params),
+  });
+}
+
+/**
+Builds the state object with action statuses for all actions
+@param activeTool - The currently active tool
+@param params - Additional parameters for status computation
+@returns State object containing active tool and action statuses
+*/
+function buildStateWithStatuses(
+  activeTool: UiActionAction | null | undefined,
+  params: ActionParams,
+): ActionState {
+  return Object.keys(actions).reduce(
+    (res, actionName) => {
+      const value = status(actionName, res.activeTool, params);
+      if (!isEmpty(value)) res[actionName] = value;
+      return res;
+    },
+    { activeTool } as ActionState,
+  );
+}
+
+export default function (
+  state: ActionState | null = null,
+  { type, action, ...params }: ReducerAction,
+): ActionState | null {
+  let activeTool: UiActionAction | null | undefined;
+  switch (type) {
+    case 'INIT': {
+      const savedSelectedTool = SettingsManager.getSelectionTool('micro');
+      const resolvedAction =
+        restorePersistedSelectionTool(savedSelectedTool) ||
+        actions['select-rectangle'].action;
+      activeTool = execute(state?.activeTool, {
+        ...(params as ActionParams),
+        action: resolvedAction,
+      });
+      const persistedSelectionTool =
+        normalizeSelectionToolForPersistence(activeTool);
+      if (persistedSelectionTool) {
+        SettingsManager.setSelectionTool('micro', persistedSelectionTool);
+      }
+      return buildStateWithStatuses(
+        activeTool || state?.activeTool,
+        params as ActionParams,
+      );
+    }
+
+    case 'ACTION': {
+      activeTool = execute(state?.activeTool, {
+        ...(params as ActionParams),
+        action: action as UiActionAction,
+      });
+      const persistedSelectionTool =
+        normalizeSelectionToolForPersistence(activeTool);
+      if (persistedSelectionTool) {
+        SettingsManager.setSelectionTool('micro', persistedSelectionTool);
+      }
+      return buildStateWithStatuses(
+        activeTool || state?.activeTool,
+        params as ActionParams,
+      );
+    }
+
+    case 'UPDATE': {
+      return buildStateWithStatuses(
+        activeTool || state?.activeTool,
+        params as ActionParams,
+      );
+    }
+
+    // Opening or closing a dialog flips `isSettingsPanelOpen`, so the statuses
+    // have to be recomputed on those actions as well.
+    case 'MODAL_OPEN':
+    case 'MODAL_CLOSE': {
+      return !state
+        ? state
+        : buildStateWithStatuses(state.activeTool, params as ActionParams);
+    }
+
+    default: {
+      return state;
+    }
+  }
+}

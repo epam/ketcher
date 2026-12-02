@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,28 +17,34 @@
 import * as clipArea from '../component/cliparea/cliparea';
 
 import {
+  type Editor,
   KetSerializer,
   formatProperties,
   ChemicalMimeType,
   KetcherLogger,
   ketcherProvider,
   SupportedFormat,
-  Editor,
   getStructure,
+  isEditableInputTarget,
   MolSerializer,
   runAsyncAction,
   SettingsManager,
   keyNorm,
   initHotKeys,
+  getStructStringFromClipboardData,
 } from 'ketcher-core';
 import { debounce, isEqual } from 'lodash/fp';
+import type { Action } from 'redux';
+import type { ThunkDispatch } from 'redux-thunk';
 import { load, onAction, removeStructAction } from './shared';
+import type { StoreState } from './store.types';
+import { restorePersistedSelectionTool } from './selectionToolPersistence';
 
 import actions from '../action';
 import { isIE } from 'react-device-detect';
 import {
   selectAbbreviationLookupValue,
-  selectIsAbbreviationLookupOpen,
+  isAbbreviationLookupOpen,
 } from './abbreviationLookup/selectors';
 import {
   closeAbbreviationLookup,
@@ -48,25 +54,37 @@ import {
 import { isArrowKey, moveSelectedItems } from './moveSelectedItems';
 import { handleHotkeyOverItem } from './handleHotkeysOverItem';
 
+let keydownListener: ((event: KeyboardEvent) => void) | null = null;
+const affectedTools = new Set(['paste', 'template']);
+const zoomActionNames = new Set(['zoom-in', 'zoom-out']);
+
 export function initKeydownListener(element) {
   return function (dispatch, getState) {
     const hotKeys = initHotKeys(actions);
-    element.addEventListener('keydown', (event) =>
-      keyHandle(dispatch, getState, hotKeys, event),
-    );
+
+    keydownListener = (event) => keyHandle(dispatch, getState, hotKeys, event);
+    element.addEventListener('keydown', keydownListener);
+  };
+}
+
+export function removeKeydownListener(element) {
+  return function () {
+    if (keydownListener) {
+      element.removeEventListener('keydown', keydownListener);
+    }
   };
 }
 
 function removeNotRenderedStruct(actionTool, group, dispatch) {
-  const affectedTools = ['paste', 'template'];
-  if (affectedTools.includes(actionTool.tool) && group?.includes('save')) {
+  if (affectedTools.has(actionTool.tool) && group?.includes('save')) {
     dispatch(removeStructAction());
   }
 }
 
 let abbreviationLookupTimeoutId: number | undefined;
 const ABBREVIATION_LOOKUP_TYPING_TIMEOUT = 1000;
-const shortcutKeys = [
+const shortcutKeys = new Set([
+  '0',
   '1',
   '2',
   '3',
@@ -82,123 +100,258 @@ const shortcutKeys = [
   'b',
   '+',
   '-',
-];
+]);
 
-/* HotKeys */
-function keyHandle(dispatch, getState, hotKeys, event) {
-  const state = getState();
+function shouldIgnoreKeyEvent(state, event): boolean {
+  if (globalThis.isPolymerEditorTurnedOn) {
+    return true;
+  }
+  if (state.modal || isAbbreviationLookupOpen(state)) {
+    return true;
+  }
+  // TODO: It is done to intercept hotkeys when editing inputs in monomer creation wizard
+  // It targets plain inputs only, ideally it has to be incorporated with ClipArea functionality
+  return isEditableInputTarget(event.target);
+}
 
-  if (state.modal || selectIsAbbreviationLookupOpen(state)) return;
+function shouldShowAbbreviationLookup(key: string, state): boolean {
+  const currentlyPressedKeys = selectAbbreviationLookupValue(state);
+  const isShortcutKey = shortcutKeys.has(key.toLowerCase());
+  const isTheSameKey = key.toLowerCase() === currentlyPressedKeys;
+  return Boolean(currentlyPressedKeys && (!isTheSameKey || !isShortcutKey));
+}
 
-  const { editor } = state;
-  const { render } = editor;
-  const actionState = state.actionState;
-  const actionTool = actionState.activeTool;
+function handleAbbreviationLookup(key: string, state, dispatch, event) {
+  if (shouldShowAbbreviationLookup(key, state)) {
+    dispatch(showAbbreviationLookup(event.key));
+    clearTimeout(abbreviationLookupTimeoutId);
+    abbreviationLookupTimeoutId = undefined;
 
-  const key = keyNorm(event);
+    const resetAction = restorePersistedSelectionTool(
+      SettingsManager.getSelectionTool('micro'),
+    );
+    dispatch(onAction(resetAction));
 
-  let group: any = null;
-
-  if (key && key.length === 1) {
-    const currentlyPressedKeys = selectAbbreviationLookupValue(state);
-    const isShortcutKey = shortcutKeys.includes(key?.toLowerCase());
-    const isTheSameKey = key === currentlyPressedKeys;
-    const isAbbreviationLookupShown =
-      (!isTheSameKey || !isShortcutKey) && currentlyPressedKeys;
-    if (isAbbreviationLookupShown) {
-      dispatch(showAbbreviationLookup(event.key));
-      clearTimeout(abbreviationLookupTimeoutId);
-      abbreviationLookupTimeoutId = undefined;
-
-      const resetAction = SettingsManager.getSettings().selectionTool;
-      dispatch(onAction(resetAction));
-
-      event.preventDefault();
-      return;
-    } else {
-      abbreviationLookupTimeoutId = window.setTimeout(() => {
-        dispatch(closeAbbreviationLookup());
-        abbreviationLookupTimeoutId = undefined;
-      }, ABBREVIATION_LOOKUP_TYPING_TIMEOUT);
-
-      dispatch(initAbbreviationLookup(event.key));
-    }
+    event.preventDefault();
+    return true;
   }
 
-  if (key && key.length === 1 && key.match('/')) {
-    const hotkeyDialogTypes = {
-      atoms: actions['atom-props'].action,
-      bonds: actions['bond-props'].action,
-    };
+  abbreviationLookupTimeoutId = globalThis.window.setTimeout(() => {
+    dispatch(closeAbbreviationLookup());
+    abbreviationLookupTimeoutId = undefined;
+  }, ABBREVIATION_LOOKUP_TYPING_TIMEOUT);
 
+  dispatch(initAbbreviationLookup(event.key));
+  return false;
+}
+
+function handleSlashKey(
+  hoveredItem: Record<string, number> | null,
+  editor,
+  dispatch,
+  event,
+) {
+  const hotkeyDialogTypes = {
+    atoms: actions['atom-props'].action,
+    bonds: actions['bond-props'].action,
+  };
+
+  if (!hoveredItem) {
+    return;
+  }
+
+  const dialogType = Object.keys(hoveredItem)[0];
+  if (Object.hasOwn(hotkeyDialogTypes, dialogType)) {
+    handleHotkeyOverItem({
+      hoveredItem,
+      newAction: hotkeyDialogTypes[dialogType],
+      editor,
+      dispatch,
+    });
+  }
+
+  event.preventDefault();
+}
+
+function handleRotateEscape(editor) {
+  editor.rotateController.revert();
+}
+
+function isActionDisabledOrHidden(actionState, actName): boolean {
+  return (
+    actionState[actName]?.disabled === true ||
+    actionState[actName]?.hidden === true
+  );
+}
+
+function getNextAction(actName) {
+  return zoomActionNames.has(actName)
+    ? actions[actName].action()
+    : actions[actName].action;
+}
+
+function shouldHandleItemDirectly(
+  hoveredItem: Record<string, number> | null,
+  newAction,
+): hoveredItem is Record<string, number> {
+  return Boolean(
+    hoveredItem &&
+    newAction.tool !== 'select' &&
+    newAction.dialog !== 'templates',
+  );
+}
+
+function handleSelectTool(newAction, key: string, index: number) {
+  if (key === 'Escape') {
+    return restorePersistedSelectionTool(
+      SettingsManager.getSelectionTool('micro'),
+    );
+  }
+  if (index === -1) {
+    return {};
+  }
+  return newAction;
+}
+
+// While hovering a bond, cycling through a shared shortcut (e.g. '1' for
+// single/up/down/updown) must advance from the bond's own current type/stereo,
+// not from the active toolbar tool (which doesn't change just from hovering,
+// so re-pressing the key would otherwise always land on the same entry) (#3705).
+function getNextBondTypeAction(hoveredItem, group, render) {
+  const hoveredBondId = hoveredItem.bonds;
+  if (hoveredBondId === undefined) return null;
+
+  const bond = render.ctab.bonds.get(hoveredBondId)?.b;
+  if (!bond) return null;
+
+  const currentIndex = group.findIndex((actName) => {
+    const opts = actions[actName]?.action?.opts;
+    return opts?.type === bond.type && opts?.stereo === bond.stereo;
+  });
+
+  return getNextAction(group[(currentIndex + 1) % group.length]);
+}
+
+function handleHotkeyGroup(
+  group,
+  actionTool,
+  actionState,
+  key: string,
+  editor,
+  render,
+  dispatch,
+  event,
+) {
+  const index = checkGroupOnTool(group, actionTool);
+  const groupLength = group === null ? 1 : group.length;
+  const newIndex = (index + 1) % groupLength;
+  const actName = group[newIndex];
+
+  if (isActionDisabledOrHidden(actionState, actName)) {
+    event.preventDefault();
+    return;
+  }
+
+  if (actName === 'undo' || actName === 'redo') {
+    // A history entry can switch editors while this key event is still bubbling.
+    event.stopImmediatePropagation();
+  }
+
+  removeNotRenderedStruct(actionTool, group, dispatch);
+
+  if (!clipArea.actions.includes(actName)) {
+    let newAction = getNextAction(actName);
     const hoveredItem = getHoveredItem(render.ctab);
-    if (!hoveredItem) {
-      return;
-    }
-    const dialogType = Object.keys(hoveredItem)[0];
+    const { atoms, bonds } = editor.selection() ?? {};
+    const hasSelection = Boolean(atoms?.length) || Boolean(bonds?.length);
 
-    if (Object.hasOwn(hotkeyDialogTypes, dialogType)) {
+    // For erase action, prioritize selected items over hovered item
+    if (actName === 'erase' && hasSelection) {
+      dispatch(onAction(newAction));
+    } else if (shouldHandleItemDirectly(hoveredItem, newAction)) {
+      newAction =
+        getNextBondTypeAction(hoveredItem, group, render) ||
+        getCurrentAction(group[index]) ||
+        newAction;
       handleHotkeyOverItem({
         hoveredItem,
-        newAction: hotkeyDialogTypes[dialogType],
+        newAction,
         editor,
         dispatch,
       });
+    } else {
+      if (newAction.tool === 'select') {
+        newAction = handleSelectTool(newAction, key, index);
+      }
+      dispatch(onAction(newAction));
     }
 
     event.preventDefault();
-  } else if (editor.rotateController.isRotating && key === 'Escape') {
-    editor.rotateController.revert();
-  } else if ((group = keyNorm.lookup(hotKeys, event)) !== undefined) {
-    const index = checkGroupOnTool(group, actionTool); // index currentTool in group || -1
-    const groupLength = group !== null ? group.length : 1;
-    const newIndex = (index + 1) % groupLength;
+  } else if (isIE) {
+    clipArea.canExecuteClipboardCommand(event);
+  }
+}
 
-    const actName = group[newIndex];
-    if (actionState[actName] && actionState[actName].disabled === true) {
-      event.preventDefault();
+/*
+HotKeys
+*/
+function keyHandle(dispatch, getState, hotKeys, event) {
+  const state = getState();
+
+  if (shouldIgnoreKeyEvent(state, event)) {
+    return;
+  }
+
+  const { editor } = state;
+  const { render } = editor;
+  let actionState = state.actionState;
+  const actionTool = actionState.activeTool;
+  const key = keyNorm(event);
+  const hoveredItem = getHoveredItem(render.ctab);
+
+  if (!hoveredItem && key?.length === 1) {
+    const abbreviationLookupHandled = handleAbbreviationLookup(
+      key,
+      state,
+      dispatch,
+      event,
+    );
+    if (abbreviationLookupHandled) {
       return;
     }
-    // Removing from what should be saved - structure, which was added to paste tool,
-    // but not yet rendered on canvas
-    removeNotRenderedStruct(actionTool, group, dispatch);
+  }
 
-    if (clipArea.actions.indexOf(actName) === -1) {
-      let newAction = ['zoom-in', 'zoom-out'].includes(actName)
-        ? actions[actName].action()
-        : actions[actName].action;
-      const hoveredItem = getHoveredItem(render.ctab);
-      // check if atom is currently hovered over
-      // in this case we do not want to activate the corresponding tool
-      // and just insert the atom directly
-      if (
-        hoveredItem &&
-        newAction.tool !== 'select' &&
-        newAction.dialog !== 'templates'
-      ) {
-        newAction = getCurrentAction(group[index]) || newAction;
-        handleHotkeyOverItem({
-          hoveredItem,
-          newAction,
-          editor,
-          dispatch,
-        });
-      } else {
-        if (newAction.tool === 'select') {
-          if (key === 'Escape') {
-            newAction = SettingsManager.getSettings().selectionTool;
-          } else if (index === -1) {
-            newAction = {};
-          }
-        }
-        dispatch(onAction(newAction));
-      }
+  if (key === 'Slash') {
+    handleSlashKey(hoveredItem, editor, dispatch, event);
+    return;
+  }
 
-      event.preventDefault();
-    } else if (isIE) {
-      clipArea.exec(event);
+  if (key === 'Escape' && editor.rotateController.isRotating) {
+    handleRotateEscape(editor);
+    return;
+  }
+
+  const group = keyNorm.lookup(hotKeys, event);
+  if (group !== undefined) {
+    if (group.includes('copy') || group.includes('cut')) {
+      // Selection updates are debounced, but clipboard shortcuts need current state.
+      dispatch({ type: 'UPDATE' });
+      actionState = getState().actionState;
     }
-  } else if (isArrowKey(event.key)) {
+    handleHotkeyGroup(
+      group,
+      actionTool,
+      actionState,
+      key,
+      editor,
+      render,
+      dispatch,
+      event,
+    );
+    return;
+  }
+
+  if (isArrowKey(event.key)) {
     moveSelectedItems(editor, event.key, event.shiftKey);
   }
 }
@@ -213,7 +366,7 @@ function getHoveredItem(
   const hoveredItem = {};
 
   for (const ctabItem in ctab) {
-    if (Object.keys(hoveredItem).length) {
+    if (Object.keys(hoveredItem).length > 0) {
       break;
     }
 
@@ -228,7 +381,7 @@ function getHoveredItem(
     });
   }
 
-  return Object.keys(hoveredItem).length ? hoveredItem : null;
+  return Object.keys(hoveredItem).length > 0 ? hoveredItem : null;
 }
 
 function checkGroupOnTool(group, actionTool) {
@@ -243,8 +396,13 @@ function checkGroupOnTool(group, actionTool) {
 
 const rxnTextPlain = /\$RXN\n+\s+0\s+0\s+0\n*/;
 
-/* ClipArea */
-export function initClipboard(dispatch) {
+/*
+ClipArea
+*/
+export function initClipboard(
+  dispatch: ThunkDispatch<StoreState, unknown, Action<string>>,
+  getState: () => StoreState,
+): clipArea.ClipAreaProps {
   const formats = Object.keys(formatProperties).map(
     (format) => formatProperties[format].mime,
   );
@@ -257,11 +415,18 @@ export function initClipboard(dispatch) {
   return {
     formats,
     focused() {
-      const state = global.currentState;
-      return !state.modal;
+      const state = getState();
+      return !state.modal && !globalThis.isPolymerEditorTurnedOn;
+    },
+    onLegacyCopy() {
+      const state = getState();
+      const editor = state.editor;
+      const data = legacyClipData(editor);
+      editor.selection(null);
+      return data;
     },
     onLegacyCut() {
-      const state = global.currentState;
+      const state = getState();
       const editor = state.editor;
       const data = legacyClipData(editor);
       if (data) debAction({ tool: 'eraser', opts: 1 });
@@ -269,10 +434,12 @@ export function initClipboard(dispatch) {
       return data;
     },
     async onCut() {
-      const ketcherInstance = ketcherProvider.getKetcher();
+      const state = getState();
+      const ketcherInstance = ketcherProvider.getKetcher(
+        state.editor.ketcherId,
+      );
       const result = await runAsyncAction(async () => {
-        const state = global.currentState;
-        const editor = state.editor;
+        const editor = getState().editor;
 
         const data = await clipData(editor);
         if (data) debAction({ tool: 'eraser', opts: 1 });
@@ -281,43 +448,42 @@ export function initClipboard(dispatch) {
       }, ketcherInstance.eventBus);
       return result;
     },
-    onLegacyCopy() {
-      const state = global.currentState;
-      const editor = state.editor;
-      const data = legacyClipData(editor);
-      editor.selection(null);
-      return data;
-    },
     async onCopy() {
-      const ketcherInstance = ketcherProvider.getKetcher();
+      const state = getState();
+      const ketcherInstance = ketcherProvider.getKetcher(
+        state.editor.ketcherId,
+      );
       const result = await runAsyncAction(async () => {
-        const state = global.currentState;
-        const editor = state.editor;
+        const editor = getState().editor;
         const data = await clipData(editor);
         editor.selection(null);
         return data;
       }, ketcherInstance.eventBus);
       return result;
     },
-    async onPaste(data, isSmarts: boolean) {
-      const ketcherInstance = ketcherProvider.getKetcher();
+    async onPaste(data, isSmarts?: boolean) {
+      const state = getState();
+      const ketcherInstance = ketcherProvider.getKetcher(
+        state.editor.ketcherId,
+      );
       const result = await runAsyncAction(async () => {
         const structStr = await getStructStringFromClipboardData(data);
-        if (structStr || !rxnTextPlain.test(data['text/plain'])) {
-          if (isSmarts) {
-            loadStruct(structStr, {
+        if (!structStr && rxnTextPlain.test(data['text/plain'])) {
+          return;
+        }
+
+        const opts = isSmarts
+          ? {
               fragment: true,
               isPaste: true,
               'input-format': ChemicalMimeType.DaylightSmarts,
-            });
-          } else {
-            loadStruct(structStr, { fragment: true, isPaste: true });
-          }
-        }
+            }
+          : { fragment: true, isPaste: true };
+        await dispatch(load(structStr, opts));
       }, ketcherInstance.eventBus);
       return result;
     },
-    onLegacyPaste(data, isSmarts: boolean) {
+    onLegacyPaste(data, isSmarts?: boolean) {
       const structStr =
         data[ChemicalMimeType.KET] ||
         data[ChemicalMimeType.Mol] ||
@@ -339,30 +505,6 @@ export function initClipboard(dispatch) {
   };
 }
 
-async function safelyGetMimeType(
-  clipboardItem: ClipboardItem,
-  mimeType: string,
-) {
-  try {
-    const result = await clipboardItem.getType(mimeType);
-    return result;
-  } catch {
-    return '';
-  }
-}
-
-async function getStructStringFromClipboardData(
-  data: ClipboardItem[],
-): Promise<string> {
-  const clipboardItem = data[0] as ClipboardItem;
-  const structStr =
-    (await safelyGetMimeType(clipboardItem, `web ${ChemicalMimeType.KET}`)) ||
-    (await safelyGetMimeType(clipboardItem, `web ${ChemicalMimeType.Mol}`)) ||
-    (await safelyGetMimeType(clipboardItem, `web ${ChemicalMimeType.Rxn}`)) ||
-    (await safelyGetMimeType(clipboardItem, 'text/plain'));
-  return structStr === '' ? '' : structStr.text();
-}
-
 function isAbleToCopy(editor: Editor): boolean {
   const struct = editor.structSelected();
   const errorHandler = editor.errorHandler;
@@ -370,10 +512,9 @@ function isAbleToCopy(editor: Editor): boolean {
   if (struct.isBlank()) {
     return false;
   }
-  const simpleObjectOrText = Boolean(
-    struct.simpleObjects.size || struct.texts.size,
-  );
-  if (simpleObjectOrText && isIE && errorHandler) {
+  const hasSimpleObjectOrText =
+    struct.simpleObjects.size > 0 || struct.texts.size > 0;
+  if (hasSimpleObjectOrText && isIE && errorHandler) {
     errorHandler(
       'The structure you are trying to copy contains Simple object or/and Text object.' +
         'To copy Simple object or Text object in Internet Explorer try "Copy as KET" button',
@@ -384,69 +525,73 @@ function isAbleToCopy(editor: Editor): boolean {
   return true;
 }
 
-async function clipData(editor: Editor) {
+async function clipData(
+  editor: Editor,
+): Promise<clipArea.ClipboardData | null> {
   if (!isAbleToCopy(editor)) {
     return null;
   }
 
-  const res = {};
   const struct = editor.structSelected();
   const errorHandler = editor.errorHandler;
 
   try {
     const serializer = new KetSerializer();
     const ket = serializer.serialize(struct);
-    const ketcherInstance = ketcherProvider.getKetcher();
+    const ketcherInstance = ketcherProvider.getKetcher(editor.ketcherId);
 
     const data = await getStructure(
-      SupportedFormat.molAuto,
+      editor.ketcherId,
       ketcherInstance.formatterFactory,
       struct,
+      SupportedFormat.molAuto,
     );
-
-    res[ChemicalMimeType.KET] = ket;
 
     const type = struct.isReaction
       ? ChemicalMimeType.Mol
       : ChemicalMimeType.Rxn;
 
-    res['text/plain'] = data;
-    res[type] = data;
-
-    return res;
-  } catch (e: any) {
-    KetcherLogger.error('hotkeys.ts::clipData', e);
-    errorHandler && errorHandler(e.message);
+    return {
+      [ChemicalMimeType.KET]: ket,
+      'text/plain': data,
+      [type]: data,
+    };
+  } catch (error) {
+    KetcherLogger.error('hotkeys.ts::clipData', error);
+    if (errorHandler) {
+      errorHandler(error instanceof Error ? error.message : String(error));
+    }
   }
 
   return null;
 }
 
-function legacyClipData(editor: Editor) {
+function legacyClipData(editor: Editor): clipArea.ClipboardData | null {
   if (!isAbleToCopy(editor)) {
     return null;
   }
 
-  const res = {};
   const struct = editor.structSelected();
   const errorHandler = editor.errorHandler;
   const molSerializer = new MolSerializer();
   try {
     const serializer = new KetSerializer();
     const ket = serializer.serialize(struct);
-    res[ChemicalMimeType.KET] = ket;
-
     const type = struct.isReaction
       ? ChemicalMimeType.Mol
       : ChemicalMimeType.Rxn;
     const data = molSerializer.serialize(struct);
-    res['text/plain'] = data;
-    res[type] = data;
 
-    return res;
-  } catch (e: any) {
-    KetcherLogger.error('hotkeys.ts::legacyClipData', e);
-    errorHandler && errorHandler(e.message);
+    return {
+      [ChemicalMimeType.KET]: ket,
+      'text/plain': data,
+      [type]: data,
+    };
+  } catch (error) {
+    KetcherLogger.error('hotkeys.ts::legacyClipData', error);
+    if (errorHandler) {
+      errorHandler(error instanceof Error ? error.message : String(error));
+    }
   }
 
   return null;

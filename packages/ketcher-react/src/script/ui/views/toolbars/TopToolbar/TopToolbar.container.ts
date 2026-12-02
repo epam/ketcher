@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,15 +16,36 @@
 
 import { TopToolbar } from './TopToolbar';
 
-import { Dispatch } from 'redux';
+import type { Dispatch } from 'redux';
 import { connect } from 'react-redux';
 import { onAction } from '../../../state';
-import action from 'src/script/ui/action/index.js';
-import { shortcutStr } from '../shortcutStr';
+import action from 'src/script/ui/action/index';
+import { generateMenuShortcuts } from 'ketcher-core';
 import { removeStructAction } from 'src/script/ui/state/shared';
 import { createSelector } from 'reselect';
+import type { UiActionAction } from '../../../action';
+import type { RequestState } from '../../../state/request/request.types';
+import type { ActionStatus } from '../../../state/action';
+import type { ToolbarState } from '../../../state/toolbar/types';
+import type { CustomButton } from '../../../../builders/ketcher/CustomButtons';
+import type Editor from '../../../../editor';
 
-const getActionState = (state) => state.actionState || {};
+type State = {
+  // zoom stores the numeric zoom level in `selected`, unlike the boolean
+  // `selected` of other actions, so it is excluded from the shared shape here
+  actionState?: Record<string, Omit<ActionStatus, 'selected'> | undefined> & {
+    zoom?: { selected?: number };
+  };
+  editor?: Pick<Editor, 'zoom' | 'isMonomerCreationWizardActive'> | null;
+  options?: { customButtons?: CustomButton[] };
+  toolbar: Pick<ToolbarState, 'opened'>;
+  requestsStatuses: Pick<RequestState, 'indigoVerification'>;
+};
+
+const getActionState = (state: State) => state.actionState ?? {};
+
+const selectCustomButtons = (state: State) =>
+  state?.options?.customButtons ?? [];
 
 const disabledButtonsSelector = createSelector(
   [getActionState],
@@ -54,22 +75,19 @@ const disableableButtons = [
   'enhanced-stereo',
 ];
 
-const shortcuts = Object.keys(action).reduce((acc, key) => {
-  if (action[key]?.shortcut) {
-    const shortcut = action[key].shortcut;
-    const processedShortcut = shortcutStr(shortcut);
-    acc[key] = processedShortcut;
-  }
-  return acc;
-}, {});
+const shortcuts = generateMenuShortcuts<typeof action>(action);
 
-const mapStateToProps = (state: any) => {
+const mapStateToProps = (state: State) => {
   return {
-    currentZoom: Math.round(state.actionState?.zoom?.selected * 100),
+    currentZoom: Math.round((state.editor?.zoom() ?? 1) * 100),
     disabledButtons: disabledButtonsSelector(state),
     hiddenButtons: hiddenButtonsSelector(state),
+    isModeSwitcherDisabled: Boolean(
+      state.editor?.isMonomerCreationWizardActive,
+    ),
+    customButtons: selectCustomButtons(state),
     shortcuts,
-    status: state.actionState || {},
+    status: state.actionState ?? {},
     opened: state.toolbar.opened,
     indigoVerification: state.requestsStatuses.indigoVerification,
     disableableButtons,
@@ -77,12 +95,14 @@ const mapStateToProps = (state: any) => {
 };
 
 const mapDispatchToProps = (dispatch: Dispatch) => {
-  const dispatchAction = (actionName) => {
-    if (['zoom-in', 'zoom-out'].includes(actionName)) {
-      dispatch(onAction(action[actionName].action()));
-    } else {
-      dispatch(onAction(action[actionName].action));
-    }
+  const dispatchAction = (actionName: string) => {
+    dispatch(
+      onAction(
+        ['zoom-in', 'zoom-out'].includes(actionName)
+          ? action[actionName].action()
+          : action[actionName].action,
+      ),
+    );
   };
 
   return {
@@ -103,8 +123,10 @@ const mapDispatchToProps = (dispatch: Dispatch) => {
     onZoomIn: () => dispatchAction('zoom-in'),
     onZoomOut: () => dispatchAction('zoom-out'),
     onZoom: (zoomValue: number) =>
-      dispatch(onAction((editor) => editor.zoom(zoomValue / 100))),
-    onSettingsOpen: () => dispatchAction('settings'),
+      dispatch(onAction((editor: Editor) => editor.zoom(zoomValue / 100))),
+    onSettingsOpen: () => {
+      dispatchAction('settings');
+    },
     onLayout: () => dispatchAction('layout'),
     onClean: () => dispatchAction('clean'),
     onAromatize: () => dispatchAction('arom'),
@@ -113,8 +135,8 @@ const mapDispatchToProps = (dispatch: Dispatch) => {
     onCheck: () => dispatchAction('check'),
     onAnalyse: () => dispatchAction('analyse'),
     onMiew: () => dispatchAction('miew'),
-    onAction: (action) => dispatch(onAction(action)),
-    onOpen: (menuName, isSelected) =>
+    onAction: (action: UiActionAction) => dispatch(onAction(action)),
+    onOpen: (menuName: string, isSelected: boolean) =>
       dispatch({
         type: 'OPENED',
         data: { menuName, isSelected },
@@ -122,6 +144,7 @@ const mapDispatchToProps = (dispatch: Dispatch) => {
     onFullscreen: () => dispatchAction('fullscreen'),
     onHelp: () => dispatchAction('help'),
     onAbout: () => dispatchAction('about'),
+    onToggleExplicitHydrogens: () => dispatchAction('explicit-hydrogens'),
   };
 };
 

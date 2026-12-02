@@ -4,11 +4,5 @@ useReviewGroups: true
 addAssignees: author
 reviewGroups:
   core:
-    - nitvex
+    - svvald
     - rrodionov91
-  developers:
-    - StarlaStarla
-    - chgayane
-  QA:
-    - Zhirnoff
-    - AlexeyGirin

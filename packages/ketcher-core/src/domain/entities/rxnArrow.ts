@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,7 +14,11 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { Point, Vec2 } from './vec2';
+import { type Point, Vec2 } from './vec2';
+import {
+  type initiallySelectedType,
+  BaseMicromoleculeEntity,
+} from 'domain/entities/BaseMicromoleculeEntity';
 
 export enum RxnArrowMode {
   OpenAngle = 'open-angle',
@@ -22,6 +26,7 @@ export enum RxnArrowMode {
   FilledBow = 'filled-bow',
   DashedOpenAngle = 'dashed-open-angle',
   Failed = 'failed',
+  Retrosynthetic = 'retrosynthetic',
   BothEndsFilledTriangle = 'both-ends-filled-triangle',
   EquilibriumFilledTriangle = 'equilibrium-filled-triangle',
   EquilibriumFilledHalfBow = 'equilibrium-filled-half-bow',
@@ -40,13 +45,11 @@ export interface RxnArrowAttributes {
   mode: RxnArrowMode;
   pos?: Array<Point>;
   height?: number;
+  initiallySelected?: initiallySelectedType;
+  arrowId?: number;
 }
 
-export class RxnArrow {
-  mode: RxnArrowMode;
-  pos: Array<Vec2>;
-  height?: number;
-
+export class RxnArrow extends BaseMicromoleculeEntity {
   static isElliptical(arrow) {
     return [
       RxnArrowMode.EllipticalArcFilledBow,
@@ -56,8 +59,15 @@ export class RxnArrow {
     ].includes(arrow.mode);
   }
 
+  mode: RxnArrowMode;
+  pos: Array<Vec2>;
+  height?: number;
+  arrowId?: number;
+
   constructor(attributes: RxnArrowAttributes) {
+    super(attributes?.initiallySelected);
     this.pos = [];
+    this.arrowId = attributes.arrowId;
 
     if (attributes.pos) {
       for (let i = 0; i < attributes.pos.length; i++) {
@@ -66,9 +76,8 @@ export class RxnArrow {
       }
     }
     this.mode = attributes.mode;
-    const defaultHeight = 2;
-
     if (RxnArrow.isElliptical(this)) {
+      const defaultHeight = 1;
       this.height = attributes.height ?? defaultHeight;
     }
   }

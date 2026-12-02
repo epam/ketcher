@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,23 +15,33 @@
  ***************************************************************************/
 
 import isHidden from './isHidden';
-import { KETCHER_ROOT_NODE_CSS_SELECTOR } from 'src/constants';
+import { getFullscreenElement } from '../../../utils';
 
 const requestFullscreen = (element: HTMLElement) => {
-  (element.requestFullscreen && element.requestFullscreen()) ||
-    (element.msRequestFullscreen && element.msRequestFullscreen()) ||
-    (element.mozRequestFullScreen && element.mozRequestFullScreen()) ||
-    (element.webkitRequestFullscreen && element.webkitRequestFullscreen());
+  if (element.requestFullscreen) {
+    element.requestFullscreen();
+  } else if (element.msRequestFullscreen) {
+    element.msRequestFullscreen();
+  } else if (element.mozRequestFullScreen) {
+    element.mozRequestFullScreen();
+  } else if (element.webkitRequestFullscreen) {
+    element.webkitRequestFullscreen();
+  }
 };
 
 const exitFullscreen = () => {
-  (document.exitFullscreen && document.exitFullscreen()) ||
-    (document.msExitFullscreen && document.msExitFullscreen()) ||
-    (document.mozCancelFullScreen && document.mozCancelFullScreen()) ||
-    (document.webkitExitFullscreen && document.webkitExitFullscreen());
+  if (document.exitFullscreen) {
+    document.exitFullscreen();
+  } else if (document.msExitFullscreen) {
+    document.msExitFullscreen();
+  } else if (document.mozCancelFullScreen) {
+    document.mozCancelFullScreen();
+  } else if (document.webkitExitFullscreen) {
+    document.webkitExitFullscreen();
+  }
 };
 
-const getIfFullScreen = () => {
+const isFullScreen = () => {
   return !!(
     document.fullscreenElement ||
     document.mozFullScreenElement ||
@@ -41,15 +51,18 @@ const getIfFullScreen = () => {
 };
 
 const toggleFullscreen = () => {
-  const fullscreenElement: HTMLElement =
-    document.querySelector(KETCHER_ROOT_NODE_CSS_SELECTOR) ||
-    document.documentElement;
-  getIfFullScreen() ? exitFullscreen() : requestFullscreen(fullscreenElement);
+  const fullscreenElement = getFullscreenElement();
+  if (isFullScreen()) {
+    exitFullscreen();
+  } else {
+    requestFullscreen(fullscreenElement);
+  }
 };
 
 export default {
   fullscreen: {
-    title: 'Fullscreen mode',
+    title: 'toolbar:fullscreen.title',
+    enabledInViewOnly: true,
     action: () => toggleFullscreen(),
     hidden: (options) => isHidden(options, 'fullscreen'),
   },

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,47 +14,61 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { Box2Abs, Fragment, StereoFlag } from 'domain/entities';
+import { Box2Abs } from 'domain/entities/box2Abs';
+import { Fragment, StereoFlag } from 'domain/entities/fragment';
+import type { Element, RaphaelPaper } from 'raphael';
 
 import { LayerMap } from './generalEnumTypes';
 import ReObject from './reobject';
-import ReStruct from './restruct';
-import { Render } from '../raphaelRender';
+import type ReStruct from './restruct';
+import type { Render } from '../raphaelRender';
+import type { RenderOptions } from '../render.types';
+import { assert } from 'utilities';
 import { Scale } from 'domain/helpers';
 
 class ReEnhancedFlag extends ReObject {
-  #path: any;
+  static isSelectable() {
+    return true;
+  }
+
+  #path: Element | undefined;
 
   constructor() {
     super('enhancedFlag');
   }
 
-  static isSelectable() {
-    return true;
-  }
+  hoverPath(render: Render): Element {
+    assert(
+      this.#path,
+      'ReEnhancedFlag.hoverPath: enhanced flag path should be initialized',
+    );
 
-  hoverPath(render: Render): any {
     const box = Box2Abs.fromRelBox(this.#path.getBBox());
     const sz = box.p1.sub(box.p0);
     const p0 = box.p0.sub(render.options.offset);
     return render.paper.rect(p0.x, p0.y, sz.x, sz.y);
   }
 
-  drawHover(render: Render): any {
+  drawHover(render: Render): Element | null {
     // TODO: after the enhanced flag stops being displayed, need to remove the reEnhancedflag object from ctab
     if (!this.#path?.attrs) return null;
-    const ret = this.hoverPath(render).attr(render.options.hoverStyle);
-    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, ret);
-    return ret;
+    const returnValue = this.hoverPath(render).attr(render.options.hoverStyle);
+    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, returnValue);
+    return returnValue;
   }
 
-  makeSelectionPlate(restruct: ReStruct, _paper: any, options: any): any {
+  makeSelectionPlate(
+    restruct: ReStruct,
+    _paper: RaphaelPaper,
+    options: RenderOptions,
+  ): Element | null {
     // TODO: after the enhanced flag stops being displayed, need to remove the reEnhancedflag object from ctab
-    if (!this.#path?.attrs) return null;
-    return this.hoverPath(restruct.render).attr(options.selectionStyle);
+    return !this.#path?.attrs
+      ? null
+      : this.hoverPath(restruct.render).attr(options.selectionStyle);
   }
 
-  show(restruct: ReStruct, fragmentId: number, options: any): void {
+  show(restruct: ReStruct, fragmentId: number, options: RenderOptions): void {
     const render = restruct.render;
     const fragment = restruct.molecule.frags.get(fragmentId);
 
@@ -62,9 +76,12 @@ class ReEnhancedFlag extends ReObject {
       return;
     }
 
-    const position = fragment.stereoFlagPosition
-      ? fragment.stereoFlagPosition
-      : Fragment.getDefaultStereoFlagPosition(restruct.molecule, fragmentId)!;
+    const position =
+      fragment.stereoFlagPosition ||
+      Fragment.getDefaultStereoFlagPosition(restruct.molecule, fragmentId);
+    if (!position) {
+      return;
+    }
 
     const paper = render.paper;
     const ps = Scale.modelToCanvas(position, options);
@@ -82,12 +99,12 @@ class ReEnhancedFlag extends ReObject {
           ps.x,
           ps.y,
           fragment.enhancedStereoFlag
-            ? stereoFlagMap[fragment.enhancedStereoFlag]
+            ? (stereoFlagMap[fragment.enhancedStereoFlag] ?? '')
             : '',
         )
         .attr({
           font: options.font,
-          'font-size': options.fontsz,
+          'font-size': options.fontszInPx,
           fill: '#000',
         });
     }
@@ -95,7 +112,7 @@ class ReEnhancedFlag extends ReObject {
       LayerMap.data,
       this.visel,
       this.#path,
-      null,
+      undefined,
       true,
     );
   }

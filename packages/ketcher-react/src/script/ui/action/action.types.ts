@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,9 +14,13 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { Dispatch } from 'redux';
+import type { Dispatch } from 'redux';
+import type { Struct } from 'ketcher-core';
+import type Editor from '../../editor/Editor';
+import type { StoreState } from '../state/store.types';
 
-type ToolVariant =
+export type ToolVariant =
+  | 'any-atom'
   | 'about'
   | 'analyse'
   | 'arom'
@@ -26,6 +30,7 @@ type ToolVariant =
   | 'bond-aromatic'
   | 'bond-crossed'
   | 'bond-dative'
+  | 'bond-haptic'
   | 'bond-double'
   | 'bond-doublearomatic'
   | 'bond-down'
@@ -36,6 +41,9 @@ type ToolVariant =
   | 'bond-triple'
   | 'bond-up'
   | 'bond-updown'
+  | 'copies'
+  | 'copy-mol'
+  | 'copy-ket'
   | 'chain'
   | 'charge-minus'
   | 'charge-plus'
@@ -48,12 +56,15 @@ type ToolVariant =
   | 'cut'
   | 'dearom'
   | 'dropdown'
+  | 'deselect-all'
   | 'enhanced-stereo'
   | 'erase'
+  | 'extended-table'
   | 'fullscreen'
   | 'functional-groups'
   | 'generic-groups'
   | 'help'
+  | 'info-modal'
   | 'layout'
   | 'logo'
   | 'miew'
@@ -72,9 +83,12 @@ type ToolVariant =
   | 'rgroup-fragment'
   | 'rgroup-label'
   | 'save'
+  | 'select-structure'
   | 'select-fragment'
   | 'select-lasso'
   | 'select-rectangle'
+  | 'select-all'
+  | 'select-descriptors'
   | 'settings'
   | 'sgroup'
   | 'template-0'
@@ -98,43 +112,88 @@ type ToolVariant =
   | 'shape-line'
   | 'undo';
 
-// todo: find out types
-type Editor = any;
-type Server = any;
-type Options = any;
-type ReduxState = any;
+type ActionStateEditor = Editor & {
+  actions?: {
+    active?: {
+      tool?: string;
+    };
+  };
+  struct(): Struct;
+  struct(value: Struct | null): Struct;
+};
 
+type ActionStateOptions = {
+  app: {
+    server?: unknown;
+    templates?: unknown;
+    functionalGroups?: unknown;
+  };
+  buttons?: Record<string, { hidden?: boolean }>;
+};
+
+// Specific action option types
+type AtomActionOpts = {
+  label: string;
+};
+
+// todo: find out types
 type ActionObj = {
   tool?: string;
-  opts?: any;
+  opts?: unknown;
   dialog?: string;
-  thunk?: (dispatch: Dispatch, getState: () => ReduxState) => void;
+  prop?: Record<string, unknown>;
+  thunk?: (dispatch: Dispatch, getState: () => StoreState) => void;
 };
-type ActionFn = (editor: Editor) => void;
+type ActionFn = (editor: ActionStateEditor) => void;
 // todo: come up with better name
 type UiActionAction = ActionObj | ActionFn;
 
 // todo: come up with better name
-type GetActionState = (
-  editor: Editor,
-  server?: Server,
-  options?: Options,
+type GetSelectedState = (
+  editor: ActionStateEditor,
+  server?: unknown,
 ) => boolean;
+type GetDisabledState = (
+  editor: ActionStateEditor,
+  server: unknown,
+  options: ActionStateOptions,
+) => boolean;
+export type GetHiddenState = (options: ActionStateOptions) => boolean;
 
-type IsActionState = boolean | GetActionState;
+export type GetActionState =
+  GetSelectedState | GetDisabledState | GetHiddenState;
+
+type IsSelectedState = boolean | GetSelectedState;
+type IsDisabledState = boolean | GetDisabledState;
+type IsHiddenState = boolean | GetHiddenState;
 
 interface UiAction {
+  /**
+  Translation key (namespace:key) resolved by the consuming component via t(), not display text.
+  */
   title?: string;
-  shortcut?: string;
+  /**
+  Interpolation values for ICU placeholders in the title key, e.g. { symbol: 'H' }.
+  */
+  titleParams?: Record<string, string>;
+  shortcut?: string | Array<string>;
+  enabledInViewOnly?: true;
   action: UiActionAction;
-  selected?: IsActionState;
-  disabled?: IsActionState;
-  hidden?: IsActionState;
+  selected?: IsSelectedState;
+  disabled?: IsDisabledState;
+  hidden?: IsHiddenState;
   onAction?: (action: UiActionAction) => void;
 }
 
 type Tools = {
-  [ket in keyof ToolVariant]?: UiAction;
+  [key in ToolVariant]: UiAction;
 };
 
-export type { Tools, UiAction, UiActionAction };
+export type {
+  ActionStateOptions,
+  Tools,
+  UiAction,
+  UiActionAction,
+  ActionStateEditor,
+  AtomActionOpts,
+};

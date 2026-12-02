@@ -1,16 +1,21 @@
-import { CoreEditor } from 'application/editor';
+import { vi } from 'vitest';
+import { CoreEditor, FlexMode } from 'application/editor';
 import { PeptideRenderer } from 'application/render/renderers/PeptideRenderer';
 import {
+  coreEditorTheme,
   getFinishedPolymerBond,
   peptideMonomerItem,
   polymerEditorTheme,
 } from '../../../mock-data';
-import { createPolymerEditorCanvas } from '../../../helpers/dom';
-import { SelectRectangle } from 'application/editor/tools/SelectRectangle';
+import {
+  createPolymerEditorCanvas,
+  createRenderersManager,
+} from '../../../helpers/dom';
+import { SelectRectangle } from 'application/editor/tools/select/SelectRectangle';
 import { Vec2 } from 'domain/entities/vec2';
 import { BaseMonomerRenderer } from 'application/render/renderers';
 
-jest.mock('d3', () => {
+vi.mock('d3', () => {
   return {
     brush() {
       return {
@@ -28,6 +33,12 @@ jest.mock('d3', () => {
         select() {
           return this;
         },
+        selectAll() {
+          return this;
+        },
+        remove() {
+          return this;
+        },
         attr() {
           return this;
         },
@@ -38,6 +49,9 @@ jest.mock('d3', () => {
           return this;
         },
         append() {
+          return this;
+        },
+        raise() {
           return this;
         },
         data() {
@@ -58,11 +72,14 @@ jest.mock('d3', () => {
         },
       };
     },
-    ZoomTransform: jest.fn().mockImplementation(() => {
+    ZoomTransform: vi.fn().mockImplementation(function () {
       return { invertX() {}, invertY() {} };
     }),
     zoom() {
       return {
+        extent() {
+          return this;
+        },
         scaleExtent() {
           return this;
         },
@@ -80,15 +97,15 @@ jest.mock('d3', () => {
   };
 });
 
-global.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+global.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
 describe('Select Rectangle Tool', () => {
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('should select drawing entity on mousedown', () => {
@@ -99,11 +116,13 @@ describe('Select Rectangle Tool', () => {
       target: {
         __data__: polymerBond.renderer,
       },
-    };
+    } as MouseEvent;
     const selectRectangleTool = new SelectRectangle(
       new CoreEditor({
-        theme: polymerEditorTheme,
+        theme: coreEditorTheme,
         canvas: createPolymerEditorCanvas(),
+        renderersContainer: createRenderersManager(polymerEditorTheme),
+        mode: new FlexMode(),
       }),
     );
 
@@ -112,50 +131,41 @@ describe('Select Rectangle Tool', () => {
     expect(polymerBond.selected).toBeTruthy();
   });
 
-  it('should initiate the render of peptide mousedown', () => {
-    const canvas: SVGSVGElement = createPolymerEditorCanvas();
-    const editor: CoreEditor = new CoreEditor({
-      canvas,
-      theme: polymerEditorTheme,
-    });
-    const onShow = jest.fn();
-    jest.spyOn(PeptideRenderer.prototype, 'show').mockImplementation(onShow);
-    editor.events.selectMonomer.dispatch(peptideMonomerItem);
-    canvas.dispatchEvent(new Event('mouseover', { bubbles: true }));
-    expect(onShow).toHaveBeenCalled();
-  });
-
   it('should move selected entity', () => {
     const canvas: SVGSVGElement = createPolymerEditorCanvas();
+    const mode = new FlexMode();
     const editor = new CoreEditor({
-      theme: polymerEditorTheme,
+      theme: coreEditorTheme,
       canvas,
+      renderersContainer: createRenderersManager(polymerEditorTheme),
+      mode,
     });
-    const onMove = jest.fn();
+    const onMove = vi.fn();
 
-    jest
-      .spyOn(BaseMonomerRenderer.prototype, 'moveSelection')
-      .mockImplementation(onMove);
-    jest
-      .spyOn(PeptideRenderer.prototype, 'drawSelection')
-      .mockImplementation(() => {});
-    jest
-      .spyOn(BaseMonomerRenderer.prototype, 'redrawEnumeration')
-      .mockImplementation(() => {});
-    jest
-      .spyOn(BaseMonomerRenderer.prototype, 'reDrawChainBeginning')
-      .mockImplementation(() => {});
-    const fn = jest
+    vi.spyOn(BaseMonomerRenderer.prototype, 'moveSelection').mockImplementation(
+      onMove,
+    );
+    vi.spyOn(PeptideRenderer.prototype, 'drawSelection').mockImplementation(
+      () => {},
+    );
+    vi.spyOn(
+      BaseMonomerRenderer.prototype,
+      'redrawEnumeration',
+    ).mockImplementation(() => {});
+    const fn = vi
       .spyOn(window, 'requestAnimationFrame')
       .mockImplementation((func) => {
         func(0);
         return 0;
       });
+    // TODO: Probably mock Editor/TransientDrawingView better
+    editor.transientDrawingView.update = vi.fn();
 
     const modelChanges = editor.drawingEntitiesManager.addMonomer(
       peptideMonomerItem,
       new Vec2(0, 0),
     );
+
     editor.renderersContainer.update(modelChanges);
 
     const peptide = Array.from(editor.drawingEntitiesManager.monomers)[0][1];
@@ -168,17 +178,46 @@ describe('Select Rectangle Tool', () => {
       },
       pageX: initialPosition.x,
       pageY: initialPosition.y,
-    };
+    } as MouseEvent;
 
     editor.drawingEntitiesManager.selectDrawingEntity(peptide);
     selectRectangleTool.mousedown(event);
     editor.lastCursorPositionOfCanvas.x = initialPosition.x + 100;
     editor.lastCursorPositionOfCanvas.y = initialPosition.y + 100;
 
-    selectRectangleTool.mousemove();
+    const moveEvent = new MouseEvent('mousemove');
+
+    selectRectangleTool.mousemove(moveEvent);
     selectRectangleTool.mouseup(event);
 
     expect(onMove).toHaveBeenCalled();
     fn.mockRestore();
+  });
+
+  it('should select monomer and start moving when Ctrl is held before mousedown in flex mode', () => {
+    const editor = new CoreEditor({
+      theme: coreEditorTheme,
+      canvas: createPolymerEditorCanvas(),
+      renderersContainer: createRenderersManager(polymerEditorTheme),
+      mode: new FlexMode(),
+    });
+    const modelChanges = editor.drawingEntitiesManager.addMonomer(
+      peptideMonomerItem,
+      new Vec2(0, 0),
+    );
+    editor.renderersContainer.update(modelChanges);
+    const peptide = Array.from(editor.drawingEntitiesManager.monomers)[0][1];
+    const selectRectangleTool = new SelectRectangle(editor);
+    const event = {
+      target: {
+        __data__: peptide.renderer,
+      },
+      ctrlKey: true,
+    } as MouseEvent;
+
+    selectRectangleTool.mousedown(event);
+
+    expect(peptide.selected).toBeTruthy();
+    expect(selectRectangleTool.mode).toBe('moving');
   });
 });

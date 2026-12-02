@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,6 +15,11 @@
  ***************************************************************************/
 
 import {
+  type Pool,
+  type Atom,
+  type Bond,
+  type Struct,
+  type ReStruct,
   Pile,
   SgContexts,
   checkOverlapping,
@@ -23,16 +28,22 @@ import {
   fromSgroupDeletion,
   FunctionalGroup,
   SGroup,
-  Pool,
-  expandSGroupWithMultipleAttachmentPoint,
   KetcherLogger,
 } from 'ketcher-core';
 
 import LassoHelper from './helper/lasso';
 import { isEqual } from 'lodash/fp';
-import { selMerge } from './select';
-import Editor, { Selection } from '../Editor';
-import { Tool } from './Tool';
+import { selMerge } from './select/select.helpers';
+import type { Editor, Selection } from '../Editor';
+import type { Tool } from './Tool';
+import { filterNotPartOfSuperatomWithoutLabel } from './helper/filterNotInCollapsedSGroup';
+import type { ClosestItemWithMap } from '../shared/closest.types';
+import { dispatchMonomerOrGroupDialog } from './monomerDialog.helpers';
+
+interface SGroupDialogResult {
+  type?: string;
+  attrs: { context?: string; expanded?: boolean; [key: string]: unknown };
+}
 
 const searchMaps = [
   'atoms',
@@ -44,10 +55,10 @@ const searchMaps = [
 
 class SGroupTool implements Tool {
   private readonly editor: Editor;
-  private readonly lassoHelper: any;
+  private readonly lassoHelper: LassoHelper;
   isNotActiveTool: boolean | undefined;
 
-  constructor(editor) {
+  constructor(editor: Editor) {
     this.editor = editor;
     this.lassoHelper = new LassoHelper(1, editor, null);
 
@@ -55,102 +66,120 @@ class SGroupTool implements Tool {
   }
 
   checkSelection() {
-    const selection = this.editor.selection() || {};
+    let selection = this.editor.selection() ?? {};
+    const struct = this.editor.render.ctab;
+    const molecule = struct.molecule;
+    const filteredAtomsAndBonds = filterNotPartOfSuperatomWithoutLabel(
+      { atoms: selection.atoms, bonds: selection.bonds },
+      molecule,
+    );
 
-    if (selection.atoms && selection.bonds) {
-      const selectedAtoms = this.editor.selection()?.atoms;
-      const struct = this.editor.render.ctab;
-      const molecule = struct.molecule;
-      const sgroups: Pool<SGroup> = molecule.sgroups;
-      const newSelected: { atoms: Array<any>; bonds: Array<any> } = {
-        atoms: [],
-        bonds: [],
-      };
-      let actualSgroupId;
-      let atomsResult: Array<number> = [];
-      let extraAtoms;
-      const functionalGroups = molecule.functionalGroups;
-      const result: Array<number> = [];
+    selection = {
+      ...selection,
+      atoms: filteredAtomsAndBonds.atoms,
+      bonds: filteredAtomsAndBonds.bonds,
+    };
 
-      const id = sgroups.find((_, sgroup) =>
-        isEqual(sgroup.atoms, selectedAtoms),
-      );
+    selection = this.editor.selection(selection) ?? {};
+    this.editor.rotateController.rerender();
+    this.editor.update(true);
 
-      if (selectedAtoms && functionalGroups.size) {
-        for (const atom of selectedAtoms) {
-          const atomId = FunctionalGroup.atomsInFunctionalGroup(
-            functionalGroups,
-            atom,
-          );
-
-          if (atomId == null) {
-            extraAtoms = true;
-          }
-
-          const atomFromStruct = atomId !== null && struct.atoms.get(atomId)?.a;
-
-          if (atomFromStruct) {
-            for (const sgId of atomFromStruct.sgs.values()) {
-              actualSgroupId = sgId;
-            }
-          }
-
-          if (
-            atomFromStruct &&
-            (FunctionalGroup.isAtomInContractedFunctionalGroup(
-              atomFromStruct,
-              sgroups,
-              functionalGroups,
-              false,
-            ) ||
-              SGroup.isAtomInContractedSGroup(atomFromStruct, sgroups))
-          ) {
-            const sgroupAtoms =
-              actualSgroupId !== undefined &&
-              SGroup.getAtoms(molecule, sgroups.get(actualSgroupId));
-            const sgroupBonds =
-              actualSgroupId !== undefined &&
-              SGroup.getBonds(molecule, sgroups.get(actualSgroupId));
-            atom === sgroupAtoms[0] &&
-              newSelected.atoms.push(...(sgroupAtoms as Array<any>)) &&
-              newSelected.bonds.push(...(sgroupBonds as Array<any>));
-          }
-
-          if (atomFromStruct) {
-            atomsResult.push(atomId);
-          }
-        }
-      }
-
-      if (extraAtoms) {
-        atomsResult = [];
-      }
-
-      if (atomsResult && atomsResult.length > 0) {
-        for (const id of atomsResult) {
-          const fgId = FunctionalGroup.findFunctionalGroupByAtom(
-            functionalGroups,
-            id,
-          );
-
-          if (fgId !== null && !result.includes(fgId)) {
-            result.push(fgId);
-          }
-        }
-      }
-
-      if (result.length) {
-        this.editor.selection(null);
-        this.editor.event.removeFG.dispatch({ fgIds: result });
-        return;
-      }
-
-      SGroupTool.sgroupDialog(this.editor, id);
-      this.isNotActiveTool = true;
+    if (!selection.atoms) {
+      return;
     }
+
+    const selectedAtoms = this.editor.selection()?.atoms;
+
+    const sgroups: Pool<SGroup> = molecule.sgroups;
+    const newSelected: { atoms: Array<number>; bonds: Array<number> } = {
+      atoms: [],
+      bonds: [],
+    };
+    let actualSgroupId;
+    let atomsResult: Array<number> = [];
+    let hasExtraAtoms;
+    const functionalGroups = molecule.functionalGroups;
+    const result: Array<number> = [];
+
+    const id = sgroups.find((_, sgroup) =>
+      isEqual(sgroup.atoms, selectedAtoms),
+    );
+
+    if (selectedAtoms && functionalGroups.size > 0) {
+      for (const atom of selectedAtoms) {
+        const atomId = FunctionalGroup.atomsInFunctionalGroup(
+          functionalGroups,
+          atom,
+        );
+
+        if (atomId == null) {
+          hasExtraAtoms = true;
+        }
+
+        const atomFromStruct =
+          atomId === null ? null : struct.atoms.get(atomId)?.a;
+
+        if (atomFromStruct) {
+          for (const sgId of atomFromStruct.sgs.values()) {
+            actualSgroupId = sgId;
+          }
+        }
+
+        if (
+          atomFromStruct &&
+          (FunctionalGroup.isAtomInContractedFunctionalGroup(
+            atomFromStruct,
+            sgroups,
+            functionalGroups,
+          ) ||
+            SGroup.isAtomInContractedSGroup(atomFromStruct, sgroups))
+        ) {
+          const sgroupAtoms =
+            actualSgroupId === undefined
+              ? undefined
+              : SGroup.getAtoms(molecule, sgroups.get(actualSgroupId));
+          const sgroupBonds =
+            actualSgroupId !== undefined &&
+            SGroup.getBonds(molecule, sgroups.get(actualSgroupId));
+          if (sgroupAtoms && sgroupBonds && atom === sgroupAtoms[0]) {
+            newSelected.atoms.push(...sgroupAtoms);
+            newSelected.bonds.push(...sgroupBonds);
+          }
+        }
+
+        if (atomFromStruct && atomId !== null) {
+          atomsResult.push(atomId);
+        }
+      }
+    }
+    if (hasExtraAtoms) {
+      atomsResult = [];
+    }
+
+    if (atomsResult?.length > 0) {
+      for (const id of atomsResult) {
+        const fgId = FunctionalGroup.findFunctionalGroupByAtom(
+          functionalGroups,
+          id,
+        );
+
+        if (fgId !== null && !result.includes(fgId)) {
+          result.push(fgId);
+        }
+      }
+    }
+
+    if (result.length > 0) {
+      this.editor.selection(null);
+      dispatchMonomerOrGroupDialog(this.editor, result);
+      return;
+    }
+
+    SGroupTool.sgroupDialog(this.editor, id);
+    this.isNotActiveTool = true;
   }
 
-  mousedown(event) {
+  mousedown(event: MouseEvent) {
     const ci = this.editor.findItem(event, searchMaps);
     const struct = this.editor.render.ctab;
     const sgroups = struct.sgroups;
@@ -160,21 +189,22 @@ class SGroupTool implements Tool {
     const bondResult: Array<number> = [];
     const result: Array<number> = [];
 
-    if (ci && functionalGroups.size && ci.map === 'atoms') {
+    if (ci?.map === 'atoms' && functionalGroups.size > 0) {
       const atomId = FunctionalGroup.atomsInFunctionalGroup(
         functionalGroups,
         ci.id,
       );
-      const atomFromStruct = atomId !== null && struct.atoms.get(atomId)?.a;
+      const atomFromStruct =
+        atomId === null ? null : struct.atoms.get(atomId)?.a;
 
       if (
         atomFromStruct &&
+        atomId !== null &&
         !(
           FunctionalGroup.isAtomInContractedFunctionalGroup(
             atomFromStruct,
             sgroups,
             functionalGroups,
-            true,
           ) || SGroup.isAtomInContractedSGroup(atomFromStruct, sgroups)
         )
       ) {
@@ -182,16 +212,18 @@ class SGroupTool implements Tool {
       }
     }
 
-    if (ci && functionalGroups.size && ci.map === 'bonds') {
+    if (ci?.map === 'bonds' && functionalGroups.size > 0) {
       const bondId = FunctionalGroup.bondsInFunctionalGroup(
         molecule,
         functionalGroups,
         ci.id,
       );
-      const bondFromStruct = bondId !== null && struct.bonds.get(bondId)?.b;
+      const bondFromStruct =
+        bondId === null ? null : struct.bonds.get(bondId)?.b;
 
       if (
         bondFromStruct &&
+        bondId !== null &&
         !(
           FunctionalGroup.isBondInContractedFunctionalGroup(
             bondFromStruct,
@@ -204,11 +236,11 @@ class SGroupTool implements Tool {
       }
     }
 
-    if (ci && functionalGroups.size && ci.map === 'functionalGroups') {
+    if (ci?.map === 'functionalGroups' && functionalGroups.size > 0) {
       const sgroup = sgroups.get(ci.id);
 
       if (FunctionalGroup.isFunctionalGroup(sgroup?.item)) {
-        this.editor.event.removeFG.dispatch({ fgIds: [ci.id] });
+        dispatchMonomerOrGroupDialog(this.editor, [ci.id]);
         return;
       }
     }
@@ -224,9 +256,10 @@ class SGroupTool implements Tool {
           result.push(fgId);
         }
       }
-
-      this.editor.event.removeFG.dispatch({ fgIds: result });
-      return;
+      if (result.length > 0) {
+        dispatchMonomerOrGroupDialog(this.editor, result);
+        return;
+      }
     } else if (bondResult.length > 0) {
       for (const id of bondResult) {
         const fgId = FunctionalGroup.findFunctionalGroupByBond(
@@ -240,7 +273,7 @@ class SGroupTool implements Tool {
         }
       }
 
-      this.editor.event.removeFG.dispatch({ fgIds: result });
+      dispatchMonomerOrGroupDialog(this.editor, result);
       return;
     }
 
@@ -250,213 +283,471 @@ class SGroupTool implements Tool {
     }
   }
 
-  mousemove(event) {
-    if (this.lassoHelper.running(event)) {
+  mousemove(event: PointerEvent) {
+    if (this.lassoHelper.running()) {
       this.editor.selection(this.lassoHelper.addPoint(event));
     } else {
       this.editor.hover(this.editor.findItem(event, searchMaps), null, event);
     }
   }
 
-  mouseleave(event) {
-    if (this.lassoHelper.running(event)) {
-      this.lassoHelper.end(event);
+  mouseleave(_event: MouseEvent) {
+    if (this.lassoHelper.running()) {
+      this.lassoHelper.end();
     }
+  }
+
+  private isContractedFunctionalGroupClicked(
+    ci: ClosestItemWithMap | null,
+    functionalGroups: Pool<FunctionalGroup>,
+  ): boolean {
+    return (
+      ci?.map === 'functionalGroups' &&
+      functionalGroups.size > 0 &&
+      FunctionalGroup.isContractedFunctionalGroup(ci.id, functionalGroups)
+    );
+  }
+
+  private processSelectedAtoms(
+    selected: Selection | null,
+    functionalGroups: Pool<FunctionalGroup>,
+    struct: ReStruct,
+    molecule: Struct,
+    newSelected: { atoms: Array<number>; bonds: Array<number> },
+  ) {
+    const atomsResult: Array<number> = [];
+    let hasExtraAtoms = false;
+
+    if (!selected || functionalGroups.size === 0 || !selected.atoms) {
+      return { atomsResult, extraAtoms: hasExtraAtoms };
+    }
+
+    const sgroups = struct.sgroups;
+
+    for (const atom of selected.atoms) {
+      const atomId = FunctionalGroup.atomsInFunctionalGroup(
+        functionalGroups,
+        atom,
+      );
+
+      if (atomId == null) {
+        hasExtraAtoms = true;
+        continue;
+      }
+
+      const atomFromStruct = struct.atoms.get(atomId)?.a;
+      if (!atomFromStruct) {
+        continue;
+      }
+
+      const actualSgroupId = this.getActualSgroupId(atomFromStruct);
+
+      if (
+        this.isAtomInContractedGroup(atomFromStruct, sgroups, functionalGroups)
+      ) {
+        this.addContractedGroupToSelection(
+          atom,
+          actualSgroupId,
+          molecule,
+          struct,
+          newSelected,
+        );
+      }
+
+      atomsResult.push(atomId);
+    }
+
+    return { atomsResult, extraAtoms: hasExtraAtoms };
+  }
+
+  private getActualSgroupId(atomFromStruct: Atom): number | undefined {
+    let actualSgroupId;
+    for (const sgId of atomFromStruct.sgs.values()) {
+      actualSgroupId = sgId;
+    }
+    return actualSgroupId;
+  }
+
+  private isAtomInContractedGroup(
+    atomFromStruct: Atom,
+    sgroups: ReStruct['sgroups'],
+    functionalGroups: Pool<FunctionalGroup>,
+  ): boolean {
+    return (
+      FunctionalGroup.isAtomInContractedFunctionalGroup(
+        atomFromStruct,
+        sgroups,
+        functionalGroups,
+      ) || SGroup.isAtomInContractedSGroup(atomFromStruct, sgroups)
+    );
+  }
+
+  private addContractedGroupToSelection(
+    atom: number,
+    actualSgroupId: number | undefined,
+    molecule: Struct,
+    struct: ReStruct,
+    newSelected: { atoms: Array<number>; bonds: Array<number> },
+  ) {
+    if (actualSgroupId === undefined) {
+      return;
+    }
+
+    const sgroupAtoms = SGroup.getAtoms(
+      molecule,
+      struct.sgroups.get(actualSgroupId)?.item,
+    );
+    const sgroupBonds = SGroup.getBonds(
+      molecule,
+      struct.sgroups.get(actualSgroupId)?.item,
+    );
+
+    if (atom !== sgroupAtoms[0]) {
+      return;
+    }
+
+    newSelected.atoms.push(...sgroupAtoms);
+    newSelected.bonds.push(...sgroupBonds);
+  }
+
+  private processSelectedBonds(
+    selected: Selection | null,
+    functionalGroups: Pool<FunctionalGroup>,
+    molecule: Struct,
+    struct: ReStruct,
+  ) {
+    const bondsResult: Array<number> = [];
+    let hasExtraBonds = false;
+
+    if (!selected || functionalGroups.size === 0 || !selected.bonds) {
+      return { bondsResult, extraBonds: hasExtraBonds };
+    }
+
+    for (const bond of selected.bonds) {
+      const bondId = FunctionalGroup.bondsInFunctionalGroup(
+        molecule,
+        functionalGroups,
+        bond,
+      );
+
+      if (bondId === null) {
+        hasExtraBonds = true;
+        continue;
+      }
+
+      const bondFromStruct = struct.bonds.get(bondId)?.b;
+      if (bondFromStruct) {
+        bondsResult.push(bondId);
+      }
+    }
+
+    return { bondsResult, extraBonds: hasExtraBonds };
+  }
+
+  private expandFunctionalGroupSelection(
+    atomsResult: Array<number>,
+    bondsResult: Array<number>,
+    functionalGroups: Pool<FunctionalGroup>,
+    molecule: Struct,
+    struct: ReStruct,
+    newSelected: { atoms: Array<number>; bonds: Array<number> },
+  ) {
+    this.expandAtomsToFunctionalGroups(
+      atomsResult,
+      functionalGroups,
+      molecule,
+      struct,
+      newSelected,
+    );
+    this.expandBondsToFunctionalGroups(
+      bondsResult,
+      functionalGroups,
+      molecule,
+      struct,
+      newSelected,
+    );
+  }
+
+  private expandAtomsToFunctionalGroups(
+    atomsResult: Array<number>,
+    functionalGroups: Pool<FunctionalGroup>,
+    molecule: Struct,
+    struct: ReStruct,
+    newSelected: { atoms: Array<number>; bonds: Array<number> },
+  ) {
+    if (atomsResult.length === 0) {
+      return;
+    }
+
+    atomsResult.forEach((id) => {
+      const fgId = FunctionalGroup.findFunctionalGroupByAtom(
+        functionalGroups,
+        id,
+      );
+
+      if (fgId === null) {
+        return;
+      }
+
+      const sgroupAtoms = SGroup.getAtoms(
+        molecule,
+        struct.sgroups.get(fgId)?.item,
+      );
+      newSelected.atoms.push(...sgroupAtoms);
+    });
+  }
+
+  private expandBondsToFunctionalGroups(
+    bondsResult: Array<number>,
+    functionalGroups: Pool<FunctionalGroup>,
+    molecule: Struct,
+    struct: ReStruct,
+    newSelected: { atoms: Array<number>; bonds: Array<number> },
+  ) {
+    if (bondsResult.length === 0) {
+      return;
+    }
+
+    bondsResult.forEach((id) => {
+      const fgId = FunctionalGroup.findFunctionalGroupByBond(
+        molecule,
+        functionalGroups,
+        id,
+      );
+
+      if (fgId === null) {
+        return;
+      }
+
+      const sgroupBonds = SGroup.getBonds(
+        molecule,
+        struct.sgroups.get(fgId)?.item,
+      );
+      newSelected.bonds.push(...sgroupBonds);
+    });
+  }
+
+  private collectFunctionalGroupIds(
+    atomsResult: Array<number>,
+    bondsResult: Array<number>,
+    hasExtraAtoms: boolean,
+    hasExtraBonds: boolean,
+    functionalGroups: Pool<FunctionalGroup>,
+    molecule: Struct,
+  ): Array<number> {
+    if (hasExtraAtoms || hasExtraBonds) {
+      return [];
+    }
+
+    const result: Array<number> = [];
+
+    this.collectFunctionalGroupIdsFromAtoms(
+      atomsResult,
+      functionalGroups,
+      result,
+    );
+    this.collectFunctionalGroupIdsFromBonds(
+      bondsResult,
+      functionalGroups,
+      molecule,
+      result,
+    );
+
+    return result;
+  }
+
+  private collectFunctionalGroupIdsFromAtoms(
+    atomsResult: Array<number>,
+    functionalGroups: Pool<FunctionalGroup>,
+    result: Array<number>,
+  ) {
+    if (!atomsResult?.length) {
+      return;
+    }
+
+    for (const id of atomsResult) {
+      const fgId = FunctionalGroup.findFunctionalGroupByAtom(
+        functionalGroups,
+        id,
+      );
+      if (fgId !== null && !result.includes(fgId)) {
+        result.push(fgId);
+      }
+    }
+  }
+
+  private collectFunctionalGroupIdsFromBonds(
+    bondsResult: Array<number>,
+    functionalGroups: Pool<FunctionalGroup>,
+    molecule: Struct,
+    result: Array<number>,
+  ) {
+    if (!bondsResult?.length) {
+      return;
+    }
+
+    for (const id of bondsResult) {
+      const fgId = FunctionalGroup.findFunctionalGroupByBond(
+        molecule,
+        functionalGroups,
+        id,
+      );
+      if (fgId !== null && !result.includes(fgId)) {
+        result.push(fgId);
+      }
+    }
+  }
+
+  private shouldRemoveSingleFunctionalGroup(
+    functionalGroupIds: Array<number>,
+  ): boolean {
+    return functionalGroupIds.length === 1;
+  }
+
+  private determineSelection(
+    event: MouseEvent,
+    ci: ClosestItemWithMap | null,
+    newSelected: { atoms: Array<number>; bonds: Array<number> },
+    molecule: Struct,
+  ) {
+    return this.lassoHelper.running()
+      ? this.handleLassoSelection(newSelected, molecule)
+      : this.handleClickSelection(event, ci);
+  }
+
+  private handleLassoSelection(
+    newSelected: { atoms: Array<number>; bonds: Array<number> },
+    molecule: Struct,
+  ) {
+    const lassoSelection = this.lassoHelper.end();
+    let selection =
+      newSelected.atoms.length > 0
+        ? selMerge(lassoSelection, newSelected, false)
+        : lassoSelection;
+
+    const filteredAtomsAndBonds = filterNotPartOfSuperatomWithoutLabel(
+      { atoms: selection.atoms, bonds: selection.bonds },
+      molecule,
+    );
+
+    selection = {
+      ...selection,
+      atoms: filteredAtomsAndBonds.atoms,
+      bonds: filteredAtomsAndBonds.bonds,
+    };
+
+    this.editor.selection(selection);
+    return { id: null, selection };
+  }
+
+  private handleClickSelection(
+    event: MouseEvent,
+    ci: ClosestItemWithMap | null,
+  ) {
+    if (!ci) {
+      return { id: null, selection: null };
+    }
+
+    this.editor.hover(
+      this.editor.findItem(event, searchMaps),
+      null,
+      event as PointerEvent,
+    );
+
+    if (ci.map === 'atoms') {
+      return { id: null, selection: { atoms: [ci.id] } };
+    }
+
+    if (ci.map === 'bonds') {
+      const bond = this.editor.render.ctab.bonds.get(ci.id);
+      return {
+        id: null,
+        selection: {
+          atoms: [bond?.b.begin, bond?.b.end],
+          bonds: [ci.id],
+        },
+      };
+    }
+
+    return {
+      id: ci.map === 'sgroups' || ci.map === 'sgroupData' ? ci.id : null,
+      selection: null,
+    };
+  }
+
+  private shouldOpenDialog(id, selection): boolean {
+    const isAtomsOrBondsSelected =
+      selection?.atoms?.length || selection?.bonds?.length;
+    return id !== null || isAtomsOrBondsSelected;
   }
 
   mouseup(event) {
     const struct = this.editor.render.ctab;
-    const sgroups = struct.sgroups;
     const molecule = struct.molecule;
     const functionalGroups = molecule.functionalGroups;
     const ci = this.editor.findItem(event, searchMaps);
     const selected = this.editor.selection();
-    const newSelected: Record<string, Array<any>> = { atoms: [], bonds: [] };
-    let actualSgroupId;
-    let atomsResult: Array<number> | null = [];
-    let extraAtoms;
-    let bondsResult: Array<number> | null = [];
-    let extraBonds;
-    const result: Array<number> = [];
-    if (
-      ci &&
-      ci.map === 'functionalGroups' &&
-      functionalGroups.size &&
-      FunctionalGroup.isContractedFunctionalGroup(ci.id, functionalGroups)
-    )
+
+    if (this.isContractedFunctionalGroupClicked(ci, functionalGroups)) {
       return;
-
-    if (selected && functionalGroups.size && selected.atoms) {
-      for (const atom of selected.atoms) {
-        const atomId = FunctionalGroup.atomsInFunctionalGroup(
-          functionalGroups,
-          atom,
-        );
-
-        if (atomId == null) {
-          extraAtoms = true;
-        }
-
-        const atomFromStruct = atomId !== null && struct.atoms.get(atomId)?.a;
-
-        if (atomFromStruct) {
-          for (const sgId of atomFromStruct.sgs.values()) {
-            actualSgroupId = sgId;
-          }
-        }
-
-        if (
-          atomFromStruct &&
-          (FunctionalGroup.isAtomInContractedFunctionalGroup(
-            atomFromStruct,
-            sgroups,
-            functionalGroups,
-            true,
-          ) ||
-            SGroup.isAtomInContractedSGroup(atomFromStruct, sgroups))
-        ) {
-          const sgroupAtoms =
-            actualSgroupId !== undefined &&
-            SGroup.getAtoms(molecule, struct.sgroups.get(actualSgroupId)?.item);
-          const sgroupBonds =
-            actualSgroupId !== undefined &&
-            SGroup.getBonds(molecule, struct.sgroups.get(actualSgroupId)?.item);
-          atom === sgroupAtoms[0] &&
-            newSelected.atoms.push(...(sgroupAtoms as Array<any>)) &&
-            newSelected.bonds.push(...(sgroupBonds as Array<any>));
-        }
-
-        if (atomFromStruct) {
-          atomsResult.push(atomId);
-        }
-      }
     }
 
-    if (selected && functionalGroups.size && selected.bonds) {
-      for (const bond of selected.bonds) {
-        const bondId = FunctionalGroup.bondsInFunctionalGroup(
-          molecule,
-          functionalGroups,
-          bond,
-        );
+    const newSelected: { atoms: Array<number>; bonds: Array<number> } = {
+      atoms: [],
+      bonds: [],
+    };
+    const { atomsResult, extraAtoms } = this.processSelectedAtoms(
+      selected,
+      functionalGroups,
+      struct,
+      molecule,
+      newSelected,
+    );
+    const { bondsResult, extraBonds } = this.processSelectedBonds(
+      selected,
+      functionalGroups,
+      molecule,
+      struct,
+    );
 
-        if (bondId === null) {
-          extraBonds = true;
-        }
+    this.expandFunctionalGroupSelection(
+      atomsResult,
+      bondsResult,
+      functionalGroups,
+      molecule,
+      struct,
+      newSelected,
+    );
 
-        const bondFromStruct = bondId !== null && struct.bonds.get(bondId)?.b;
-        if (bondFromStruct) {
-          bondsResult.push(bondId);
-        }
-      }
-    }
+    const functionalGroupIds = this.collectFunctionalGroupIds(
+      atomsResult,
+      bondsResult,
+      extraAtoms,
+      extraBonds,
+      functionalGroups,
+      molecule,
+    );
 
-    if (atomsResult.length) {
-      atomsResult.forEach((id) => {
-        const fgId = FunctionalGroup.findFunctionalGroupByAtom(
-          functionalGroups,
-          id,
-        ) as number;
-        const sgroupAtoms = SGroup.getAtoms(
-          molecule,
-          struct.sgroups.get(fgId)?.item,
-        );
-        newSelected.atoms.push(...sgroupAtoms);
-      });
-    }
-
-    if (bondsResult.length) {
-      bondsResult.forEach((id) => {
-        const fgId = FunctionalGroup.findFunctionalGroupByBond(
-          molecule,
-          functionalGroups,
-          id,
-        ) as number;
-        const sgroupBonds = SGroup.getBonds(
-          molecule,
-          struct.sgroups.get(fgId)?.item,
-        );
-        newSelected.bonds.push(...sgroupBonds);
-      });
-    }
-
-    if (extraAtoms || extraBonds) {
-      atomsResult = null;
-      bondsResult = null;
-    }
-
-    if (atomsResult && atomsResult.length > 0) {
-      for (const id of atomsResult) {
-        const fgId = FunctionalGroup.findFunctionalGroupByAtom(
-          functionalGroups,
-          id,
-        );
-        if (fgId !== null && !result.includes(fgId)) {
-          result.push(fgId);
-        }
-      }
-    }
-
-    if (bondsResult && bondsResult.length > 0) {
-      for (const id of bondsResult) {
-        const fgId = FunctionalGroup.findFunctionalGroupByBond(
-          molecule,
-          functionalGroups,
-          id,
-        );
-        if (fgId !== null && !result.includes(fgId)) {
-          result.push(fgId);
-        }
-      }
-    }
-
-    if (result.length === 1) {
+    if (this.shouldRemoveSingleFunctionalGroup(functionalGroupIds)) {
       this.editor.selection(null);
       this.lassoHelper.cancel();
-      this.editor.event.removeFG.dispatch({ fgIds: result });
+      dispatchMonomerOrGroupDialog(this.editor, functionalGroupIds);
       return;
     }
 
-    let id = null; // id of an existing group, if we're editing one
-    let selection: any = null; // atoms to include in a newly created group
+    const { id, selection } = this.determineSelection(
+      event,
+      ci,
+      newSelected,
+      molecule,
+    );
 
-    if (this.lassoHelper.running(event)) {
-      // TODO it catches more events than needed, to be re-factored
-      selection =
-        newSelected.atoms.length > 0
-          ? selMerge(this.lassoHelper.end(event), newSelected, false)
-          : this.lassoHelper.end(event);
-      this.editor.selection(selection);
-    } else {
-      if (!ci) {
-        // ci.type == 'Canvas'
-        return;
-      }
-
-      this.editor.hover(this.editor.findItem(event, searchMaps), null, event);
-      if (ci.map === 'atoms') {
-        // if we click the SGroup tool on a single atom or bond, make a group out of those
-        selection = { atoms: [ci.id] };
-      } else if (ci.map === 'bonds') {
-        const bond = this.editor.render.ctab.bonds.get(ci.id);
-        selection = {
-          atoms: [bond?.b.begin, bond?.b.end],
-          bonds: [ci.id],
-        };
-      } else if (ci.map === 'sgroups' || ci.map === 'sgroupData') {
-        id = ci.id;
-      } else {
-        return;
-      }
+    if (!this.shouldOpenDialog(id, selection)) {
+      return;
     }
 
-    const isAtomsOrBondsSelected =
-      selection?.atoms?.length || selection?.bonds?.length;
-    // TODO: handle click on an existing group?
-    if (id !== null || isAtomsOrBondsSelected) {
-      this.editor.selection(selection);
-      SGroupTool.sgroupDialog(this.editor, id);
-    }
+    this.editor.selection(selection);
+    SGroupTool.sgroupDialog(this.editor, id);
   }
 
   cancel() {
@@ -466,11 +757,30 @@ class SGroupTool implements Tool {
     this.editor.selection(null);
   }
 
-  static sgroupDialog(editor: Editor, id: number | null) {
+  static async sgroupDialog(editor: Editor, id: number | null) {
     const restruct = editor.render.ctab;
     const struct = restruct.molecule;
-    const selection = editor.selection() || {};
-    const sg = id !== null ? struct.sgroups.get(id) : null;
+    const selection = editor.selection() ?? {};
+    const sg = id === null ? null : struct.sgroups.get(id);
+
+    // Show "Edit Monomer" dialog for monomer S-groups instead of S-Group properties
+    if (id !== null && sg?.isMonomer) {
+      editor.event.editMonomer.dispatch({ fgIds: [id], variant: 'single' });
+      return;
+    }
+
+    if (sg?.isMonomer) {
+      return Promise.resolve();
+    }
+
+    // Prevent opening S-Group properties for Generic S-Groups (type 'GEN')
+    // Generic S-Groups are not supported for editing
+    if (sg?.type === 'GEN') {
+      editor.errorHandler?.(
+        'This is not a supported S-Group type, editing is not allowed.',
+      );
+      return Promise.resolve();
+    }
 
     let attrs;
     if (sg) {
@@ -488,78 +798,74 @@ class SGroupTool implements Tool {
       attrs,
     });
 
-    Promise.resolve(res)
-      .then((newSg) => {
-        // TODO: check before signal
-        const isQuerySGroup = SGroup.isQuerySGroup(newSg);
-        const isDataSGroup = SGroup.isDataSGroup(newSg);
+    try {
+      const newSg = (await Promise.resolve(res)) as SGroupDialogResult;
+      // TODO: check before signal
+      const isQuerySGroup = SGroup.isQuerySGroup(newSg as unknown as SGroup);
+      const isDataSGroup = SGroup.isDataSGroup(newSg as unknown as SGroup);
+      if (
+        !isDataSGroup && // when data s-group separates
+        !isQuerySGroup &&
+        checkOverlapping(struct, 'common', selection.atoms)
+      ) {
+        editor.event.message.dispatch({
+          error: 'Partial S-group overlapping is not allowed.',
+        });
+      } else {
         if (
-          !isDataSGroup && // when data s-group separates
+          !sg &&
+          !isDataSGroup &&
           !isQuerySGroup &&
-          checkOverlapping(struct, selection.atoms, 'common')
+          (!selection.atoms || selection.atoms.length === 0)
         ) {
-          editor.event.message.dispatch({
-            error: 'Partial S-group overlapping is not allowed.',
-          });
-        } else {
-          if (
-            !sg &&
-            !isDataSGroup &&
-            !isQuerySGroup &&
-            (!selection.atoms || selection.atoms.length === 0)
-          ) {
-            return;
-          }
-
-          const isDataSg =
-            sg &&
-            sg.getAttrs().context === newSg.attrs.context &&
-            !isQuerySGroup;
-
-          if (isDataSg) {
-            const action = fromSeveralSgroupAddition(
-              restruct,
-              newSg.type,
-              sg.atoms,
-              newSg.attrs,
-            ).mergeWith(fromSgroupDeletion(restruct, id));
-
-            action.mergeWith(expandSGroupWithMultipleAttachmentPoint(restruct));
-
-            editor.update(action);
-            editor.selection(selection);
-            return;
-          }
-          const result = isQuerySGroup
-            ? createQueryComponentSGroup(id, editor, newSg, selection, sg)
-            : fromContextType(id, editor, newSg, selection);
-
-          result && editor.update(result.action);
-          editor.selection(null);
+          return;
         }
-      })
-      .catch((e) => {
-        KetcherLogger.error('sgroup.ts::SGroupTool::sgroupDialog', e);
-      });
+        const canReplaceExistingDataSg =
+          sg?.getAttrs().context === newSg.attrs.context && !isQuerySGroup;
+
+        if (sg && canReplaceExistingDataSg) {
+          const action = fromSeveralSgroupAddition(
+            restruct,
+            newSg.type,
+            sg.atoms,
+            newSg.attrs,
+          ).mergeWith(fromSgroupDeletion(restruct, id));
+
+          editor.update(action);
+          editor.selection(selection);
+          return;
+        }
+        const result = isQuerySGroup
+          ? createQueryComponentSGroup(id, editor, newSg, selection, sg)
+          : fromContextType(id, editor, newSg, selection);
+
+        if (result) {
+          editor.update(result.action);
+        }
+        editor.selection(null);
+      }
+    } catch (e) {
+      KetcherLogger.error('sgroup.ts::SGroupTool::sgroupDialog', e);
+    }
   }
 }
 
 function createQueryComponentSGroup(
   id: number | null,
   editor: Editor,
-  newSg,
+  newSg: SGroupDialogResult,
   selection: Selection,
   sg: SGroup | null | undefined,
 ) {
   const struct = editor.render.ctab.molecule;
-  if (!selection.atoms && sg) {
+  if (sg && !selection.atoms) {
     if (!sg.atoms) {
       editor.errorHandler?.('Cannot convert to a query component');
       return;
     }
-    selection = { atoms: sg.atoms || [] };
+    selection = { atoms: sg.atoms ?? [] };
   }
-  if (checkOverlapping(struct, selection.atoms, 'queryComponent')) {
+  if (checkOverlapping(struct, 'queryComponent', selection.atoms)) {
     editor.errorHandler?.(
       'Cannot create a query component: one fragment can only be part of one query component',
     );
@@ -568,66 +874,81 @@ function createQueryComponentSGroup(
   }
 }
 
-function getContextBySgroup(restruct, sgAtoms) {
+function getContextBySgroup(restruct: ReStruct, sgAtoms: Array<number>) {
   const struct = restruct.molecule;
 
   if (sgAtoms.length === 1) {
     return SgContexts.Atom;
   }
 
-  if (manyComponentsSelected(restruct, sgAtoms)) {
+  if (areMultipleComponentsSelected(restruct, sgAtoms)) {
     return SgContexts.Multifragment;
   }
 
-  if (singleComponentSelected(restruct, sgAtoms)) {
+  if (isSingleComponentSelected(restruct, sgAtoms)) {
     return SgContexts.Fragment;
   }
 
   const atomSet = new Pile(sgAtoms);
 
-  const sgBonds = Array.from(struct.bonds.values()).filter(
-    (bond: any) => atomSet.has(bond.begin) && atomSet.has(bond.end),
+  const sgBonds = [...struct.bonds.values()].filter(
+    (bond: Bond) => atomSet.has(bond.begin) && atomSet.has(bond.end),
   );
 
   return anyChainedBonds(sgBonds) ? SgContexts.Group : SgContexts.Bond;
 }
 
-function getContextBySelection(restruct, selection) {
+function getContextBySelection(restruct: ReStruct, selection: Selection) {
   const struct = restruct.molecule;
 
   if (selection.atoms && !selection.bonds) {
-    return SgContexts.Atom;
+    return areMultipleComponentsSelected(restruct, selection.atoms)
+      ? SgContexts.Multifragment
+      : SgContexts.Atom;
   }
 
-  const bonds = selection.bonds.map((bondid) => struct.bonds.get(bondid));
+  const bonds = (selection.bonds ?? [])
+    .map((bondid) => struct.bonds.get(bondid))
+    .filter((b): b is Bond => b !== undefined);
 
   if (!anyChainedBonds(bonds)) {
     return SgContexts.Bond;
   }
 
-  selection.atoms = selection.atoms || [];
+  selection.atoms = selection.atoms ?? [];
 
   const atomSet = new Pile(selection.atoms);
   const allBondsSelected = bonds.every(
     (bond) => atomSet.has(bond.begin) && atomSet.has(bond.end),
   );
 
-  if (singleComponentSelected(restruct, selection.atoms) && allBondsSelected) {
+  if (
+    isSingleComponentSelected(restruct, selection.atoms) &&
+    allBondsSelected
+  ) {
     return SgContexts.Fragment;
   }
 
-  return manyComponentsSelected(restruct, selection.atoms)
+  return areMultipleComponentsSelected(restruct, selection.atoms)
     ? SgContexts.Multifragment
     : SgContexts.Group;
 }
 
-function fromContextType(id, editor, newSg, currSelection) {
+function fromContextType(
+  id: number | null,
+  editor: Editor,
+  newSg: SGroupDialogResult,
+  currSelection: Selection,
+) {
   const restruct = editor.render.ctab;
-  const sg = restruct.molecule.sgroups.get(id);
-  const sourceAtoms = (sg && sg.atoms) || currSelection.atoms || [];
+  const sg = id === null ? undefined : restruct.molecule.sgroups.get(id);
+  const sourceAtoms = sg?.atoms ?? currSelection.atoms ?? [];
   const context = newSg.attrs.context;
 
-  if (newSg.type === SGroup.TYPES.SUP) {
+  if (
+    newSg.type === SGroup.TYPES.SUP ||
+    newSg.type === SGroup.TYPES.nucleotideComponent
+  ) {
     newSg.attrs.expanded = true;
   }
 
@@ -650,7 +971,7 @@ function fromContextType(id, editor, newSg, currSelection) {
   return result;
 }
 
-function anyChainedBonds(bonds) {
+function anyChainedBonds(bonds: Array<Bond>) {
   if (bonds.length === 0) {
     return true;
   }
@@ -671,20 +992,25 @@ function anyChainedBonds(bonds) {
   return false;
 }
 
-function singleComponentSelected(restruct, atoms) {
+function isSingleComponentSelected(restruct: ReStruct, atoms: Array<number>) {
   return countOfSelectedComponents(restruct, atoms) === 1;
 }
 
-function manyComponentsSelected(restruct, atoms) {
+function areMultipleComponentsSelected(
+  restruct: ReStruct,
+  atoms: Array<number>,
+) {
   return countOfSelectedComponents(restruct, atoms) > 1;
 }
 
-function countOfSelectedComponents(restruct, atoms): any {
-  const atomSet = new Pile(atoms);
+function countOfSelectedComponents(
+  restruct: ReStruct,
+  atoms: Array<number>,
+): number {
+  const atomSet = new Pile<number>(atoms);
 
-  return Array.from(restruct.connectedComponents.values()).reduce(
-    (acc: number, component) =>
-      acc + (atomSet.isSuperset(component as Pile) ? 1 : 0),
+  return [...restruct.connectedComponents.values()].reduce(
+    (acc: number, component) => acc + (atomSet.isSuperset(component) ? 1 : 0),
     0,
   );
 }

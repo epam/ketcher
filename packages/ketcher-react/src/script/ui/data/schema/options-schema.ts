@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,31 +15,51 @@
  ***************************************************************************/
 
 import {
-  StereLabelStyleType,
+  StereoLabelStyleType,
   StereoColoringType,
   ShowHydrogenLabels,
-  ShowHydrogenLabelNames,
   defaultBondThickness,
 } from 'ketcher-core';
-import Ajv, { SchemaObject } from 'ajv';
+import { type Schema, Validator } from 'jsonschema';
 
-type ExtendedSchema = SchemaObject & {
+type ExtendedSchema = Schema & {
   enumNames?: Array<string>;
-  default?: any;
 };
+
+// `title`/`enumNames` below hold translation keys ("settings:fields....."),
+// resolved reactively at render time via `resolveTranslatableText` in
+// component/form/form/form.tsx and utils/index.ts — mirrors how
+// UiAction.title is resolved by resolveActionTitle().
+const f = 'settings:fields.';
+
+export enum MeasurementUnits {
+  Px = 'px',
+  Cm = 'cm',
+  Pt = 'pt',
+  Inch = 'inch',
+}
+
+export enum ImageResolution {
+  high = '600',
+  low = '72',
+}
 
 const editor: {
   resetToSelect: ExtendedSchema;
   rotationStep: ExtendedSchema;
 } = {
   resetToSelect: {
-    title: 'Reset to Select Tool',
+    title: `${f}resetToSelect.title`,
     enum: [true, 'paste', false],
-    enumNames: ['on', 'After Paste', 'off'],
+    enumNames: [
+      `${f}resetToSelect.enumOn`,
+      `${f}resetToSelect.enumAfterPaste`,
+      `${f}resetToSelect.enumOff`,
+    ],
     default: 'paste',
   },
   rotationStep: {
-    title: 'Rotation Step, º',
+    title: `${f}rotationStep.title`,
     type: 'integer',
     minimum: 1,
     maximum: 90,
@@ -64,174 +84,270 @@ const render: {
   orFlagLabel: ExtendedSchema;
   font: ExtendedSchema;
   fontsz: ExtendedSchema;
+  fontszUnit: ExtendedSchema;
   fontszsub: ExtendedSchema;
+  fontszsubUnit: ExtendedSchema;
   carbonExplicitly: ExtendedSchema;
   showCharge: ExtendedSchema;
   showValence: ExtendedSchema;
   showHydrogenLabels: ExtendedSchema;
   aromaticCircle: ExtendedSchema;
-  doubleBondWidth: ExtendedSchema;
+  bondSpacing: ExtendedSchema;
   bondThickness: ExtendedSchema;
+  bondThicknessUnit: ExtendedSchema;
   stereoBondWidth: ExtendedSchema;
+  stereoBondWidthUnit: ExtendedSchema;
+  bondLength: ExtendedSchema;
+  bondLengthUnit: ExtendedSchema;
+  reactionComponentMarginSize: ExtendedSchema;
+  reactionComponentMarginSizeUnit: ExtendedSchema;
+  hashSpacing: ExtendedSchema;
+  hashSpacingUnit: ExtendedSchema;
+  imageResolution: ExtendedSchema;
 } = {
   showValenceWarnings: {
-    title: 'Show valence warnings',
+    title: `${f}showValenceWarnings.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
   atomColoring: {
-    title: 'Atom coloring',
+    title: `${f}atomColoring.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
   showStereoFlags: {
-    title: 'Show the Stereo flags',
+    title: `${f}showStereoFlags.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
   stereoLabelStyle: {
-    title: 'Label display at\u00A0stereogenic\u00A0centers',
+    title: `${f}stereoLabelStyle.title`,
     enum: [
-      StereLabelStyleType.IUPAC,
-      StereLabelStyleType.Classic,
-      StereLabelStyleType.On,
-      StereLabelStyleType.Off,
+      StereoLabelStyleType.IUPAC,
+      StereoLabelStyleType.Classic,
+      StereoLabelStyleType.On,
+      StereoLabelStyleType.Off,
     ],
-    enumNames: ['IUPAC style', 'Classic', 'On', 'Off'],
-    default: StereLabelStyleType.IUPAC,
+    enumNames: [
+      `${f}stereoLabelStyle.enumIupac`,
+      `${f}stereoLabelStyle.enumClassic`,
+      `${f}stereoLabelStyle.enumOn`,
+      `${f}stereoLabelStyle.enumOff`,
+    ],
+    default: StereoLabelStyleType.IUPAC,
   },
   colorOfAbsoluteCenters: {
-    title: ' Absolute Center color',
+    title: `${f}colorOfAbsoluteCenters.title`,
     type: 'string',
     default: '#ff0000',
   },
   colorOfAndCenters: {
-    title: 'AND Centers color',
+    title: `${f}colorOfAndCenters.title`,
     type: 'string',
     default: '#0000cd',
   },
   colorOfOrCenters: {
-    title: 'OR Centers color',
+    title: `${f}colorOfOrCenters.title`,
     type: 'string',
     default: '#228b22',
   },
   colorStereogenicCenters: {
-    title: 'Color stereogenic centers',
+    title: `${f}colorStereogenicCenters.title`,
     enum: [
       StereoColoringType.LabelsOnly,
       StereoColoringType.BondsOnly,
       StereoColoringType.LabelsAndBonds,
       StereoColoringType.Off,
     ],
-    enumNames: ['Labels Only', 'Bonds Only', 'Labels And Bonds', 'Off'],
+    enumNames: [
+      `${f}colorStereogenicCenters.enumLabelsOnly`,
+      `${f}colorStereogenicCenters.enumBondsOnly`,
+      `${f}colorStereogenicCenters.enumLabelsAndBonds`,
+      `${f}colorStereogenicCenters.enumOff`,
+    ],
     default: StereoColoringType.LabelsOnly,
   },
   autoFadeOfStereoLabels: {
-    title: 'Auto fade And/Or center labels',
+    title: `${f}autoFadeOfStereoLabels.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
   absFlagLabel: {
-    title: 'Text of Absolute flag',
+    title: `${f}absFlagLabel.title`,
     type: 'string',
     default: 'ABS',
   },
   andFlagLabel: {
-    title: 'Text of AND flag',
+    title: `${f}andFlagLabel.title`,
     type: 'string',
     default: 'AND Enantiomer',
   },
   mixedFlagLabel: {
-    title: 'Text of Mixed flag',
+    title: `${f}mixedFlagLabel.title`,
     type: 'string',
     default: 'Mixed',
   },
   ignoreChiralFlag: {
-    title: 'Ignore the chiral flag',
+    title: `${f}ignoreChiralFlag.title`,
     type: 'boolean',
     description: 'slider',
     default: false,
   },
   orFlagLabel: {
-    title: 'Text of OR flag',
+    title: `${f}orFlagLabel.title`,
     type: 'string',
     default: 'OR Enantiomer',
   },
   font: {
-    title: 'Font',
+    title: `${f}font.title`,
     type: 'string',
     default: '30px Arial',
   },
   fontsz: {
-    title: 'Font size',
-    type: 'integer',
+    title: `${f}fontsz.title`,
+    type: 'number',
     default: 13,
-    minimum: 1,
+    minimum: 0.1,
     maximum: 96,
   },
+  fontszUnit: {
+    title: 'Font size unit',
+    enum: Object.values(MeasurementUnits),
+    enumNames: Object.values(MeasurementUnits),
+    default: MeasurementUnits.Px,
+  },
   fontszsub: {
-    title: 'Sub font size',
-    type: 'integer',
+    title: `${f}fontszsub.title`,
+    type: 'number',
     default: 13,
-    minimum: 1,
+    minimum: 0.1,
     maximum: 96,
+  },
+  fontszsubUnit: {
+    title: 'Subscript/Superscript font size unit',
+    enum: Object.values(MeasurementUnits),
+    enumNames: Object.values(MeasurementUnits),
+    default: MeasurementUnits.Px,
   },
   // Atom
   carbonExplicitly: {
-    title: 'Display carbon explicitly',
+    title: `${f}carbonExplicitly.title`,
     type: 'boolean',
     description: 'slider',
     default: false,
   },
   showCharge: {
-    title: 'Display charge',
+    title: `${f}showCharge.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
   showValence: {
-    title: 'Display valence',
+    title: `${f}showValence.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
   showHydrogenLabels: {
-    title: 'Show hydrogen labels',
+    title: `${f}showHydrogenLabels.title`,
     enum: Object.values(ShowHydrogenLabels),
-    enumNames: Object.values(ShowHydrogenLabelNames),
+    enumNames: [
+      `${f}showHydrogenLabels.enumOff`,
+      `${f}showHydrogenLabels.enumHetero`,
+      `${f}showHydrogenLabels.enumTerminal`,
+      `${f}showHydrogenLabels.enumTerminalAndHetero`,
+      `${f}showHydrogenLabels.enumOn`,
+    ],
     default: ShowHydrogenLabels.TerminalAndHetero,
   },
   // Bonds
   aromaticCircle: {
-    title: 'Aromatic Bonds as circle',
+    title: `${f}aromaticCircle.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
-  doubleBondWidth: {
-    title: 'Double bond width',
+  bondSpacing: {
+    title: `${f}bondSpacing.title`,
     type: 'integer',
-    default: 6,
+    default: 15,
     minimum: 1,
-    maximum: 96,
+    maximum: 100,
   },
   bondThickness: {
-    title: 'Bond thickness',
-    type: 'integer',
+    title: `${f}bondThickness.title`,
+    type: 'number',
     default: defaultBondThickness,
-    minimum: 1,
+    minimum: 0.1,
     maximum: 96,
   },
+  bondThicknessUnit: {
+    title: 'Bond thickness unit',
+    enum: Object.values(MeasurementUnits),
+    enumNames: Object.values(MeasurementUnits),
+    default: MeasurementUnits.Px,
+  },
   stereoBondWidth: {
-    title: 'Stereo (Wedge) bond width',
-    type: 'integer',
+    title: `${f}stereoBondWidth.title`,
+    type: 'number',
     default: 6,
-    minimum: 1,
+    minimum: 0.1,
     maximum: 96,
+  },
+  stereoBondWidthUnit: {
+    title: 'Stereo (Wedge) bond width unit',
+    enum: Object.values(MeasurementUnits),
+    enumNames: Object.values(MeasurementUnits),
+    default: MeasurementUnits.Px,
+  },
+  bondLength: {
+    title: `${f}bondLength.title`,
+    type: 'number',
+    default: 40,
+    minimum: 0.1,
+    maximum: 1000,
+  },
+  bondLengthUnit: {
+    title: 'Bond length unit',
+    enum: Object.values(MeasurementUnits),
+    enumNames: Object.values(MeasurementUnits),
+    default: MeasurementUnits.Px,
+  },
+  reactionComponentMarginSize: {
+    title: `${f}reactionComponentMarginSize.title`,
+    type: 'number',
+    default: 20, // half of bond length
+    minimum: 0.1,
+    maximum: 1000,
+  },
+  reactionComponentMarginSizeUnit: {
+    title: 'Reaction component margin size unit',
+    enum: Object.values(MeasurementUnits),
+    enumNames: Object.values(MeasurementUnits),
+    default: MeasurementUnits.Px,
+  },
+  hashSpacing: {
+    title: `${f}hashSpacing.title`,
+    type: 'number',
+    default: 1.2,
+    minimum: 0.1,
+    maximum: 1000,
+  },
+  hashSpacingUnit: {
+    title: 'Hash spacing unit',
+    enum: Object.values(MeasurementUnits),
+    enumNames: Object.values(MeasurementUnits),
+    default: MeasurementUnits.Px,
+  },
+  imageResolution: {
+    title: `${f}imageResolution.title`,
+    enum: Object.values(ImageResolution),
+    enumNames: [`${f}imageResolution.enumHigh`, `${f}imageResolution.enumLow`],
+    default: ImageResolution.low,
   },
 };
 
@@ -240,41 +356,66 @@ const server: {
   'ignore-stereochemistry-errors': ExtendedSchema;
   'mass-skip-error-on-pseudoatoms': ExtendedSchema;
   'gross-formula-add-rsites': ExtendedSchema;
+  'aromatize-skip-superatoms': ExtendedSchema;
   'gross-formula-add-isotopes': ExtendedSchema;
   'dearomatize-on-load': ExtendedSchema;
+  'valence-mode': ExtendedSchema;
+  ignoreChiralFlag: ExtendedSchema;
 } = {
   'dearomatize-on-load': {
-    title: 'dearomatize-on-load',
+    title: `${f}dearomatize-on-load.title`,
     type: 'boolean',
     description: 'slider',
     default: false,
   },
+  'valence-mode': {
+    title: `${f}valence-mode.title`,
+    enum: ['biovia-2009', 'biovia-2017', 'default'],
+    enumNames: [
+      `${f}valence-mode.enumBiovia2009`,
+      `${f}valence-mode.enumBiovia2017`,
+      `${f}valence-mode.enumDefault`,
+    ],
+    default: 'default',
+  },
   'smart-layout': {
-    title: 'Smart-layout',
+    title: `${f}smart-layout.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
+  ignoreChiralFlag: {
+    title: `${f}ignoreChiralFlag.title`,
+    type: 'boolean',
+    description: 'slider',
+    default: false,
+  },
   'ignore-stereochemistry-errors': {
-    title: 'Ignore stereochemistry errors',
+    title: `${f}ignore-stereochemistry-errors.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
   'mass-skip-error-on-pseudoatoms': {
-    title: 'Ignore pseudoatoms at mass',
+    title: `${f}mass-skip-error-on-pseudoatoms.title`,
     type: 'boolean',
     description: 'slider',
     default: false,
   },
   'gross-formula-add-rsites': {
-    title: 'Add Rsites at mass calculation',
+    title: `${f}gross-formula-add-rsites.title`,
+    type: 'boolean',
+    description: 'slider',
+    default: true,
+  },
+  'aromatize-skip-superatoms': {
+    title: `${f}aromatize-skip-superatoms.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
   },
   'gross-formula-add-isotopes': {
-    title: 'Add Isotopes at\u00A0mass\u00A0calculation',
+    title: `${f}gross-formula-add-isotopes.title`,
     type: 'boolean',
     description: 'slider',
     default: true,
@@ -290,25 +431,25 @@ const debug: {
   showLoopIds: ExtendedSchema;
 } = {
   showAtomIds: {
-    title: 'Show atom Ids',
+    title: `${f}showAtomIds.title`,
     type: 'boolean',
     description: 'slider',
     default: false,
   },
   showBondIds: {
-    title: 'Show bonds Ids',
+    title: `${f}showBondIds.title`,
     type: 'boolean',
     description: 'slider',
     default: false,
   },
   showHalfBondIds: {
-    title: 'Show half bonds Ids',
+    title: `${f}showHalfBondIds.title`,
     type: 'boolean',
     description: 'slider',
     default: false,
   },
   showLoopIds: {
-    title: 'Show loop Ids',
+    title: `${f}showLoopIds.title`,
     type: 'boolean',
     description: 'slider',
     default: false,
@@ -321,21 +462,30 @@ const miew: {
   miewAtomLabel: ExtendedSchema;
 } = {
   miewMode: {
-    title: 'Display mode',
+    title: `${f}miewMode.title`,
     enum: ['LN', 'BS', 'LC'],
-    enumNames: ['Lines', 'Balls and Sticks', 'Licorice'],
+    enumNames: [
+      `${f}miewMode.enumLines`,
+      `${f}miewMode.enumBallsAndSticks`,
+      `${f}miewMode.enumLicorice`,
+    ],
     default: 'LN',
   },
   miewTheme: {
-    title: 'Background color',
+    title: `${f}miewTheme.title`,
     enum: ['light', 'dark'],
-    enumNames: ['Light', 'Dark'],
+    enumNames: [`${f}miewTheme.enumLight`, `${f}miewTheme.enumDark`],
     default: 'light',
   },
   miewAtomLabel: {
-    title: 'Label coloring',
+    title: `${f}miewAtomLabel.title`,
     enum: ['no', 'bright', 'blackAndWhite', 'black'],
-    enumNames: ['No', 'Bright', 'Black and White', 'Black'],
+    enumNames: [
+      `${f}miewAtomLabel.enumNo`,
+      `${f}miewAtomLabel.enumBright`,
+      `${f}miewAtomLabel.enumBlackAndWhite`,
+      `${f}miewAtomLabel.enumBlack`,
+    ],
     default: 'bright',
   },
 };
@@ -357,33 +507,34 @@ const optionsSchema: ExtendedSchema = {
 
 export default optionsSchema;
 
-export function getDefaultOptions(): Record<string, any> {
-  if (!optionsSchema.properties) return {};
+export function getDefaultOptions(): Record<string, unknown> {
+  const props = optionsSchema.properties;
+  if (!props) return {};
 
-  return Object.keys(optionsSchema.properties).reduce((res, prop) => {
-    res[prop] = (optionsSchema.properties[prop] as ExtendedSchema).default;
+  return Object.keys(props).reduce<Record<string, unknown>>((res, prop) => {
+    res[prop] = props[prop].default;
     return res;
   }, {});
 }
 
-export function validation(settings): Record<string, string> | null {
-  if (typeof settings !== 'object' || settings === null) return null;
+export function validation(input: unknown): Record<string, string> | null {
+  if (typeof input !== 'object' || input === null) return null;
+  const settings = input as Record<string, string>;
 
-  const ajv = new Ajv({
-    allErrors: true,
-    keywords: [{ keyword: 'enumNames', schemaType: 'array' }],
+  const result = new Validator().validate(settings, optionsSchema as Schema, {
+    base: 'https://ketcher.local/',
   });
-
-  const validate = ajv.compile(optionsSchema);
-  validate(settings);
-  const errors = validate.errors || [];
-  const errorsProps = errors.map((el) => el.instancePath.slice(1));
+  const errorsProps = new Set(
+    result.errors.map((e) => e.property.replace(/^instance\./, '')),
+  );
 
   return Object.keys(settings).reduce((res, prop) => {
     if (!optionsSchema.properties) return res;
 
-    if (optionsSchema.properties[prop] && errorsProps.indexOf(prop) === -1)
-      res[prop] = settings[prop];
+    const property = Object.hasOwn(optionsSchema.properties, prop)
+      ? optionsSchema.properties[prop]
+      : undefined;
+    if (property && !errorsProps.has(prop)) res[prop] = settings[prop];
 
     return res;
   }, {});

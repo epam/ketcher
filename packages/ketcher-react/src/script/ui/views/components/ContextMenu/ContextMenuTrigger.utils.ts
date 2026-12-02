@@ -1,15 +1,129 @@
-import { FunctionalGroup, MonomerMicromolecule } from 'ketcher-core';
-import Editor from 'src/script/editor';
 import {
-  ClosestItem,
+  type ReMultitailArrow,
+  FunctionalGroup,
+  getAttachmentGroupIdForHapticBondHalf,
+  MonomerMicromolecule,
+  MULTITAIL_ARROW_KEY,
+  type Struct,
+  type Vec2,
+} from 'ketcher-core';
+import type { Editor, ClosestItemWithMap } from 'src/script/editor';
+import {
+  type ContextMenuProps,
+  type GetIsItemInSelectionArgs,
   CONTEXT_MENU_ID,
-  ContextMenuShowProps,
-  GetIsItemInSelectionArgs,
 } from './contextMenu.types';
-import { Selection } from '../../../../editor/Editor';
-import { onlyHasProperty } from './utils';
+import type { Selection } from '../../../../editor/Editor';
+import { getRemovableAttachmentGroupId, onlyHasProperty } from './utils';
 
-export const getIsItemInSelection = ({
+/**
+Count how many MonomerMicromolecule SGroups on the canvas share the same
+monomer label as the given primary functional group.
+*/
+function computeTotalMonomerCount(
+  editor: Editor,
+  primaryFunctionalGroup: FunctionalGroup | undefined,
+): number {
+  if (!primaryFunctionalGroup) return 0;
+  const primarySGroup = primaryFunctionalGroup.relatedSGroup;
+  if (!(primarySGroup instanceof MonomerMicromolecule)) return 0;
+
+  const targetLabel = primarySGroup.monomer.monomerItem.label;
+  let count = 0;
+  editor.struct().sgroups.forEach((sg) => {
+    if (
+      sg instanceof MonomerMicromolecule &&
+      sg.monomer.monomerItem.label === targetLabel
+    ) {
+      count++;
+    }
+  });
+  return count;
+}
+
+/**
+Count how many of the provided functional groups are MonomerMicromolecules
+with the same label as the primary functional group.
+Used when the user has multiple monomers selected — the count reflects
+only the selected instances that will actually be replaced.
+*/
+function computeSelectedMatchingMonomerCount(
+  functionalGroups: FunctionalGroup[],
+  primaryFunctionalGroup: FunctionalGroup | undefined,
+): number {
+  if (!primaryFunctionalGroup) return 0;
+  const primarySGroup = primaryFunctionalGroup.relatedSGroup;
+  if (!(primarySGroup instanceof MonomerMicromolecule)) return 0;
+
+  const targetLabel = primarySGroup.monomer.monomerItem.label;
+  return functionalGroups.filter(
+    (fg) =>
+      fg.relatedSGroup instanceof MonomerMicromolecule &&
+      fg.relatedSGroup.monomer.monomerItem.label === targetLabel,
+  ).length;
+}
+
+/**
+Returns true when the selection contains atoms or bonds that do NOT belong
+to any monomer functional group (i.e. plain chemical structure elements).
+*/
+function hasSelectedNonMonomerStructure(
+  editor: Editor,
+  selectedFunctionalGroups: Map<number, FunctionalGroup>,
+): boolean {
+  const struct = editor.struct();
+  // Collect all atom IDs that belong to monomer SGroups in the selection
+  const monomerAtomIds = new Set<number>();
+  selectedFunctionalGroups.forEach((fg) => {
+    if (fg.relatedSGroup instanceof MonomerMicromolecule) {
+      fg.relatedSGroup.atoms.forEach((atomId) => monomerAtomIds.add(atomId));
+    }
+  });
+
+  // Check if the current selection has any atoms not covered by monomer SGroups
+  const selection = editor.selection();
+  if (selection?.atoms?.some((atomId) => !monomerAtomIds.has(atomId))) {
+    return true;
+  }
+
+  // Check if the current selection has any bonds whose endpoints are not all in monomer atoms
+  if (selection?.bonds?.length) {
+    return selection.bonds.some((bondId) => {
+      const bond = struct.bonds.get(bondId);
+      return !bond
+        ? false
+        : !monomerAtomIds.has(bond.begin) || !monomerAtomIds.has(bond.end);
+    });
+  }
+
+  return false;
+}
+
+export function getAttachmentGroupTargetForBondHalf(
+  struct: Struct,
+  closestItem: ClosestItemWithMap,
+  pointer: Vec2,
+): ClosestItemWithMap | null {
+  if (closestItem.map !== 'bonds') {
+    return null;
+  }
+
+  const attachmentGroupId = getAttachmentGroupIdForHapticBondHalf(
+    struct,
+    struct.bonds.get(closestItem.id),
+    pointer,
+  );
+
+  return attachmentGroupId === null
+    ? null
+    : {
+        ...closestItem,
+        map: 'attachmentGroups',
+        id: attachmentGroupId,
+      };
+}
+
+export const isItemInSelection = ({
   item,
   selection,
   selectedSGroupsIds,
@@ -20,25 +134,29 @@ export const getIsItemInSelection = ({
   }
 
   switch (item.map) {
-    case 'sgroups':
+    case 'sgroups': {
       return selectedSGroupsIds.has(item.id);
+    }
 
-    case 'functionalGroups':
-      return Array.from(selectedFunctionalGroups.keys()).includes(item.id);
+    case 'functionalGroups': {
+      return [...selectedFunctionalGroups.keys()].includes(item.id);
+    }
 
-    default:
+    default: {
       return (
-        item.map in selection &&
+        Object.hasOwn(selection, item.map) &&
         Array.isArray(selection[item.map]) &&
         selection[item.map].includes(item.id)
       );
+    }
   }
 };
 
 export function getMenuPropsForClosestItem(
   editor: Editor,
-  closestItem: ClosestItem,
-): ContextMenuShowProps | null {
+  closestItem: ClosestItemWithMap,
+  ketcherId: string,
+): ContextMenuProps | null {
   const struct = editor.struct();
 
   switch (closestItem.map) {
@@ -50,15 +168,30 @@ export function getMenuPropsForClosestItem(
         true,
       );
 
-      return functionalGroup === null
-        ? {
-            id: CONTEXT_MENU_ID.FOR_BONDS,
-            bondIds: [closestItem.id],
-          }
-        : {
-            id: CONTEXT_MENU_ID.FOR_FUNCTIONAL_GROUPS,
-            functionalGroups: [functionalGroup],
-          };
+      const hasNoLabeledFunctionalGroup =
+        functionalGroup === null ||
+        functionalGroup?.relatedSGroup.isSuperatomWithoutLabel;
+      const isMonomer =
+        functionalGroup?.relatedSGroup instanceof MonomerMicromolecule;
+
+      if (hasNoLabeledFunctionalGroup) {
+        return {
+          id: CONTEXT_MENU_ID.FOR_BONDS + ketcherId,
+          bondIds: [closestItem.id],
+        };
+      } else if (isMonomer) {
+        return {
+          id: CONTEXT_MENU_ID.FOR_MACROMOLECULE + ketcherId,
+          functionalGroups: [functionalGroup],
+          totalMonomerCount: computeTotalMonomerCount(editor, functionalGroup),
+          hasNonMonomerStructure: false,
+        };
+      } else {
+        return {
+          id: CONTEXT_MENU_ID.FOR_FUNCTIONAL_GROUPS + ketcherId,
+          functionalGroups: [functionalGroup],
+        };
+      }
     }
 
     case 'atoms': {
@@ -68,21 +201,43 @@ export function getMenuPropsForClosestItem(
         true,
       );
 
-      return functionalGroup === null
-        ? {
-            id: CONTEXT_MENU_ID.FOR_ATOMS,
-            atomIds: [closestItem.id],
-          }
-        : {
-            id: CONTEXT_MENU_ID.FOR_FUNCTIONAL_GROUPS,
-            functionalGroups: [functionalGroup],
-          };
+      const hasNoLabeledFunctionalGroup =
+        functionalGroup === null ||
+        functionalGroup?.relatedSGroup.isSuperatomWithoutLabel;
+      const isMonomer =
+        functionalGroup?.relatedSGroup instanceof MonomerMicromolecule;
+
+      if (hasNoLabeledFunctionalGroup) {
+        return {
+          id: CONTEXT_MENU_ID.FOR_ATOMS + ketcherId,
+          atomIds: [closestItem.id],
+        };
+      } else if (isMonomer) {
+        return {
+          id: CONTEXT_MENU_ID.FOR_MACROMOLECULE + ketcherId,
+          functionalGroups: [functionalGroup],
+          totalMonomerCount: computeTotalMonomerCount(editor, functionalGroup),
+          hasNonMonomerStructure: false,
+        };
+      } else {
+        return {
+          id: CONTEXT_MENU_ID.FOR_FUNCTIONAL_GROUPS + ketcherId,
+          functionalGroups: [functionalGroup],
+        };
+      }
+    }
+
+    case 'attachmentGroups': {
+      return {
+        id: CONTEXT_MENU_ID.FOR_ATTACHMENT_GROUP + ketcherId,
+        attachmentGroupIds: [closestItem.id],
+      };
     }
 
     case 'sgroups':
     case 'functionalGroups': {
       const sGroup = struct.sgroups.get(closestItem.id);
-      if (sGroup instanceof MonomerMicromolecule) return null;
+
       const functionalGroup = FunctionalGroup.findFunctionalGroupBySGroup(
         struct.functionalGroups,
         sGroup,
@@ -90,8 +245,20 @@ export function getMenuPropsForClosestItem(
 
       return functionalGroup
         ? {
-            id: CONTEXT_MENU_ID.FOR_FUNCTIONAL_GROUPS,
+            id:
+              sGroup instanceof MonomerMicromolecule
+                ? CONTEXT_MENU_ID.FOR_MACROMOLECULE + ketcherId
+                : CONTEXT_MENU_ID.FOR_FUNCTIONAL_GROUPS + ketcherId,
             functionalGroups: [functionalGroup],
+            ...(sGroup instanceof MonomerMicromolecule
+              ? {
+                  totalMonomerCount: computeTotalMonomerCount(
+                    editor,
+                    functionalGroup,
+                  ),
+                  hasNonMonomerStructure: false,
+                }
+              : {}),
           }
         : null;
     }
@@ -100,14 +267,27 @@ export function getMenuPropsForClosestItem(
       const atomId = struct.rgroupAttachmentPoints.get(closestItem.id)?.atomId;
 
       return {
-        id: CONTEXT_MENU_ID.FOR_R_GROUP_ATTACHMENT_POINT,
+        id: CONTEXT_MENU_ID.FOR_R_GROUP_ATTACHMENT_POINT + ketcherId,
         rgroupAttachmentPoints: [closestItem.id],
         atomIds: typeof atomId === 'number' ? [atomId] : undefined,
       };
     }
 
-    default:
+    case MULTITAIL_ARROW_KEY: {
+      const closestItemTyped = closestItem as unknown as ReturnType<
+        ReMultitailArrow['calculateDistanceToPoint']
+      >;
+      const tailId = closestItemTyped?.ref?.tailId;
+      return {
+        id: CONTEXT_MENU_ID.FOR_MULTITAIL_ARROW + ketcherId,
+        itemId: closestItem.id,
+        tailId: typeof tailId === 'number' ? tailId : null,
+      };
+    }
+
+    default: {
       return null;
+    }
   }
 }
 
@@ -116,30 +296,63 @@ const IGNORED_MAPS_LIST = ['enhancedFlags'];
 export function getMenuPropsForSelection(
   selection: Selection | null,
   selectedFunctionalGroups: Map<number, FunctionalGroup>,
-): ContextMenuShowProps | null {
+  ketcherId: string,
+  editor?: Editor,
+): ContextMenuProps | null {
   if (!selection) {
     return null;
   }
 
-  const bondsInSelection = 'bonds' in selection;
-  const atomsInSelection = 'atoms' in selection;
-  const isRGroupAttachmentPointsSelected =
-    'rgroupAttachmentPoints' in selection;
+  const { bonds, atoms, rgroupAttachmentPoints } = selection;
+  const removableAttachmentGroupId = editor
+    ? getRemovableAttachmentGroupId(editor.struct(), selection)
+    : null;
+  const attachmentGroupIds =
+    removableAttachmentGroupId === null
+      ? undefined
+      : [removableAttachmentGroupId];
+  const isAtomOnlySelection = onlyHasProperty(
+    selection,
+    'atoms',
+    IGNORED_MAPS_LIST,
+  );
 
   if (selectedFunctionalGroups.size > 0) {
-    const functionalGroups = Array.from(selectedFunctionalGroups.values());
+    const functionalGroups = [...selectedFunctionalGroups.values()];
+    if (
+      functionalGroups.some(
+        (fg) => fg.relatedSGroup instanceof MonomerMicromolecule,
+      )
+    ) {
+      const primaryMonomerFG = functionalGroups.find(
+        (fg) => fg.relatedSGroup instanceof MonomerMicromolecule,
+      );
+      const selectedMatchingCount = computeSelectedMatchingMonomerCount(
+        functionalGroups,
+        primaryMonomerFG,
+      );
+      return {
+        id: CONTEXT_MENU_ID.FOR_MACROMOLECULE + ketcherId,
+        functionalGroups,
+        totalMonomerCount: editor
+          ? selectedMatchingCount > 1
+            ? selectedMatchingCount
+            : computeTotalMonomerCount(editor, primaryMonomerFG)
+          : undefined,
+        hasNonMonomerStructure: editor
+          ? hasSelectedNonMonomerStructure(editor, selectedFunctionalGroups)
+          : undefined,
+      };
+    }
+
     return {
-      id: CONTEXT_MENU_ID.FOR_FUNCTIONAL_GROUPS,
+      id: CONTEXT_MENU_ID.FOR_FUNCTIONAL_GROUPS + ketcherId,
       functionalGroups,
     };
-  } else if (
-    bondsInSelection &&
-    !atomsInSelection &&
-    !isRGroupAttachmentPointsSelected
-  ) {
+  } else if (bonds && !atoms && !rgroupAttachmentPoints) {
     return {
-      id: CONTEXT_MENU_ID.FOR_BONDS,
-      bondIds: selection.bonds,
+      id: CONTEXT_MENU_ID.FOR_BONDS + ketcherId,
+      bondIds: bonds,
       extraItemsSelected: !onlyHasProperty(
         selection,
         'bonds',
@@ -147,27 +360,25 @@ export function getMenuPropsForSelection(
       ),
     };
   } else if (
-    atomsInSelection &&
-    !bondsInSelection &&
-    !isRGroupAttachmentPointsSelected
+    atoms &&
+    !bonds &&
+    !rgroupAttachmentPoints &&
+    isAtomOnlySelection
   ) {
     return {
-      id: CONTEXT_MENU_ID.FOR_ATOMS,
-      atomIds: selection.atoms,
+      id: CONTEXT_MENU_ID.FOR_ATOMS + ketcherId,
+      atomIds: atoms,
+      ...(attachmentGroupIds ? { attachmentGroupIds } : {}),
       extraItemsSelected: !onlyHasProperty(
         selection,
         'atoms',
         IGNORED_MAPS_LIST,
       ),
     };
-  } else if (
-    isRGroupAttachmentPointsSelected &&
-    !bondsInSelection &&
-    !atomsInSelection
-  ) {
+  } else if (rgroupAttachmentPoints && !bonds && !atoms) {
     return {
-      id: CONTEXT_MENU_ID.FOR_R_GROUP_ATTACHMENT_POINT,
-      rgroupAttachmentPoints: selection.rgroupAttachmentPoints,
+      id: CONTEXT_MENU_ID.FOR_R_GROUP_ATTACHMENT_POINT + ketcherId,
+      rgroupAttachmentPoints,
       extraItemsSelected: !onlyHasProperty(
         selection,
         'rgroupAttachmentPoints',
@@ -176,9 +387,11 @@ export function getMenuPropsForSelection(
     };
   } else {
     return {
-      id: CONTEXT_MENU_ID.FOR_SELECTION,
-      bondIds: selection.bonds,
-      atomIds: selection.atoms,
+      id: CONTEXT_MENU_ID.FOR_SELECTION + ketcherId,
+      bondIds: bonds,
+      atomIds: atoms,
+      ...(attachmentGroupIds ? { attachmentGroupIds } : {}),
+      rgroupAttachmentPoints,
     };
   }
 }

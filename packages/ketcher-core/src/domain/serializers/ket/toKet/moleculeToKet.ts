@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,46 +14,71 @@
  * limitations under the License.
  ***************************************************************************/
 
-import {
-  SGroup,
-  Struct,
-  SGroupAttachmentPoint,
-  AtomQueryProperties,
-  BaseMonomer,
-  Vec2,
-} from 'domain/entities';
+import type { Atom } from 'domain/entities/atom';
+import type { BaseMonomer } from 'domain/entities/BaseMonomer';
+import type { Bond } from 'domain/entities/bond';
+import { SGroup } from 'domain/entities/sgroup';
+import type { Struct } from 'domain/entities/struct';
+import type { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
+import { Vec2 } from 'domain/entities/vec2';
 import { switchIntoChemistryCoordSystem } from 'domain/serializers/ket/helpers';
+import { CUSTOM_QUERY_MAX_LENGTH } from 'domain/constants';
+import { getAttachmentPointLabelWithBinaryShift } from 'domain/helpers/attachmentPointCalculations';
+import { isNumber } from 'lodash';
+import type {
+  KetAtomNode,
+  KetBondNode,
+  KetMoleculeNode,
+  KetRgLabelNode,
+  KetSGroupAttachmentPointNode,
+  KetSGroupNode,
+} from './types';
 
 import { ifDef } from 'utilities';
-import { convertAttachmentPointNumberToLabel } from 'domain/helpers/attachmentPointCalculations';
 
-function fromRlabel(rg) {
-  const res: Array<any> = [];
-  let rgi;
-  let val;
-  for (rgi = 0; rgi < 32; rgi++) {
-    if (rg & (1 << rgi)) {
-      val = rgi + 1;
-      res.push(val); // push the string
-    }
+function assertCustomQueryLength(customQuery: string, context: string): void {
+  if (customQuery.length > CUSTOM_QUERY_MAX_LENGTH) {
+    throw new Error(
+      `${context} custom query exceeds the maximum allowed length of ${CUSTOM_QUERY_MAX_LENGTH} characters (got ${customQuery.length})`,
+    );
   }
-  return res;
 }
 
-export function moleculeToKet(struct: Struct, monomer?: BaseMonomer): any {
-  const body: any = {
-    atoms: Array.from(struct.atoms.values()).map((atom) => {
+function fromRlabel(rg: number): number[] {
+  const result: number[] = [];
+  let rgi;
+  for (rgi = 0; rgi < 32; rgi++) {
+    if (rg & (1 << rgi)) {
+      const value = rgi + 1;
+      result.push(value); // push the string
+    }
+  }
+  return result;
+}
+
+export interface MoleculesSelection {
+  atoms: Set<number>;
+  bonds: Set<number>;
+}
+
+export function moleculeToKet(
+  struct: Struct,
+  monomer?: BaseMonomer,
+): KetMoleculeNode {
+  const body: Omit<KetMoleculeNode, 'type'> = {
+    atoms: [...struct.atoms.values()].map((atom) => {
       // For the monomers we need to serialize leaving groups as usual atom label like H, O, etc
-      if (atom.label === 'R#' && !monomer) return rglabelToKet(atom);
-      return atomToKet(atom, monomer);
+      return !monomer && atom.label === 'R#'
+        ? rglabelToKet(atom)
+        : atomToKet(atom, monomer);
     }),
   };
 
-  if (struct.bonds.size !== 0) {
+  if (struct.bonds.size > 0) {
     body.bonds = Array.from(struct.bonds.values()).map(bondToKet);
   }
 
-  if (struct.sgroups.size !== 0) {
+  if (struct.sgroups.size > 0) {
     body.sgroups = Array.from(struct.sgroups.values()).map((sGroup) =>
       sgroupToKet(struct, sGroup),
     );
@@ -61,7 +86,7 @@ export function moleculeToKet(struct: Struct, monomer?: BaseMonomer): any {
 
   const fragment = struct.frags.get(0);
   if (fragment) {
-    ifDef(body, 'stereoFlagPosition', fragment.stereoFlagPosition, null);
+    ifDef(body, 'stereoFlagPosition', fragment.stereoFlagPosition);
     if (fragment.properties) {
       body.properties = fragment.properties;
     }
@@ -72,22 +97,21 @@ export function moleculeToKet(struct: Struct, monomer?: BaseMonomer): any {
   };
 }
 
-function atomToKet(source, monomer?: BaseMonomer) {
-  const result: { queryProperties?: AtomQueryProperties; type?: 'atom-list' } =
-    {};
+function atomToKet(source: Atom, monomer?: BaseMonomer): KetAtomNode {
+  const result: KetAtomNode = {};
 
   if (source.label !== 'L#') {
     ifDef(
       result,
       'label',
-      source.label === 'R#' && monomer
+      monomer && source.label === 'R#'
         ? monomer.monomerItem.props.MonomerCaps?.[
-            convertAttachmentPointNumberToLabel(source.rglabel)
+            getAttachmentPointLabelWithBinaryShift(source.rglabel ?? 0)
           ]
         : source.label,
     );
     // reaction
-    ifDef(result, 'mapping', parseInt(source.aam), 0);
+    ifDef(result, 'mapping', source.aam, 0);
   } else if (source.atomList) {
     result.type = 'atom-list';
     ifDef(result, 'elements', source.atomList.labelList());
@@ -105,10 +129,10 @@ function atomToKet(source, monomer?: BaseMonomer) {
   ifDef(result, 'radical', source.radical, 0);
   ifDef(result, 'attachmentPoints', source.attachmentPoints, 0);
   ifDef(result, 'cip', source.cip, '');
+  ifDef(result, 'selected', source.getInitiallySelected());
   // stereo
-  ifDef(result, 'stereoLabel', source.stereoLabel, null);
-  ifDef(result, 'stereoParity', source.stereoCare, 0);
-  ifDef(result, 'weight', source.weight, 0);
+  ifDef(result, 'stereoLabel', source.stereoLabel);
+  ifDef(result, 'stereoParity', source.stereoParity, 0);
   // query
   ifDef(result, 'ringBondCount', source.ringBondCount, 0);
   ifDef(result, 'substitutionCount', source.substitutionCount, 0);
@@ -118,20 +142,23 @@ function atomToKet(source, monomer?: BaseMonomer) {
   if (
     Object.values(source.queryProperties).some((property) => property !== null)
   ) {
+    if (typeof source.queryProperties.customQuery === 'string') {
+      assertCustomQueryLength(source.queryProperties.customQuery, 'Atom');
+    }
     result.queryProperties = {};
+    const queryProperties = result.queryProperties;
     Object.keys(source.queryProperties).forEach((name) => {
-      ifDef(result.queryProperties, name, source.queryProperties[name]);
+      ifDef(queryProperties, name, source.queryProperties[name]);
     });
   }
   ifDef(result, 'invRet', source.invRet, 0);
   ifDef(result, 'exactChangeFlag', !!source.exactChangeFlag, false);
   ifDef(result, 'implicitHCount', source.implicitHCount);
-
   return result;
 }
 
-function rglabelToKet(source) {
-  const result = {
+function rglabelToKet(source: Atom): KetRgLabelNode {
+  const result: KetRgLabelNode = {
     type: 'rg-label',
   };
   const position: Vec2 = switchIntoChemistryCoordSystem(
@@ -140,17 +167,19 @@ function rglabelToKet(source) {
   ifDef(result, 'location', [position.x, position.y, position.z]);
   ifDef(result, 'attachmentPoints', source.attachmentPoints, 0);
 
-  const refsToRGroups = fromRlabel(source.rglabel).map(
+  const referencesToRGroups = fromRlabel(source.rglabel ?? 0).map(
     (rgnumber) => `rg-${rgnumber}`,
   );
-  ifDef(result, '$refs', refsToRGroups);
+  ifDef(result, '$refs', referencesToRGroups);
+  ifDef(result, 'selected', source.getInitiallySelected());
 
   return result;
 }
 
-function bondToKet(source) {
-  const result = {};
+function bondToKet(source: Bond): KetBondNode {
+  const result: KetBondNode = {};
   if (source.customQuery) {
+    assertCustomQueryLength(source.customQuery, 'Bond');
     ifDef(result, 'atoms', [source.begin, source.end]);
     ifDef(result, 'customQuery', source.customQuery);
   } else {
@@ -161,24 +190,19 @@ function bondToKet(source) {
     ifDef(result, 'center', source.reactingCenterStatus, 0);
     ifDef(result, 'cip', source.cip, '');
   }
-
+  ifDef(result, 'selected', source.getInitiallySelected());
   return result;
 }
 
-function sgroupToKet(struct: Struct, source: SGroup) {
-  const result = {};
+function sgroupToKet(struct: Struct, source: SGroup): KetSGroupNode {
+  const result: KetSGroupNode = {};
 
   ifDef(result, 'type', source.type);
   ifDef(result, 'atoms', source.atoms);
 
   switch (source.type) {
-    case 'GEN':
-      break;
     case 'MUL': {
       ifDef(result, 'mul', source.data.mul || 1);
-      break;
-    }
-    case 'queryComponent': {
       break;
     }
     case 'SRU': {
@@ -186,7 +210,20 @@ function sgroupToKet(struct: Struct, source: SGroup) {
       ifDef(
         result,
         'connectivity',
-        source.data.connectivity.toUpperCase() || 'ht',
+        source.data.connectivity.toUpperCase() || 'HT',
+      );
+      break;
+    }
+    case 'COP': {
+      ifDef(
+        result,
+        'subtype',
+        source.data.subtype ? source.data.subtype.toUpperCase() : undefined,
+      );
+      ifDef(
+        result,
+        'connectivity',
+        source.data.connectivity.toUpperCase() || 'HT',
       );
       break;
     }
@@ -194,6 +231,7 @@ function sgroupToKet(struct: Struct, source: SGroup) {
       ifDef(result, 'name', source.data.name || '');
       ifDef(result, 'expanded', source.data.expanded);
       ifDef(result, 'id', source.id);
+      ifDef(result, 'class', source.data.class);
       ifDef(
         result,
         'attachmentPoints',
@@ -212,19 +250,30 @@ function sgroupToKet(struct: Struct, source: SGroup) {
       ifDef(result, 'bonds', SGroup.getBonds(struct, source));
       break;
     }
-    default:
+    case 'GEN':
+    case 'queryComponent':
+    default: {
       break;
+    }
   }
 
   return result;
 }
 
-function sgroupAttachmentPointToKet(source: SGroupAttachmentPoint) {
-  const result = {};
+function sgroupAttachmentPointToKet(
+  source: SGroupAttachmentPoint,
+): KetSGroupAttachmentPointNode {
+  const result: KetSGroupAttachmentPointNode = {};
 
   ifDef(result, 'attachmentAtom', source.atomId);
   ifDef(result, 'leavingAtom', source.leaveAtomId);
-  ifDef(result, 'attachmentId', source.attachmentId);
+  ifDef(
+    result,
+    'attachmentId',
+    isNumber(source.attachmentPointNumber)
+      ? source.attachmentPointNumber.toString()
+      : source.attachmentId,
+  );
 
   return result;
 }

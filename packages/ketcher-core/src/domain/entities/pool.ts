@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,7 +14,23 @@
  * limitations under the License.
  ***************************************************************************/
 
-export class Pool<TValue = any> extends Map<number, TValue> {
+interface WithResetInitiallySelected {
+  resetInitiallySelected(shouldInvalidate?: boolean): void;
+}
+
+function hasResetInitiallySelected(
+  value: unknown,
+): value is WithResetInitiallySelected {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    'resetInitiallySelected' in value &&
+    typeof (value as WithResetInitiallySelected).resetInitiallySelected ===
+      'function'
+  );
+}
+
+export class Pool<TValue = unknown> extends Map<number, TValue> {
   private nextId = 0;
 
   add(item: TValue): number {
@@ -27,6 +43,10 @@ export class Pool<TValue = any> extends Map<number, TValue> {
     return this.nextId++;
   }
 
+  reserveId(id: number): void {
+    this.nextId = Math.max(this.nextId, id + 1);
+  }
+
   keyOf(item: TValue): number | null {
     for (const [key, value] of this.entries()) {
       if (value === item) return key;
@@ -35,27 +55,48 @@ export class Pool<TValue = any> extends Map<number, TValue> {
     return null;
   }
 
-  find(predicate: (key: number, value: TValue) => boolean): number | null {
+  find(
+    isMatchingEntry: (key: number, value: TValue) => boolean,
+  ): number | null {
     for (const [key, value] of this.entries()) {
-      if (predicate(key, value)) return key;
+      if (isMatchingEntry(key, value)) return key;
     }
 
     return null;
   }
 
-  filter(predicate: (key: number, value: TValue) => boolean): Pool<TValue> {
+  filter(
+    isMatchingEntry: (key: number, value: TValue) => boolean,
+  ): Pool<TValue> {
     return new Pool<TValue>(
-      Array.from(this).filter(([key, value]) => predicate(key, value)),
+      [...this].filter(([key, value]) => isMatchingEntry(key, value)),
     );
   }
 
-  some(predicate: (value: TValue) => boolean): boolean {
+  some(isMatchingEntry: (value: TValue) => boolean): boolean {
     for (const value of this.values()) {
-      if (predicate(value)) {
+      if (isMatchingEntry(value)) {
         return true;
       }
     }
 
     return false;
+  }
+
+  changeInitiallySelectedPropertiesForPool(shouldInvalidate?: boolean): void {
+    this.forEach((value, key) => {
+      if (!hasResetInitiallySelected(value)) {
+        return;
+      }
+
+      value.resetInitiallySelected(shouldInvalidate);
+      this.set(key, value);
+    });
+  }
+
+  clone(): Pool<TValue> {
+    const newPool = new Pool<TValue>(this);
+    newPool.nextId = this.nextId;
+    return newPool;
   }
 }

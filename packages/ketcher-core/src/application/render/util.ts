@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,14 +14,20 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { RaphaelAxisAlignedBoundingBox, RaphaelPaper } from 'raphael';
-import { Atom, Bond, Box2Abs, HalfBond, Vec2 } from 'domain/entities';
-import assert from 'assert';
-import { ReStruct, LayerMap } from './restruct';
-import Visel from './restruct/visel';
-import { RelativeBox, RenderOptions } from './render.types';
+import type { RaphaelAxisAlignedBoundingBox, RaphaelPaper } from 'raphael';
+import { Atom } from 'domain/entities/atom';
+import type { Bond } from 'domain/entities/bond';
+import type { Box2Abs } from 'domain/entities/box2Abs';
+import type { HalfBond } from 'domain/entities/halfBond';
+import { Vec2 } from 'domain/entities/vec2';
+import { assert } from 'utilities';
+import { LayerMap } from './restruct/generalEnumTypes';
+import type ReStruct from './restruct/restruct';
+import type Visel from './restruct/visel';
+import type { RelativeBox, RenderOptions } from './render.types';
+import { UsageInMacromolecule } from './render.constants';
 
-function relBox(box: RaphaelAxisAlignedBoundingBox): RelativeBox {
+function relativeBox(box: RaphaelAxisAlignedBoundingBox): RelativeBox {
   return {
     x: box.x,
     y: box.y,
@@ -31,9 +37,9 @@ function relBox(box: RaphaelAxisAlignedBoundingBox): RelativeBox {
 }
 
 /**
- * Finds intersection of a ray and a box and
- * Returns the shift magnitude to avoid it
- */
+Finds intersection of a ray and a box and
+Returns the shift magnitude to avoid it
+*/
 function shiftRayBox(p: Vec2, d: Vec2, bb: Box2Abs) {
   assert(!!p);
   assert(!!d);
@@ -76,7 +82,7 @@ function shiftRayBox(p: Vec2, d: Vec2, bb: Box2Abs) {
   const id1 = rd[pid] > rd[nid] ? pid : nid;
 
   // simple proportion to calculate the shift
-  /* eslint-disable no-mixed-operators */
+
   return (
     rd[id0] +
     (Math.abs(rc[id0]) * (rd[id1] - rd[id0])) /
@@ -84,7 +90,7 @@ function shiftRayBox(p: Vec2, d: Vec2, bb: Box2Abs) {
   );
 }
 function calcCoordinates(aPoint: Vec2, bPoint: Vec2, lengthHyp: number) {
-  const obj: {
+  const object: {
     pos1: null | { x: number; y: number };
     pos2: null | { x: number; y: number };
   } = { pos1: null, pos2: null };
@@ -93,35 +99,35 @@ function calcCoordinates(aPoint: Vec2, bPoint: Vec2, lengthHyp: number) {
     (lengthHyp ** 2 - oPos2.x * oPos2.x - oPos2.y * oPos2.y - lengthHyp ** 2) /
     -2;
   const a = oPos2.x * oPos2.x + oPos2.y * oPos2.y;
-  if (oPos2.x !== 0) {
-    const b = -2 * oPos2.y * c;
-    const e = c * c - lengthHyp * lengthHyp * oPos2.x * oPos2.x;
-    const D = b * b - 4 * a * e;
-    if (D > 0) {
-      obj.pos1 = { x: 0, y: 0 };
-      obj.pos2 = { x: 0, y: 0 };
-      obj.pos1.y = (-b + Math.sqrt(D)) / (2 * a);
-      obj.pos2.y = (-b - Math.sqrt(D)) / (2 * a);
-      obj.pos1.x = (c - obj.pos1.y * oPos2.y) / oPos2.x;
-      obj.pos2.x = (c - obj.pos2.y * oPos2.y) / oPos2.x;
-    }
+  if (oPos2.x === 0) {
+    object.pos1 = { x: 0, y: 0 };
+    object.pos2 = { x: 0, y: 0 };
+    object.pos1.y = c / oPos2.y;
+    object.pos2.y = c / oPos2.y;
+    object.pos1.x = -Math.sqrt(lengthHyp ** 2 - c ** 2 / oPos2.y ** 2);
+    object.pos2.x = Math.sqrt(lengthHyp ** 2 - c ** 2 / oPos2.y ** 2);
   } else {
-    obj.pos1 = { x: 0, y: 0 };
-    obj.pos2 = { x: 0, y: 0 };
-    obj.pos1.y = c / oPos2.y;
-    obj.pos2.y = c / oPos2.y;
-    obj.pos1.x = -Math.sqrt(lengthHyp ** 2 - c ** 2 / oPos2.y ** 2);
-    obj.pos2.x = Math.sqrt(lengthHyp ** 2 - c ** 2 / oPos2.y ** 2);
+    const b = -2 * oPos2.y * c;
+    const constantTerm = c * c - lengthHyp * lengthHyp * oPos2.x * oPos2.x;
+    const D = b * b - 4 * a * constantTerm;
+    if (D > 0) {
+      object.pos1 = { x: 0, y: 0 };
+      object.pos2 = { x: 0, y: 0 };
+      object.pos1.y = (-b + Math.sqrt(D)) / (2 * a);
+      object.pos2.y = (-b - Math.sqrt(D)) / (2 * a);
+      object.pos1.x = (c - object.pos1.y * oPos2.y) / oPos2.x;
+      object.pos2.x = (c - object.pos2.y * oPos2.y) / oPos2.x;
+    }
   }
-  if (obj.pos1 !== null) {
-    obj.pos1.x += aPoint.x;
-    obj.pos1.y += aPoint.y;
+  if (object.pos1 !== null) {
+    object.pos1.x += aPoint.x;
+    object.pos1.y += aPoint.y;
   }
-  if (obj.pos2 !== null) {
-    obj.pos2.x += aPoint.x;
-    obj.pos2.y += aPoint.y;
+  if (object.pos2 !== null) {
+    object.pos2.x += aPoint.x;
+    object.pos2.y += aPoint.y;
   }
-  return obj;
+  return object;
 }
 
 function getCIPValuePath({
@@ -139,7 +145,7 @@ function getCIPValuePath({
     .text(cipLabelPosition.x, cipLabelPosition.y, `(${atomOrBond.cip})`)
     .attr({
       font: options.font,
-      'font-size': options.fontsz,
+      'font-size': options.fontszInPx,
     });
   const box = text.getBBox();
   const path = paper.set();
@@ -176,12 +182,22 @@ function drawCIPLabel({
     atomOrBond,
     options,
   });
-  const box = relBox(cipValuePath.path.getBBox());
 
-  cipValuePath.path.translateAbs(0.5 * box.width, -0.5 * box.height);
+  if (atomOrBond instanceof Atom) {
+    const box = relativeBox(cipValuePath.path.getBBox());
+
+    cipValuePath.path.translateAbs(0.5 * box.width, -0.5 * box.height);
+  }
+
   path.push(cipValuePath.path.toFront());
 
-  restruct.addReObjectPath(LayerMap.additionalInfo, visel, path, null, true);
+  restruct.addReObjectPath(
+    LayerMap.additionalInfo,
+    visel,
+    path,
+    undefined,
+    true,
+  );
 
   return cipValuePath;
 }
@@ -200,12 +216,71 @@ function updateHalfBondCoordinates(
 
   return [hb1, hb2];
 }
+
+function escapeHtml(string_) {
+  return string_.replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function useLabelStyles(
+  isAttachmentPointSelected: boolean,
+  isAttachmentPointUsed: boolean,
+  usageInMacromolecule: UsageInMacromolecule,
+): {
+  color: string;
+  fill: string;
+  stroke: string;
+} {
+  let color = '#585858';
+  let fill = '#FFF';
+  let stroke = '#7C7C7F';
+
+  switch (usageInMacromolecule) {
+    case UsageInMacromolecule.MonomerPreview: {
+      stroke = 'none';
+      if (isAttachmentPointUsed) {
+        fill = '#E1E5EA';
+        color = '#B4B9D6';
+      }
+      break;
+    }
+    case UsageInMacromolecule.MonomerConnectionsModal:
+    case UsageInMacromolecule.InsertionConnectionsModal: {
+      if (isAttachmentPointSelected) {
+        fill = '#167782';
+        color = '#FFF';
+      } else if (isAttachmentPointUsed) {
+        fill = '#E1E5EA';
+        color = '#B4B9D6';
+        stroke = '#B4B9D6';
+      }
+      break;
+    }
+    case UsageInMacromolecule.BondPreview: {
+      if (isAttachmentPointSelected) {
+        fill = '#CDF1FC';
+      } else if (isAttachmentPointUsed) {
+        fill = '#E1E5EA';
+        color = '#B4B9D6';
+      }
+      stroke = 'none';
+      break;
+    }
+    default: {
+      break;
+    }
+  }
+
+  return { color, fill, stroke };
+}
+
 const util = {
-  relBox,
+  relBox: relativeBox,
   shiftRayBox,
   calcCoordinates,
   drawCIPLabel,
   updateHalfBondCoordinates,
+  escapeHtml,
+  useLabelStyles,
 };
 
 export default util;

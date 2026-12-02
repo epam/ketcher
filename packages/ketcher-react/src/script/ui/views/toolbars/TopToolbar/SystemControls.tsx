@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,7 +15,9 @@
  ***************************************************************************/
 
 import styled from '@emotion/styled';
-import { shortcutStr } from '../shortcutStr';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { shortcutStr } from 'ketcher-core';
 import { TopToolbarIconButton } from './TopToolbarIconButton';
 
 interface SystemControlsProps {
@@ -24,12 +26,11 @@ interface SystemControlsProps {
   className?: string;
   onSettingsOpen: () => void;
   onAboutOpen: () => void;
-  onHistoryClick: () => void;
   onFullscreen: () => void;
   onHelp: () => void;
 }
 
-const getIfFullScreen = () => {
+const isFullScreen = () => {
   return !!(
     document.fullscreenElement ||
     document.mozFullScreenElement ||
@@ -55,6 +56,28 @@ export const SystemControls = ({
   onAboutOpen,
   className,
 }: SystemControlsProps) => {
+  const { t } = useTranslation(['toolbar', 'toolbars']);
+  const [isFullscreen, setIsFullscreen] = useState(isFullScreen);
+
+  useEffect(() => {
+    const syncFullscreenMode = () => setIsFullscreen(isFullScreen());
+
+    document.addEventListener('fullscreenchange', syncFullscreenMode);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenMode);
+    document.addEventListener('mozfullscreenchange', syncFullscreenMode);
+    document.addEventListener('MSFullscreenChange', syncFullscreenMode);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFullscreenMode);
+      document.removeEventListener(
+        'webkitfullscreenchange',
+        syncFullscreenMode,
+      );
+      document.removeEventListener('mozfullscreenchange', syncFullscreenMode);
+      document.removeEventListener('MSFullscreenChange', syncFullscreenMode);
+    };
+  }, []);
+
   return (
     <ControlsPanel className={className}>
       {/* Uncomment upon History log implementation */}
@@ -66,7 +89,7 @@ export const SystemControls = ({
         isHidden={hiddenButtons.includes('history')}
       /> */}
       <TopToolbarIconButton
-        title="Settings"
+        title={t('menu.settings')}
         onClick={onSettingsOpen}
         iconName="settings"
         disabled={disabledButtons.includes('settings')}
@@ -74,7 +97,9 @@ export const SystemControls = ({
         testId="settings-button"
       />
       <TopToolbarIconButton
-        title={`Help (${shortcutStr(['?', '&', 'Shift+/'])})`}
+        title={t('toolbars:systemControls.help', {
+          shortcut: shortcutStr(['?', '&', 'Shift+/']),
+        })}
         onClick={onHelp}
         iconName="help"
         disabled={disabledButtons.includes('help')}
@@ -83,7 +108,7 @@ export const SystemControls = ({
       />
       {/* @TODO Temporary About button, when design is ready, reimplement */}
       <TopToolbarIconButton
-        title="About"
+        title={t('menu.about')}
         onClick={onAboutOpen}
         iconName="about"
         disabled={disabledButtons.includes('about')}
@@ -91,9 +116,9 @@ export const SystemControls = ({
         testId="about-button"
       />
       <TopToolbarIconButton
-        title="Fullscreen mode"
+        title={t('fullscreen.title')}
         onClick={onFullscreen}
-        iconName={getIfFullScreen() ? 'fullscreen-exit' : 'fullscreen-enter'}
+        iconName={isFullscreen ? 'fullscreen-exit' : 'fullscreen-enter'}
         disabled={disabledButtons.includes('fullscreen')}
         isHidden={hiddenButtons.includes('fullscreen')}
         testId="fullscreen-mode-button"

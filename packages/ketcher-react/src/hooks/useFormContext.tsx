@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,9 +14,13 @@
  * limitations under the License.
  ***************************************************************************/
 
-import FormContext from './../contexts/formContext';
+import FormContext, { type FormContextValue } from './../contexts/formContext';
 import React from 'react';
 
-export function useFormContext() {
-  return React.useContext(FormContext);
+export function useFormContext(): FormContextValue {
+  const context = React.useContext(FormContext);
+  if (!context) {
+    throw new Error('useFormContext must be used within a Form component');
+  }
+  return context;
 }

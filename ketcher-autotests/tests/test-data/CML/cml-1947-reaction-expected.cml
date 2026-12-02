@@ -1,0 +1,76 @@
+<?xml version="1.0" ?>
+<cml>
+<reaction>
+<reactantList>
+<molecule>
+    <atomArray>
+        <atom id="a0" elementType="C" x2="7.03379" y2="-7.24999"/>
+        <atom id="a1" elementType="C" x2="7.89981" y2="-7.75"/>
+        <atom id="a2" elementType="C" x2="7.89981" y2="-8.75002"/>
+        <atom id="a3" elementType="C" x2="7.03379" y2="-9.25003"/>
+        <atom id="a4" elementType="C" x2="6.16777" y2="-8.75002"/>
+        <atom id="a5" elementType="C" x2="6.16777" y2="-7.75"/>
+    </atomArray>
+    <bondArray>
+        <bond atomRefs2="a0 a1" order="1"/>
+        <bond atomRefs2="a1 a2" order="2">
+            <bondStereo atomRefs4="a0 a1 a2 a3">C</bondStereo>
+        </bond>
+        <bond atomRefs2="a2 a3" order="1"/>
+        <bond atomRefs2="a3 a4" order="2">
+            <bondStereo atomRefs4="a2 a3 a4 a5">C</bondStereo>
+        </bond>
+        <bond atomRefs2="a4 a5" order="1"/>
+        <bond atomRefs2="a5 a0" order="2">
+            <bondStereo atomRefs4="a4 a5 a0 a1">C</bondStereo>
+        </bond>
+    </bondArray>
+</molecule>
+<molecule>
+    <atomArray>
+        <atom id="a0" elementType="C" x2="11.3339" y2="-8.32501"/>
+        <atom id="a1" elementType="C" x2="12.1999" y2="-8.82502"/>
+        <atom id="a2" elementType="C" x2="13.066" y2="-8.32501"/>
+        <atom id="a3" elementType="C" x2="13.932" y2="-8.82502"/>
+    </atomArray>
+    <bondArray>
+        <bond atomRefs2="a0 a1" order="1"/>
+        <bond atomRefs2="a1 a2" order="1"/>
+        <bond atomRefs2="a2 a3" order="1"/>
+    </bondArray>
+</molecule>
+</reactantList>
+<productList>
+<molecule>
+    <atomArray>
+        <atom id="a0" elementType="C" x2="20.4841" y2="-7.37499"/>
+        <atom id="a1" elementType="C" x2="21.3501" y2="-7.875"/>
+        <atom id="a2" elementType="C" x2="21.3501" y2="-8.87502"/>
+        <atom id="a3" elementType="C" x2="20.4841" y2="-9.37503"/>
+        <atom id="a4" elementType="C" x2="19.6181" y2="-8.87502"/>
+        <atom id="a5" elementType="C" x2="19.6181" y2="-7.875"/>
+        <atom id="a6" elementType="C" x2="22.2161" y2="-7.37499"/>
+        <atom id="a7" elementType="C" x2="23.0822" y2="-7.875"/>
+        <atom id="a8" elementType="C" x2="22.2161" y2="-6.37497"/>
+    </atomArray>
+    <bondArray>
+        <bond atomRefs2="a0 a1" order="1"/>
+        <bond atomRefs2="a1 a2" order="2">
+            <bondStereo atomRefs4="a0 a1 a2 a3">C</bondStereo>
+        </bond>
+        <bond atomRefs2="a2 a3" order="1"/>
+        <bond atomRefs2="a3 a4" order="2">
+            <bondStereo atomRefs4="a2 a3 a4 a5">C</bondStereo>
+        </bond>
+        <bond atomRefs2="a4 a5" order="1"/>
+        <bond atomRefs2="a5 a0" order="2">
+            <bondStereo atomRefs4="a4 a5 a0 a1">C</bondStereo>
+        </bond>
+        <bond atomRefs2="a1 a6" order="1"/>
+        <bond atomRefs2="a6 a7" order="1"/>
+        <bond atomRefs2="a6 a8" order="1"/>
+    </bondArray>
+</molecule>
+</productList>
+</reaction>
+</cml>

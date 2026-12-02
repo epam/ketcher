@@ -1,9 +1,10 @@
-import { Box2Abs, Vec2 } from 'domain/entities';
-import { Render } from '../raphaelRender';
+import { Box2Abs } from 'domain/entities/box2Abs';
+import { Vec2 } from 'domain/entities/vec2';
+import type { Render } from '../raphaelRender';
 import { Scale } from 'domain/helpers';
 
 export class ScrollOffset {
-  #render: Render;
+  readonly #render: Render;
   up = 0;
   down = 0;
   left = 0;
@@ -11,29 +12,6 @@ export class ScrollOffset {
 
   constructor(render: Render) {
     this.#render = render;
-  }
-
-  getAbsViewBox(): Box2Abs {
-    const viewBox = this.#render.viewBox;
-    const viewBoxMinXY = new Vec2(viewBox.minX, viewBox.minY);
-    const viewBoxMaxXY = new Vec2(
-      viewBox.minX + viewBox.width,
-      viewBox.minY + viewBox.height,
-    );
-    return new Box2Abs(viewBoxMinXY, viewBoxMaxXY);
-  }
-
-  getAbsBoundingBox(): Box2Abs {
-    const protoBoundingBox = this.#render.ctab.getVBoxObj();
-    const boundingBoxMinXY = Scale.modelToCanvas(
-      protoBoundingBox.p0,
-      this.#render.options,
-    );
-    const boundingBoxMaxXY = Scale.modelToCanvas(
-      protoBoundingBox.p1,
-      this.#render.options,
-    );
-    return new Box2Abs(boundingBoxMinXY, boundingBoxMaxXY);
   }
 
   #calculateOffset() {
@@ -50,6 +28,29 @@ export class ScrollOffset {
       this.left = absViewBox.p0.x - absBoundingBox.p0.x;
       this.right = absBoundingBox.p1.x - absViewBox.p1.x;
     }
+  }
+
+  getAbsViewBox(): Box2Abs {
+    const viewBox = this.#render.viewBox;
+    const viewBoxMinXY = new Vec2(viewBox.minX, viewBox.minY);
+    const viewBoxMaxXY = new Vec2(
+      viewBox.minX + viewBox.width,
+      viewBox.minY + viewBox.height,
+    );
+    return new Box2Abs(viewBoxMinXY, viewBoxMaxXY);
+  }
+
+  getAbsBoundingBox(): Box2Abs {
+    const prototypeBoundingBox = this.#render.ctab.getVBoxObj();
+    const boundingBoxMinXY = Scale.modelToCanvas(
+      prototypeBoundingBox.p0,
+      this.#render.options,
+    );
+    const boundingBoxMaxXY = Scale.modelToCanvas(
+      prototypeBoundingBox.p1,
+      this.#render.options,
+    );
+    return new Box2Abs(boundingBoxMinXY, boundingBoxMaxXY);
   }
 
   update() {

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,8 +21,8 @@ export function elementOffset(element) {
   let top = 0;
   let left = 0;
   do {
-    top += element.offsetTop || 0;
-    left += element.offsetLeft || 0;
+    top += element.offsetTop ?? 0;
+    left += element.offsetLeft ?? 0;
     element = element.offsetParent;
   } while (element);
 

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,22 +15,22 @@
  ***************************************************************************/
 
 import {
-  FormatterFactoryOptions,
-  StructFormatter,
+  type FormatterFactoryOptions,
+  type StructFormatter,
   SupportedFormat,
 } from './structFormatter.types';
-import {
-  KetSerializer,
-  MolSerializer,
-  MolSerializerOptions,
-} from 'domain/serializers';
-import { StructService, StructServiceOptions } from 'domain/services';
+import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
+import type { MolSerializerOptions } from 'domain/serializers/mol/mol.types';
+import { MolSerializer } from 'domain/serializers/mol/molSerializer';
+import type { StructService, StructServiceOptions } from 'domain/services';
+import type { Struct } from 'domain/entities/struct';
 import { KetFormatter } from './ketFormatter';
 import { ServerFormatter } from './serverFormatter';
 import { MolfileV2000Formatter } from './molfileV2000Formatter';
+import { isMolfileV2000LimitExceeded } from './constants';
 
 export class FormatterFactory {
-  #structService: StructService;
+  readonly #structService: StructService;
 
   constructor(structService: StructService) {
     this.#structService = structService;
@@ -70,21 +70,51 @@ export class FormatterFactory {
   create(
     format: SupportedFormat,
     options?: FormatterFactoryOptions,
+    hasQueryProperties?: boolean,
+    struct?: Struct,
   ): StructFormatter {
     const [molSerializerOptions, structServiceOptions] =
       this.separateOptions(options);
 
     let formatter: StructFormatter;
+    // `struct` is provided only when saving, so its absence means we are loading.
+    // Dearomatizing on load has to be done by Indigo, which the JS molfile
+    // parser cannot do, so such structures are delegated to it as well.
+    const isLoading = struct === undefined;
+    const shouldDelegateToIndigo =
+      Boolean(hasQueryProperties) ||
+      (isLoading && Boolean(structServiceOptions['dearomatize-on-load']));
+
     switch (format) {
-      case SupportedFormat.ket:
+      case SupportedFormat.ket: {
         formatter = new KetFormatter(new KetSerializer());
         break;
+      }
 
-      case SupportedFormat.mol:
-        formatter = new MolfileV2000Formatter(
-          new MolSerializer(molSerializerOptions),
-        );
+      case SupportedFormat.mol: {
+        if (struct && isMolfileV2000LimitExceeded(struct)) {
+          // V2000 cannot address more than 999 atoms/bonds, so oversized
+          // structures are delegated to Indigo, which upgrades them to V3000.
+          formatter = new ServerFormatter(
+            this.#structService,
+            new KetSerializer(),
+            SupportedFormat.molAuto,
+            structServiceOptions,
+          );
+        } else if (shouldDelegateToIndigo) {
+          formatter = new ServerFormatter(
+            this.#structService,
+            new KetSerializer(),
+            format,
+            structServiceOptions,
+          );
+        } else {
+          formatter = new MolfileV2000Formatter(
+            new MolSerializer(molSerializerOptions),
+          );
+        }
         break;
+      }
 
       case SupportedFormat.cml:
       case SupportedFormat.inChIAuxInfo:
@@ -100,13 +130,14 @@ export class FormatterFactory {
       case SupportedFormat.binaryCdx:
       case SupportedFormat.unknown:
       case SupportedFormat.rxn:
-      default:
+      default: {
         formatter = new ServerFormatter(
           this.#structService,
           new KetSerializer(),
           format,
           structServiceOptions,
         );
+      }
     }
 
     return formatter;

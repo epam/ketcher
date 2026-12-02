@@ -1,29 +1,81 @@
-import { PolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer';
-import { Command } from 'domain/entities/Command';
-import assert from 'assert';
-import { DrawingEntity } from 'domain/entities/DrawingEntity';
-import { monomerFactory } from 'application/editor/operations/monomer/monomerFactory';
-import { BaseMonomer } from 'domain/entities/BaseMonomer';
-import { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
-import { PolymerBond } from 'domain/entities/PolymerBond';
-import { AttachmentPointName } from 'domain/types';
-import {
-  PeptideRenderer,
-  PhosphateRenderer,
-  RNABaseRenderer,
-  SugarRenderer,
-} from 'application/render';
+import { provideEditorInstance } from 'application/editor/editorSingleton';
+import { monomerFactory } from './monomerFactory';
 import { notifyRenderComplete } from 'application/render/internal';
-import { Peptide, Sugar, RNABase, Phosphate } from 'domain/entities';
+import type { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
+import type { FlexModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/FlexModePolymerBondRenderer';
+import { PolymerBondRendererFactory } from 'application/render/renderers/PolymerBondRenderer/PolymerBondRendererFactory';
+import type { SnakeModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/SnakeModePolymerBondRenderer';
+import { assert } from 'utilities';
+import type { HydrogenBond } from 'domain/entities/HydrogenBond';
+import { LinkerSequenceNode } from 'domain/entities/LinkerSequenceNode';
+import { MonomerSequenceNode } from 'domain/entities/MonomerSequenceNode';
+import { Nucleoside } from 'domain/entities/Nucleoside';
+import { Nucleotide } from 'domain/entities/Nucleotide';
+import { UnsplitNucleotide } from 'domain/entities/UnsplitNucleotide';
+import { Vec2 } from 'domain/entities/vec2';
+import type { BaseMonomer } from 'domain/entities/BaseMonomer';
+import type { Command } from 'domain/entities/Command';
+import type { DrawingEntity } from 'domain/entities/DrawingEntity';
+import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
+import type { PolymerBond } from 'domain/entities/PolymerBond';
+import type { AttachmentPointName } from 'domain/types';
+import type { EditorTheme } from 'domain/types/theme';
+import { AmbiguousMonomer } from 'domain/entities/AmbiguousMonomer';
+import { AmbiguousMonomerRenderer } from 'application/render/renderers/AmbiguousMonomerRenderer';
+import { Atom } from 'domain/entities/CoreAtom';
+import { AtomRenderer } from 'application/render/renderers/AtomRenderer';
+import { BondRenderer } from 'application/render/renderers/BondRenderer';
+import { BondWidth } from 'application/render/renderers/BondPathRenderer/constants';
+import { Bond } from 'domain/entities/CoreBond';
+import { MonomerToAtomBondRenderer } from 'application/render/renderers/MonomerToAtomBondRenderer';
+import { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
+import { MonomerToAtomBondSequenceRenderer } from 'application/render/renderers/sequence/MonomerToAtomBondSequenceRenderer';
+import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
+import type { BaseSubChain } from 'domain/entities/monomer-chains/BaseSubChain';
+import { PeptideSubChain } from 'domain/entities/monomer-chains/PeptideSubChain';
+import { RnaSubChain } from 'domain/entities/monomer-chains/RnaSubChain';
+import { PhosphateSubChain } from 'domain/entities/monomer-chains/PhosphateSubChain';
+import type { RxnArrow } from 'domain/entities/CoreRxnArrow';
+import { RxnArrowRenderer } from 'application/render/renderers/RxnArrowRenderer';
+import type { MultitailArrow } from 'domain/entities/CoreMultitailArrow';
+import { MultitailArrowRenderer } from 'application/render/renderers/MultitailArrowRenderer';
+import type { RxnPlus } from 'domain/entities/CoreRxnPlus';
+import { RxnPlusRenderer } from 'application/render/renderers/RxnPlusRenderer';
+import type { CoreStereoFlag } from 'domain/entities/CoreStereoFlag';
+import { StereoFlagRenderer } from 'application/render/renderers/StereoFlagRenderer';
+import { Scale } from 'domain/helpers';
+import { isValidRnaEnumerationStartMonomer } from 'domain/helpers/monomers';
+import { provideEditorSettings } from 'application/editor/editorSettings';
+import ZoomTool from 'application/editor/tools/Zoom';
+import type { Loop } from '../view-model/Loop';
+import type { DeepPartial } from 'types';
+import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
+import { SGroupRenderer } from 'application/render/renderers/SGroupRenderer';
+
+type FlexModeOrSnakeModePolymerBondRenderer =
+  FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
+
+type ThemeType = DeepPartial<{ ketcher: EditorTheme }>;
 
 export class RenderersManager {
-  private theme;
-  public monomers: Map<number, BaseMonomerRenderer> = new Map();
-  public polymerBonds: Map<number, PolymerBondRenderer> = new Map();
+  private readonly theme: ThemeType;
   private needRecalculateMonomersEnumeration = false;
-  private needRecalculateMonomersBeginning = false;
 
-  constructor({ theme }) {
+  public monomers: Map<number, BaseMonomerRenderer | AmbiguousMonomerRenderer> =
+    new Map();
+
+  public polymerBonds = new Map<
+    number,
+    FlexModeOrSnakeModePolymerBondRenderer
+  >();
+
+  public atoms = new Map<number, AtomRenderer>();
+
+  public bonds = new Map<number, BondRenderer>();
+
+  public sgroups = new Map<number, SGroupRenderer>();
+
+  constructor({ theme }: { theme: ThemeType }) {
     this.theme = theme;
   }
 
@@ -40,24 +92,44 @@ export class RenderersManager {
   public moveDrawingEntity(drawingEntity: DrawingEntity) {
     assert(drawingEntity.baseRenderer);
     drawingEntity.baseRenderer.moveSelection();
+
+    if (drawingEntity instanceof Atom) {
+      drawingEntity.bonds.forEach((bond) => {
+        if (!(bond instanceof Bond)) {
+          return;
+        }
+
+        bond.renderer?.move();
+
+        const connectedAtom =
+          bond.firstAtom === drawingEntity ? bond.secondAtom : bond.firstAtom;
+        connectedAtom.renderer?.move();
+      });
+    }
+
     drawingEntity.baseRenderer.drawSelection();
   }
 
-  private markForReEnumeration() {
+  public markForReEnumeration() {
     this.needRecalculateMonomersEnumeration = true;
   }
 
-  public markForRecalculateBegin() {
-    this.needRecalculateMonomersBeginning = true;
-  }
+  public addMonomer(
+    monomer: BaseMonomer | AmbiguousMonomer,
+    callback?: () => void,
+  ) {
+    let monomerRenderer: BaseMonomerRenderer | AmbiguousMonomerRenderer;
 
-  public addMonomer(monomer: BaseMonomer, callback?: () => void) {
-    const [, MonomerRenderer] = monomerFactory(monomer.monomerItem);
-    const monomerRenderer = new MonomerRenderer(monomer);
+    if (monomer instanceof AmbiguousMonomer) {
+      monomerRenderer = new AmbiguousMonomerRenderer(monomer);
+    } else {
+      const MonomerRenderer = monomerFactory(monomer.monomerItem)[1];
+      monomerRenderer = new MonomerRenderer(monomer);
+    }
+
     this.monomers.set(monomer.id, monomerRenderer);
     monomerRenderer.show(this.theme);
     this.markForReEnumeration();
-    this.markForRecalculateBegin();
     if (callback) {
       callback();
     }
@@ -68,25 +140,48 @@ export class RenderersManager {
     monomer.renderer?.drawSelection();
   }
 
-  public redrawDrawingEntity(drawingEntity: DrawingEntity) {
+  public redrawDrawingEntity(
+    drawingEntity: DrawingEntity,
+    shouldForce = false,
+    shouldRecalculateEnumeration = false,
+  ) {
     drawingEntity.baseRenderer?.remove();
-    drawingEntity.baseRenderer?.show(this.theme);
+    drawingEntity.baseRenderer?.show(this.theme, shouldForce);
+    if (shouldRecalculateEnumeration) {
+      this.markForReEnumeration();
+    }
+  }
+
+  public deleteAllDrawingEntities() {
+    this.monomers.forEach((monomerRenderer) => {
+      monomerRenderer.remove();
+    });
+    this.polymerBonds.forEach((polymerBondRenderer) => {
+      polymerBondRenderer.remove();
+    });
+    this.sgroups.forEach((sgroupRenderer) => {
+      sgroupRenderer.remove();
+    });
   }
 
   public deleteMonomer(monomer: BaseMonomer) {
     monomer.renderer?.remove();
     this.monomers.delete(monomer.id);
     this.markForReEnumeration();
-    this.markForRecalculateBegin();
   }
 
-  public addPolymerBond(polymerBond: PolymerBond) {
-    const polymerBondRenderer = new PolymerBondRenderer(polymerBond);
+  public addPolymerBond(
+    polymerBond: PolymerBond | HydrogenBond,
+    shouldRedrawAttachmentPoints = true,
+  ): void {
+    const polymerBondRenderer =
+      PolymerBondRendererFactory.createInstance(polymerBond);
     this.polymerBonds.set(polymerBond.id, polymerBondRenderer);
     polymerBondRenderer.show();
-    polymerBondRenderer.polymerBond.firstMonomer.renderer?.redrawAttachmentPoints();
+    if (shouldRedrawAttachmentPoints) {
+      polymerBondRenderer.polymerBond.firstMonomer.renderer?.redrawAttachmentPoints();
+    }
     this.markForReEnumeration();
-    this.markForRecalculateBegin();
   }
 
   public movePolymerBond(polymerBond: PolymerBond) {
@@ -108,230 +203,161 @@ export class RenderersManager {
   }
 
   public deletePolymerBond(
-    polymerBond: PolymerBond,
-    recalculateEnumeration = true,
-    recalculateBeginning = true,
+    polymerBond: PolymerBond | HydrogenBond,
+    shouldRecalculateEnumeration = true,
+    shouldRedrawAttachmentPoints = true,
   ) {
     polymerBond.renderer?.remove();
-    polymerBond?.firstMonomer?.renderer?.redrawAttachmentPoints();
-    polymerBond?.secondMonomer?.renderer?.redrawAttachmentPoints();
+    if (shouldRedrawAttachmentPoints) {
+      polymerBond?.firstMonomer?.renderer?.redrawAttachmentPoints?.();
+      polymerBond?.secondMonomer?.renderer?.redrawAttachmentPoints?.();
+    }
     this.polymerBonds.delete(polymerBond.id);
-    if (recalculateEnumeration) {
+    if (shouldRecalculateEnumeration) {
       this.markForReEnumeration();
     }
-    if (recalculateBeginning) {
-      this.markForRecalculateBegin();
-    }
   }
 
-  private getNextMonomerInChain(monomer?: BaseMonomer) {
-    if (!monomer) return undefined;
+  private recalculatePeptideChainEnumeration(subChain: PeptideSubChain) {
+    let currentEnumeration = 1;
 
-    const r2PolymerBond = monomer.attachmentPointsToBonds.R2;
+    subChain.nodes.forEach((node) => {
+      const monomerRenderer = node.monomer.renderer;
+      const shouldDrawTerminalIndicator = node.monomer.monomerItem.isAntisense
+        ? currentEnumeration === subChain.length
+        : currentEnumeration === 1;
 
-    return r2PolymerBond?.getAnotherMonomer(monomer);
+      if (!monomerRenderer) {
+        return;
+      }
+
+      monomerRenderer.setEnumeration(currentEnumeration);
+      monomerRenderer.redrawEnumeration(shouldDrawTerminalIndicator);
+      currentEnumeration++;
+    });
   }
 
-  private isR2R1Connection(monomer, nextMonomer) {
+  private isRnaEnumerationNode(node: RnaSubChain['nodes'][number]) {
     return (
-      nextMonomer.attachmentPointsToBonds.R1?.getAnotherMonomer(nextMonomer) ===
-      monomer
+      node instanceof Nucleotide ||
+      node instanceof Nucleoside ||
+      node.monomer instanceof UnsplitNucleotide
     );
   }
 
-  private recalculatePeptideChainEnumeration(
-    peptideRenderer: PeptideRenderer,
-    currentEnumeration = 1,
+  private getRnaEnumerationSegmentLength(
+    subChain: RnaSubChain,
+    startNodeIndex: number,
   ) {
-    peptideRenderer.setEnumeration(currentEnumeration);
-    peptideRenderer.redrawEnumeration();
+    let segmentLength = 0;
 
-    const nextMonomer = this.getNextMonomerInChain(peptideRenderer.monomer);
-
-    if (!(nextMonomer instanceof Peptide)) {
-      return;
+    for (
+      let index = startNodeIndex;
+      index < subChain.nodes.length &&
+      this.isRnaEnumerationNode(subChain.nodes[index]);
+      index++
+    ) {
+      segmentLength++;
     }
 
-    const isR2R1Connection = this.isR2R1Connection(
-      peptideRenderer.monomer,
-      nextMonomer,
-    );
-
-    if (!isR2R1Connection) {
-      return;
-    }
-
-    assert(nextMonomer.renderer);
-
-    this.recalculatePeptideChainEnumeration(
-      nextMonomer.renderer as PeptideRenderer,
-      currentEnumeration + 1,
-    );
+    return segmentLength;
   }
 
   private recalculateRnaChainEnumeration(
-    rnaComponentRenderer: BaseMonomerRenderer,
-    _currentEnumeration = 1,
+    subChain: RnaSubChain,
+    isChainCyclic: boolean,
   ) {
-    let currentEnumeration = _currentEnumeration;
-    if (rnaComponentRenderer instanceof SugarRenderer) {
-      const rnaBaseMonomer = this.getRnaBaseMonomerFromSugar(
-        rnaComponentRenderer as SugarRenderer,
-      );
-      if (rnaBaseMonomer instanceof RNABase) {
-        rnaBaseMonomer.renderer?.setEnumeration(currentEnumeration);
-        rnaBaseMonomer.renderer?.redrawEnumeration();
-        currentEnumeration++;
+    const startMonomer = subChain.nodes[0]?.firstMonomerInNode;
+
+    if (isChainCyclic && !isValidRnaEnumerationStartMonomer(startMonomer)) {
+      subChain.nodes.forEach((node) => {
+        node.monomers.forEach((monomer) => {
+          monomer.renderer?.setEnumeration(null);
+          monomer.renderer?.redrawEnumeration(false);
+        });
+      });
+      return;
+    }
+
+    let currentEnumeration = 1;
+    let currentSegmentLength = 0;
+
+    subChain.nodes.forEach((node, nodeIndex) => {
+      if (currentSegmentLength === 0 && this.isRnaEnumerationNode(node)) {
+        currentSegmentLength = this.getRnaEnumerationSegmentLength(
+          subChain,
+          nodeIndex,
+        );
       }
-    }
 
-    const nextMonomer = this.getNextMonomerInChain(
-      rnaComponentRenderer.monomer,
-    );
+      const shouldDrawTerminalIndicator = node.monomer.monomerItem.isAntisense
+        ? currentEnumeration === currentSegmentLength
+        : currentEnumeration === 1;
 
-    if (
-      !(nextMonomer instanceof Sugar) &&
-      !(nextMonomer instanceof Phosphate)
-    ) {
-      return;
-    }
-
-    const isR2R1Connection = this.isR2R1Connection(
-      rnaComponentRenderer.monomer,
-      nextMonomer,
-    );
-
-    if (!isR2R1Connection) {
-      return;
-    }
-
-    assert(nextMonomer.renderer);
-
-    this.recalculateRnaChainEnumeration(
-      nextMonomer.renderer,
-      currentEnumeration,
-    );
+      if (node instanceof Nucleotide || node instanceof Nucleoside) {
+        node.rnaBase.renderer?.setEnumeration(currentEnumeration);
+        node.rnaBase.renderer?.redrawEnumeration(shouldDrawTerminalIndicator);
+        node.sugar.renderer?.setEnumeration(currentEnumeration);
+        node.sugar.renderer?.redrawEnumeration(shouldDrawTerminalIndicator);
+        currentEnumeration++;
+      } else if (node.monomer instanceof UnsplitNucleotide) {
+        node.monomer.renderer?.setEnumeration(currentEnumeration);
+        node.monomer.renderer?.redrawEnumeration(shouldDrawTerminalIndicator);
+        currentEnumeration++;
+      } else if (
+        node instanceof MonomerSequenceNode ||
+        node instanceof LinkerSequenceNode
+      ) {
+        node.monomers.forEach((monomer) => {
+          monomer.renderer?.setEnumeration(null);
+          monomer.renderer?.redrawEnumeration(false);
+        });
+        currentEnumeration = 1;
+        currentSegmentLength = 0;
+      }
+    });
   }
 
-  private isMonomerBeginningOfChain(
-    monomer: BaseMonomer,
-    MonomerTypes: Array<typeof Peptide | typeof Phosphate | typeof Sugar>,
-  ) {
-    const r1PolymerBond = monomer.attachmentPointsToBonds.R1;
-    const previousMonomer = r1PolymerBond?.getAnotherMonomer(monomer);
-    const isPreviousMonomerPartOfChain =
-      previousMonomer &&
-      !MonomerTypes.some(
-        (MonomerType) => previousMonomer instanceof MonomerType,
-      );
-    const previousConnectionNotR2 =
-      r1PolymerBond &&
-      previousMonomer?.getAttachmentPointByBond(r1PolymerBond) !== 'R2';
-
-    return (
-      ((monomer.isAttachmentPointExistAndFree('R1') ||
-        !monomer.hasAttachmentPoint('R1')) &&
-        monomer.hasBonds) ||
-      previousConnectionNotR2 ||
-      isPreviousMonomerPartOfChain
-    );
-  }
-
-  private recalculatePeptideEnumeration(peptideRenderer: PeptideRenderer) {
-    if (!peptideRenderer.monomer.hasBonds) {
-      peptideRenderer.setEnumeration(null);
-      peptideRenderer.redrawEnumeration();
-    }
-
-    if (!this.isMonomerBeginningOfChain(peptideRenderer.monomer, [Peptide]))
-      return;
-
-    this.recalculatePeptideChainEnumeration(peptideRenderer);
-  }
-
-  private recalculateRnaEnumeration(rnaComponentRenderer: BaseMonomerRenderer) {
-    if (
-      !this.isMonomerBeginningOfChain(rnaComponentRenderer.monomer, [
-        Phosphate,
-        Sugar,
-      ])
-    )
-      return;
-    this.recalculateRnaChainEnumeration(rnaComponentRenderer);
+  private resetSubChainEnumeration(subChain: BaseSubChain) {
+    subChain.nodes.forEach((node) => {
+      node.monomers.forEach((monomer) => {
+        monomer.renderer?.setEnumeration(null);
+        monomer.renderer?.redrawEnumeration(false);
+      });
+    });
   }
 
   private recalculateMonomersEnumeration() {
-    this.monomers.forEach((monomerRenderer) => {
-      if (monomerRenderer instanceof PeptideRenderer) {
-        this.recalculatePeptideEnumeration(monomerRenderer as PeptideRenderer);
-      }
-      if (
-        monomerRenderer instanceof PhosphateRenderer ||
-        monomerRenderer instanceof SugarRenderer
-      ) {
-        this.recalculateRnaEnumeration(monomerRenderer as BaseMonomerRenderer);
-      }
-      if (
-        monomerRenderer instanceof RNABaseRenderer &&
-        !monomerRenderer.monomer.isAttachmentPointUsed('R1')
-      ) {
-        monomerRenderer.setEnumeration(null);
-        monomerRenderer.redrawEnumeration();
-      }
-    });
-    this.needRecalculateMonomersEnumeration = false;
-  }
+    const editor = provideEditorInstance();
+    const chainsCollection = ChainsCollection.fromMonomers([
+      ...editor.drawingEntitiesManager.monomers.values(),
+    ]);
 
-  private isOnlyPartOfRnaChain(sugar: Sugar) {
-    const phosphate = this.getNextMonomerInChain(sugar);
-    const nextMonomerAfterPhospate = this.getNextMonomerInChain(phosphate);
-    return !sugar.attachmentPointsToBonds.R1 && !nextMonomerAfterPhospate;
-  }
-
-  private recalculateMonomersBeginning() {
-    this.monomers.forEach((monomerRenderer) => {
-      if (monomerRenderer instanceof PeptideRenderer) {
-        if (monomerRenderer.enumeration === 1) {
-          monomerRenderer.setBeginning(monomerRenderer.CHAIN_BEGINNING);
-        } else {
-          monomerRenderer.setBeginning(null);
-        }
-        monomerRenderer.reDrawChainBeginning();
-      }
-      if (monomerRenderer instanceof SugarRenderer) {
-        const rnaBaseMonomer = this.getRnaBaseMonomerFromSugar(
-          monomerRenderer as SugarRenderer,
-        );
-        if (
-          rnaBaseMonomer instanceof RNABase &&
-          rnaBaseMonomer.renderer?.enumeration === 1 &&
-          !this.isOnlyPartOfRnaChain(monomerRenderer.monomer)
+    chainsCollection.chains.forEach((chain) => {
+      chain.subChains.forEach((subChain) => {
+        if (subChain instanceof PeptideSubChain) {
+          this.recalculatePeptideChainEnumeration(subChain);
+        } else if (
+          subChain instanceof RnaSubChain ||
+          subChain instanceof PhosphateSubChain
         ) {
-          monomerRenderer.setBeginning(monomerRenderer.CHAIN_BEGINNING);
+          this.recalculateRnaChainEnumeration(subChain, chain.isCyclic);
         } else {
-          monomerRenderer.setBeginning(null);
+          this.resetSubChainEnumeration(subChain);
         }
-        monomerRenderer.reDrawChainBeginning();
-      }
+      });
     });
-    this.needRecalculateMonomersBeginning = false;
-  }
 
-  private getRnaBaseMonomerFromSugar(sugarRenderer: SugarRenderer) {
-    const r3PolymerBond = sugarRenderer.monomer.attachmentPointsToBonds.R3;
-    const rnaBaseMonomer = r3PolymerBond?.getAnotherMonomer(
-      sugarRenderer.monomer,
-    );
-    return rnaBaseMonomer;
+    this.needRecalculateMonomersEnumeration = false;
   }
 
   public finishPolymerBondCreation(polymerBond: PolymerBond) {
     assert(polymerBond.secondMonomer);
 
-    const polymerBondRenderer = new PolymerBondRenderer(polymerBond);
+    const polymerBondRenderer =
+      PolymerBondRendererFactory.createInstance(polymerBond);
     this.polymerBonds.set(polymerBond.id, polymerBondRenderer);
     this.markForReEnumeration();
-    this.markForRecalculateBegin();
     polymerBond.firstMonomer.renderer?.redrawAttachmentPoints();
     polymerBond.firstMonomer.renderer?.drawSelection();
     polymerBond.firstMonomer.renderer?.redrawHover();
@@ -355,9 +381,12 @@ export class RenderersManager {
     secondMonomer?.renderer?.redrawHover();
   }
 
-  public hoverMonomer(monomer: BaseMonomer, needRedrawAttachmentPoints) {
+  public hoverMonomer(
+    monomer: BaseMonomer,
+    shouldRedrawAttachmentPoints: boolean,
+  ) {
     this.hoverDrawingEntity(monomer as DrawingEntity);
-    if (needRedrawAttachmentPoints) {
+    if (shouldRedrawAttachmentPoints) {
       monomer.renderer?.redrawAttachmentPoints();
     }
   }
@@ -367,22 +396,355 @@ export class RenderersManager {
     attachmentPointName: AttachmentPointName,
   ) {
     this.hoverDrawingEntity(monomer as DrawingEntity);
-    monomer.renderer?.hoverAttachmenPoint(attachmentPointName);
-    monomer.renderer?.redrawAttachmentPoints();
+    monomer.renderer?.hoverAttachmentPoint(attachmentPointName);
+    monomer.renderer?.updateAttachmentPoints();
   }
 
-  public update(modelChanges: Command) {
-    modelChanges.execute(this);
+  public reinitializeViewModel() {
+    const editor = provideEditorInstance();
+    const viewModel = editor.viewModel;
+    viewModel.initialize([...editor.drawingEntitiesManager.bonds.values()]);
+  }
+
+  public update(modelChanges?: Command) {
+    this.reinitializeViewModel();
+    modelChanges?.execute(this);
     this.runPostRenderMethods();
     notifyRenderComplete();
+  }
+
+  public addAtom(atom: Atom) {
+    if (atom.renderer) {
+      atom.renderer.remove();
+    }
+
+    const atomRenderer = new AtomRenderer(atom);
+
+    this.atoms.set(atom.id, atomRenderer);
+    atomRenderer.show();
+  }
+
+  public deleteAtom(atom: Atom) {
+    this.atoms.delete(atom.id);
+    atom.renderer?.remove();
+  }
+
+  public addBond(bond: Bond) {
+    if (bond.renderer) {
+      bond.renderer.remove();
+    }
+
+    const bondRenderer = new BondRenderer(bond);
+
+    this.bonds.set(bond.id, bondRenderer);
+
+    // redraw connected atoms labels as their connections numbers can be updated after bond is added
+    [bond.firstAtom, bond.secondAtom].forEach((bondAtom) => {
+      if (bondAtom.bonds.includes(bond)) return;
+
+      bondAtom.addBond(bond);
+      this.atoms.forEach((atom) => {
+        if (bondAtom.renderer?.atom.id !== atom.atom.id) return;
+
+        atom.redrawLabel();
+      });
+    });
+
+    bondRenderer.show();
+
+    // covers the case when atom label is redrawn and start/end positions
+    // of PolymerBond and MonomerToAtomBond must be redrawn
+    this.bonds.forEach((redrawBondRenderer) => {
+      const { firstAtom, secondAtom } = redrawBondRenderer.bond;
+
+      const monomerToAtomBonds = [
+        ...firstAtom.bonds.filter((bond) => bond instanceof MonomerToAtomBond),
+        ...secondAtom.bonds.filter((bond) => bond instanceof MonomerToAtomBond),
+      ];
+      monomerToAtomBonds.forEach((monomerToAtomBond) =>
+        monomerToAtomBond.renderer?.move(),
+      );
+
+      if (
+        firstAtom === bond.secondAtom ||
+        secondAtom === bond.firstAtom ||
+        firstAtom === bond.firstAtom ||
+        secondAtom === bond.secondAtom
+      ) {
+        redrawBondRenderer.move();
+      }
+    });
+  }
+
+  public deleteBond(bond: Bond) {
+    this.bonds.delete(bond.id);
+    bond.renderer?.remove();
+  }
+
+  public addSGroup(sgroupDrawingEntity: SGroupDrawingEntity) {
+    if (sgroupDrawingEntity.renderer) {
+      sgroupDrawingEntity.renderer.remove();
+    }
+
+    const sgroupRenderer = new SGroupRenderer(sgroupDrawingEntity);
+
+    this.sgroups.set(sgroupDrawingEntity.id, sgroupRenderer);
+    sgroupRenderer.show();
+    sgroupRenderer.applyExpandedStateToStructure(this.atoms, this.bonds);
+    sgroupRenderer.moveLabelsToFront();
+  }
+
+  public deleteSGroup(sgroupDrawingEntity: SGroupDrawingEntity) {
+    this.sgroups.delete(sgroupDrawingEntity.id);
+    sgroupDrawingEntity.renderer?.remove();
+  }
+
+  public rerenderSGroups() {
+    this.atoms.forEach((atomRenderer) => {
+      atomRenderer.setVisibility(true);
+    });
+    this.bonds.forEach((bondRenderer) => {
+      bondRenderer.setVisibility(true);
+    });
+
+    this.sgroups.forEach((sgroupRenderer) => {
+      sgroupRenderer.remove();
+      sgroupRenderer.show();
+      sgroupRenderer.applyExpandedStateToStructure(this.atoms, this.bonds);
+      sgroupRenderer.moveLabelsToFront();
+    });
+  }
+
+  public addMonomerToAtomBond(bond: MonomerToAtomBond) {
+    bond.renderer?.remove();
+    this.redrawDrawingEntity(bond.atom);
+
+    const sequenceNode = this.getSequenceNodeForMonomerToAtomBond(bond);
+
+    if (sequenceNode) {
+      const renderer = new MonomerToAtomBondSequenceRenderer(
+        bond,
+        sequenceNode,
+      );
+
+      SequenceRenderer.showBondRenderer(renderer);
+      this.redrawMonomerToAtomBondRelatedState(bond);
+
+      return;
+    }
+
+    const renderer = new MonomerToAtomBondRenderer(bond);
+    renderer.show();
+
+    this.redrawMonomerToAtomBondRelatedState(bond);
+  }
+
+  private getSequenceNodeForMonomerToAtomBond(bond: MonomerToAtomBond) {
+    const editor = provideEditorInstance();
+
+    if (editor.mode.modeName !== 'sequence-layout-mode') {
+      return;
+    }
+
+    return SequenceRenderer.chainsCollection?.monomerToNode.get(bond.monomer);
+  }
+
+  private redrawMonomerToAtomBondRelatedState(bond: MonomerToAtomBond) {
+    bond.monomer.renderer?.redrawAttachmentPoints();
+    bond.monomer.renderer?.redrawHover();
+  }
+
+  public deleteMonomerToAtomBond(bond: MonomerToAtomBond) {
+    bond.renderer?.remove();
+    this.redrawDrawingEntity(bond.atom);
+  }
+
+  public addRxnArrow(arrow: RxnArrow) {
+    const arrowRenderer = new RxnArrowRenderer(arrow);
+
+    arrowRenderer.show();
+  }
+
+  public deleteRxnArrow(arrow: RxnArrow) {
+    arrow.renderer?.remove();
+  }
+
+  public addMultitailArrow(arrow: MultitailArrow) {
+    const arrowRenderer = new MultitailArrowRenderer(arrow);
+
+    arrowRenderer.show();
+  }
+
+  public deleteMultitailArrow(arrow: MultitailArrow) {
+    arrow.renderer?.remove();
+  }
+
+  public addRxnPlus(rxnPlus: RxnPlus) {
+    const rxnPlusRenderer = new RxnPlusRenderer(rxnPlus);
+
+    rxnPlusRenderer.show();
+  }
+
+  public deleteRxnPlus(rxnPlus: RxnPlus) {
+    rxnPlus.renderer?.remove();
+  }
+
+  public addStereoFlag(stereoFlag: CoreStereoFlag) {
+    const stereoFlagRenderer = new StereoFlagRenderer(stereoFlag);
+
+    stereoFlagRenderer.show();
+  }
+
+  public deleteStereoFlag(stereoFlag: CoreStereoFlag) {
+    stereoFlag.renderer?.remove();
+  }
+
+  private renderAromaticCircles() {
+    const editor = provideEditorInstance();
+    const viewModel = editor.viewModel;
+    const canvas = ZoomTool.instance?.canvas;
+
+    if (!canvas?.selectAll) {
+      return;
+    }
+
+    // Remove existing aromatic circles
+    canvas.selectAll('.aromatic-circle').remove();
+
+    // Draw aromatic circles or dashed polygons for each aromatic loop
+    viewModel.loops.forEach((loop) => {
+      if (!loop.aromatic) {
+        return;
+      }
+
+      if (loop.isConvex) {
+        // For convex loops, draw a circle
+        const { center, radius } = this.calculateLoopCenterAndRadius(loop);
+
+        if (radius <= 0) {
+          return;
+        }
+
+        canvas
+          .append('circle')
+          .attr('class', 'aromatic-circle')
+          .attr('cx', center.x)
+          .attr('cy', center.y)
+          .attr('r', radius)
+          .attr('stroke', '#000')
+          .attr('stroke-width', BondWidth)
+          .attr('fill', 'none');
+      } else {
+        // For non-convex loops, draw a dashed polygon
+        const pathString = this.calculateDashedPolygonPath(loop);
+
+        if (!pathString) {
+          return;
+        }
+
+        canvas
+          .append('path')
+          .attr('class', 'aromatic-circle')
+          .attr('d', pathString)
+          .attr('stroke', '#000')
+          .attr('stroke-width', 1)
+          .attr('stroke-dasharray', '2,2')
+          .attr('fill', 'none');
+      }
+    });
+  }
+
+  private calculateDashedPolygonPath(loop: Loop) {
+    const editorSettings = provideEditorSettings();
+    let pathString = '';
+
+    // Calculate the polygon path similar to reloop.js
+    loop.halfEdges.forEach((halfEdge, k) => {
+      const nextHalfEdge = loop.halfEdges[(k + 1) % loop.halfEdges.length];
+
+      // Calculate the angle between consecutive half edges
+      const angle = Math.atan2(
+        Vec2.cross(halfEdge.direction, nextHalfEdge.direction),
+        Vec2.dot(halfEdge.direction, nextHalfEdge.direction),
+      );
+      const halfAngle = (Math.PI - angle) / 2;
+      const direction = nextHalfEdge.direction.rotate(halfAngle);
+
+      const pi = Scale.modelToCanvas(
+        nextHalfEdge.firstAtom.position,
+        editorSettings,
+      );
+
+      let sin = Math.sin(halfAngle);
+      const minSin = 0.1;
+      if (Math.abs(sin) < minSin) {
+        sin = (sin * minSin) / Math.abs(sin);
+      }
+
+      const bondSpace = 6; // Default bond space
+      const offset = bondSpace / sin;
+      const qi = pi.addScaled(direction, -offset);
+
+      pathString += k === 0 ? `M ${qi.x} ${qi.y}` : ` L ${qi.x} ${qi.y}`;
+    });
+
+    pathString += ' Z';
+    return pathString;
+  }
+
+  private calculateLoopCenterAndRadius(loop: Loop) {
+    const editorSettings = provideEditorSettings();
+
+    let center = new Vec2(0, 0);
+
+    // Calculate the center as the average of all atom positions
+    loop.halfEdges.forEach((halfEdge) => {
+      const atomPos = Scale.modelToCanvas(
+        halfEdge.firstAtom.position,
+        editorSettings,
+      );
+      center = center.add(atomPos);
+    });
+    center = center.scaled(1 / loop.halfEdges.length);
+
+    // Calculate the radius as the minimum distance from center to any bond
+    let radius = -1;
+    loop.halfEdges.forEach((halfEdge) => {
+      const apos = Scale.modelToCanvas(
+        halfEdge.firstAtom.position,
+        editorSettings,
+      );
+      const bpos = Scale.modelToCanvas(
+        halfEdge.secondAtom.position,
+        editorSettings,
+      );
+      const n = Vec2.diff(bpos, apos).rotateSC(1, 0).normalized();
+      const distribution = Vec2.dot(Vec2.diff(apos, center), n);
+      radius = radius < 0 ? distribution : Math.min(radius, distribution);
+    });
+    radius *= 0.7; // Scale down the radius
+
+    return { center, radius };
   }
 
   public runPostRenderMethods() {
     if (this.needRecalculateMonomersEnumeration) {
       this.recalculateMonomersEnumeration();
     }
-    if (this.needRecalculateMonomersBeginning) {
-      this.recalculateMonomersBeginning();
-    }
+    this.renderAromaticCircles();
+  }
+
+  public rerenderSideConnectionPolymerBonds() {
+    this.polymerBonds.forEach((polymerBondRenderer) => {
+      if (
+        !polymerBondRenderer.polymerBond.isSideChainConnection &&
+        !polymerBondRenderer.polymerBond.isOverlappedByMonomer
+      ) {
+        return;
+      }
+
+      polymerBondRenderer.remove();
+      polymerBondRenderer.show(undefined, true);
+    });
   }
 }

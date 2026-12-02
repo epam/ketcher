@@ -1,0 +1,59 @@
+<?xml version="1.0" ?>
+<cml>
+<reaction>
+<reactantList>
+<molecule>
+    <atomArray>
+        <atom id="a0" elementType="O" x2="11.3536" y2="-8.87654"/>
+        <atom id="a1" elementType="Br" x2="9.48759" y2="-7.37655"/>
+        <atom id="a2" elementType="Br" x2="8.62156" y2="-8.87654"/>
+        <atom id="a3" elementType="Br" x2="8.62156" y2="-7.87655"/>
+        <atom id="a4" elementType="Br" x2="9.48759" y2="-9.37654"/>
+        <atom id="a5" elementType="Br" x2="10.3536" y2="-7.87655"/>
+        <atom id="a6" elementType="Br" x2="10.3536" y2="-8.87654"/>
+        <atom id="a7" elementType="O" x2="7.62156" y2="-8.87654"/>
+        <atom id="a8" elementType="N" x2="7.62156" y2="-6.37655"/>
+        <atom id="a9" elementType="N" x2="9.12156" y2="-6.37655"/>
+    </atomArray>
+    <bondArray>
+        <bond atomRefs2="a3 a1" order="2"/>
+        <bond atomRefs2="a1 a5" order="1"/>
+        <bond atomRefs2="a5 a6" order="2"/>
+        <bond atomRefs2="a6 a4" order="1"/>
+        <bond atomRefs2="a4 a2" order="2"/>
+        <bond atomRefs2="a2 a3" order="1"/>
+    </bondArray>
+</molecule>
+</reactantList>
+<productList>
+<molecule>
+    <atomArray>
+        <atom id="a0" elementType="F" x2="19.0966" y2="-8.52379"/>
+        <atom id="a1" elementType="C" x2="20.5966" y2="-8.09078"/>
+        <atom id="a2" elementType="C" x2="20.0966" y2="-8.9568"/>
+        <atom id="a3" elementType="C" x2="21.0966" y2="-8.9568"/>
+        <atom id="a4" elementType="F" x2="22.0966" y2="-8.52379"/>
+        <atom id="a5" elementType="F" x2="19.0966" y2="-7.02379"/>
+        <atom id="a6" elementType="F" x2="20.5966" y2="-7.02379"/>
+    </atomArray>
+    <bondArray>
+        <bond atomRefs2="a1 a2" order="1"/>
+        <bond atomRefs2="a2 a3" order="1"/>
+        <bond atomRefs2="a3 a1" order="1"/>
+    </bondArray>
+</molecule>
+</productList>
+<spectatorList>
+<molecule>
+    <atomArray>
+        <atom id="a0" elementType="H" x2="14.1323" y2="-6.37345"/>
+    </atomArray>
+</molecule>
+<molecule>
+    <atomArray>
+        <atom id="a0" elementType="H" x2="15.8629" y2="-6.37345"/>
+    </atomArray>
+</molecule>
+</spectatorList>
+</reaction>
+</cml>

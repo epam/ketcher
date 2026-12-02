@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,19 +14,20 @@
  * limitations under the License.
  ***************************************************************************/
 
-import {
-  Box2Abs,
-  FunctionalGroup,
-  Pile,
-  Pool,
-  RGroupAttachmentPoint,
-  SGroup,
-  Struct,
-  Vec2,
-} from 'domain/entities';
-import assert from 'assert';
+import { Atom } from 'domain/entities/atom';
+import { Bond } from 'domain/entities/bond';
+import { FunctionalGroup } from 'domain/entities/functionalGroup';
+import { SGroup } from 'domain/entities/sgroup';
+import { Struct } from 'domain/entities/struct';
+import { Box2Abs } from 'domain/entities/box2Abs';
+import { Pile } from 'domain/entities/pile';
+import { Pool } from 'domain/entities/pool';
+import type { RGroupAttachmentPoint } from 'domain/entities/rgroupAttachmentPoint';
+import type { Vec2 } from 'domain/entities/vec2';
+import { assert } from 'utilities';
 import { LayerMap } from './generalEnumTypes';
 import ReAtom from './reatom';
+import { ReAttachmentGroup } from './reattachmentGroup';
 import ReBond from './rebond';
 import ReDataSGroupData from './redatasgroupdata';
 import ReEnhancedFlag from './reenhancedFlag';
@@ -38,14 +39,19 @@ import ReRxnPlus from './rerxnplus';
 import ReSGroup from './resgroup';
 import ReSimpleObject from './resimpleObject';
 import ReText from './retext';
-import { Render } from '../raphaelRender';
-import Visel from './visel';
+import type { Render } from '../raphaelRender';
+import type Visel from './visel';
+import type { RaphaelPath } from './raphaelTypes';
 import util from '../util';
 import { ReRGroupAttachmentPoint } from './rergroupAttachmentPoint';
+import { ReImage } from 'application/render/restruct/reImage';
+import { IMAGE_KEY, MULTITAIL_ARROW_KEY } from 'domain/constants';
+import { ReMultitailArrow } from './remultitailArrow';
 
 class ReStruct {
-  public static maps = {
+  public static readonly maps = {
     atoms: ReAtom,
+    attachmentGroups: ReAttachmentGroup,
     bonds: ReBond,
     rxnPluses: ReRxnPlus,
     rxnArrows: ReRxnArrow,
@@ -58,44 +64,67 @@ class ReStruct {
     reloops: ReLoop,
     simpleObjects: ReSimpleObject,
     texts: ReText,
+    [IMAGE_KEY]: ReImage,
+    [MULTITAIL_ARROW_KEY]: ReMultitailArrow,
   } as const;
+
+  private initialized = false;
+  private layers: Record<LayerMap, RaphaelPath> = {} as Record<
+    LayerMap,
+    RaphaelPath
+  >;
+  private readonly ccFragmentType: Pool<number> = new Pool();
+  private structChanged = false;
+
+  // TWIMC, Those maps are accessed via dynamic names, using static maps field + 'Changed' string
+  private readonly atomsChanged: Map<number, 1> = new Map();
+  private readonly attachmentGroupsChanged: Map<number, 1> = new Map();
+  private readonly simpleObjectsChanged: Map<number, ReSimpleObject> =
+    new Map();
+  private readonly rxnArrowsChanged: Map<number, ReRxnArrow> = new Map();
+  private readonly rxnPlusesChanged: Map<number, ReRxnPlus> = new Map();
+  private readonly enhancedFlagsChanged: Map<number, ReEnhancedFlag> =
+    new Map();
+  private readonly bondsChanged: Map<number, ReEnhancedFlag> = new Map();
+  private readonly textsChanged: Map<number, ReText> = new Map();
+  private readonly imagesChanged = new Map<number, ReImage>();
+  private readonly multitailArrowsChanged = new Map<number, ReMultitailArrow>();
+  private snappingBonds: number[] = [];
+
+  // RNA preset component outlines (#9441). These span many atoms/bonds, so they
+  // are not visel-bound; we track them here to clear and rebuild each render.
+  private highlightOutlinePaths: Array<{ remove: () => void }> = [];
 
   public render: Render;
   public molecule: Struct;
   public atoms: Map<number, ReAtom> = new Map();
+  public attachmentGroups: Map<number, ReAttachmentGroup> = new Map();
   public bonds: Map<number, ReBond> = new Map();
+  public visibleAtoms: Map<number, ReAtom> = new Map();
+  public visibleAttachmentGroups: Map<number, ReAttachmentGroup> = new Map();
+  public visibleBonds: Map<number, ReBond> = new Map();
   public reloops: Map<number, ReLoop> = new Map();
   public rxnPluses: Map<number, ReRxnPlus> = new Map();
   public rxnArrows: Map<number, ReRxnArrow> = new Map();
-  public frags: Pool = new Pool();
-  public rgroups: Pool = new Pool();
+  public frags: Pool<ReFrag> = new Pool();
+  public rgroups: Pool<ReRGroup> = new Pool();
   public rgroupAttachmentPoints: Pool<ReRGroupAttachmentPoint> = new Pool();
 
   public sgroups: Map<number, ReSGroup> = new Map();
   public sgroupData: Map<number, ReDataSGroupData> = new Map();
   public enhancedFlags: Map<number, ReEnhancedFlag> = new Map();
-  private simpleObjects: Map<number, ReSimpleObject> = new Map();
+  public simpleObjects: Map<number, ReSimpleObject> = new Map();
   public texts: Map<number, ReText> = new Map();
-  private initialized = false;
-  private layers: Array<any> = [];
-  public connectedComponents: Pool = new Pool();
-  private ccFragmentType: Pool = new Pool();
-  private structChanged = false;
+  public images = new Map<number, ReImage>();
+  public multitailArrows = new Map<number, ReMultitailArrow>();
 
-  private atomsChanged: Map<number, 1> = new Map();
-  private simpleObjectsChanged: Map<number, ReSimpleObject> = new Map();
-  private rxnArrowsChanged: Map<number, ReRxnArrow> = new Map();
-  private rxnPlusesChanged: Map<number, ReRxnPlus> = new Map();
-  private enhancedFlagsChanged: Map<number, ReEnhancedFlag> = new Map();
-  private bondsChanged: Map<number, ReEnhancedFlag> = new Map();
-  private textsChanged: Map<number, ReText> = new Map();
-  private snappingBonds: number[] = [];
+  public connectedComponents: Pool<Pile<number>> = new Pool();
+  public needRecalculateVisibleAtomsAndBonds = false;
 
   constructor(
     molecule,
     render: Render | { skipRaphaelInitialization: boolean; theme },
   ) {
-    // eslint-disable-line max-statements
     this.render = render as Render;
     this.molecule = molecule || new Struct();
     this.initLayers();
@@ -104,6 +133,10 @@ class ReStruct {
 
     molecule.atoms.forEach((atom, aid) => {
       this.atoms.set(aid, new ReAtom(atom));
+    });
+
+    molecule.attachmentGroups.forEach((attachmentGroup, id) => {
+      this.attachmentGroups.set(id, new ReAttachmentGroup(attachmentGroup));
     });
 
     molecule.bonds.forEach((bond, bid) => {
@@ -142,7 +175,7 @@ class ReStruct {
     molecule.rgroupAttachmentPoints.forEach(
       (item: RGroupAttachmentPoint, id: number) => {
         const reAtom = this.atoms.get(item.atomId);
-        assert(reAtom != null);
+        assert(reAtom != undefined);
         this.rgroupAttachmentPoints.set(
           id,
           new ReRGroupAttachmentPoint(item, reAtom),
@@ -154,10 +187,13 @@ class ReStruct {
       this.sgroups.set(id, new ReSGroup(item));
       if (item.type === 'DAT' && !item.data.attached) {
         this.sgroupData.set(id, new ReDataSGroupData(item));
-      } // [MK] sort of a hack, we use the SGroup id for the data field id
-      if (FunctionalGroup.isFunctionalGroup(item) || SGroup.isSuperAtom(item)) {
-        this.molecule.functionalGroups.set(id, new FunctionalGroup(item));
       }
+    });
+    molecule.images.forEach((item, id) => {
+      this.images.set(id, new ReImage(item));
+    });
+    molecule.multitailArrows.forEach((item, id) => {
+      this.multitailArrows.set(id, new ReMultitailArrow(item));
     });
   }
 
@@ -167,12 +203,11 @@ class ReStruct {
     return this.rgroupAttachmentPoints.filter((_id, reItem) => {
       const atomId = reItem.item.atomId;
       const atom = this.molecule.atoms.get(atomId);
-      assert(atom != null);
+      assert(atom != undefined);
       return !FunctionalGroup.isAtomInContractedFunctionalGroup(
         atom,
         sgroups,
         functionalGroups,
-        false,
       );
     });
   }
@@ -181,11 +216,16 @@ class ReStruct {
     const atom = reAtom || this.atoms.get(aid);
     if (!atom || atom.component < 0) return;
     const cc = this.connectedComponents.get(atom.component);
+    if (!cc) return;
 
     cc.delete(aid);
-    if (cc.size < 1) this.connectedComponents.delete(atom.component);
+    if (cc.size === 0) this.connectedComponents.delete(atom.component);
 
     atom.component = -1;
+  }
+
+  getBondEndpoint(id: number): ReAtom | ReAttachmentGroup | undefined {
+    return this.atoms.get(id) ?? this.attachmentGroups.get(id);
   }
 
   clearConnectedComponents(): void {
@@ -197,23 +237,42 @@ class ReStruct {
 
   getConnectedComponent(
     aid: Array<number> | number,
-    adjacentComponents: Pile,
-  ): Pile {
-    const list = Array.isArray(aid) ? Array.from(aid) : [aid];
-    const ids = new Pile();
+    adjacentComponents: Pile<number>,
+  ): Pile<number> {
+    const list = Array.isArray(aid) ? [...aid] : [aid];
+    const ids = new Pile<number>();
+    const visitedEndpoints = new Set<number>();
 
     while (list.length > 0) {
-      const aid = list.pop()!;
-      ids.add(aid);
+      const aid = list.pop();
+      if (aid === undefined) break;
+      if (visitedEndpoints.has(aid)) continue;
+      visitedEndpoints.add(aid);
+
+      const attachmentGroup = this.attachmentGroups.get(aid);
+      if (attachmentGroup) {
+        list.push(...attachmentGroup.a.atomIds);
+        attachmentGroup.a.neighbors.forEach((neighbor) => {
+          const halfBond = this.molecule.halfBonds.get(neighbor);
+          if (halfBond) list.push(halfBond.end);
+        });
+        continue;
+      }
+
       const atom = this.atoms.get(aid);
       if (!atom) continue;
+      ids.add(aid);
       if (atom.component >= 0) adjacentComponents.add(atom.component);
+
+      this.attachmentGroups.forEach((group, groupId) => {
+        if (group.a.atomIds.includes(aid)) list.push(groupId);
+      });
 
       atom.a.neighbors.forEach((neighbor) => {
         const halfBond = this.molecule.halfBonds.get(neighbor);
         if (!halfBond) return;
         const neiId = halfBond.end;
-        if (!ids.has(neiId)) list.push(neiId);
+        if (!visitedEndpoints.has(neiId)) list.push(neiId);
       });
     }
 
@@ -222,11 +281,8 @@ class ReStruct {
 
   addConnectedComponent(idSet: Pile<number>): number {
     const compId = this.connectedComponents.add(idSet);
-    const adjacentComponents = new Pile();
-    const aidSet = this.getConnectedComponent(
-      Array.from(idSet),
-      adjacentComponents,
-    );
+    const adjacentComponents = new Pile<number>();
+    const aidSet = this.getConnectedComponent([...idSet], adjacentComponents);
 
     adjacentComponents.delete(compId);
 
@@ -243,7 +299,12 @@ class ReStruct {
   }
 
   removeConnectedComponent(ccid: number): boolean {
-    this.connectedComponents.get(ccid).forEach((aid) => {
+    const connectedComponent = this.connectedComponents.get(ccid);
+    if (!connectedComponent) {
+      return false;
+    }
+
+    connectedComponent.forEach((aid) => {
       const atom = this.atoms.get(aid);
       if (atom) atom.component = -1;
     });
@@ -255,7 +316,7 @@ class ReStruct {
     this.atoms.forEach((atom, aid) => {
       if (atom.component >= 0) return;
 
-      const adjacentComponents = new Pile();
+      const adjacentComponents = new Pile<number>();
       const idSet = this.getConnectedComponent(aid, adjacentComponents);
       adjacentComponents.forEach((ccid) => {
         this.removeConnectedComponent(ccid);
@@ -283,23 +344,46 @@ class ReStruct {
     visel: Visel,
     path,
     pos: Vec2 | null = null,
-    visible = false,
+    isVisible = false,
   ): void {
-    // eslint-disable-line max-params
     if (!path || !this.layers[group].node.parentNode) return;
     const paths = Array.isArray(path) ? path : [path];
 
     paths.forEach((path) => {
       const offset = this.render.options.offset;
-      let bb = visible ? Box2Abs.fromRelBox(util.relBox(path.getBBox())) : null;
-      const ext = pos && bb ? bb.translate(pos.negated()) : null;
+      let bb = isVisible
+        ? Box2Abs.fromRelBox(util.relBox(path.getBBox()))
+        : null;
+      const extension = pos && bb ? bb.translate(pos.negated()) : null;
       if (offset !== null) {
         path.translateAbs(offset.x, offset.y);
         bb = bb ? bb.translate(offset) : null;
       }
-      visel.add(path, bb, ext);
+      visel.add(path, bb, extension);
       path.insertBefore(this.layers[LayerMap[group]]);
     });
+  }
+
+  moveReObjectOnTopOfLayer(visel: Visel, layerKey: LayerMap) {
+    const layer = this.layers[layerKey];
+
+    if (!layer) {
+      return;
+    }
+
+    visel.paths.forEach((path) => {
+      path.insertBefore(layer);
+    });
+  }
+
+  movePathOnTopOfLayer(path, layerKey: LayerMap) {
+    const layer = this.layers[layerKey];
+
+    if (!layer) {
+      return;
+    }
+
+    path.insertBefore(layer);
   }
 
   clearMarks(): void {
@@ -322,6 +406,14 @@ class ReStruct {
     this.markItem('atoms', aid, mark);
   }
 
+  markAttachmentGroup(id: number, mark: number): void {
+    this.markItem('attachmentGroups', id, mark);
+  }
+
+  markRgroupAttachmentPoint(rgAPid: number, mark: number): void {
+    this.markItem('rgroupAttachmentPoints', rgAPid, mark);
+  }
+
   markItem(map: string, id: number, mark: number): void {
     const mapChanged = this[map + 'Changed'];
 
@@ -341,28 +433,32 @@ class ReStruct {
     visel.clear();
   }
 
-  eachItem(func) {
+  eachItem(function_) {
     Object.keys(ReStruct.maps).forEach((map) => {
-      this[map].forEach(func);
+      this[map].forEach(function_);
     });
   }
 
   /**
-   * Why?
-   * we can't use just getVBoxObj and the center for atoms
-   * because this will lead incorrect center position for the move atom around it
-   * because of atom's vBox contain text label with is not constant after flip/rotate
-   * and this lead to unstable flip tool work
-   */
-  // eslint-disable-next-line no-use-before-define
+  Why?
+  we can't use just getVBoxObj and the center for atoms
+  because this will lead incorrect center position for the move atom around it
+  because of atom's vBox contain text label with is not constant after flip/rotate
+  and this lead to unstable flip tool work
+  */
+
   getSelectionBoxCenter(selection: SelectionMap): Vec2 | undefined {
-    let boundingBox: Box2Abs | null = null;
+    let boundingBox: Box2Abs | undefined;
 
     for (const atomId of selection.atoms ?? []) {
-      const atomPositionPoint = this.atoms.get(atomId)!.a.pp;
+      const reAtom = this.atoms.get(atomId);
+      if (!reAtom) continue;
+      const atomPositionPoint = reAtom.a.pp;
       const atomBox = new Box2Abs(atomPositionPoint, atomPositionPoint);
       boundingBox =
-        boundingBox == null ? atomBox : Box2Abs.union(boundingBox, atomBox);
+        boundingBox == undefined
+          ? atomBox
+          : Box2Abs.union(boundingBox, atomBox);
     }
     const selectionExceptAtoms = { ...selection };
     delete selectionExceptAtoms.atoms;
@@ -378,7 +474,6 @@ class ReStruct {
     return boundingBox?.centre();
   }
 
-  // eslint-disable-next-line no-use-before-define
   getVBoxObj(selection?: SelectionMap): Box2Abs {
     if (isSelectionEmpty(selection)) {
       selection = this.getAllElementsAsSelectionMap();
@@ -390,22 +485,24 @@ class ReStruct {
     return boundingBox;
   }
 
-  // eslint-disable-next-line no-use-before-define
   private getAllElementsAsSelectionMap(): SelectionMap {
-    // eslint-disable-next-line no-use-before-define
     const selection: SelectionMap = {};
     Object.keys(ReStruct.maps).forEach((map) => {
-      selection[map] = Array.from(this[map].keys());
+      selection[map] = [...this[map].keys()];
     });
     return selection;
   }
 
-  // eslint-disable-next-line no-use-before-define
   private getBoundingBoxForSelection(selection: SelectionMap): Box2Abs | null {
     let boundingBox: Box2Abs | null = null;
     Object.keys(ReStruct.maps).forEach((elementKey) => {
       selection[elementKey]?.forEach((elementId) => {
-        const box = this[elementKey].get(elementId).getVBoxObj(this.render);
+        const element = this[elementKey].get(elementId);
+        if (!element) {
+          return;
+        }
+
+        const box = element.getVBoxObj(this.render);
         if (box) {
           boundingBox = boundingBox
             ? Box2Abs.union(boundingBox, box)
@@ -425,18 +522,61 @@ class ReStruct {
     this.eachItem((item) => scaleVisel(item.visel, s));
   }
 
+  /**
+  Visel is a shorthand for VISual ELement
+  */
   clearVisels(): void {
     this.eachItem((item) => this.clearVisel(item.visel));
   }
 
-  update(force: boolean): boolean {
-    // eslint-disable-line max-statements
-    force = force || !this.initialized;
+  recalculateVisibleAtomsAndBonds() {
+    this.visibleAtoms = new Map();
+    this.visibleAttachmentGroups = new Map(this.attachmentGroups);
+    this.visibleBonds = new Map();
+
+    this.atoms.forEach((atom, aid) => {
+      if (
+        (!FunctionalGroup.isAtomInContractedFunctionalGroup(
+          atom.a,
+          this.molecule.sgroups,
+          this.molecule.functionalGroups,
+        ) ||
+          this.molecule
+            .getGroupFromAtomId(aid)
+            ?.getContractedPosition(this.molecule).atomId === aid) &&
+        !Atom.isHiddenLeavingGroupAtom(this.molecule, aid)
+      ) {
+        this.visibleAtoms.set(aid, atom);
+      }
+    });
+
+    this.bonds.forEach((bond, bid) => {
+      if (
+        !FunctionalGroup.isBondInContractedFunctionalGroup(
+          bond.b,
+          this.molecule.sgroups,
+          this.molecule.functionalGroups,
+        ) &&
+        !SGroup.isBondInContractedSGroup(bond.b, this.molecule.sgroups) &&
+        !Bond.isBondToHiddenLeavingGroup(this.molecule, bond.b)
+      ) {
+        this.visibleBonds.set(bid, bond);
+      }
+    });
+  }
+
+  update(shouldForce: boolean): boolean {
+    shouldForce = shouldForce || !this.initialized;
+
+    if (shouldForce || this.needRecalculateVisibleAtomsAndBonds) {
+      this.recalculateVisibleAtomsAndBonds();
+      this.needRecalculateVisibleAtomsAndBonds = false;
+    }
 
     // check items to update
     Object.keys(ReStruct.maps).forEach((map) => {
       const mapChanged = this[map + 'Changed'];
-      if (force) {
+      if (shouldForce) {
         this[map].forEach((_item, id) => mapChanged.set(id, 1));
       } else {
         // check if some of the items marked are already gone
@@ -444,6 +584,22 @@ class ReStruct {
           if (!this[map].has(id)) mapChanged.delete(id);
         });
       }
+    });
+
+    this.molecule.attachmentGroups.forEach((attachmentGroup, id) => {
+      if (
+        !shouldForce &&
+        !attachmentGroup.atomIds.some((atomId) => this.atomsChanged.has(atomId))
+      ) {
+        return;
+      }
+
+      attachmentGroup.recalculatePosition(this.molecule.atoms);
+      this.attachmentGroupsChanged.set(id, 1);
+      attachmentGroup.neighbors.forEach((halfBondId) => {
+        const halfBond = this.molecule.halfBonds.get(halfBondId);
+        if (halfBond) this.markBond(halfBond.bid, 1);
+      });
     });
 
     this.atomsChanged.forEach((_value, aid) =>
@@ -466,7 +622,7 @@ class ReStruct {
       const mapChanged = this[map + 'Changed'];
 
       mapChanged.forEach((_value, id) => {
-        if (this[map].get(id).visel) {
+        if (this[map].has(id) && this[map].get(id).visel) {
           this.clearVisel(this[map].get(id).visel);
         }
         this.structChanged = this.structChanged || mapChanged.get(id) > 0;
@@ -488,7 +644,7 @@ class ReStruct {
       this.clearVisel(rgroup.visel);
     });
 
-    if (force) {
+    if (shouldForce) {
       // clear and recreate all half-bonds
       this.clearConnectedComponents();
       this.molecule.initHalfBonds();
@@ -496,20 +652,24 @@ class ReStruct {
     }
 
     // only update half-bonds adjacent to atoms that have moved
-    const atomsChangedArray = Array.from(this.atomsChanged.keys());
-    this.molecule.updateHalfBonds(atomsChangedArray);
-    this.molecule.sortNeighbors(atomsChangedArray);
+    const endpointIdsChanged = [
+      ...this.atomsChanged.keys(),
+      ...this.attachmentGroupsChanged.keys(),
+    ];
+    this.molecule.updateHalfBonds(endpointIdsChanged);
+    this.molecule.sortNeighbors(endpointIdsChanged);
 
     this.assignConnectedComponents();
     this.initialized = true;
 
     this.verifyLoops();
-    const updLoops = force || this.structChanged;
-    if (updLoops) this.updateLoops();
+    const shouldUpdateLoops = shouldForce || this.structChanged;
+    if (shouldUpdateLoops) this.updateLoops();
     this.showAtoms();
+    this.showAttachmentGroups();
     this.showBonds();
     this.showRgroupAttachmentPoints();
-    if (updLoops) this.showLoops();
+    if (shouldUpdateLoops) this.showLoops();
     this.showReactionSymbols();
     this.showSGroups();
 
@@ -518,21 +678,147 @@ class ReStruct {
     this.showEnhancedFlags();
     this.showSimpleObjects();
     this.showTexts();
+    this.showImages();
+    this.showMultitailArrows();
+    this.showHighlightOutlines();
     this.clearMarks();
 
     return true;
+  }
+
+  /**
+  Draws RNA preset components whose tab is not active (#9441) as a single
+  clean outline. Each "outline" highlight's per-atom/bond selection contours
+  are merged into one path, and an SVG feMorphology filter turns the filled
+  union into a single perimeter stroke (so the structure stays visible
+  inside). Rebuilt every render since it spans many atoms/bonds.
+  */
+  showHighlightOutlines(): void {
+    this.highlightOutlinePaths.forEach((entry) => entry.remove());
+    this.highlightOutlinePaths = [];
+
+    const namespace = 'http://www.w3.org/2000/svg';
+
+    this.molecule.highlights.forEach((highlight) => {
+      if (!highlight.outline) {
+        return;
+      }
+
+      // Use the default selection-plate sizes (small <circle> for bare carbons,
+      // label-sized <rect> for labeled atoms) so the outline matches the
+      // standard selection contour: tight carbon corners, larger labeled loops.
+      const plates: Array<{ node: Element; remove: () => void }> = [];
+      const add = (contour) => {
+        if (contour) {
+          plates.push(contour);
+        }
+      };
+      highlight.atoms.forEach((atomId) => {
+        add(this.atoms.get(atomId)?.getSelectionContour(this.render));
+      });
+      highlight.bonds.forEach((bondId) => {
+        add(this.bonds.get(bondId)?.getSelectionContour(this.render, true));
+      });
+
+      if (plates.length === 0) {
+        return;
+      }
+
+      const parent = plates[0].node.parentNode as Element | null;
+      if (!parent) {
+        plates.forEach((plate) => plate.remove());
+        return;
+      }
+
+      // Render every plate as a solid shape inside one filtered group. The
+      // filter sees their rendered union (overlaps merge regardless of each
+      // path's winding) and turns it into a single perimeter ring, so the
+      // atom plates and bond capsules read as one continuous outline.
+      const filterId = this.ensureHighlightOutlineFilter();
+      const group = document.createElementNS(namespace, 'g');
+      group.setAttribute('filter', `url(#${filterId})`);
+      group.setAttribute('pointer-events', 'none');
+      plates.forEach((plate) => {
+        plate.node.setAttribute('fill', highlight.color);
+        plate.node.setAttribute('stroke', 'none');
+        group.appendChild(plate.node);
+      });
+      parent.appendChild(group);
+
+      this.highlightOutlinePaths.push({
+        remove: () => {
+          plates.forEach((plate) => plate.remove());
+          group.remove();
+        },
+      });
+    });
+  }
+
+  private ensureHighlightOutlineFilter(): string {
+    const filterId = 'ketcher-highlight-outline';
+    const scale = this.render.options.microModeScale ?? 100;
+    // Ring thickness matches the bond line width (scale / 20) so it tracks the
+    // render scale and stays a constant thickness on screen.
+    const ringRadius = String(scale / 20);
+    const svg = this.render.paper.canvas as SVGSVGElement | undefined;
+    if (!svg) {
+      return filterId;
+    }
+
+    // Keep the thickness in sync even if the filter survived a hot reload.
+    const existingDilate = svg.querySelector(`#${filterId} feMorphology`);
+    if (existingDilate) {
+      existingDilate.setAttribute('radius', ringRadius);
+      return filterId;
+    }
+
+    const namespace = 'http://www.w3.org/2000/svg';
+    let defs = svg.querySelector('defs');
+    if (!defs) {
+      defs = document.createElementNS(namespace, 'defs');
+      svg.insertBefore(defs, svg.firstChild);
+    }
+
+    const filter = document.createElementNS(namespace, 'filter');
+    filter.setAttribute('id', filterId);
+    filter.setAttribute('x', '-50%');
+    filter.setAttribute('y', '-50%');
+    filter.setAttribute('width', '200%');
+    filter.setAttribute('height', '200%');
+
+    // Grow the coloured silhouette outward, then subtract the original shape so
+    // only a clean perimeter ring of highlight.color remains — the outer
+    // boundary plus the inner ring-hole boundaries, as in the reference.
+    const dilate = document.createElementNS(namespace, 'feMorphology');
+    dilate.setAttribute('in', 'SourceGraphic');
+    dilate.setAttribute('operator', 'dilate');
+    dilate.setAttribute('radius', ringRadius);
+    dilate.setAttribute('result', 'dilated');
+
+    const ring = document.createElementNS(namespace, 'feComposite');
+    ring.setAttribute('in', 'dilated');
+    ring.setAttribute('in2', 'SourceAlpha');
+    ring.setAttribute('operator', 'out');
+
+    filter.appendChild(dilate);
+    filter.appendChild(ring);
+    defs.appendChild(filter);
+
+    return filterId;
   }
 
   updateLoops(): void {
     this.reloops.forEach((reloop) => {
       this.clearVisel(reloop.visel);
     });
-    const ret = this.molecule.findLoops();
-    ret.bondsToMark.forEach((bid) => {
+    const returnValue = this.molecule.findLoops();
+    returnValue.bondsToMark.forEach((bid) => {
       this.markBond(bid, 1);
     });
-    ret.newLoops.forEach((loopId) => {
-      this.reloops.set(loopId, new ReLoop(this.molecule.loops.get(loopId)));
+    returnValue.newLoops.forEach((loopId) => {
+      const loop = this.molecule.loops.get(loopId);
+      if (loop === undefined) return;
+      this.reloops.set(loopId, new ReLoop(loop));
     });
   }
 
@@ -587,10 +873,10 @@ class ReStruct {
   }
 
   showFragments(): void {
-    this.frags.forEach((frag, id) => {
-      const path = frag.draw(this.render, id);
+    this.frags.forEach((frag) => {
+      const path = frag.draw(this.render);
       if (path) {
-        this.addReObjectPath(LayerMap.data, frag.visel, path, null, true);
+        this.addReObjectPath(LayerMap.data, frag.visel, path, undefined, true);
       }
       // TODO fragment selection & highlighting
     });
@@ -610,15 +896,12 @@ class ReStruct {
     }
     this.clearVisel(reloop.visel);
 
-    const bondlist: Array<number> = [];
-
     reloop.loop.hbs.forEach((hbid) => {
       const hb = this.molecule.halfBonds.get(hbid);
       if (!hb) return;
       hb.loop = -1;
       this.markBond(hb.bid, 1);
       this.markAtom(hb.begin, 1);
-      bondlist.push(hb.bid);
     });
 
     this.reloops.delete(loopId);
@@ -642,7 +925,7 @@ class ReStruct {
         (previousVBox, attachmentPointId) => {
           const attachmentPoint =
             this.rgroupAttachmentPoints.get(attachmentPointId);
-          assert(attachmentPoint != null);
+          assert(attachmentPoint != undefined);
           const currentVBox = attachmentPoint.getVBoxObj(this.render);
           return previousVBox && currentVBox
             ? Box2Abs.union(previousVBox, currentVBox)
@@ -651,15 +934,13 @@ class ReStruct {
         null as Box2Abs | null,
       );
 
-      if (allAtomAttachmentPointsVBox && oneAtomAttachmentPointsVBox) {
-        allAtomAttachmentPointsVBox = Box2Abs.union(
-          allAtomAttachmentPointsVBox,
-          oneAtomAttachmentPointsVBox,
-        );
-      } else {
-        allAtomAttachmentPointsVBox =
-          allAtomAttachmentPointsVBox ?? oneAtomAttachmentPointsVBox;
-      }
+      allAtomAttachmentPointsVBox =
+        allAtomAttachmentPointsVBox && oneAtomAttachmentPointsVBox
+          ? Box2Abs.union(
+              allAtomAttachmentPointsVBox,
+              oneAtomAttachmentPointsVBox,
+            )
+          : (allAtomAttachmentPointsVBox ?? oneAtomAttachmentPointsVBox);
     });
 
     return allAtomAttachmentPointsVBox;
@@ -682,16 +963,23 @@ class ReStruct {
         return;
       }
 
-      rgroupAttachmentPoint?.show(this);
+      rgroupAttachmentPoint?.show(this, id);
     });
   }
 
   private showAtoms(): void {
-    // eslint-disable-line max-statements
     const options = this.render.options;
     this.atomsChanged.forEach((_value, aid) => {
       const atom = this.atoms.get(aid);
       if (atom) atom.show(this, aid, options);
+    });
+  }
+
+  private showAttachmentGroups(): void {
+    const options = this.render.options;
+    this.attachmentGroupsChanged.forEach((_value, id) => {
+      const attachmentGroup = this.attachmentGroups.get(id);
+      if (attachmentGroup) attachmentGroup.show(this, id, options);
     });
   }
 
@@ -705,13 +993,31 @@ class ReStruct {
   }
 
   showBonds(): void {
-    // eslint-disable-line max-statements
     const options = this.render.options;
 
     this.bondsChanged.forEach((_value, bid) => {
       const bond = this.bonds.get(bid);
       if (bond) {
         bond.show(this, bid, options);
+      }
+    });
+  }
+
+  showImages() {
+    const options = this.render.options;
+    this.imagesChanged.forEach((_, id) => {
+      const image = this.images.get(id);
+      if (image) {
+        image.show(this, options);
+      }
+    });
+  }
+
+  showMultitailArrows() {
+    this.multitailArrowsChanged.forEach((_, id) => {
+      const multitailArrow = this.multitailArrows.get(id);
+      if (multitailArrow) {
+        multitailArrow.show(this, this.render.options);
       }
     });
   }
@@ -743,31 +1049,37 @@ class ReStruct {
             const sGroupAtoms = atoms.filter(
               (atom) => atom.sgroup === item?.item?.id,
             );
-            item.selected = sGroupAtoms.length > 0 && sGroupAtoms[0].selected;
+            item.selected =
+              sGroupAtoms.length > 0 &&
+              sGroupAtoms.some((atom) => atom.selected);
           }
 
-          let selected = selection?.[map]
-            ? selection[map].indexOf(id) > -1
-            : item.selected;
+          // No argument means "redraw the current selection", so what each
+          // item already holds is kept. Any explicit selection - `null`
+          // included - describes the complete new state, so a map absent from
+          // it no longer has anything selected.
+          const isSelected =
+            selection === undefined
+              ? item.selected
+              : (selection?.[map]?.includes(id) ?? false);
 
-          if (selection === null) {
-            selected = false;
-          }
-
-          this.showItemSelection(item, selected);
-          item.selectionPlate?.toBack();
+          this.showItemSelection(item, isSelected);
         });
       }
     });
   }
 
   showItemSelection(item, selected) {
-    const exists = isSelectionSvgObjectExists(item);
     // TODO: simplify me, who sets `removed`?
-    item.selected = selected;
+    if (item instanceof ReAttachmentGroup) {
+      item.setSelected(selected, this);
+    } else {
+      item.selected = selected;
+    }
+    const hasSelectionSvgObject = isSelectionSvgObjectExists(item);
     if (item instanceof ReDataSGroupData) item.sgroup.selected = selected;
     if (selected) {
-      if (!exists) {
+      if (!hasSelectionSvgObject) {
         const render = this.render;
         const options = render.options;
         const paper = render.paper;
@@ -795,11 +1107,11 @@ class ReStruct {
           fill: '#7f7',
           stroke: '#7f7',
         });
-        if (item.togglePoints) item.togglePoints(true);
+        item.showPoints?.();
       }
-    } else if (exists && item.selectionPlate) {
+    } else if (hasSelectionSvgObject && item.selectionPlate) {
       item.selectionPlate.hide();
-      if (item.togglePoints) item.togglePoints(false);
+      item.hidePoints?.();
       item.additionalInfo?.hide();
       item.cip?.rectangle.attr({
         fill: '#fff',
@@ -821,23 +1133,28 @@ class ReStruct {
   }
 }
 
-// eslint-disable-next-line no-use-before-define
 function isSelectionEmpty(selection?: SelectionMap): selection is undefined {
   if (!selection) return true;
 
-  const anySelection = Object.keys(ReStruct.maps).some(
+  const hasAnySelection = Object.keys(ReStruct.maps).some(
     (map) => selection[map] && selection[map].length > 0,
   );
 
-  return !anySelection;
+  return !hasAnySelection;
 }
 
 function scaleRPath(path, scaleFactor: number): void {
   if (path.type === 'set') {
     // TODO: rework scaling
-    for (let i = 0; i < path.length; ++i) scaleRPath(path[i], scaleFactor);
+    const pathItems = Array.from(
+      { length: path.length },
+      (_, index) => path[index],
+    );
+    for (const pathItem of pathItems) {
+      scaleRPath(pathItem, scaleFactor);
+    }
   } else {
-    if (!(typeof path.attrs === 'undefined')) {
+    if (path.attrs !== undefined) {
       if ('font-size' in path.attrs) {
         path.attr('font-size', path.attrs['font-size'] * scaleFactor);
       } else if ('stroke-width' in path.attrs) {
@@ -849,15 +1166,15 @@ function scaleRPath(path, scaleFactor: number): void {
 }
 
 function scaleVisel(visel, s) {
-  for (let i = 0; i < visel.paths.length; ++i) scaleRPath(visel.paths[i], s);
+  for (const viselPath of visel.paths) scaleRPath(viselPath, s);
 }
 
 /**
- * SelectionPlate could be an item then value would be in it
- * or it could be a set of items then removed value need to be check on at least one of items in set
- * @param item
- * @returns {boolean}
- */
+SelectionPlate could be an item then value would be in it
+or it could be a set of items then removed value need to be check on at least one of items in set
+@param item
+@returns {boolean}
+*/
 function isSelectionSvgObjectExists(item) {
   return (
     item &&

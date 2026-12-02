@@ -1,0 +1,49 @@
+/* eslint-disable no-magic-numbers */
+import { test } from '@fixtures';
+import {
+  takeEditorScreenshot,
+  waitForPageInit,
+  copyToClipboardByKeyboard,
+  pasteFromClipboardByKeyboard,
+  clickOnCanvas,
+} from '@utils';
+import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
+import { OpenStructureDialog } from '@tests/pages/common/OpenStructureDialog';
+import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
+import {
+  BottomToolbar,
+  drawBenzeneRing,
+} from '@tests/pages/molecules/BottomToolbar';
+import { RingButton } from '@tests/pages/constants/ringButton/Constants';
+
+test.describe('Paste Tool', () => {
+  test.beforeEach(async ({ page }) => {
+    await waitForPageInit(page);
+  });
+
+  test('Canvas in Micro mode copied as MOL', async ({ page }) => {
+    /*
+    Test case: https://github.com/epam/ketcher/issues/6411
+    Description: Canvas copied as MOL
+    Case:
+    1. Add Benzene ring to the canvas
+    2. Copy by CTRL+C
+    3. Open Paste from Canvas tool and paste by CTRL+V
+    4. Check that the structure of file is MOL
+    */
+    await drawBenzeneRing(page);
+
+    await BottomToolbar(page).clickRing(RingButton.Benzene);
+    await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+
+    await BottomToolbar(page).clickRing(RingButton.Benzene);
+    await clickOnCanvas(page, 400, 400, { from: 'pageTopLeft' });
+
+    await selectAllStructuresOnCanvas(page);
+    await copyToClipboardByKeyboard(page);
+    await CommonTopLeftToolbar(page).openFile();
+    await OpenStructureDialog(page).pasteFromClipboard();
+    await pasteFromClipboardByKeyboard(page);
+    await takeEditorScreenshot(page);
+  });
+});

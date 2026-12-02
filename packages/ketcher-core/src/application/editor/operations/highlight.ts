@@ -1,11 +1,11 @@
-/****************************************************************************
+﻿/****************************************************************************
  * Copyright 2021 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,17 +15,19 @@
  ***************************************************************************/
 /* eslint-disable @typescript-eslint/no-use-before-define */
 
-import { Highlight } from 'domain/entities';
-import { ReStruct } from '../../render';
+import { Highlight } from 'domain/entities/highlight';
+import type { ReStruct } from '../../render';
 
-import { BaseOperation } from './base';
+import { BaseOperation } from './BaseOperation';
 import { OperationType } from './OperationType';
 
 type Data = {
   atoms: Array<number>;
   bonds: Array<number>;
+  rgroupAttachmentPoints: Array<number>;
   color: string;
   highlightId?: number;
+  outline?: boolean;
 };
 
 export class HighlightAdd extends BaseOperation {
@@ -34,20 +36,30 @@ export class HighlightAdd extends BaseOperation {
   constructor(
     atoms: Array<number>,
     bonds: Array<number>,
+    rgroupAttachmentPoints: Array<number>,
     color: string,
     highlightId?: number,
+    hasOutline?: boolean,
   ) {
     super(OperationType.ADD_HIGHLIGHT);
     this.data = {
       atoms,
       bonds,
+      rgroupAttachmentPoints,
       color,
       highlightId,
+      outline: hasOutline,
     };
   }
 
   execute(restruct: ReStruct) {
-    const { atoms, bonds, color } = this.data;
+    const {
+      atoms,
+      bonds,
+      rgroupAttachmentPoints,
+      color,
+      outline: hasOutline,
+    } = this.data;
 
     if (!color) {
       return;
@@ -57,21 +69,30 @@ export class HighlightAdd extends BaseOperation {
     const highlight = new Highlight({
       atoms,
       bonds,
+      rgroupAttachmentPoints,
       color,
+      outline: hasOutline,
     });
 
-    if (typeof this.data.highlightId !== 'number') {
-      this.data.highlightId = struct.highlights.add(highlight);
-    } else {
+    if (typeof this.data.highlightId === 'number') {
       struct.highlights.set(this.data.highlightId, highlight);
+    } else {
+      this.data.highlightId = struct.highlights.add(highlight);
     }
 
-    notifyChanged(restruct, atoms, bonds);
+    notifyChanged(restruct, atoms, bonds, rgroupAttachmentPoints);
   }
 
   invert() {
-    const { atoms, bonds, color, highlightId } = this.data;
-    const inverted = new HighlightDelete(highlightId, atoms, bonds, color);
+    const { atoms, bonds, rgroupAttachmentPoints, color, highlightId } =
+      this.data;
+    const inverted = new HighlightDelete(
+      highlightId,
+      atoms,
+      bonds,
+      rgroupAttachmentPoints,
+      color,
+    );
     return inverted;
   }
 }
@@ -83,40 +104,51 @@ export class HighlightDelete extends BaseOperation {
     highlightId?: number,
     atoms?: Array<number>,
     bonds?: Array<number>,
+    rgroupAttachmentPoints?: Array<number>,
     color?: string,
   ) {
     super(OperationType.REMOVE_HIGHLIGHT, 5);
     this.data = {
       highlightId,
-      atoms: atoms || [],
-      bonds: bonds || [],
-      color: color || 'white',
+      atoms: atoms ?? [],
+      bonds: bonds ?? [],
+      rgroupAttachmentPoints: rgroupAttachmentPoints ?? [],
+      color: color ?? 'white',
     };
   }
 
   execute(restruct: ReStruct) {
-    if (typeof this.data.highlightId === 'number') {
-      const struct = restruct.molecule;
-
-      const highlightToRemove = struct.highlights.get(this.data.highlightId);
-      if (typeof highlightToRemove === 'undefined') {
-        return;
-      }
-
-      const { atoms, bonds, color } = highlightToRemove;
-
-      this.data.atoms = atoms;
-      this.data.bonds = bonds;
-      this.data.color = color;
-
-      struct.highlights.delete(this.data.highlightId);
-      notifyChanged(restruct, atoms, bonds);
+    if (typeof this.data.highlightId !== 'number') {
+      return;
     }
+
+    const struct = restruct.molecule;
+
+    const highlightToRemove = struct.highlights.get(this.data.highlightId);
+    if (highlightToRemove === undefined) {
+      return;
+    }
+
+    const { atoms, bonds, color } = highlightToRemove;
+
+    this.data.atoms = atoms;
+    this.data.bonds = bonds;
+    this.data.color = color;
+
+    struct.highlights.delete(this.data.highlightId);
+    notifyChanged(restruct, atoms, bonds);
   }
 
   invert() {
-    const { atoms, bonds, color, highlightId } = this.data;
-    const inverted = new HighlightAdd(atoms, bonds, color, highlightId);
+    const { atoms, bonds, rgroupAttachmentPoints, color, highlightId } =
+      this.data;
+    const inverted = new HighlightAdd(
+      atoms,
+      bonds,
+      rgroupAttachmentPoints,
+      color,
+      highlightId,
+    );
     inverted.data = this.data;
     return inverted;
   }
@@ -131,12 +163,14 @@ export class HighlightUpdate extends BaseOperation {
     highlightId: number,
     atoms: Array<number>,
     bonds: Array<number>,
+    rgroupAttachmentPoints: Array<number>,
     color: string,
   ) {
     super(OperationType.UPDATE_HIGHLIGHT);
     this.newData = {
       atoms,
       bonds,
+      rgroupAttachmentPoints,
       color,
       highlightId,
     };
@@ -145,13 +179,14 @@ export class HighlightUpdate extends BaseOperation {
     this.oldData = {
       atoms,
       bonds,
+      rgroupAttachmentPoints,
       color,
       highlightId,
     };
   }
 
   execute(restruct: ReStruct) {
-    const { atoms, bonds, color } = this.newData;
+    const { atoms, bonds, rgroupAttachmentPoints, color } = this.newData;
     if (!color) {
       return;
     }
@@ -161,55 +196,80 @@ export class HighlightUpdate extends BaseOperation {
 
     const highlightToUpdate = struct.highlights.get(highlightId);
 
-    if (highlightToUpdate) {
-      // saving data of existing highlight
-      const {
-        atoms: oldAtoms,
-        bonds: oldBonds,
-        color: oldColor,
-      } = highlightToUpdate;
-      this.oldData = {
-        atoms: oldAtoms,
-        bonds: oldBonds,
-        color: oldColor,
-        highlightId,
-      };
-
-      // creating new highlight with new data
-      const updatedHighlight = new Highlight({
-        atoms,
-        bonds,
-        color,
-      });
-
-      // setting the new highlight
-      struct.highlights.set(this.newData.highlightId, updatedHighlight);
-
-      // notify atoms from both collections that repaint is needed
-      notifyChanged(restruct, [...atoms, ...oldAtoms], [...bonds, ...oldBonds]);
+    if (!highlightToUpdate) {
+      return;
     }
+    // saving data of existing highlight
+    const {
+      atoms: oldAtoms,
+      bonds: oldBonds,
+      rgroupAttachmentPoints: oldRgroupAttachmentPoints,
+      color: oldColor,
+    } = highlightToUpdate;
+    this.oldData = {
+      atoms: oldAtoms,
+      bonds: oldBonds,
+      rgroupAttachmentPoints: oldRgroupAttachmentPoints,
+      color: oldColor,
+      highlightId,
+    };
+
+    // creating new highlight with new data
+    const updatedHighlight = new Highlight({
+      atoms,
+      bonds,
+      rgroupAttachmentPoints,
+      color,
+    });
+
+    // setting the new highlight
+    struct.highlights.set(this.newData.highlightId, updatedHighlight);
+
+    // notify atoms from both collections that repaint is needed
+    notifyChanged(restruct, [...atoms, ...oldAtoms], [...bonds, ...oldBonds]);
   }
 
   invert() {
-    const { atoms, bonds, color } = this.oldData;
+    const { atoms, bonds, rgroupAttachmentPoints, color } = this.oldData;
     const inverted = new HighlightUpdate(
       this.newData.highlightId,
       atoms,
       bonds,
+      rgroupAttachmentPoints,
       color,
     );
     return inverted;
   }
+
+  isDummy(restruct?: ReStruct) {
+    if (!restruct) return false;
+    const highlight = restruct.molecule.highlights.get(
+      this.newData.highlightId,
+    );
+    return !highlight
+      ? false
+      : highlight.color === this.newData.color &&
+          highlight.atoms.length === this.newData.atoms.length &&
+          highlight.bonds.length === this.newData.bonds.length &&
+          highlight.atoms.every((id, i) => this.newData.atoms[i] === id) &&
+          highlight.bonds.every((id, i) => this.newData.bonds[i] === id);
+  }
 }
 
-function notifyChanged(restruct: ReStruct, atoms?: number[], bonds?: number[]) {
+function notifyChanged(
+  restruct: ReStruct,
+  atoms?: number[],
+  bonds?: number[],
+  rgroupAttachmentPoints?: number[],
+) {
   // Notifying ReStruct that repaint needed
   const reAtoms = restruct.atoms;
   const reBonds = restruct.bonds;
+  const reRgroupAttachmentPoints = restruct.rgroupAttachmentPoints;
 
   if (atoms) {
     atoms.forEach((atomId) => {
-      if (typeof reAtoms.get(atomId) !== 'undefined') {
+      if (reAtoms.get(atomId) !== undefined) {
         restruct.markAtom(atomId, 1);
       }
     });
@@ -217,8 +277,16 @@ function notifyChanged(restruct: ReStruct, atoms?: number[], bonds?: number[]) {
 
   if (bonds) {
     bonds.forEach((bondId) => {
-      if (typeof reBonds.get(bondId) !== 'undefined') {
+      if (reBonds.get(bondId) !== undefined) {
         restruct.markBond(bondId, 1);
+      }
+    });
+  }
+
+  if (rgroupAttachmentPoints) {
+    rgroupAttachmentPoints.forEach((rgroupAPid) => {
+      if (reRgroupAttachmentPoints.get(rgroupAPid) !== undefined) {
+        restruct.markRgroupAttachmentPoint(rgroupAPid, 1);
       }
     });
   }

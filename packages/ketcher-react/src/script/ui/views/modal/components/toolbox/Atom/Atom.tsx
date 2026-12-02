@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,21 +14,25 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { BaseCallProps, BaseProps } from '../../../modal.types';
+import type { BaseCallProps, BaseProps } from '../../../modal.types';
 
 import Form, {
   Field,
   CustomQueryField,
 } from '../../../../../component/form/form/form';
-import { FC, useMemo, useState } from 'react';
+import { type FC, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Dialog } from '../../../../components';
 import {
-  AtomAllAttributeName,
+  type AtomAllAttributeName,
   SettingsManager,
   getAtomCustomQuery,
 } from 'ketcher-core';
-import { atom as atomSchema } from '../../../../../data/schema/struct-schema';
+import {
+  atom as atomSchema,
+  CUSTOM_QUERY_MAX_LENGTH,
+} from '../../../../../data/schema/struct-schema';
 import classes from './Atom.module.less';
 import Select from '../../../../../component/form/Select';
 import { getSelectOptionsFromSchema } from '../../../../../utils';
@@ -41,9 +45,9 @@ import {
   customQueryValid,
   pseudoAtomValid,
 } from './helper';
-import AtomElement from './AtomElement/AtomElement';
+import AtomElement, { type AtomFormResult } from './AtomElement/AtomElement';
 
-interface AtomProps extends BaseCallProps, BaseProps {
+interface AtomProps extends BaseCallProps, BaseProps<AtomFormResult> {
   alias: string;
   charge: string;
   exactChangeFlag: boolean;
@@ -54,7 +58,6 @@ interface AtomProps extends BaseCallProps, BaseProps {
   label: string;
   radical: number;
   ringBondCount: number;
-  stereoParity: number;
   substitutionCount: number;
   unsaturatedAtom: boolean;
   customQuery: string;
@@ -63,6 +66,7 @@ interface AtomProps extends BaseCallProps, BaseProps {
 type Props = AtomProps & {
   isMultipleAtoms?: boolean;
   isRestoredModal: boolean;
+  isMonomerCreationWizardActive?: boolean;
 };
 
 const atomProps = atomSchema.properties;
@@ -85,13 +89,12 @@ const querySpecificFields: Array<{
 ];
 
 const Atom: FC<Props> = (props: Props) => {
+  const { t } = useTranslation(['common', 'dialogs']);
   const {
     formState,
-    /* eslint-disable @typescript-eslint/no-unused-vars */
-    stereoParity,
-    /* eslint-enable @typescript-eslint/no-unused-vars */
     isMultipleAtoms = false,
     isRestoredModal,
+    isMonomerCreationWizardActive = false,
     ...rest
   } = props;
   const [isCustomQuery, setIsCustomQuery] = useState(Boolean(rest.customQuery));
@@ -99,7 +102,14 @@ const Atom: FC<Props> = (props: Props) => {
     isCustomQuery ? [] : ['General'],
   );
   const handleAccordionChange = (accordion) => () => {
-    if (isCustomQuery) return;
+    if (isMonomerCreationWizardActive) {
+      return;
+    }
+
+    if (isCustomQuery) {
+      return;
+    }
+
     const isExpand = !expandedAccordions.includes(accordion);
     setExpandedAccordions(
       isExpand
@@ -111,26 +121,33 @@ const Atom: FC<Props> = (props: Props) => {
   };
 
   const handleCustomQueryCheckBoxChange = (
-    value: boolean,
+    isCustomQueryEnabled: boolean,
     formState,
     setCustomQuery: (value: string) => void,
   ) => {
-    const query = value ? getAtomCustomQuery(formState) : '';
-    setCustomQuery(query);
-    setIsCustomQuery(value);
+    if (isMonomerCreationWizardActive) {
+      return;
+    }
+
+    const query = isCustomQueryEnabled ? getAtomCustomQuery(formState) : '';
+    setIsCustomQuery(isCustomQueryEnabled);
     setExpandedAccordions([]);
+    setCustomQuery(query);
   };
 
   const customValid = useMemo(() => {
     const atomType = formState.result.atomType;
+    const disableQueryElements =
+      SettingsManager.getOptions().disableQueryElements;
     return {
       label: (label: string) =>
         atomValid(label, isMultipleAtoms, atomType, isCustomQuery),
       pseudo: (value: string) =>
-        pseudoAtomValid(value, atomType, isCustomQuery),
+        pseudoAtomValid(value, atomType, isCustomQuery, disableQueryElements),
       atomList: (value: string) =>
         AtomListValid(value, atomType, isCustomQuery),
-      charge: (charge) => chargeValid(charge, isMultipleAtoms, isCustomQuery),
+      charge: (charge) =>
+        chargeValid(charge, isMultipleAtoms, isCustomQuery) ?? false,
       customQuery: (value: string) => customQueryValid(value, isCustomQuery),
     };
   }, [formState.result.atomType, isCustomQuery, isMultipleAtoms]);
@@ -138,9 +155,10 @@ const Atom: FC<Props> = (props: Props) => {
   const itemGroups = [
     {
       groupName: 'General',
+      groupLabel: t('dialogs:toolbox.atom.generalGroup'),
       component: (
         <div>
-          <AtomElement formState={formState} className=""></AtomElement>
+          <AtomElement formState={formState}></AtomElement>
           <Field name="alias" data-testid="alias" />
           <Field
             name="charge"
@@ -155,13 +173,13 @@ const Atom: FC<Props> = (props: Props) => {
           <Field
             name="explicitValence"
             component={Select}
-            options={getSelectOptionsFromSchema(atomProps.explicitValence)}
+            options={getSelectOptionsFromSchema(atomProps.explicitValence, t)}
             data-testid="explicitValence"
           />
           <Field
             name="radical"
             component={Select}
-            options={getSelectOptionsFromSchema(atomProps.radical)}
+            options={getSelectOptionsFromSchema(atomProps.radical, t)}
             data-testid="radical"
           />
         </div>
@@ -169,6 +187,7 @@ const Atom: FC<Props> = (props: Props) => {
     },
     {
       groupName: 'Query specific',
+      groupLabel: t('dialogs:toolbox.atom.querySpecificGroup'),
       component: (
         <div className={classes.querySpecific}>
           {querySpecificFields.map((field) => {
@@ -178,7 +197,7 @@ const Atom: FC<Props> = (props: Props) => {
                   key={field.name}
                   name={field.name}
                   component={Select}
-                  options={getSelectOptionsFromSchema(atomProps[field.name])}
+                  options={getSelectOptionsFromSchema(atomProps[field.name], t)}
                   data-testid={field.name}
                 />
               );
@@ -191,12 +210,14 @@ const Atom: FC<Props> = (props: Props) => {
     },
     {
       groupName: 'Reaction flags',
+      groupLabel: t('dialogs:toolbox.atom.reactionFlagsGroup'),
       component: (
         <div className={classes.reactionFlags}>
           <Field
             name="invRet"
             component={Select}
-            options={getSelectOptionsFromSchema(atomProps.invRet)}
+            options={getSelectOptionsFromSchema(atomProps.invRet, t)}
+            data-testid="inversion"
           />
           <Field
             name="exactChangeFlag"
@@ -210,12 +231,12 @@ const Atom: FC<Props> = (props: Props) => {
 
   return (
     <Dialog
-      title="Atom Properties"
+      title={t('dialogs:toolbox.atom.dialogTitle')}
       className={classes.atomProps}
       result={() => formState.result}
       valid={() => formState.valid}
       params={rest}
-      buttonsNameMap={{ OK: 'Apply' }}
+      buttonsNameMap={{ OK: t('common:button.apply') }}
       buttons={['Cancel', 'OK']}
       withDivider
     >
@@ -226,17 +247,23 @@ const Atom: FC<Props> = (props: Props) => {
         {...formState}
       >
         <div className={classes.accordionWrapper}>
-          {itemGroups.map(({ groupName, component }) => {
+          {itemGroups.map(({ groupName, groupLabel, component }) => {
             const shouldGroupBeRended = expandedAccordions.includes(groupName);
+            const isDisabled =
+              isMonomerCreationWizardActive &&
+              (groupName === 'Query specific' ||
+                groupName === 'Reaction flags');
+
             return (
               <div key={groupName} data-testid={`${groupName}-section`}>
-                <div
+                <button
                   onClick={handleAccordionChange(groupName)}
                   className={classes.accordionSummaryWrapper}
-                  aria-disabled={isCustomQuery}
+                  disabled={isCustomQuery || isDisabled}
+                  type="button"
                 >
                   <div className={classes.accordionSummary}>
-                    <span>{groupName}</span>
+                    <span>{groupLabel}</span>
                     <Icon
                       className={clsx({
                         [classes.expandIcon]: true,
@@ -245,12 +272,13 @@ const Atom: FC<Props> = (props: Props) => {
                       name="chevron"
                     />
                   </div>
-                </div>
+                </button>
                 <div
                   className={clsx({
                     [classes.accordionDetailsWrapper]: true,
                     [classes.hiddenAccordion]: !shouldGroupBeRended,
                   })}
+                  data-testid={`${groupName}-wrapper`}
                 >
                   <div className={classes.accordionDetails}>{component}</div>
                 </div>
@@ -258,7 +286,10 @@ const Atom: FC<Props> = (props: Props) => {
             );
           })}
           {!SettingsManager.disableCustomQuery && (
-            <div className={classes.customQueryWrapper}>
+            <div
+              className={classes.customQueryWrapper}
+              aria-disabled={isMonomerCreationWizardActive}
+            >
               <CustomQueryField
                 name="customQuery"
                 labelPos="after"
@@ -266,6 +297,7 @@ const Atom: FC<Props> = (props: Props) => {
                 disabled={!isCustomQuery}
                 checkboxValue={isCustomQuery}
                 onCheckboxChange={handleCustomQueryCheckBoxChange}
+                maxLength={CUSTOM_QUERY_MAX_LENGTH}
                 data-testid="atom-custom-query"
               />
             </div>

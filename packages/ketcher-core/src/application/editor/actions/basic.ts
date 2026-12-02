@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,8 +17,13 @@
 import { AlignDescriptors, CanvasLoad } from '../operations';
 
 import { Action } from './action';
+import type { Struct } from 'domain/entities/struct';
+import type { ReStruct } from 'application/render';
 
-export function fromNewCanvas(restruct, struct) {
+/**
+Get action applied {@link struct} to {@link restruct}.
+*/
+export function fromNewCanvas(restruct: ReStruct, struct: Struct) {
   const action = new Action();
 
   action.addOp(new CanvasLoad(struct));

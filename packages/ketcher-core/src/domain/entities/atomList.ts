@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,7 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { ElementLabel, Elements } from 'domain/constants';
+import { type ElementLabel, Elements } from 'domain/constants';
 
 export interface AtomListParams {
   readonly notList: boolean;
@@ -34,7 +34,9 @@ export class AtomList {
     const labels: Array<ElementLabel> = [];
     for (const id of this.ids) {
       const currenElement = Elements.get(id);
-      currenElement && labels.push(currenElement!.label);
+      if (currenElement) {
+        labels.push(currenElement.label);
+      }
     }
 
     return labels;
@@ -49,10 +51,12 @@ export class AtomList {
   }
 
   equals(atomList: AtomList) {
+    const getSortedIds = (ids?: Array<number>) =>
+      [...(ids ?? [])].sort((a, b) => a - b).toString();
+
     return (
       this.notList === atomList.notList &&
-      (this.ids || []).sort().toString() ===
-        (atomList.ids || []).sort().toString()
+      getSortedIds(this.ids) === getSortedIds(atomList.ids)
     );
   }
 }

@@ -1,14 +1,14 @@
 import {
+  type ReStruct,
   Action,
   fromFragmentDeletion,
   fromItemsFuse,
   fromSgroupDeletion,
-  ReStruct,
   setExpandSGroup,
   SGroup,
   ReBond,
 } from 'ketcher-core';
-import Editor from '../../Editor';
+import type Editor from '../../Editor';
 import { getGroupIdsFromItemMaps } from './getGroupIdsFromItems';
 
 type MergeItems = {
@@ -19,14 +19,15 @@ type MergeItems = {
 
 export function dropAndMerge(
   editor: Editor,
-  mergeItems: any,
-  action?: Action,
+  mergeItems?: MergeItems | null,
+  action?: Action | null,
+  copyAction?: Action,
 ): Action {
   const restruct = editor.render.ctab;
   const isMerging = !!mergeItems;
-  let dropItemAction = new Action();
+  let dropItemAction = copyAction || new Action();
 
-  if (isMerging) {
+  if (mergeItems) {
     const expandGroupsAction = getExpandGroupsInMergeAction(
       editor.render.ctab,
       mergeItems,
@@ -47,7 +48,7 @@ export function dropAndMerge(
     dropItemAction = dropItemAction.mergeWith(action);
   }
 
-  const bonds = editor.selection()?.bonds ?? [];
+  const bonds = editor.explicitSelected()?.bonds ?? [];
   for (const bondId of bonds) {
     const rebond = restruct.bonds.get(bondId);
     if (rebond) {
@@ -71,7 +72,7 @@ function getExpandGroupsInMergeAction(
 ): Action {
   const action = new Action();
   const groupsInMerge = getGroupIdsFromItemMaps(restruct.molecule, mergeItems);
-  if (groupsInMerge.length) {
+  if (groupsInMerge.length > 0) {
     groupsInMerge.forEach((groupId) => {
       action.mergeWith(setExpandSGroup(restruct, groupId, { expanded: true }));
     });
@@ -81,16 +82,16 @@ function getExpandGroupsInMergeAction(
 }
 
 /**
- * @example
- * const mergeItems = {
- *   atomToFunctionalGroup: { 3 => 1 } // Drag atom-3 and drop on functional-group-1
- * }
- * // Given functional-group-1's attachment atom is atom-0
- * const [
- *   newMergeItems, // { atoms: { 3 => 0 } }
- *   action // action to remove non-attachment atoms and that S-Group
- * ] = extractAttachmentAtom(mergeItems)
- */
+@example
+const mergeItems = {
+  atomToFunctionalGroup: { 3 => 1 } // Drag atom-3 and drop on functional-group-1
+}
+// Given functional-group-1's attachment atom is atom-0
+const [
+  newMergeItems, // { atoms: { 3 => 0 } }
+  action // action to remove non-attachment atoms and that S-Group
+] = extractAttachmentAtom(mergeItems)
+*/
 function extractAttachmentAtom(mergeItems: MergeItems, editor: Editor) {
   const struct = editor.struct();
   const reStruct = editor.render.ctab;
@@ -109,20 +110,22 @@ function extractAttachmentAtom(mergeItems: MergeItems, editor: Editor) {
       reStruct.molecule,
     );
 
-    if (positionAtomId !== undefined) {
-      const atomsToDelete = [...SGroup.getAtoms(struct, sGroup)].filter(
-        (atomId) => atomId !== positionAtomId,
-      );
-      const bondsToDelete = [...SGroup.getBonds(struct, sGroup)];
-      action.mergeWith(fromSgroupDeletion(reStruct, functionalGroupId));
-      action.mergeWith(
-        fromFragmentDeletion(reStruct, {
-          atoms: atomsToDelete,
-          bonds: bondsToDelete,
-        }),
-      );
-      newMergeItems.atoms.set(srcAtomId, positionAtomId);
+    if (positionAtomId === undefined) {
+      return;
     }
+
+    const atomsToDelete = [...SGroup.getAtoms(struct, sGroup)].filter(
+      (atomId) => atomId !== positionAtomId,
+    );
+    const bondsToDelete = [...SGroup.getBonds(struct, sGroup)];
+    action.mergeWith(fromSgroupDeletion(reStruct, functionalGroupId));
+    action.mergeWith(
+      fromFragmentDeletion(reStruct, {
+        atoms: atomsToDelete,
+        bonds: bondsToDelete,
+      }),
+    );
+    newMergeItems.atoms.set(srcAtomId, positionAtomId);
   });
 
   return [newMergeItems, action] as const;

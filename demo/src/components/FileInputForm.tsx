@@ -31,42 +31,40 @@ const parseFile = (file): Promise<string> =>
 
     reader.readAsText(file, 'UTF-8');
 
-    reader.onload = function (evt) {
-      const fileContent = evt?.target?.result;
+    reader.onload = function (event_) {
+      const fileContent = event_?.target?.result;
       if (typeof fileContent === 'string') {
         resolve(fileContent);
       }
       resolve('');
     };
-    reader.onerror = function (err) {
-      reject(err);
+    reader.onerror = function () {
+      reject(new Error(reader.error?.message ?? 'Failed to read file'));
     };
   });
 
-const submitHandler = (event) => {
+const submitHandler = async (event) => {
   event.preventDefault();
   let file = event.target[0].files[0];
 
-  parseFile(file).then((str) => {
-    KetcherFunctions.renderFromCtab(str);
-  });
+  const string_ = await parseFile(file);
+  KetcherFunctions.renderFromCtab(string_);
 };
 
 interface FileInputProps {
-  printToTerminal: (str: string) => void;
+  printToTerminal: (string_: string) => void;
 }
 
 export const FileInputForm = ({ printToTerminal }: FileInputProps) => {
-  const [chosenFile, setFile] = useState('');
+  const [chosenFile, setChosenFile] = useState('');
 
-  const chooseFileHandler = (event) => {
+  const chooseFileHandler = async (event) => {
     const file: File = event.target.files[0];
-    setFile(file.name);
+    setChosenFile(file.name);
 
-    parseFile(file).then((str) => {
-      let message = 'Selected file content:' + str;
-      printToTerminal(message);
-    });
+    const string_ = await parseFile(file);
+    const message = 'Selected file content:' + string_;
+    printToTerminal(message);
   };
 
   return (
@@ -79,7 +77,7 @@ export const FileInputForm = ({ printToTerminal }: FileInputProps) => {
           sx={{ marginTop: '10px', lineHeight: '1.3' }}
           fullWidth
         >
-          Select file
+          Select file{/* no space before hidden input */}
           <input
             hidden
             type="file"

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,19 +14,19 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { AnyAction } from 'redux';
-import { appUpdate } from '../options';
+import type { AnyAction } from 'redux';
+import { appUpdate } from '../options/actions';
 import {
+  type SdfItem,
+  type Struct,
   SaltsAndSolventsProvider,
   FunctionalGroupsProvider,
-  SdfItem,
   SdfSerializer,
-  Struct,
 } from 'ketcher-core';
 import templatesRawData from '../../../../templates/salts-and-solvents.sdf';
 import { MODES } from 'src/constants';
 
-interface SaltsAndSolventsState {
+export interface SaltsAndSolventsState {
   lib: [];
   mode: string;
 }
@@ -36,17 +36,9 @@ const initialState: SaltsAndSolventsState = {
   mode: MODES.FG,
 };
 
-const saltsAndSolventsReducer = (
-  state = initialState,
-  { type, payload }: AnyAction,
-) => {
-  switch (type) {
-    case 'SALTS_AND_SOLVENTS_INIT':
-      return { ...state, ...payload };
-
-    default:
-      return state;
-  }
+const saltsAndSolventsReducer = (state = initialState, action: AnyAction) => {
+  const { type, payload } = action;
+  return type === 'SALTS_AND_SOLVENTS_INIT' ? { ...state, ...payload } : state;
 };
 
 export const initSaltsAndSolvents = (lib: SdfItem[]) => ({

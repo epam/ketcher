@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,22 +14,27 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { RxnArrow, RxnPlus, Struct } from 'domain/entities';
+import { RxnArrow } from 'domain/entities/rxnArrow';
+import { RxnPlus } from 'domain/entities/rxnPlus';
+import type { Struct } from 'domain/entities/struct';
+import type { KetReactionNode } from '../types';
 import { getNodeWithInvertedYCoord } from '../helpers';
 
-export function rxnToStruct(ketItem: any, struct: Struct): Struct {
+export function rxnToStruct(ketItem: KetReactionNode, struct: Struct): Struct {
   if (ketItem.type === 'arrow') {
-    struct.rxnArrows.add(new RxnArrow(getNodeWithInvertedYCoord(ketItem.data)));
+    const arrow = new RxnArrow(getNodeWithInvertedYCoord(ketItem.data));
+    arrow.setInitiallySelected(ketItem.selected);
+    struct.addRxnArrow(arrow);
   } else {
-    struct.rxnPluses.add(
-      new RxnPlus({
-        pp: {
-          x: ketItem.location[0],
-          y: -ketItem.location[1],
-          z: ketItem.location[2],
-        },
-      }),
-    );
+    const plus = new RxnPlus({
+      pp: {
+        x: ketItem.location[0],
+        y: -ketItem.location[1],
+        z: ketItem.location[2],
+      },
+    });
+    plus.setInitiallySelected(ketItem.selected);
+    struct.rxnPluses.add(plus);
   }
   return struct;
 }

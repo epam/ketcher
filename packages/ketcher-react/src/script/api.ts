@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,14 +14,14 @@
  * limitations under the License.
  ***************************************************************************/
 
-import {
+import type {
   InfoResult,
   StructService,
   StructServiceOptions,
   StructServiceProvider,
 } from 'ketcher-core';
 
-type Api = StructService & Promise<InfoResult>;
+export type Api = StructService & Promise<InfoResult>;
 
 // todo: remove - ?? should we? it's in use
 function createApi(
@@ -33,6 +33,7 @@ function createApi(
   const info = structService.info();
 
   return Object.assign(info, {
+    addKetcherId: structService.addKetcherId.bind(structService),
     info: structService.info.bind(structService),
     convert: structService.convert.bind(structService),
     layout: structService.layout.bind(structService),
@@ -47,6 +48,11 @@ function createApi(
     generateImageAsBase64:
       structService.generateImageAsBase64.bind(structService),
     getInChIKey: structService.getInChIKey.bind(structService),
+    toggleExplicitHydrogens:
+      structService.toggleExplicitHydrogens.bind(structService),
+    calculateMacromoleculeProperties:
+      structService.calculateMacromoleculeProperties.bind(structService),
+    destroy: structService.destroy?.bind(structService),
   });
 }
 

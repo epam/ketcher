@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,7 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { BaseCallProps, BaseProps } from '../../../modal.types';
+import type { BaseCallProps, BaseProps } from '../../../modal.types';
 import Form, {
   CustomQueryField,
   Field,
@@ -23,10 +23,15 @@ import Form, {
 import { Dialog } from '../../../../components';
 import Select from '../../../../../component/form/Select';
 import { getSelectOptionsFromSchema } from '../../../../../utils';
-import { bond as bondSchema } from '../../../../../data/schema/struct-schema';
+import {
+  bond as bondSchema,
+  CUSTOM_QUERY_MAX_LENGTH,
+} from '../../../../../data/schema/struct-schema';
 import classes from './Bond.module.less';
 import { useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Bond as CoreBond, SettingsManager } from 'ketcher-core';
+import { MONOMER_WIZARD_DISALLOWED_BOND_TYPES } from '../../../../components/ContextMenu/utils';
 
 interface BondSettings {
   type: string;
@@ -36,10 +41,14 @@ interface BondSettings {
 }
 interface BondProps extends BaseProps, BondSettings {}
 
-type Props = BondProps & BaseCallProps;
+type Props = BondProps &
+  BaseCallProps & {
+    isMonomerCreationWizardActive?: boolean;
+  };
 
 const Bond = (props: Props) => {
-  const { formState, ...rest } = props;
+  const { t } = useTranslation(['common', 'dialogs']);
+  const { formState, isMonomerCreationWizardActive = false, ...rest } = props;
   const bondProps = bondSchema.properties;
   const [isCustomQuery, setIsCustomQuery] = useState(Boolean(rest.customQuery));
   const previousSettings = useRef<BondSettings>({
@@ -48,6 +57,18 @@ const Bond = (props: Props) => {
     center: 0,
     customQuery: '',
   });
+  const bondTypeOptions = useMemo(
+    () =>
+      getSelectOptionsFromSchema(bondProps.type, t)
+        .filter((option) => option.value !== 'haptic')
+        .map((option) => ({
+          ...option,
+          disabled:
+            isMonomerCreationWizardActive &&
+            MONOMER_WIZARD_DISALLOWED_BOND_TYPES.includes(option.value),
+        })),
+    [bondProps.type, isMonomerCreationWizardActive, t],
+  );
   const customValid = useMemo(
     () => ({
       customQuery: (customQuery: string) =>
@@ -56,14 +77,19 @@ const Bond = (props: Props) => {
     [isCustomQuery],
   );
   const handleCustomQueryCheckBoxChange = (
-    value: boolean,
-    formState: BondSettings,
-    _,
-    updateFormState: (settings: BondSettings) => void,
+    isCustomQueryEnabled: boolean,
+    formState: Record<string, unknown>,
+    _: (value: unknown) => void,
+    updateFormState: (settings: Record<string, unknown>) => void,
   ) => {
-    setIsCustomQuery(value);
-    if (value) {
-      const { type, topology, center, customQuery } = formState;
+    if (isMonomerCreationWizardActive) {
+      return;
+    }
+
+    setIsCustomQuery(isCustomQueryEnabled);
+    if (isCustomQueryEnabled) {
+      const bondFormState = formState as unknown as BondSettings;
+      const { type, topology, center, customQuery } = bondFormState;
       previousSettings.current = {
         type,
         topology,
@@ -72,25 +98,27 @@ const Bond = (props: Props) => {
       };
     }
     updateFormState(
-      value
+      isCustomQueryEnabled
         ? {
             type: '',
             topology: null,
             center: null,
-            customQuery: getBondCustomQuery(formState),
+            customQuery: getBondCustomQuery(
+              formState as unknown as BondSettings,
+            ),
           }
-        : previousSettings.current,
+        : (previousSettings.current as unknown as Record<string, unknown>),
     );
   };
 
   return (
     <Dialog
-      title="Bond Properties"
+      title={t('dialogs:toolbox.bond.dialogTitle')}
       className={classes.bond}
       result={() => formState.result}
       valid={() => formState.valid}
       params={rest}
-      buttonsNameMap={{ OK: 'Apply' }}
+      buttonsNameMap={{ OK: t('common:button.apply') }}
       buttons={['Cancel', 'OK']}
       withDivider
     >
@@ -103,7 +131,7 @@ const Bond = (props: Props) => {
         <Field
           name="type"
           component={Select}
-          options={getSelectOptionsFromSchema(bondProps.type)}
+          options={bondTypeOptions}
           disabled={isCustomQuery}
           formName="bond-properties"
           data-testid="type"
@@ -111,28 +139,32 @@ const Bond = (props: Props) => {
         <Field
           name="topology"
           component={Select}
-          options={getSelectOptionsFromSchema(bondProps.topology)}
-          disabled={isCustomQuery}
+          options={getSelectOptionsFromSchema(bondProps.topology, t)}
+          disabled={isCustomQuery || isMonomerCreationWizardActive}
           formName="bond-properties"
           data-testid="topology"
         />
         <Field
           name="center"
           component={Select}
-          options={getSelectOptionsFromSchema(bondProps.center)}
-          disabled={isCustomQuery}
+          options={getSelectOptionsFromSchema(bondProps.center, t)}
+          disabled={isCustomQuery || isMonomerCreationWizardActive}
           formName="bond-properties"
           data-testid="reacting-center"
         />
         {!SettingsManager.disableCustomQuery && (
-          <div className={classes.customQueryWrapper}>
+          <div
+            className={classes.customQueryWrapper}
+            aria-disabled={isMonomerCreationWizardActive}
+          >
             <CustomQueryField
               name="customQuery"
               labelPos="after"
               className={classes.checkbox}
-              disabled={!isCustomQuery}
+              disabled={!isCustomQuery || isMonomerCreationWizardActive}
               checkboxValue={isCustomQuery}
               onCheckboxChange={handleCustomQueryCheckBoxChange}
+              maxLength={CUSTOM_QUERY_MAX_LENGTH}
               data-testid="bond-custom-query"
             />
           </div>
@@ -146,7 +178,10 @@ function customQueryValid(customQuery: string, isCustomQuery: boolean) {
   if (!isCustomQuery) {
     return true;
   }
-  const regex = new RegExp(bondSchema.properties.customQuery.pattern);
+  if (customQuery.length > CUSTOM_QUERY_MAX_LENGTH) {
+    return false;
+  }
+  const regex = new RegExp(bondSchema.properties.customQuery.pattern as string);
   const isValid = regex.test(customQuery);
   return isValid;
 }
@@ -170,11 +205,11 @@ function getBondCustomQuery(bond: BondSettings) {
     },
   };
 
-  if (type in patterns.bondType) {
+  if (Object.hasOwn(patterns.bondType, type)) {
     queryAttrsText += patterns.bondType[type];
   }
 
-  if (topology && topology in patterns.topology) {
+  if (topology && Object.hasOwn(patterns.topology, topology)) {
     if (queryAttrsText) {
       queryAttrsText += ';';
     }

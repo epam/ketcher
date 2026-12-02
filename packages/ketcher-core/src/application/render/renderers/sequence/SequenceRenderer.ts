@@ -1,0 +1,1517 @@
+import { provideEditorInstance } from 'application/editor/editorSingleton';
+import {
+  type ITwoStrandedChainItem,
+  ChainsCollection,
+} from 'domain/entities/monomer-chains/ChainsCollection';
+import { SequenceNodeRendererFactory } from 'application/render/renderers/sequence/SequenceNodeRendererFactory';
+import {
+  type BaseMonomer,
+  HydrogenBond,
+  MonomerToAtomBond,
+  Nucleotide,
+  Phosphate,
+  Sugar,
+  Vec2,
+} from 'domain/entities';
+import type { AttachmentPointName } from 'domain/types';
+import { PolymerBondSequenceRenderer } from 'application/render/renderers/sequence/PolymerBondSequenceRenderer';
+import {
+  getNextMonomerInChain,
+  getRnaBaseFromSugar,
+  getSugarFromRnaBase,
+  isRnaBaseOrAmbiguousRnaBase,
+} from 'domain/helpers/monomers';
+import { Nucleoside } from 'domain/entities/Nucleoside';
+import { BackBoneBondSequenceRenderer } from 'application/render/renderers/sequence/BackBoneBondSequenceRenderer';
+import { PolymerBond } from 'domain/entities/PolymerBond';
+import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
+import type { IBaseRenderer } from 'application/render/renderers/BaseRenderer';
+import { EmptySequenceNode } from 'domain/entities/EmptySequenceNode';
+import type { Chain } from 'domain/entities/monomer-chains/Chain';
+import type {
+  SubChainNode,
+  SequenceNode,
+} from 'domain/entities/monomer-chains/types';
+import type { CoreEditor } from 'application/editor/Editor';
+import { RestoreSequenceCaretPositionOperation } from 'application/editor/operations/modes';
+import { Command } from 'domain/entities/Command';
+import { NewSequenceButton } from 'application/render/renderers/sequence/ui-controls/NewSequenceButton';
+import { isNumber } from 'lodash';
+import { MonomerToAtomBondSequenceRenderer } from 'application/render/renderers/sequence/MonomerToAtomBondSequenceRenderer';
+import { SequenceViewModel } from 'application/render/renderers/sequence/SequenceViewModel/SequenceViewModel';
+import { sequenceRendererStore } from 'application/render/renderers/sequence/SequenceRendererStore';
+import { BackBoneSequenceNode } from 'domain/entities/BackBoneSequenceNode';
+import type { SequenceViewModelChain } from 'application/render/renderers/sequence/SequenceViewModel/SequenceViewModelChain';
+import { assert, SettingsManager } from 'utilities';
+import { SequenceEventDelegationManager } from './SequenceEventDelegationManager';
+import ZoomTool from 'application/editor/tools/Zoom';
+import { select } from 'd3';
+import { drawnStructuresSelector } from 'application/editor/constants';
+
+type BaseNodeSelection = {
+  nodeIndexOverall: number;
+  isNucleosideConnectedAndSelectedWithPhosphate?: boolean;
+  hasR1Connection?: boolean;
+};
+
+type SequenceBondRenderer =
+  PolymerBondSequenceRenderer | MonomerToAtomBondSequenceRenderer;
+
+export type NodeSelection = BaseNodeSelection & {
+  node: SubChainNode;
+  twoStrandedNode?: ITwoStrandedChainItem;
+};
+
+export type TwoStrandedNodeSelection = BaseNodeSelection & {
+  node: ITwoStrandedChainItem;
+};
+
+export type TwoStrandedNodesSelection = TwoStrandedNodeSelection[][];
+export type NodesSelection = NodeSelection[][];
+
+export type SetCaretPositionOptions = {
+  afterRowEnd?: boolean;
+};
+
+export class SequenceRenderer {
+  private static caretPositionValue = -1;
+  private static lastUserDefinedCaretPositionValue = 0;
+  private static chainsCollectionValue: ChainsCollection;
+  private static lastChainStartPositionValue: Vec2;
+
+  private static newSequenceButtons: NewSequenceButton[] = [];
+  private static readonly sequenceBondRenderers =
+    new Set<SequenceBondRenderer>();
+  private static isCaretAfterRowEndValue = false;
+
+  public static get caretPosition(): number {
+    return this.caretPositionValue;
+  }
+
+  private static set caretPosition(value: number) {
+    this.caretPositionValue = value;
+  }
+
+  public static get lastUserDefinedCaretPosition(): number {
+    return this.lastUserDefinedCaretPositionValue;
+  }
+
+  private static set lastUserDefinedCaretPosition(value: number) {
+    this.lastUserDefinedCaretPositionValue = value;
+  }
+
+  public static get chainsCollection(): ChainsCollection {
+    return this.chainsCollectionValue;
+  }
+
+  private static set chainsCollection(value: ChainsCollection) {
+    this.chainsCollectionValue = value;
+  }
+
+  public static get lastChainStartPosition(): Vec2 {
+    return this.lastChainStartPositionValue;
+  }
+
+  private static set lastChainStartPosition(value: Vec2) {
+    this.lastChainStartPositionValue = value;
+  }
+
+  public static get sequenceViewModel(): SequenceViewModel {
+    return sequenceRendererStore.sequenceViewModel;
+  }
+
+  private static set sequenceViewModel(value: SequenceViewModel) {
+    sequenceRendererStore.setSequenceViewModel(value);
+  }
+
+  public static show(
+    chainsCollection: ChainsCollection,
+    chainBeforeNewEmptyChainIndex?: number,
+  ) {
+    this.clear();
+    SequenceRenderer.chainsCollection = chainsCollection;
+    this.sequenceViewModel = new SequenceViewModel(chainsCollection);
+    const newEmptyChain = this.addNewEmptyChainIfNeeded(
+      chainBeforeNewEmptyChainIndex,
+    );
+    this.removeNewSequenceButtons();
+    this.showNodes(this.sequenceViewModel);
+    this.showBonds(this.chainsCollection);
+    this.attachDelegatedEvents();
+    if (newEmptyChain) {
+      this.setCaretToLastNodeInChain(newEmptyChain);
+    }
+  }
+
+  private static setCaretToLastNodeInChain(chain: SequenceViewModelChain) {
+    const emptyChainNodeIndex = this.sequenceViewModel.getNodeIndex(
+      chain.lastNode,
+    );
+
+    this.setCaretPosition(emptyChainNodeIndex);
+  }
+
+  public static removeNewSequenceButtons() {
+    this.newSequenceButtons.forEach((newSequenceButton) =>
+      newSequenceButton.remove(),
+    );
+    this.newSequenceButtons = [];
+  }
+
+  private static addNewEmptyChainIfNeeded(
+    chainBeforeNewEmptyChainIndex?: number,
+  ): SequenceViewModelChain | undefined {
+    if (this.sequenceViewModel.hasOnlyOneNewChain) {
+      return;
+    }
+
+    const emptyChainIndex = isNumber(chainBeforeNewEmptyChainIndex)
+      ? chainBeforeNewEmptyChainIndex + 1
+      : undefined;
+
+    if (isNumber(emptyChainIndex)) {
+      const emptyChain = this.sequenceViewModel.addEmptyChain(emptyChainIndex);
+
+      return emptyChain;
+    }
+
+    return undefined;
+  }
+
+  private static showNodes(sequenceViewModel: SequenceViewModel) {
+    let currentChainStartPosition = new Vec2(41.5, 41.5);
+    let currentMonomerIndexInChain = 0;
+    let currentMonomerIndexOverall = 0;
+    let hasAntisenseInRow = false;
+    let previousRowsWithAntisense = 0;
+    const isEditInRnaBuilderMode =
+      provideEditorInstance().isSequenceEditInRNABuilderMode;
+    const handledNodes = new Set<SequenceNode>();
+
+    sequenceViewModel.chains.forEach((chain, chainIndex) => {
+      currentMonomerIndexInChain = 0;
+      chain.forEachRow((row) => {
+        hasAntisenseInRow = false;
+
+        row.sequenceViewModelItems.forEach((chainItem) => {
+          const node = chainItem.senseNode;
+
+          if (node && handledNodes.has(node)) {
+            return;
+          }
+
+          let antisenseNodeRenderer: BaseSequenceItemRenderer | undefined;
+
+          if (
+            chainItem.antisenseNode &&
+            !handledNodes.has(chainItem.antisenseNode)
+          ) {
+            antisenseNodeRenderer = SequenceNodeRendererFactory.fromNode(
+              chainItem.antisenseNode,
+              currentChainStartPosition.add(new Vec2(0, 30)),
+              currentMonomerIndexInChain,
+              chainItem.antisenseNode === chain.lastNode.senseNode,
+              chainItem.antisenseChain ?? chainItem.chain,
+              currentMonomerIndexOverall,
+              this.caretPosition,
+              chainItem,
+              chainItem.antisenseNode?.monomer?.renderer,
+              previousRowsWithAntisense,
+            );
+
+            antisenseNodeRenderer.show();
+            chainItem.antisenseNode.monomers?.forEach((monomer) =>
+              monomer.setRenderer(
+                antisenseNodeRenderer as BaseSequenceItemRenderer,
+              ),
+            );
+            handledNodes.add(chainItem.antisenseNode);
+
+            if (
+              chainItem.antisenseNode instanceof EmptySequenceNode ||
+              chainItem.antisenseNode instanceof BackBoneSequenceNode
+            ) {
+              chainItem.antisenseNode.setRenderer(antisenseNodeRenderer);
+            }
+
+            if (!hasAntisenseInRow) {
+              hasAntisenseInRow = true;
+            }
+          }
+
+          if (!node) {
+            return;
+          }
+
+          const renderer = SequenceNodeRendererFactory.fromNode(
+            node,
+            currentChainStartPosition,
+            currentMonomerIndexInChain,
+            node === chainItem.chain.lastNode,
+            chainItem.chain,
+            currentMonomerIndexOverall,
+            this.caretPosition,
+            chainItem,
+            node.monomer.renderer,
+            previousRowsWithAntisense,
+          );
+
+          renderer.show();
+          node.monomers?.forEach((monomer) => monomer.setRenderer(renderer));
+          currentMonomerIndexInChain++;
+          currentMonomerIndexOverall++;
+          handledNodes.add(node);
+
+          if (antisenseNodeRenderer) {
+            renderer.setAntisenseNodeRenderer(antisenseNodeRenderer);
+          }
+
+          if (
+            node instanceof EmptySequenceNode ||
+            node instanceof BackBoneSequenceNode
+          ) {
+            node.setRenderer(renderer);
+          }
+        });
+
+        if (hasAntisenseInRow) {
+          previousRowsWithAntisense++;
+        }
+      });
+
+      currentChainStartPosition = this.getNextChainPosition(
+        currentChainStartPosition,
+        chain.length,
+      );
+
+      if (isEditInRnaBuilderMode) {
+        return;
+      }
+
+      const nextChain = sequenceViewModel.chains[chainIndex + 1];
+
+      // Extract actual Chain objects with type safety
+      const currentChain = chain.firstNode?.chain;
+      const nextChainObject = nextChain?.firstNode?.chain;
+
+      // Check if chains are connected via side-chain bonds
+      // If two sequences have at least one sidechain connection, the "plus" button between them should be absent
+      const hasSideChainConnection =
+        currentChain &&
+        nextChainObject &&
+        this.hasSideChainConnectionBetweenChains(currentChain, nextChainObject);
+
+      // Show PLUS button only if there are no side-chain connections between chains
+      if (!hasSideChainConnection) {
+        this.showNewSequenceButton(
+          chainIndex,
+          Math.max(
+            chain.lastRow.sequenceViewModelItems.length,
+            nextChain?.firstRow?.sequenceViewModelItems.length ?? 0,
+          ),
+        );
+      }
+    });
+
+    if (this.caretPosition > currentMonomerIndexOverall) {
+      this.setCaretPosition(currentMonomerIndexOverall);
+    }
+
+    this.lastChainStartPosition = currentChainStartPosition;
+  }
+
+  public static getNextChainPosition(
+    currentChainStartPosition: Vec2 = this.lastChainStartPosition,
+    previousChainLength: number = this.lastChainLength,
+  ) {
+    const lineLength = SettingsManager.editorLineLength['sequence-layout-mode'];
+    return new Vec2(
+      currentChainStartPosition.x,
+      currentChainStartPosition.y +
+        80 +
+        47 * Math.floor((previousChainLength - 1) / lineLength),
+    );
+  }
+
+  private static showBonds(chainsCollection: ChainsCollection) {
+    const handledMonomersToAttachmentPoints: Map<
+      BaseMonomer,
+      Set<AttachmentPointName>
+    > = new Map();
+    const handledHydrogenBonds: Set<HydrogenBond> = new Set();
+    const monomerToChain = chainsCollection.monomerToChain;
+
+    chainsCollection.chains.forEach((chain) => {
+      chain.subChains.forEach((subChain) => {
+        subChain.nodes.forEach((node) => {
+          if (node instanceof EmptySequenceNode) {
+            return;
+          }
+
+          node.monomers.forEach((monomer) => {
+            if (!handledMonomersToAttachmentPoints.has(monomer)) {
+              handledMonomersToAttachmentPoints.set(monomer, new Set());
+            }
+
+            monomer.forEachBond((polymerBond, attachmentPointName) => {
+              if (polymerBond instanceof HydrogenBond) {
+                const isBondInOneChain =
+                  polymerBond.secondMonomer &&
+                  monomerToChain.get(polymerBond.firstMonomer) ===
+                    monomerToChain.get(polymerBond.secondMonomer);
+
+                if (isBondInOneChain || handledHydrogenBonds.has(polymerBond)) {
+                  return;
+                }
+
+                const bondRenderer = new PolymerBondSequenceRenderer(
+                  polymerBond,
+                );
+
+                this.showBondRenderer(bondRenderer);
+                polymerBond.setRenderer(bondRenderer);
+                handledHydrogenBonds.add(polymerBond);
+
+                return;
+              }
+
+              const handledAttachmentPoints =
+                handledMonomersToAttachmentPoints.get(
+                  monomer,
+                ) as Set<AttachmentPointName>;
+
+              if (polymerBond instanceof MonomerToAtomBond) {
+                const bondRenderer = new MonomerToAtomBondSequenceRenderer(
+                  polymerBond,
+                  node,
+                );
+
+                this.showBondRenderer(bondRenderer);
+                polymerBond.setRenderer(bondRenderer);
+                handledAttachmentPoints.add(attachmentPointName);
+
+                return;
+              }
+
+              if (!subChain.bonds.includes(polymerBond)) {
+                subChain.addBond(polymerBond);
+              }
+              if (!polymerBond.isSideChainConnection) {
+                polymerBond.setRenderer(
+                  new BackBoneBondSequenceRenderer(polymerBond),
+                );
+                return;
+              }
+
+              if (handledAttachmentPoints.has(attachmentPointName)) {
+                return;
+              }
+
+              const anotherMonomer = polymerBond.getAnotherEntity(
+                monomer,
+              ) as BaseMonomer;
+
+              // Skip rendering side bonds when both monomers map to the same sequence node
+              // (e.g., CHEM self-loops or bonds within the same LinkerSequenceNode).
+              if (
+                monomer.renderer &&
+                monomer.renderer === anotherMonomer.renderer
+              ) {
+                return;
+              }
+
+              // Skip handling side chains for sugar(R3) + base(R1) connections.
+              if (
+                (monomer instanceof Sugar &&
+                  getRnaBaseFromSugar(monomer) === anotherMonomer) ||
+                (anotherMonomer instanceof Sugar &&
+                  getRnaBaseFromSugar(anotherMonomer) === monomer)
+              ) {
+                return;
+              }
+
+              let bondRenderer: SequenceBondRenderer;
+
+              // If side connection comes from rna base then take connected sugar and draw side connection from it
+              // because for rna we display only one letter instead of three
+              const connectedSugarToBase = getSugarFromRnaBase(anotherMonomer);
+              bondRenderer =
+                connectedSugarToBase &&
+                isRnaBaseOrAmbiguousRnaBase(anotherMonomer)
+                  ? new PolymerBondSequenceRenderer(
+                      new PolymerBond(monomer, connectedSugarToBase),
+                    )
+                  : new PolymerBondSequenceRenderer(polymerBond);
+              this.showBondRenderer(bondRenderer);
+              polymerBond.setRenderer(bondRenderer);
+              handledAttachmentPoints.add(attachmentPointName);
+
+              if (!handledMonomersToAttachmentPoints.get(anotherMonomer)) {
+                handledMonomersToAttachmentPoints.set(
+                  anotherMonomer,
+                  new Set(),
+                );
+              }
+              const anotherMonomerHandledAttachmentPoints =
+                handledMonomersToAttachmentPoints.get(
+                  anotherMonomer,
+                ) as Set<AttachmentPointName>;
+
+              anotherMonomerHandledAttachmentPoints.add(
+                anotherMonomer?.getAttachmentPointByBond(
+                  polymerBond,
+                ) as AttachmentPointName,
+              );
+            });
+          });
+        });
+      });
+      if (!chain.isCyclic) {
+        return;
+      }
+
+      const polymerBond = chain.firstMonomer?.attachmentPointsToBonds
+        .R1 as PolymerBond;
+      const bondRenderer = new PolymerBondSequenceRenderer(
+        polymerBond,
+        chain.firstNode,
+        chain.lastNonEmptyNode,
+      );
+      this.showBondRenderer(bondRenderer);
+      polymerBond.setRenderer(bondRenderer);
+    });
+  }
+
+  public static showBondRenderer(bondRenderer: SequenceBondRenderer) {
+    bondRenderer.show();
+    this.sequenceBondRenderers.add(bondRenderer);
+  }
+
+  public static get isCaretAfterRowEnd() {
+    return this.isCaretAfterRowEndValue;
+  }
+
+  private static set isCaretAfterRowEnd(isAfterRowEnd: boolean) {
+    this.isCaretAfterRowEndValue = isAfterRowEnd;
+  }
+
+  public static setCaretPosition(
+    caretPosition: number,
+    options?: SetCaretPositionOptions,
+  ) {
+    this.isCaretAfterRowEnd = options?.afterRowEnd ?? false;
+    const editor = provideEditorInstance();
+    const oldActiveTwoStrandedNode = this.currentEdittingNode;
+
+    if (oldActiveTwoStrandedNode) {
+      const renderer = oldActiveTwoStrandedNode.senseNode?.renderer;
+
+      assert(renderer instanceof BaseSequenceItemRenderer);
+
+      const isAfterRowEnd =
+        this.isCaretAfterRowEnd && this.isCurrentCaretAtLastInFullRow;
+      renderer?.redrawCaret(caretPosition, isAfterRowEnd);
+      if (renderer.antisenseNodeRenderer) {
+        renderer.antisenseNodeRenderer?.redrawCaret(
+          caretPosition,
+          isAfterRowEnd,
+        );
+      }
+    }
+    SequenceRenderer.caretPosition = caretPosition;
+    const newActiveTwoStrandedNode = this.currentEdittingNode;
+    const renderer = newActiveTwoStrandedNode?.senseNode?.renderer;
+
+    if (!newActiveTwoStrandedNode) {
+      return;
+    }
+
+    assert(renderer instanceof BaseSequenceItemRenderer);
+
+    if (editor.isSequenceEditMode) {
+      const isAfterRowEnd =
+        this.isCaretAfterRowEnd && this.isCurrentCaretAtLastInFullRow;
+      renderer?.redrawCaret(caretPosition, isAfterRowEnd);
+      renderer?.antisenseNodeRenderer?.redrawCaret(
+        caretPosition,
+        isAfterRowEnd,
+      );
+    }
+
+    this.sequenceViewModel.forEachNode(({ twoStrandedNode }) => {
+      const senseRenderer = twoStrandedNode.senseNode?.renderer;
+      const antisenseRenderer = twoStrandedNode.antisenseNode?.renderer;
+
+      if (senseRenderer instanceof BaseSequenceItemRenderer) {
+        senseRenderer.redrawCounter(caretPosition);
+      }
+
+      if (antisenseRenderer instanceof BaseSequenceItemRenderer) {
+        antisenseRenderer.redrawCounter(caretPosition);
+      }
+    });
+  }
+
+  public static rerenderCaret() {
+    this.setCaretPosition(this.caretPosition);
+  }
+
+  public static forEachNode(
+    forEachCallback: (params: {
+      chainIndex: number;
+      chain: SequenceViewModelChain;
+      nodeIndex: number;
+      nodeIndexOverall: number;
+      twoStrandedNode: ITwoStrandedChainItem;
+    }) => void,
+  ) {
+    this.sequenceViewModel?.forEachNode(forEachCallback);
+  }
+
+  public static setCaretPositionBySequenceItemRenderer(
+    sequenceItemRenderer: IBaseRenderer,
+  ) {
+    let newCaretPosition = -1;
+
+    this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+      if (
+        twoStrandedNode.senseNode?.renderer === sequenceItemRenderer ||
+        twoStrandedNode.antisenseNode?.renderer === sequenceItemRenderer
+      ) {
+        newCaretPosition = nodeIndexOverall;
+      }
+    });
+
+    this.setCaretPosition(newCaretPosition);
+  }
+
+  public static setCaretPositionByMonomer(monomer: BaseMonomer) {
+    let newCaretPosition = -1;
+
+    this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+      if (
+        twoStrandedNode.senseNode?.monomers.includes(monomer) ||
+        twoStrandedNode.antisenseNode?.monomers.includes(monomer)
+      ) {
+        newCaretPosition = nodeIndexOverall;
+      }
+    });
+
+    this.setCaretPosition(newCaretPosition);
+  }
+
+  public static setCaretPositionNextToMonomer(monomer: BaseMonomer) {
+    let newCaretPosition = -1;
+
+    this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+      if (
+        twoStrandedNode.senseNode?.monomers.includes(monomer) ||
+        twoStrandedNode.antisenseNode?.monomers.includes(monomer)
+      ) {
+        newCaretPosition = nodeIndexOverall;
+      }
+    });
+
+    if (newCaretPosition === -1) {
+      return;
+    }
+
+    this.setCaretPosition(newCaretPosition + 1);
+  }
+
+  public static setCaretPositionByNode(nodeToCompare: ITwoStrandedChainItem) {
+    let newCaretPosition = -1;
+
+    this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+      if (twoStrandedNode === nodeToCompare) {
+        newCaretPosition = nodeIndexOverall;
+      }
+    });
+
+    this.setCaretPosition(newCaretPosition);
+  }
+
+  public static getMonomersByCaretPositionRange(
+    startCaretPosition: number,
+    endCaretPosition,
+  ) {
+    const monomers: BaseMonomer[] = [];
+    this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+      if (
+        startCaretPosition > nodeIndexOverall ||
+        nodeIndexOverall >= (endCaretPosition ?? this.caretPosition)
+      ) {
+        return;
+      }
+
+      if (twoStrandedNode.senseNode?.monomer) {
+        monomers.push(twoStrandedNode.senseNode?.monomer);
+      }
+      if (twoStrandedNode.antisenseNode?.monomer) {
+        monomers.push(twoStrandedNode.antisenseNode?.monomer);
+      }
+    });
+    return monomers;
+  }
+
+  public static resetLastUserDefinedCaretPosition() {
+    this.lastUserDefinedCaretPosition = this.caretPosition;
+  }
+
+  private static get nodesGroupedByRows() {
+    const lineLength = SettingsManager.editorLineLength['sequence-layout-mode'];
+    const finalArray: Array<Array<ITwoStrandedChainItem>> = [];
+    let chainNodes: Array<ITwoStrandedChainItem> = [];
+    this.forEachNode(({ twoStrandedNode }) => {
+      chainNodes.push(twoStrandedNode);
+      if (!(twoStrandedNode.senseNode instanceof EmptySequenceNode)) {
+        return;
+      }
+
+      if (chainNodes.length > lineLength) {
+        while (chainNodes.length > 0) {
+          finalArray.push(chainNodes.splice(0, lineLength));
+        }
+      } else {
+        finalArray.push([...chainNodes]);
+      }
+      chainNodes = [];
+    });
+
+    return finalArray;
+  }
+
+  private static getNodeIndexInRowByGlobalIndex(nodeIndexOverall: number) {
+    let restNodes = nodeIndexOverall;
+    let nodeIndexInRow: number | undefined;
+
+    this.nodesGroupedByRows.forEach((row) => {
+      if (nodeIndexInRow === undefined && restNodes - row.length < 0) {
+        nodeIndexInRow = restNodes;
+      }
+      restNodes -= row.length;
+    });
+
+    return nodeIndexInRow;
+  }
+
+  private static get currentChainRow() {
+    const currentEdittingNode = this.currentEdittingNode;
+
+    return !currentEdittingNode
+      ? []
+      : (this.nodesGroupedByRows.find((idexRow) =>
+          idexRow.includes(currentEdittingNode),
+        ) ?? []);
+  }
+
+  private static get previousRowOfNodes() {
+    const currentEdittingNode = this.currentEdittingNode;
+
+    if (!currentEdittingNode) {
+      return [];
+    }
+
+    const index = this.nodesGroupedByRows.findIndex((row) =>
+      row.includes(currentEdittingNode),
+    );
+    return index > 0 ? this.nodesGroupedByRows[index - 1] : [];
+  }
+
+  private static get nextRowOfNodes() {
+    const currentEdittingNode = this.currentEdittingNode;
+
+    if (!currentEdittingNode) {
+      return [];
+    }
+
+    const currentIndex = this.nodesGroupedByRows.findIndex((row) =>
+      row.includes(currentEdittingNode),
+    );
+    return currentIndex !== -1 &&
+      currentIndex + 1 < this.nodesGroupedByRows.length
+      ? this.nodesGroupedByRows[currentIndex + 1]
+      : [];
+  }
+
+  public static moveCaretUp() {
+    const currentEdittingNode = this.currentEdittingNode;
+
+    if (!currentEdittingNode) {
+      return;
+    }
+
+    const currentNodeIndexInRow =
+      this.currentChainRow.indexOf(currentEdittingNode);
+
+    let newCaretPosition = this.caretPosition;
+    const symbolsBeforeCaretInCurrentRow = currentNodeIndexInRow;
+    const lastUserDefinedCursorPositionInRow =
+      this.getNodeIndexInRowByGlobalIndex(this.lastUserDefinedCaretPosition) ??
+      0;
+
+    newCaretPosition -= symbolsBeforeCaretInCurrentRow;
+    newCaretPosition -= Math.max(
+      this.previousRowOfNodes.length === 0 ? 0 : 1,
+      this.previousRowOfNodes.length - lastUserDefinedCursorPositionInRow,
+    );
+
+    this.setCaretPosition(newCaretPosition);
+  }
+
+  public static moveCaretDown() {
+    const currentEdittingNode = this.currentEdittingNode;
+
+    if (!currentEdittingNode) {
+      return;
+    }
+
+    const currentNodeIndexInRow =
+      this.currentChainRow.indexOf(currentEdittingNode);
+
+    let newCaretPosition = this.caretPosition;
+    const lastUserDefinedCursorPositionInRow =
+      this.getNodeIndexInRowByGlobalIndex(this.lastUserDefinedCaretPosition) ??
+      0;
+    const symbolsAfterCaretInCurrentRow =
+      this.currentChainRow.length - currentNodeIndexInRow;
+
+    newCaretPosition += symbolsAfterCaretInCurrentRow;
+    newCaretPosition += Math.min(
+      lastUserDefinedCursorPositionInRow,
+      this.nextRowOfNodes.length - 1,
+    );
+
+    this.setCaretPosition(newCaretPosition);
+  }
+
+  public static moveCaretForward() {
+    const operation = new RestoreSequenceCaretPositionOperation(
+      this.caretPosition,
+      this.nextCaretPosition ?? this.caretPosition,
+      (position) => this.setCaretPosition(position),
+    );
+    this.resetLastUserDefinedCaretPosition();
+
+    return operation;
+  }
+
+  public static moveCaretBack() {
+    const operation = new RestoreSequenceCaretPositionOperation(
+      this.caretPosition,
+      this.previousCaretPosition ?? this.caretPosition,
+      (position) => this.setCaretPosition(position),
+    );
+    this.resetLastUserDefinedCaretPosition();
+
+    return operation;
+  }
+
+  private static redrawCaretOnRenderer(
+    renderer: BaseSequenceItemRenderer,
+    isAfterRowEnd: boolean,
+  ) {
+    renderer.removeCaret();
+    if (isAfterRowEnd) {
+      renderer.showCaretAfterNode();
+    } else {
+      renderer.showCaret();
+    }
+  }
+
+  private static redrawCaretOnBothStrands(
+    node: ITwoStrandedChainItem,
+    isAfterRowEnd: boolean,
+  ) {
+    this.isCaretAfterRowEnd = isAfterRowEnd;
+    const renderer = node.senseNode?.renderer;
+
+    if (!(renderer instanceof BaseSequenceItemRenderer)) {
+      return;
+    }
+
+    this.redrawCaretOnRenderer(renderer, isAfterRowEnd);
+    if (renderer.antisenseNodeRenderer) {
+      this.redrawCaretOnRenderer(renderer.antisenseNodeRenderer, isAfterRowEnd);
+    }
+  }
+
+  public static get isCurrentCaretAtLastInFullRow(): boolean {
+    const currentNode = this.currentEdittingNode;
+    const currentRow = this.currentChainRow;
+    const lastNodeInRow = currentRow.at(-1);
+
+    return (
+      Boolean(currentNode) &&
+      currentNode === lastNodeInRow &&
+      !(lastNodeInRow?.senseNode instanceof EmptySequenceNode)
+    );
+  }
+
+  public static moveCaretForwardOrToRowEnd() {
+    if (this.isCaretAfterRowEnd) {
+      this.isCaretAfterRowEnd = false;
+      this.moveCaretForward();
+
+      return;
+    }
+
+    if (this.isCurrentCaretAtLastInFullRow) {
+      const lastNodeInRow = this.currentChainRow.at(-1);
+
+      if (!lastNodeInRow) {
+        return;
+      }
+
+      this.redrawCaretOnBothStrands(lastNodeInRow, true);
+    } else {
+      this.moveCaretForward();
+    }
+  }
+
+  public static moveCaretBackOrFromRowEnd() {
+    if (this.isCaretAfterRowEnd) {
+      const currentNode = this.currentEdittingNode;
+
+      if (currentNode) {
+        this.redrawCaretOnBothStrands(currentNode, false);
+      }
+
+      return;
+    }
+
+    const currentNode = this.currentEdittingNode;
+
+    if (!currentNode) {
+      return;
+    }
+
+    const currentRow = this.currentChainRow;
+    const currentNodeIndexInRow = currentRow.indexOf(currentNode);
+
+    if (currentNodeIndexInRow === 0) {
+      this.moveCaretBack();
+
+      if (this.isCurrentCaretAtLastInFullRow) {
+        const lastNodeInRow = this.currentChainRow.at(-1);
+
+        if (!lastNodeInRow) {
+          return;
+        }
+
+        this.redrawCaretOnBothStrands(lastNodeInRow, true);
+      }
+
+      return;
+    }
+
+    this.moveCaretBack();
+  }
+
+  public static moveCaretToRowStart() {
+    const currentEdittingNode = this.currentEdittingNode;
+
+    if (!currentEdittingNode) {
+      return;
+    }
+
+    const currentNodeIndexInRow =
+      this.currentChainRow.indexOf(currentEdittingNode);
+
+    this.setCaretPosition(this.caretPosition - currentNodeIndexInRow);
+    this.resetLastUserDefinedCaretPosition();
+  }
+
+  public static moveCaretToRowEnd() {
+    const currentEdittingNode = this.currentEdittingNode;
+
+    if (!currentEdittingNode) {
+      return;
+    }
+
+    const currentRow = this.currentChainRow;
+    const currentNodeIndexInRow = currentRow.indexOf(currentEdittingNode);
+    const lastNodeInRow = currentRow.at(-1);
+
+    if (!lastNodeInRow) {
+      return;
+    }
+
+    const isPartialRow = lastNodeInRow.senseNode instanceof EmptySequenceNode;
+
+    const offset = currentRow.length - 1 - currentNodeIndexInRow;
+
+    this.setCaretPosition(this.caretPosition + offset, {
+      afterRowEnd: !isPartialRow,
+    });
+
+    this.resetLastUserDefinedCaretPosition();
+  }
+
+  public static get currentChainIndex() {
+    let currentChainIndex = -1;
+
+    this.forEachNode(({ nodeIndexOverall, chainIndex }) => {
+      if (nodeIndexOverall === this.caretPosition) {
+        currentChainIndex = chainIndex;
+      }
+    });
+
+    return currentChainIndex;
+  }
+
+  public static get lastNodeCaretPosition(): number | undefined {
+    if (this.chainsCollection.chains.length === 0) {
+      return undefined;
+    }
+
+    let lastNodeIndex = -1;
+
+    this.forEachNode(() => {
+      lastNodeIndex++;
+    });
+
+    return lastNodeIndex === -1 ? undefined : lastNodeIndex;
+  }
+
+  public static getNodeByPointer(sequencePointer?: number) {
+    if (sequencePointer === undefined) return undefined;
+    let nodeToReturn: ITwoStrandedChainItem | undefined;
+
+    this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+      if (nodeIndexOverall === sequencePointer) {
+        nodeToReturn = twoStrandedNode;
+      }
+    });
+
+    return nodeToReturn;
+  }
+
+  public static get currentEdittingNode() {
+    return this.getNodeByPointer(this.caretPosition);
+  }
+
+  public static get currentChain() {
+    return this.chainsCollection.chains[this.currentChainIndex];
+  }
+
+  public static get previousChain() {
+    return this.sequenceViewModel.chains[this.currentChainIndex - 1];
+  }
+
+  public static get nextChain() {
+    return this.chainsCollection.chains[this.currentChainIndex + 1];
+  }
+
+  public static getLastNonEmptyNode(chain: Chain) {
+    const subChainBeforeLast = chain.subChains.at(-2);
+    return subChainBeforeLast?.nodes.at(-1);
+  }
+
+  public static getLastNode(chain: Chain) {
+    const lastSubChain = chain.subChains.at(-1);
+    return lastSubChain?.nodes.at(-1);
+  }
+
+  public static get nextNode() {
+    return this.getNodeByPointer(this.nextCaretPosition);
+  }
+
+  public static get previousNode() {
+    return this.getNodeByPointer(this.previousCaretPosition);
+  }
+
+  public static get nextNodeInSameChain() {
+    if (this.nextCaretPosition === this.caretPosition) {
+      return undefined;
+    }
+
+    const currentNode = this.currentEdittingNode;
+    const nextNodeInSameChain = this.getNodeByPointer(this.nextCaretPosition);
+
+    return nextNodeInSameChain?.chain === currentNode?.chain
+      ? nextNodeInSameChain
+      : undefined;
+  }
+
+  public static get previousNodeInSameChain() {
+    const currentEdittingNode = this.currentEdittingNode;
+
+    return !currentEdittingNode
+      ? undefined
+      : this.getPreviousNodeInSameChain(currentEdittingNode);
+  }
+
+  private static get nextCaretPosition(): number | undefined {
+    const nodeOnNextPosition = this.getNodeByPointer(this.caretPosition + 1);
+
+    return nodeOnNextPosition ? this.caretPosition + 1 : undefined;
+  }
+
+  public static get previousCaretPosition() {
+    const nodeOnPreviousPosition = this.getNodeByPointer(
+      this.caretPosition - 1,
+    );
+
+    return nodeOnPreviousPosition ? this.caretPosition - 1 : undefined;
+  }
+
+  public static get lastChain() {
+    return this.chainsCollection.chains[
+      this.chainsCollection.chains.length - 1
+    ];
+  }
+
+  public static get lastChainLength() {
+    return this.lastChain.length;
+  }
+
+  public static startNewSequence(indexOfRowBefore?: number) {
+    const editor = provideEditorInstance();
+    const oldNewSequenceChainIndex = this.sequenceViewModel.chains.findIndex(
+      (chain) => {
+        return chain.isNewSequenceChain;
+      },
+    );
+    const chainsCollection = ChainsCollection.fromMonomers([
+      ...editor.drawingEntitiesManager.monomers.values(),
+    ]);
+    chainsCollection.rearrange();
+
+    this.show(
+      chainsCollection,
+      oldNewSequenceChainIndex !== -1 &&
+        isNumber(indexOfRowBefore) &&
+        indexOfRowBefore > oldNewSequenceChainIndex
+        ? indexOfRowBefore - 1
+        : indexOfRowBefore,
+    );
+  }
+
+  public static getPreviousNodeInSameChain(
+    nodeToCompare: ITwoStrandedChainItem,
+  ): ITwoStrandedChainItem | undefined {
+    let previousNode: ITwoStrandedChainItem | undefined;
+    let previousNodeChainIndex = -1;
+    let nodeToReturn: ITwoStrandedChainItem | undefined;
+
+    this.forEachNode(({ twoStrandedNode, chainIndex }) => {
+      if (
+        nodeToCompare === twoStrandedNode &&
+        chainIndex === previousNodeChainIndex
+      ) {
+        nodeToReturn = previousNode;
+      }
+      previousNodeChainIndex = chainIndex;
+      previousNode = twoStrandedNode;
+    });
+
+    return nodeToReturn;
+  }
+
+  public static getNextNodeInSameChain(
+    nodeToCompare: ITwoStrandedChainItem,
+  ): ITwoStrandedChainItem | undefined {
+    let previousNode: ITwoStrandedChainItem | undefined;
+    let previousNodeChainIndex = -1;
+    let nodeToReturn: ITwoStrandedChainItem | undefined;
+
+    this.forEachNode(({ twoStrandedNode, chainIndex }) => {
+      if (
+        nodeToCompare === previousNode &&
+        chainIndex === previousNodeChainIndex
+      ) {
+        nodeToReturn = twoStrandedNode;
+      }
+      previousNodeChainIndex = chainIndex;
+      previousNode = twoStrandedNode;
+    });
+
+    return nodeToReturn;
+  }
+
+  public static getPreviousNode(nodeToCompare: ITwoStrandedChainItem) {
+    let previousNode: ITwoStrandedChainItem | undefined;
+    let nodeToReturn: ITwoStrandedChainItem | undefined;
+
+    this.forEachNode(({ twoStrandedNode }) => {
+      if (nodeToCompare === twoStrandedNode) {
+        nodeToReturn = previousNode;
+      }
+      previousNode = twoStrandedNode;
+    });
+
+    return nodeToReturn;
+  }
+
+  public static getNextNode(nodeToCompare: ITwoStrandedChainItem) {
+    let previousNode: ITwoStrandedChainItem | undefined;
+    let nodeToReturn: ITwoStrandedChainItem | undefined;
+
+    this.forEachNode(({ twoStrandedNode }) => {
+      if (previousNode === nodeToCompare) {
+        nodeToReturn = twoStrandedNode;
+      }
+      previousNode = twoStrandedNode;
+    });
+
+    return nodeToReturn;
+  }
+
+  public static shiftArrowSelectionInEditMode(event: KeyboardEvent) {
+    const editor = provideEditorInstance();
+    let modelChanges = new Command();
+    const arrowKey = event.code;
+
+    if (arrowKey === 'ArrowRight') {
+      const currentEdittingNode = this.currentEdittingNode;
+
+      if (!currentEdittingNode?.senseNode) {
+        return;
+      }
+
+      modelChanges = this.getShiftArrowChanges(editor, currentEdittingNode);
+      modelChanges.addOperation(this.moveCaretForward());
+    } else if (arrowKey === 'ArrowLeft') {
+      const previousNodeInSameChain = this.previousNodeInSameChain;
+
+      if (previousNodeInSameChain?.senseNode) {
+        modelChanges = this.getShiftArrowChanges(
+          editor,
+          previousNodeInSameChain,
+        );
+      } else if (this.previousChain.lastNode) {
+        const previousChainLastEmptyNode = this.previousChain.lastNode;
+
+        if (previousChainLastEmptyNode.senseNode) {
+          const result =
+            editor.drawingEntitiesManager.getAllSelectedEntitiesForSingleEntity(
+              previousChainLastEmptyNode.senseNode.monomer,
+            );
+          modelChanges.merge(result.command);
+        }
+
+        if (previousChainLastEmptyNode.antisenseNode) {
+          const result =
+            editor.drawingEntitiesManager.getAllSelectedEntitiesForSingleEntity(
+              previousChainLastEmptyNode.antisenseNode.monomer,
+            );
+          modelChanges.merge(result.command);
+        }
+      }
+      modelChanges.addOperation(this.moveCaretBack());
+    } else if (arrowKey === 'ArrowUp') {
+      const previousCaretPosition = this.caretPosition;
+      this.moveCaretUp();
+      const newCaretPosition = this.caretPosition;
+
+      this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+        if (
+          nodeIndexOverall < previousCaretPosition &&
+          nodeIndexOverall >= newCaretPosition &&
+          twoStrandedNode.senseNode
+        ) {
+          modelChanges.merge(
+            this.getShiftArrowChanges(editor, twoStrandedNode),
+          );
+        }
+      });
+    } else if (arrowKey === 'ArrowDown') {
+      const previousCaretPosition = this.caretPosition;
+      this.moveCaretDown();
+      const newCaretPosition = this.caretPosition;
+
+      this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+        if (
+          nodeIndexOverall >= previousCaretPosition &&
+          nodeIndexOverall < newCaretPosition &&
+          twoStrandedNode.senseNode
+        ) {
+          modelChanges.merge(
+            this.getShiftArrowChanges(editor, twoStrandedNode),
+          );
+        }
+      });
+    }
+    editor.renderersContainer.update(modelChanges);
+  }
+
+  private static getShiftArrowChanges(
+    editor: CoreEditor,
+    twoStrandedNode: ITwoStrandedChainItem,
+  ) {
+    const modelChanges = new Command();
+    const senseNodeMonomer = twoStrandedNode.senseNode?.monomer;
+    const antiSenseNodeMonomer = twoStrandedNode.antisenseNode?.monomer;
+    const shouldTurnOffSelection = senseNodeMonomer?.selected;
+
+    if (senseNodeMonomer) {
+      const result =
+        editor.drawingEntitiesManager.getAllSelectedEntitiesForSingleEntity(
+          senseNodeMonomer,
+        );
+      modelChanges.merge(
+        shouldTurnOffSelection
+          ? editor.drawingEntitiesManager.addDrawingEntitiesToSelection(
+              result.drawingEntities,
+            )
+          : result.command,
+      );
+    }
+
+    if (antiSenseNodeMonomer) {
+      const result =
+        editor.drawingEntitiesManager.getAllSelectedEntitiesForSingleEntity(
+          antiSenseNodeMonomer,
+        );
+      modelChanges.merge(
+        shouldTurnOffSelection
+          ? editor.drawingEntitiesManager.addDrawingEntitiesToSelection(
+              result.drawingEntities,
+            )
+          : result.command,
+      );
+    }
+
+    return modelChanges;
+  }
+
+  public static unselectEmptyAndBackboneSequenceNodes() {
+    const command = new Command();
+    const editor = provideEditorInstance();
+    this.forEachNode(({ twoStrandedNode }) => {
+      if (
+        twoStrandedNode.senseNode instanceof EmptySequenceNode ||
+        twoStrandedNode.senseNode instanceof BackBoneSequenceNode
+      ) {
+        command.merge(
+          editor.drawingEntitiesManager.unselectDrawingEntity(
+            twoStrandedNode.senseNode.monomer,
+          ),
+        );
+        twoStrandedNode.senseNode.renderer?.removeSelection();
+      }
+      if (
+        !(twoStrandedNode.antisenseNode instanceof EmptySequenceNode) &&
+        !(twoStrandedNode.antisenseNode instanceof BackBoneSequenceNode)
+      ) {
+        return;
+      }
+
+      command.merge(
+        editor.drawingEntitiesManager.unselectDrawingEntity(
+          twoStrandedNode.antisenseNode.monomer,
+        ),
+      );
+      twoStrandedNode.antisenseNode.renderer?.removeSelection();
+    });
+    return command;
+  }
+
+  public static get selections() {
+    const editor = provideEditorInstance();
+    const selections: TwoStrandedNodesSelection = [];
+    let lastSelectionRangeIndex = -1;
+    let previousNode: SequenceNode | undefined;
+
+    this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+      const nodeToCheck = twoStrandedNode.senseNode?.monomer.selected
+        ? twoStrandedNode.senseNode
+        : twoStrandedNode.antisenseNode;
+
+      if (nodeToCheck?.monomer.selected) {
+        const selection: Partial<TwoStrandedNodeSelection> = {};
+
+        // Add field 'isNucleosideConnectedAndSelectedWithPhosphate' to the Nucleoside elements
+        if (nodeToCheck instanceof Nucleoside) {
+          const nextMonomer = getNextMonomerInChain(nodeToCheck.sugar);
+
+          selection.isNucleosideConnectedAndSelectedWithPhosphate =
+            nextMonomer instanceof Phosphate &&
+            nextMonomer.selected &&
+            editor.drawingEntitiesManager.isNucleosideAndPhosphateConnectedAsNucleotide(
+              nodeToCheck,
+              nextMonomer,
+            );
+        }
+
+        // Add field 'hasR1Connection' to the Nucleotide/Nucleoside elements
+        if (
+          nodeToCheck instanceof Nucleotide ||
+          nodeToCheck instanceof Nucleoside
+        ) {
+          selection.hasR1Connection =
+            !!nodeToCheck.sugar.attachmentPointsToBonds.R1;
+        }
+
+        if (!previousNode?.monomer.selected) {
+          lastSelectionRangeIndex = selections.push([]) - 1;
+        }
+        selections[lastSelectionRangeIndex].push({
+          ...selection,
+          node: twoStrandedNode,
+          nodeIndexOverall,
+        });
+      }
+      previousNode = nodeToCheck;
+    });
+
+    return selections;
+  }
+
+  public static getRenderedStructuresBbox() {
+    let left: number | undefined;
+    let right: number | undefined;
+    let top: number | undefined;
+    let bottom: number | undefined;
+    this.forEachNode(({ twoStrandedNode }) => {
+      assert(
+        twoStrandedNode.senseNode?.monomer.renderer instanceof
+          BaseSequenceItemRenderer,
+      );
+      const nodePosition =
+        twoStrandedNode.senseNode.monomer.renderer
+          ?.scaledMonomerPositionForSequence;
+      left = left ? Math.min(left, nodePosition.x) : nodePosition.x;
+      right = right ? Math.max(right, nodePosition.x) : nodePosition.x;
+      top = top ? Math.min(top, nodePosition.y) : nodePosition.y;
+      bottom = bottom ? Math.max(bottom, nodePosition.y) : nodePosition.y;
+    });
+    assert(
+      left !== undefined &&
+        right !== undefined &&
+        top !== undefined &&
+        bottom !== undefined,
+      'Unable to calculate bounding box: no nodes found',
+    );
+    return {
+      left,
+      right,
+      top,
+      bottom,
+      width: right - left,
+      height: bottom - top,
+    };
+  }
+
+  public static getRendererByMonomer(monomer: BaseMonomer) {
+    let rendererToReturn: BaseSequenceItemRenderer | undefined;
+
+    this.forEachNode(({ twoStrandedNode }) => {
+      if (
+        !twoStrandedNode.senseNode?.monomers.includes(monomer) &&
+        !twoStrandedNode.antisenseNode?.monomers.includes(monomer)
+      ) {
+        return;
+      }
+
+      const renderer =
+        twoStrandedNode.senseNode?.renderer ??
+        twoStrandedNode.antisenseNode?.renderer;
+
+      if (renderer instanceof BaseSequenceItemRenderer) {
+        rendererToReturn = renderer;
+      }
+    });
+
+    return rendererToReturn;
+  }
+
+  /**
+  Checks if two chains have at least one side-chain connection between them.
+
+  @param chain1 - First chain to check
+  @param chain2 - Second chain to check
+  @returns true if any monomer in chain1 has a side-chain bond to any monomer in chain2
+
+  @example
+  // Two chains connected by R3-R3 bond
+  const hasConnection = hasSideChainConnectionBetweenChains(chainA, chainB);
+  // Returns: true
+
+  @remarks
+  - Returns false if either chain is empty or undefined
+  - Uses Set for O(1) lookup performance
+  - Only checks connections from chain1 to chain2 (assumes bidirectional bonds)
+  */
+  private static hasSideChainConnectionBetweenChains(
+    chain1: Chain,
+    chain2: Chain,
+  ): boolean {
+    // Defensive programming - handle null/undefined/empty chains
+    if (!chain1?.monomers?.length || !chain2?.monomers?.length) {
+      return false;
+    }
+
+    const chain2Monomers = new Set(chain2.monomers);
+
+    for (const monomer of chain1.monomers) {
+      const sideConnections = monomer.sideConnections;
+      if (!sideConnections?.length) continue; // Skip if no connections
+
+      for (const sideConnection of sideConnections) {
+        const anotherMonomer = sideConnection.getAnotherMonomer(monomer);
+        if (anotherMonomer && chain2Monomers.has(anotherMonomer)) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  public static showNewSequenceButton(indexOfRowBefore: number, width = 0) {
+    const newSequenceButton = new NewSequenceButton(indexOfRowBefore);
+    newSequenceButton.show();
+    newSequenceButton.setWidth(width);
+    this.newSequenceButtons.push(newSequenceButton);
+  }
+
+  public static isEmptyCanvas() {
+    return this.sequenceViewModel.hasOnlyOneNewChain;
+  }
+
+  public static get isCaretAtChainEnd() {
+    return this.currentEdittingNode?.senseNode instanceof EmptySequenceNode;
+  }
+
+  private static clearBondRenderers() {
+    this.sequenceBondRenderers.forEach((bondRenderer) => bondRenderer.remove());
+    this.sequenceBondRenderers.clear();
+  }
+
+  public static clear() {
+    this.clearBondRenderers();
+    this.sequenceViewModel?.forEachNode(({ twoStrandedNode }) => {
+      twoStrandedNode.senseNode?.renderer?.remove();
+      twoStrandedNode.antisenseNode?.renderer?.remove();
+    });
+
+    if (this.chainsCollection) {
+      const handledBonds = new Set();
+      this.chainsCollection.chains.forEach((chain) => {
+        chain.monomers.forEach((monomer) => {
+          monomer.forEachBond((bond) => {
+            if (handledBonds.has(bond)) {
+              return;
+            }
+
+            handledBonds.add(bond);
+            bond.renderer?.remove();
+          });
+        });
+      });
+    }
+    this.removeNewSequenceButtons();
+    this.removeDelegatedEvents();
+  }
+
+  private static attachDelegatedEvents() {
+    const canvas = ZoomTool.instance?.canvas || select(drawnStructuresSelector);
+    SequenceEventDelegationManager.instance.attachDelegatedEvents(canvas);
+  }
+
+  private static removeDelegatedEvents() {
+    SequenceEventDelegationManager.instance.removeDelegatedEvents();
+  }
+}

@@ -1,0 +1,78 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SelectCheckbox component should be rendered correctly > should render with boolean schema 1`] = `
+<DocumentFragment>
+  <select
+    class="_select_7bdd01"
+  >
+    <option
+      value="true"
+    >
+      on
+    </option>
+    <option
+      value="false"
+    >
+      off
+    </option>
+  </select>
+</DocumentFragment>
+`;
+
+exports[`SelectCheckbox component should be rendered correctly > should render with enum schema 1`] = `
+<DocumentFragment>
+  <fieldset>
+    <li
+      class="_fieldSetItem_7bdd01"
+    >
+      <label
+        class="_fieldSetLabel_7bdd01"
+      >
+        <input
+          class="_input_7bdd01"
+          type="radio"
+          value="option1"
+        />
+        <span
+          class="_radioButton_7bdd01"
+        />
+        Option 1
+      </label>
+    </li>
+    <li
+      class="_fieldSetItem_7bdd01"
+    >
+      <label
+        class="_fieldSetLabel_7bdd01"
+      >
+        <input
+          class="_input_7bdd01"
+          type="radio"
+          value="option2"
+        />
+        <span
+          class="_radioButton_7bdd01"
+        />
+        Option 2
+      </label>
+    </li>
+    <li
+      class="_fieldSetItem_7bdd01"
+    >
+      <label
+        class="_fieldSetLabel_7bdd01"
+      >
+        <input
+          class="_input_7bdd01"
+          type="radio"
+          value="option3"
+        />
+        <span
+          class="_radioButton_7bdd01"
+        />
+        Option 3
+      </label>
+    </li>
+  </fieldset>
+</DocumentFragment>
+`;

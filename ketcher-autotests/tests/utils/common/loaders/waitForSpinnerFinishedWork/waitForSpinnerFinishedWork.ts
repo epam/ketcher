@@ -1,11 +1,23 @@
 import { Page } from '@playwright/test';
+import { waitForRender } from '../waitForRender';
 
 export const waitForSpinnerFinishedWork = async (
   page: Page,
-  callback: VoidFunction,
+  callback: () => Promise<void>,
+  timeout = 260,
 ) => {
-  return Promise.all([
-    await callback(),
-    await page.waitForSelector('.loading-spinner', { state: 'detached' }),
-  ]);
+  const loadingSpinner = page.getByTestId('loading-spinner');
+
+  await waitForRender(
+    page,
+    async () => {
+      await callback();
+      do {
+        if ((await loadingSpinner.count()) === 0)
+          await page.waitForTimeout(200);
+        await loadingSpinner.first().waitFor({ state: 'detached' });
+      } while ((await loadingSpinner.count()) > 0);
+    },
+    timeout,
+  );
 };

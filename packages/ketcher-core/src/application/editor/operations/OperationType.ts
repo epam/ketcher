@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,6 +19,9 @@ export const OperationType = Object.freeze({
   ATOM_DELETE: 'Delete atom',
   ATOM_ATTR: 'Set atom attribute',
   ATOM_MOVE: 'Move atom',
+  ATTACHMENT_GROUP_ADD: 'Add attachment group',
+  ATTACHMENT_GROUP_DELETE: 'Delete attachment group',
+  ATTACHMENT_GROUP_ATTR: 'Set attachment group attribute',
   CALC_IMPLICIT_H: 'Calculate implicit hydrogen',
   BOND_ADD: 'Add bond',
   BOND_DELETE: 'Delete bond',
@@ -82,10 +85,33 @@ export const OperationType = Object.freeze({
   DRAWING_ENTITY_SELECT: 'Select drawing entity',
   DRAWING_ENTITY_HOVER: 'Hover drawing entity',
   SHOW_POLYMER_BOND_INFORMATION: 'Show polymer bond information',
+  IMAGE_UPSERT: 'Upsert image',
+  IMAGE_DELETE: 'Delete image',
+  IMAGE_MOVE: 'Move image',
+  IMAGE_RESIZE: 'Resize image',
+  MULTITAIL_ARROW_UPSERT: 'Upsert multitail arrow',
+  MULTITAIL_ARROW_DELETE: 'Delete multitail arrow',
+  MULTITAIL_ARROW_MOVE: 'Move multitail arrow',
+  MULTITAIL_ARROW_ADD_TAIL: 'Add multitail arrow tail',
+  MULTITAIL_ARROW_REMOVE_TAIL: 'Remove multitail arrow tail',
+  MULTITAIL_ARROW_RESIZE_HEAD_TAIL: 'Resize head tail',
+  MULTITAIL_ARROW_MOVE_HEAD_TAIL: 'Move head tail',
+  ROTATE_MONOMER: 'Rotate monomer',
+  FLIP_MONOMER: 'Flip monomer',
+  SHIFT_MONOMER: 'Shift monomer',
+  MONOMER_CREATION_ASSIGN_AA: 'Monomer creation :: Assign attachment atom',
+  MONOMER_CREATION_ASSIGN_LGA: 'Monomer creation :: Assign leaving atom',
+  MONOMER_CREATION_REASSIGN_AP: 'Monomer creation :: Reassign attachment point',
+  MONOMER_CREATION_REASSIGN_LGA:
+    'Monomer creation :: Reassign leaving group atom',
+  MONOMER_CREATION_REMOVE_AP: 'Monomer creation :: Remove attachment point',
+  MONOMER_CREATION_MARK_RNA_COMPONENT:
+    'Monomer creation :: Mark as RNA component',
 });
 
 export enum OperationPriority {
   ATOM_ATTR = 1,
+  ATTACHMENT_GROUP_ATTR = 1,
   BOND_ADD = 1,
   R_GROUP_ATTACHMENT_POINT_REMOVE = 1,
   ATOM_MOVE = 2,
@@ -95,8 +121,10 @@ export enum OperationPriority {
   S_GROUP_ATOM_ADD = 3,
   S_GROUP_ATTACHMENT_POINT_ADD = 3,
   R_GROUP_ATTACHMENT_POINT_ADD = 3,
+  S_GROUP_ATOM_REMOVE = 4,
   S_GROUP_ATTR = 4,
   ATOM_DELETE = 5,
+  ATTACHMENT_GROUP_DELETE = 5,
   FRAGMENT_STEREO_FLAG = 6,
   CALC_IMPLICIT_H = 10,
   FRAGMENT_DELETE_STEREO_ATOM = 90,

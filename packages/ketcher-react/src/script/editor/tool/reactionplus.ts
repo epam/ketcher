@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,36 +14,42 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { fromMultipleMove, fromPlusAddition } from 'ketcher-core';
-import Editor from '../Editor';
-import { Tool } from './Tool';
+import {
+  fromMultipleMove,
+  fromPlusAddition,
+  CoordinateTransformation,
+} from 'ketcher-core';
+import type Editor from '../Editor';
+import type { MoveDragContext, Tool } from './Tool';
 import { handleMovingPosibilityCursor } from '../utils';
 
 class ReactionPlusTool implements Tool {
   private readonly editor: Editor;
-  private dragCtx: any;
+  private dragCtx: MoveDragContext | undefined;
 
-  constructor(editor) {
+  constructor(editor: Editor) {
     this.editor = editor;
     this.editor.selection(null);
   }
 
-  mousedown(event) {
+  mousedown(event: PointerEvent) {
     const rnd = this.editor.render;
     const ci = this.editor.findItem(event, ['rxnPluses']);
 
-    if (ci && ci.map === 'rxnPluses') {
-      this.editor.hover(null);
-      this.editor.selection({ rxnPluses: [ci.id] });
-      this.dragCtx = { xy0: rnd.page2obj(event) };
+    if (ci?.map !== 'rxnPluses') {
+      return;
     }
+
+    this.editor.hover(null);
+    this.editor.selection({ rxnPluses: [ci.id] });
+    this.dragCtx = { xy0: CoordinateTransformation.pageToModel(event, rnd) };
   }
 
-  mousemove(event) {
+  mousemove(event: PointerEvent) {
     const editor = this.editor;
     const rnd = editor.render;
 
-    if ('dragCtx' in this) {
+    if (this.dragCtx) {
       if (this.dragCtx.action) {
         this.dragCtx.action.perform(rnd.ctab);
       }
@@ -51,7 +57,7 @@ class ReactionPlusTool implements Tool {
       this.dragCtx.action = fromMultipleMove(
         rnd.ctab,
         this.editor.selection() || {},
-        rnd.page2obj(event).sub(this.dragCtx.xy0),
+        CoordinateTransformation.pageToModel(event, rnd).sub(this.dragCtx.xy0),
       );
       editor.update(this.dragCtx.action, true);
     } else {
@@ -67,24 +73,28 @@ class ReactionPlusTool implements Tool {
   }
 
   mouseup() {
-    if (!this.dragCtx) {
-      return true;
+    if (this.dragCtx) {
+      if (this.dragCtx.action) {
+        this.editor.update(this.dragCtx.action); // TODO investigate, subsequent undo/redo fails
+      }
+
+      this.dragCtx = undefined;
     }
 
-    if (this.dragCtx.action) {
-      this.editor.update(this.dragCtx.action); // TODO investigate, subsequent undo/redo fails
-    }
-
-    delete this.dragCtx;
     return true;
   }
 
-  click(event) {
+  click(event: PointerEvent) {
     const rnd = this.editor.render;
     const ci = this.editor.findItem(event, ['rxnPluses']);
 
     if (!ci) {
-      this.editor.update(fromPlusAddition(rnd.ctab, rnd.page2obj(event)));
+      this.editor.update(
+        fromPlusAddition(
+          rnd.ctab,
+          CoordinateTransformation.pageToModel(event, rnd),
+        ),
+      );
     }
   }
 }

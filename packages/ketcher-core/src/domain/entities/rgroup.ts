@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,7 +15,7 @@
  ***************************************************************************/
 
 import { Pile } from './pile';
-import { Pool } from './pool';
+import type { Pool } from './pool';
 
 export interface RGroupAttributes {
   index?: number;
@@ -24,6 +24,10 @@ export interface RGroupAttributes {
   range?: string;
 }
 export class RGroup {
+  static findRGroupByFragment(rgroups: Pool<RGroup>, frid: number) {
+    return rgroups.find((_rgid, rgroup) => rgroup.frags.has(frid));
+  }
+
   frags: Pile<number>;
   resth: boolean;
   range: string;
@@ -32,14 +36,10 @@ export class RGroup {
 
   constructor(atrributes?: RGroupAttributes) {
     this.frags = new Pile<number>();
-    this.resth = atrributes?.resth || false;
-    this.range = atrributes?.range || '';
-    this.ifthen = atrributes?.ifthen || 0;
-    this.index = atrributes?.index || -1;
-  }
-
-  static findRGroupByFragment(rgroups: Pool<RGroup>, frid: number) {
-    return rgroups.find((_rgid, rgroup) => rgroup.frags.has(frid));
+    this.resth = atrributes?.resth ?? false;
+    this.range = atrributes?.range ?? '';
+    this.ifthen = atrributes?.ifthen ?? 0;
+    this.index = atrributes?.index ?? -1;
   }
 
   getAttrs(): RGroupAttributes {
@@ -52,12 +52,17 @@ export class RGroup {
   }
 
   clone(fidMap?: Map<number, number> | null): RGroup {
-    const ret = new RGroup(this);
+    const returnValue = new RGroup(this);
     this.frags.forEach((fid) => {
-      if (!fidMap || fidMap.has(fid)) {
-        ret.frags.add(fidMap ? fidMap.get(fid)! : fid);
+      if (fidMap) {
+        const mappedFid = fidMap.get(fid);
+        if (mappedFid !== undefined) {
+          returnValue.frags.add(mappedFid);
+        }
+      } else {
+        returnValue.frags.add(fid);
       }
     });
-    return ret;
+    return returnValue;
   }
 }

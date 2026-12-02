@@ -1,19 +1,36 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-import { Vec2 } from 'ketcher-core';
+import {
+  AttachmentGroup,
+  Atom,
+  Bond,
+  Render,
+  Struct,
+  Vec2,
+} from 'ketcher-core';
+import type { RaphaelSet } from 'raphael';
 import Editor from '../Editor';
 import RotateTool from './rotate';
-import SelectTool from './select';
+import SelectTool from './select/select';
 import RotateController, { getDifference } from './rotate-controller';
 
 describe('Rotate controller', () => {
+  beforeAll(() => {
+    globalThis.window.PointerEvent = MouseEvent as any;
+  });
+
   /**
    * Steps to check manually:
    * Select one atom / functional group using Select Tool
    */
   it(`hides for only one visible atom`, () => {
-    // @ts-ignore
-    const tool = () => new SelectTool();
-    const paper = jest.fn();
+    const ketcherId = '1';
+    const mockEditor = new Editor(
+      ketcherId,
+      document as unknown as HTMLElement,
+      {},
+      {},
+    );
+    const tool = () => new SelectTool(mockEditor, 'rectangle');
+    const paper = vi.fn();
     const selection = () => null;
     const visibleAtoms = [1];
     const editor = {
@@ -29,21 +46,17 @@ describe('Rotate controller', () => {
       },
     };
     const controller = new RotateController(editor as any);
-    // @ts-ignore
-    controller.rotateTool.getCenter = () => new Vec2();
+    controller['rotateTool'].getCenter = () => new Vec2();
     expect(tool()).toBeInstanceOf(SelectTool);
     expect(selection()).toBe(null);
 
-    // @ts-ignore
-    controller.show();
-    expect(paper).toBeCalledTimes(0);
+    controller['show']();
+    expect(paper).toHaveBeenCalledTimes(0);
 
     visibleAtoms.push(2);
-    // @ts-ignore
-    controller.rotateTool.getCenter = () => new Vec2();
+    controller['rotateTool'].getCenter = () => new Vec2();
     expect(() => {
-      // @ts-ignore
-      controller.show();
+      controller['show']();
     }).toThrow();
   });
 
@@ -53,9 +66,15 @@ describe('Rotate controller', () => {
    * 2. click Rotate Tool
    */
   it('hides when active tool is not SelectTool', () => {
-    const editor = new Editor(document, {});
+    const ketcherId = '1';
+    const editor = new Editor(
+      ketcherId,
+      document as unknown as HTMLElement,
+      {},
+      {},
+    );
     const NonSelectTool = new RotateTool(editor, undefined);
-    const paper = jest.fn();
+    const paper = vi.fn();
     const visibleAtoms = [0, 1];
     const controller = new RotateController({
       selection: () => null,
@@ -63,21 +82,18 @@ describe('Rotate controller', () => {
       render: {
         paper,
         ctab: {
-          // @ts-ignore
           molecule: {
             getSelectedVisibleAtoms: () => visibleAtoms,
           },
         },
       },
     } as any);
-    // @ts-ignore
-    controller.rotateTool.getCenter = () => new Vec2();
+    controller['rotateTool'].getCenter = () => new Vec2();
     expect(visibleAtoms.length).toBeGreaterThan(1);
 
-    // @ts-ignore
-    controller.show();
+    controller['show']();
 
-    expect(paper).toBeCalledTimes(0);
+    expect(paper).toHaveBeenCalledTimes(0);
   });
 
   /**
@@ -85,12 +101,18 @@ describe('Rotate controller', () => {
    * Click `zoom in` or press `Ctrl+=`
    */
   it('rerenders while zooming', () => {
-    const editor = new Editor(document, {});
-    editor.rotateController.rerender = jest.fn();
+    const ketcherId = '1';
+    const editor = new Editor(
+      ketcherId,
+      document as unknown as HTMLElement,
+      {},
+      {},
+    );
+    editor.rotateController.rerender = vi.fn();
 
     editor.zoom(2);
 
-    expect(editor.rotateController.rerender).toBeCalledTimes(1);
+    expect(editor.rotateController.rerender).toHaveBeenCalledTimes(1);
   });
 
   /**
@@ -99,19 +121,17 @@ describe('Rotate controller', () => {
    */
   it('can be only dragged by left mouse button', () => {
     const controller = new RotateController({ selection: () => null } as any);
-    const changeCrossColor = jest.fn();
-    // @ts-ignore
-    controller.cross = {
+    const changeCrossColor = vi.fn();
+    controller['cross'] = {
       attr: changeCrossColor,
-    };
+    } as unknown as RaphaelSet;
 
-    // @ts-ignore
-    controller.dragStart({
+    controller['dragStart']({
       buttons: 2, // Right button
       stopPropagation: () => null,
-    });
+    } as unknown as MouseEvent);
 
-    expect(changeCrossColor).toBeCalledTimes(0);
+    expect(changeCrossColor).toHaveBeenCalledTimes(0);
   });
 
   /**
@@ -121,20 +141,97 @@ describe('Rotate controller', () => {
    */
   test('center changes with `scale` and `offset`', () => {
     const controller = new RotateController({ selection: () => null } as any);
-    // @ts-ignore
-    controller.originalCenter = new Vec2(1, 1);
-    // @ts-ignore
-    controller.editor.render = {
+    controller['originalCenter'] = new Vec2(1, 1);
+    controller['editor'].render = {
       options: {
         microModeScale: 2,
         offset: new Vec2(1, 1),
       },
     } as any;
 
-    // @ts-ignore
-    expect(controller.center.x).toBe(3);
-    // @ts-ignore
-    expect(controller.center.y).toBe(3);
+    expect(controller['center'].x).toBe(3);
+    expect(controller['center'].y).toBe(3);
+  });
+
+  it('rotates a fully selected structure with an attachment group', () => {
+    const struct = new Struct();
+    const firstGroupAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(0, 0) }),
+    );
+    const secondGroupAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(1, 0) }),
+    );
+    const externalAtomId = struct.atoms.add(
+      new Atom({ label: 'Fe', pp: new Vec2(0.5, 1) }),
+    );
+    const attachmentGroupId = struct.addAttachmentGroup(
+      new AttachmentGroup({
+        atomIds: [firstGroupAtomId, secondGroupAtomId],
+      }),
+    );
+    const hapticBondId = struct.bonds.add(
+      new Bond({
+        begin: attachmentGroupId,
+        end: externalAtomId,
+        type: Bond.PATTERN.TYPE.HAPTIC,
+      }),
+    );
+    const selection = {
+      attachmentGroups: [attachmentGroupId],
+      atoms: [firstGroupAtomId, secondGroupAtomId, externalAtomId],
+      bonds: [hapticBondId],
+    };
+    const selectionCenter = new Vec2(0.5, 0.5);
+    const rotateTool = new RotateTool(
+      {
+        selection: () => selection,
+        render: {
+          ctab: {
+            molecule: struct,
+            getSelectionBoxCenter: () => selectionCenter,
+          },
+        },
+      } as any,
+      undefined,
+    );
+
+    expect(rotateTool.getCenter()).toBe(selectionCenter);
+    expect(() =>
+      rotateTool.mousedownHandle(new Vec2(0.5, -1), selectionCenter),
+    ).not.toThrow();
+  });
+
+  it('adds test id to rotation center handle hitbox', () => {
+    const cross = {
+      attr: vi.fn().mockReturnThis(),
+    };
+    const circle = {
+      attr: vi.fn().mockReturnThis(),
+      node: { dataset: {} as DOMStringMap },
+    };
+    const crossSet = {
+      push: vi.fn(),
+      translate: vi.fn(),
+    };
+
+    const controller = new RotateController({ selection: () => null } as any);
+    controller['originalCenter'] = new Vec2(1, 1);
+    controller['editor'].render = {
+      paper: {
+        path: vi.fn().mockReturnValue(cross),
+        circle: vi.fn().mockReturnValue(circle),
+        set: vi.fn().mockReturnValue(crossSet),
+      },
+      options: {
+        microModeScale: 1,
+        offset: new Vec2(),
+      } as any,
+    } as Render;
+
+    controller['drawCross']();
+
+    expect(circle.node.dataset.testid).toBe('rotation-center-handle');
+    expect(crossSet.push).toHaveBeenCalledWith(cross, circle);
   });
 
   it('shows half predefined degrees', () => {
@@ -199,20 +296,25 @@ describe('Rotate controller', () => {
    * 2. Undo
    */
   it(`cancels rotation without modifying history stack`, () => {
-    const editor = new Editor(document, {});
+    const ketcherId = '1';
+    const editor = new Editor(
+      ketcherId,
+      document as unknown as HTMLElement,
+      {},
+      {},
+    );
     editor.render.ctab.molecule.getSelectedVisibleAtoms = () => [];
-    // @ts-ignore
-    editor.rotateController.rotateTool.dragCtx = {
+    editor.rotateController['rotateTool'].dragCtx = {
       action: { operations: [], perform: () => undefined },
-    };
+    } as unknown as RotateTool['dragCtx'];
     editor.rotateController.isRotating = true;
-    const updateRender = jest.spyOn(editor.render, 'update');
+    const updateRender = vi.spyOn(editor.render, 'update');
 
     editor.rotateController.revert();
     const selectTool = new SelectTool(editor, 'rectangle');
-    selectTool.mouseup(new MouseEvent('mouseup'));
+    selectTool.mouseup(new PointerEvent('mouseup'));
 
-    expect(updateRender).toBeCalled();
+    expect(updateRender).toHaveBeenCalled();
     expect(selectTool.isMouseDown).toBe(false);
 
     expect(editor.historyStack).toHaveLength(0);

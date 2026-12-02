@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,7 +16,7 @@
 
 import styled from '@emotion/styled';
 
-import { useResizeObserver } from 'src/hooks';
+import { useAppContext, useResizeObserver } from 'src/hooks';
 import { FileControls } from './FileControls';
 import { ClipboardControls } from './ClipboardControls';
 import { UndoRedo } from './UndoRedo';
@@ -26,6 +26,11 @@ import { SystemControls } from './SystemControls';
 import { ExternalFuncControls } from './ExternalFuncControls';
 import { Divider } from './Divider';
 import { TopToolbarIconButton } from './TopToolbarIconButton';
+import { CustomButtons } from './CustomButtons';
+import { ketcherProvider } from 'ketcher-core';
+import { cloneElement, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { CustomButton } from '../../../../builders/ketcher/CustomButtons';
 
 type VoidFunction = () => void;
 
@@ -59,13 +64,17 @@ export interface PanelProps {
   onCheck: VoidFunction;
   onAnalyse: VoidFunction;
   onMiew: VoidFunction;
+  onToggleExplicitHydrogens: VoidFunction;
   onFullscreen: VoidFunction;
   onAbout: VoidFunction;
   onHelp: VoidFunction;
   togglerComponent?: JSX.Element;
+  isModeSwitcherDisabled: boolean;
+  customButtons: Array<CustomButton>;
 }
 
 const collapseLimit = 650;
+const CUSTOM_BUTTON_ADDITIONAL_WIDTH = 40;
 
 const ControlsPanel = styled('div')`
   display: flex;
@@ -74,8 +83,9 @@ const ControlsPanel = styled('div')`
   justify-content: space-between;
   gap: 0px;
   height: 36px;
-  padding: 0px 22px;
+  padding: 0px;
   background-color: #ffffff;
+  border-radius: 4px;
   box-shadow: 0px 2px 5px rgba(103, 104, 132, 0.15);
 
   .group {
@@ -86,24 +96,6 @@ const ControlsPanel = styled('div')`
 
   & * {
     box-sizing: border-box;
-  }
-
-  @media only screen {
-    @container (min-width: 1024px) {
-      height: 40px;
-      gap: 0px;
-      padding-bottom: 0;
-      .group {
-        gap: 4px;
-      }
-    }
-  }
-
-  @media only screen {
-    @container (min-width: 1920px) {
-      height: 64px;
-      gap: 12px;
-    }
   }
 `;
 
@@ -143,12 +135,39 @@ export const TopToolbar = ({
   onCheck,
   onAnalyse,
   onMiew,
+  onToggleExplicitHydrogens,
   onFullscreen,
   onAbout,
   onHelp,
   togglerComponent,
+  isModeSwitcherDisabled,
+  customButtons,
 }: PanelProps) => {
   const { ref: resizeRef, width = 50 } = useResizeObserver<HTMLDivElement>();
+  const { t } = useTranslation('toolbar');
+  const { ketcherId } = useAppContext();
+  const ketcher = useMemo(
+    () => ketcherProvider.getKetcher(ketcherId),
+    [ketcherId],
+  );
+
+  const onCustomAction = useCallback(
+    (name: string) => ketcher.sendCustomAction(name),
+    [ketcher],
+  );
+
+  const collapseLimitWithCustomButtons = useMemo(() => {
+    return (
+      collapseLimit + customButtons.length * CUSTOM_BUTTON_ADDITIONAL_WIDTH
+    );
+  }, [customButtons.length]);
+
+  const isCollapsed = width < collapseLimitWithCustomButtons;
+  const renderedTogglerComponent = togglerComponent
+    ? cloneElement(togglerComponent, {
+        disabled: isModeSwitcherDisabled,
+      })
+    : undefined;
 
   return (
     <ControlsPanel
@@ -158,19 +177,22 @@ export const TopToolbar = ({
     >
       <BtnsWpapper>
         <TopToolbarIconButton
-          title="Clear Canvas"
+          title={t('menu.clear')}
           onClick={onClear}
           iconName="clear"
           shortcut={shortcuts.clear}
           isHidden={hiddenButtons.includes('clear')}
-          testId="clear-canvas-button"
+          disabled={disabledButtons.includes('clear')}
+          testId="clear-canvas"
         />
         <FileControls
           onFileOpen={onFileOpen}
           onSave={onSave}
           shortcuts={shortcuts}
           hiddenButtons={hiddenButtons}
+          disabledButtons={disabledButtons}
         />
+        <Divider />
         <ClipboardControls
           onCopy={onCopy}
           onCopyMol={onCopyMol}
@@ -198,21 +220,24 @@ export const TopToolbar = ({
           onCheck={onCheck}
           onAnalyse={onAnalyse}
           onMiew={onMiew}
+          onToggleExplicitHydrogens={onToggleExplicitHydrogens}
           disabledButtons={disabledButtons}
           hiddenButtons={hiddenButtons}
           shortcuts={shortcuts}
           indigoVerification={indigoVerification}
-          isCollapsed={width < collapseLimit}
+          isCollapsed={isCollapsed}
+        />
+        <CustomButtons
+          isCollapsed={isCollapsed}
+          customButtons={customButtons}
+          onCustomAction={onCustomAction}
         />
       </BtnsWpapper>
       <BtnsWpapper>
-        {togglerComponent}
-        {togglerComponent && <Divider />}
+        {renderedTogglerComponent}
+        {renderedTogglerComponent && <Divider />}
 
         <SystemControls
-          onHistoryClick={() => {
-            console.log('History button clicked'); // @TODO Implement handler when History log is ready
-          }}
           onSettingsOpen={onSettingsOpen}
           onFullscreen={onFullscreen}
           onHelp={onHelp}
@@ -223,7 +248,7 @@ export const TopToolbar = ({
         <Divider />
         {!hiddenButtons.includes('zoom-list') && (
           <ZoomControls
-            currentZoom={currentZoom || 1}
+            currentZoom={currentZoom ?? 1}
             onZoomIn={onZoomIn}
             onZoomOut={onZoomOut}
             onZoom={onZoom}

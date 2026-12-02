@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,15 +14,15 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { ReStruct } from 'application/render';
-import assert from 'assert';
-import { RxnArrow, Vec2 } from 'domain/entities';
+import type { ReStruct } from 'application/render';
+import { RxnArrow } from 'domain/entities/rxnArrow';
+import { Vec2 } from 'domain/entities/vec2';
 import { Scale } from 'domain/helpers';
-import { tfx } from 'utilities';
+import { assert, toFixed } from 'utilities';
 import { OperationType } from '../OperationType';
-import Base from '../base';
+import Base from '../BaseOperation';
 
-export const ARROW_MAX_SNAPPING_ANGLE = Math.PI / 12; // 15°
+export const ARROW_MAX_SNAPPING_ANGLE = Math.PI / 36; // 5°
 
 interface RxnArrowResizeData {
   id: number;
@@ -32,19 +32,25 @@ interface RxnArrowResizeData {
   noinvalidate: boolean;
 }
 export class RxnArrowResize extends Base {
-  data: RxnArrowResizeData;
-  isSnappingEnabled: boolean;
+  readonly data: RxnArrowResizeData;
+  readonly isSnappingEnabled: boolean;
 
   constructor(
     id: number,
     d: Vec2,
     current: Vec2,
     anchor: Vec2 | null,
-    noinvalidate: boolean,
+    shouldSkipInvalidation: boolean,
     isSnappingEnabled: boolean,
   ) {
     super(OperationType.RXN_ARROW_RESIZE);
-    this.data = { id, d, current, anchor, noinvalidate };
+    this.data = {
+      id,
+      d,
+      current,
+      anchor,
+      noinvalidate: shouldSkipInvalidation,
+    };
     this.isSnappingEnabled = isSnappingEnabled;
   }
 
@@ -55,12 +61,12 @@ export class RxnArrowResize extends Base {
     const current = this.data.current;
     const item = struct.rxnArrows.get(id);
     const reItem = restruct.rxnArrows.get(id);
-    assert(item != null && reItem != null);
+    assert(item != undefined && reItem != undefined);
     const anchor = this.data.anchor;
     if (anchor) {
       const previousPos0 = item.pos[0].get_xy0();
       const previousPos1 = item.pos[1].get_xy0();
-      let middlePoint;
+      let middlePoint: Vec2 | undefined;
 
       if (RxnArrow.isElliptical(item)) {
         [, , middlePoint] = reItem.getReferencePoints();
@@ -68,15 +74,15 @@ export class RxnArrowResize extends Base {
 
       if (
         /**
-         *          (anchor)
-         *   (pos[1])   ^
-         *              |  ↘ (d)
-         *   (pos[0])   o —— > (current)
-         *
-         * more details: ./RxnArrowResize.doc.png
-         */
-        tfx(anchor.x) === tfx(item.pos[1].x) &&
-        tfx(anchor.y) === tfx(item.pos[1].y)
+                 (anchor)
+          (pos[1])   ^
+                     |  ↘ (d)
+          (pos[0])   o —— > (current)
+
+        more details: ./RxnArrowResize.doc.png
+        */
+        toFixed(anchor.x) === toFixed(item.pos[1].x) &&
+        toFixed(anchor.y) === toFixed(item.pos[1].y)
       ) {
         if (this.isSnappingEnabled) {
           const currentArrowVector = current.sub(item.pos[0]);
@@ -93,15 +99,15 @@ export class RxnArrowResize extends Base {
 
       if (
         /**
-         *          (anchor)
-         *   (pos[0])   o
-         *              |  ↘ (d)
-         *   (pos[1])   x —— o  (current)
-         *
-         * more details: ./RxnArrowResize.doc.png
-         */
-        tfx(anchor.x) === tfx(item.pos[0].x) &&
-        tfx(anchor.y) === tfx(item.pos[0].y)
+                 (anchor)
+          (pos[0])   o
+                     |  ↘ (d)
+          (pos[1])   x —— o  (current)
+
+        more details: ./RxnArrowResize.doc.png
+        */
+        toFixed(anchor.x) === toFixed(item.pos[0].x) &&
+        toFixed(anchor.y) === toFixed(item.pos[0].y)
       ) {
         if (this.isSnappingEnabled) {
           const currentArrowVector = current.sub(item.pos[1]);
@@ -117,8 +123,9 @@ export class RxnArrowResize extends Base {
       }
 
       if (
-        tfx(anchor.x) === tfx(middlePoint?.x) &&
-        tfx(anchor.y) === tfx(middlePoint?.y)
+        middlePoint &&
+        toFixed(anchor.x) === toFixed(middlePoint.x) &&
+        toFixed(anchor.y) === toFixed(middlePoint.y)
       ) {
         const { angle } = reItem.getArrowParams(
           item.pos[0].x,
@@ -168,6 +175,11 @@ export class RxnArrowResize extends Base {
       this.isSnappingEnabled,
     );
   }
+
+  isDummy() {
+    const { d } = this.data;
+    return d.x === 0 && d.y === 0;
+  }
 }
 
 export function getSnappedArrowVector(arrow: Vec2) {
@@ -197,8 +209,5 @@ export function getSnappedArrowVector(arrow: Vec2) {
   }
   const isSnappingToNegativeYAxis =
     Math.abs(oxAngle - AXIS.NEGATIVE_Y) <= ARROW_MAX_SNAPPING_ANGLE;
-  if (isSnappingToNegativeYAxis) {
-    return new Vec2(0, -arrowLength);
-  }
-  return arrow;
+  return isSnappingToNegativeYAxis ? new Vec2(0, -arrowLength) : arrow;
 }

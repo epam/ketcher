@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,7 +21,8 @@ import styles from './GenGroup.module.less';
 
 type GenProps = {
   selected: (label: string) => boolean;
-  onAtomSelect: (label: string, activateImmediately: boolean) => void;
+  onAtomSelect: (label: string) => void;
+  onAtomActivate: (label: string) => void;
   group: GenGroupType;
   disabledQueryElements: Array<string> | null;
 };
@@ -34,13 +35,13 @@ const getLegendClassname = (title: string) => {
     'Acyclic',
     'Cyclic',
   ];
-  if (mainTitles.includes(title)) return 'legendMain';
-  return 'legend';
+  return mainTitles.includes(title) ? 'legendMain' : 'legend';
 };
 
 const GenGroup = ({
   group,
   onAtomSelect,
+  onAtomActivate,
   selected,
   disabledQueryElements,
 }: GenProps) => {
@@ -62,6 +63,7 @@ const GenGroup = ({
               labels={group.itemSets}
               selected={selected}
               onAtomSelect={onAtomSelect}
+              onAtomActivate={onAtomActivate}
               className={styles.subGroup}
               group={group.title}
               disabledQueryElements={disabledQueryElements}

@@ -1,6 +1,6 @@
 ## Prerequisites
 
-- Stable [Node.js](https://nodejs.org) version >= 16
+- Stable [Node.js](https://nodejs.org) version >= 24.20.0
 - Stable [npm](https://npmjs.com) version >= 7
 
 # NOTES
@@ -15,7 +15,7 @@ rm -rf node_modules
 rm -rf ./packages/ketcher-core/node_modules
 rm -rf ./packages/ketcher-react/node_modules
 rm -rf ./packages/ketcher-standalone/node_modules
-rm -rf ./packages/ketcher-polymer-editor-react/node_modules
+rm -rf ./packages/ketcher-macromolecules/node_modules
 rm -rf ./example/node_modules
 rm -rf ./demo/node_modules
 ```
@@ -96,9 +96,14 @@ npm run dev:standalone
 npm run dev:remote
 ```
 
-**NB!** We use Vite for development and react-app-rewired(Webpack based) for build. To make sure your implementation has consistent behavior both in development and production, after you finish developing with Vite, you'd better check your implementation with react-app-rewired before creating a new PR. Please follow the following steps:
+**NB!** Vite is used for both development and production builds. The dev server
+serves the workspace sources directly, while a production build goes through
+Rolldown with aggressive code splitting, so behaviour can still differ between
+the two. Before opening a PR, check your change against a production build as
+well (see [Verifying a production build](#verifying-a-production-build) below).
 
-Component libraries and application should be started separately. First should be started ketcher-core package.
+To develop against the libraries with rebuilds on change, start them separately.
+ketcher-core must be started first.
 
 #### Build ketcher-core package
 
@@ -125,9 +130,27 @@ npm start
 
 ```sh
 cd example
-npm run start:remote
+npm run dev:standalone
   or
-npm run start:standalone
+npm run dev:remote
+```
+
+#### Verifying a production build
+
+`start:standalone` and `start:remote` are aliases of the `dev:*` scripts above,
+so they run the same dev server. To exercise the production output - minified,
+Rolldown-split and served as static files - build it and serve it:
+
+```sh
+cd example
+
+# Standalone, served on http://127.0.0.1:4002
+npm run build:standalone
+npm run serve:standalone
+
+# Or remote, served on http://127.0.0.1:4001
+npm run build:remote
+npm run serve:remote
 ```
 
 ## Indigo service
@@ -138,11 +161,11 @@ You may pass it as a property while Editor component is used or just add api_pat
 ```sh
 <Editor staticResourcesUrl={process.env.PUBLIC_URL} apiPath={insert link to Indigo service here} />
   or
-http://localhost:3000/?api_path={insert link to Indigo service here}
+http://127.0.0.1:5173/?api_path={insert link to Indigo service here}
 ```
 
 You can find the instruction for service installation
-[here](http://lifescience.opensource.epam.com/indigo/service/index.html).
+[here](https://lifescience.opensource.epam.com/indigo/service/index.html).
 
 ## Additional commands
 
@@ -181,6 +204,15 @@ npm run stylelint:fix
 ```sh
 npm test
 ```
+
+### Git hooks
+
+`npm install` sets up the hooks with husky. They check only the files you change:
+
+- `pre-commit` runs lint-staged on the staged files: Prettier, ESLint, and stylelint (`.lintstagedrc.json`).
+- `pre-push` runs the Vitest tests related to the files your branch changes against `origin/master`, one run per package (`lint-staged.pre-push.mjs`).
+
+A new git worktree gets the hooks when you run `npm install` or `npx husky` in it.
 
 ## Simple server
 
@@ -248,3 +280,43 @@ docker-compose up -d
 ```
 
 Service with Ketcher will be run under localhost:8080/ketcher.html
+
+## Custom Buttons
+
+Custom buttons enable developers who embed Ketcher into their applications to extend its functionality by implementing custom workflows using existing Ketcher APIs. To add custom buttons to the Ketcher top toolbar, follow these steps:
+
+1. **Provide an Array of Custom Buttons to the Editor Component**
+
+   Pass an array of custom buttons to the `<Editor>` component using the `customButtons` prop:
+
+    ```jsx
+    <Editor customButtons={array_of_custom_buttons_here} />
+    ```
+
+   Each custom button should follow this schema:
+
+    ```ts
+    {
+      id: string,       // unique identifier of the button
+      title: string,    // optional button tooltip
+      imageLink: string // absolute link to the image icon
+    }
+    ```
+
+   Once added, all the buttons will appear on the top toolbar.
+
+2. **Subscribe to the `'CUSTOM_BUTTON_PRESSED'` Event on the Ketcher Bus**
+
+   Subscribe to the event using the following code:
+
+    ```js
+    ketcher.eventBus.on('CUSTOM_BUTTON_PRESSED', (id: string) => {
+      // Your custom logic here
+    });
+    ```
+
+   This function receives a single parameter, `id`, which is the identifier of the pressed button. The function is invoked each time a user presses one of the custom buttons. It is up to the developer to use Ketcher APIs to implement the custom workflow logic.
+
+### Limitations
+
+Currently, custom buttons have a slightly different visual appearance compared to native buttons. Since images are used via links, it is not possible to change the color of the icons based on user actions like hovering.

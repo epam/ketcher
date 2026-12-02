@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,9 +20,8 @@ import {
   RightToolbarContainer,
   TopToolbarContainer,
 } from '../views/toolbars';
-import { useEffect, useState } from 'react';
-import { useDispatch } from 'react-redux';
-import { createTheme, ThemeProvider } from '@mui/material';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createTheme, Snackbar, ThemeProvider } from '@mui/material';
 import AppClipArea from '../views/AppClipArea';
 import { AppHiddenContainer } from './AppHidden';
 import AppModalContainer from '../views/modal';
@@ -33,13 +32,21 @@ import {
   initSaltsAndSolvents,
   initSaltsAndSolventsTemplates,
 } from '../state/saltsAndSolvents';
-import { useSubscriptionOnEvents } from '../../../hooks';
+import {
+  useAppContext,
+  useSubscriptionOnEvents,
+  useSettings,
+} from '../../../hooks';
 import { AbbreviationLookupContainer } from '../dialog/AbbreviationLookup';
 import { initLib } from '../state/templates/init-lib';
 import { GLOBAL_ERROR } from '../../../constants';
 import { InfoModal } from 'src/components/InfoModal';
 import { useWindowErrorSubscription } from 'src/hooks/useWindowErrorSubscription';
 import { ketcherProvider } from 'ketcher-core';
+import { useAppDispatch } from '../state/hooks';
+import { selectSnackbarNotificationText } from '../state/notifications';
+import { useSelector } from 'react-redux';
+import { IconButton } from 'components';
 
 interface AppCallProps {
   checkServer: () => void;
@@ -59,65 +66,113 @@ const muiTheme = createTheme({
 type Props = AppCallProps;
 
 const App = (props: Props) => {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const { checkServer } = props;
-  const ketcher = ketcherProvider.getKetcher();
+  const snackbarNotificationText = useSelector(selectSnackbarNotificationText);
+
+  // Enable bidirectional sync between Redux and Core settings
+  // This ensures settings changes in macromolecules mode are reflected in small molecules mode
+  useSettings();
+
+  const { ketcherId, prevKetcherId } = useAppContext();
+  const ketcher = ketcherProvider.getKetcher?.(ketcherId);
+
+  const handleCloseSnackbarNotification = useCallback(() => {
+    dispatch({ type: 'HIDE_SNACKBAR_NOTIFICATION' });
+  }, [dispatch]);
 
   useEffect(() => {
     checkServer();
     dispatch(initFGTemplates());
     dispatch(initSaltsAndSolventsTemplates());
-    window.scrollTo(0, 0);
+
     return () => {
       dispatch(initLib([]));
       dispatch(initSaltsAndSolvents([]));
       dispatch(initFGroups([]));
+      // App component is unmounted after editor components (MicromoleculeEditor.tsx and ketcher-react/src/Editor.tsx)
+      // due to asynchronous behaviour (see packages/ketcher-react/src/MicromoleculesEditor.tsx, appRootRef.current.unmount call).
+      // In other hand we still ketcher instance in ketcherProvider for useSubscriptionOnEvents cleanup function.
+      // So we need to remove ketcher instance from ketcherProvider here.
+      // Ideally is to remove ketcher instance in cleanup function of the most parent component (MicromoleculesEditor, or Editor, depends on usage)
+      ketcherProvider.removeKetcherInstance(ketcherId);
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- Library initialization intentionally runs once per App mount.
 
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [enableLogging, setEnableLogging] = useState(ketcher?.logging.enabled);
 
-  const handleError = (message: string) => {
+  const handleError = useCallback((message: string) => {
     setHasError(true);
     setErrorMessage(message);
-  };
+  }, []);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setHasError(false);
     setErrorMessage('');
     const cliparea = document.querySelector('.cliparea') as HTMLElement;
     cliparea?.focus();
-  };
+  }, []);
 
   useWindowErrorSubscription(handleError, enableLogging, setEnableLogging);
-  useSubscriptionOnEvents([{ type: GLOBAL_ERROR, handler: handleError }]);
+  const globalErrorEvents = useMemo(
+    () => [{ type: GLOBAL_ERROR, handler: handleError }],
+    [handleError],
+  );
+  useSubscriptionOnEvents(globalErrorEvents);
 
   // Temporary workaround: add proper types for Editor
-  const Editor = ConnectedEditor as React.ComponentType<{ className: string }>;
+  const Editor = ConnectedEditor as React.ComponentType<{
+    className: string;
+    ketcherId: string;
+    prevKetcherId: string;
+  }>;
 
   return (
     <ThemeProvider theme={muiTheme}>
-      <>
-        <div className={classes.app}>
-          <AppHiddenContainer />
-          <Editor className={classes.canvas} />
+      <div className={classes.app}>
+        <AppHiddenContainer />
+        <Editor
+          prevKetcherId={prevKetcherId}
+          ketcherId={ketcherId}
+          className={classes.canvas}
+        />
 
-          <TopToolbarContainer
-            className={classes.top}
-            togglerComponent={props.togglerComponent}
-          />
-          <LeftToolbarContainer className={classes.left} />
-          <BottomToolbarContainer className={classes.bottom} />
-          <RightToolbarContainer className={classes.right} />
+        <TopToolbarContainer
+          className={classes.top}
+          togglerComponent={props.togglerComponent}
+        />
+        <LeftToolbarContainer className={classes.left} />
+        <BottomToolbarContainer className={classes.bottom} />
+        <RightToolbarContainer className={classes.right} />
 
-          <AppClipArea />
-          <AppModalContainer />
-          <AbbreviationLookupContainer />
-        </div>
+        <AppClipArea />
+        <AppModalContainer ketcherId={ketcherId} />
+        <AbbreviationLookupContainer />
+        <Snackbar
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          open={Boolean(snackbarNotificationText)}
+          onClose={handleCloseSnackbarNotification}
+          autoHideDuration={6000}
+        >
+          <div
+            className={classes.toastNotification}
+            data-testid="notification-banner"
+          >
+            <div className={classes.toastNotificationText}>
+              {snackbarNotificationText}
+            </div>
+            <IconButton
+              iconName="close"
+              className={classes.toastNotificationCloseIcon}
+              testId="notification-banner-close-button"
+              onClick={handleCloseSnackbarNotification}
+            />
+          </div>
+        </Snackbar>
         {hasError && <InfoModal message={errorMessage} close={handleClose} />}
-      </>
+      </div>
     </ThemeProvider>
   );
 };

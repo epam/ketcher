@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,10 +15,12 @@
  ***************************************************************************/
 /* eslint-disable @typescript-eslint/no-use-before-define */
 
-import { ReStruct, ReText } from '../../../render';
-import { Text, Vec2 } from 'domain/entities';
+import { type ReStruct, ReText } from '../../../render';
+import { Text } from 'domain/entities/text';
+import { Vec2 } from 'domain/entities/vec2';
+import { assert } from 'utilities';
 
-import { BaseOperation } from '../base';
+import { BaseOperation } from '../BaseOperation';
 import { OperationType } from '../OperationType';
 
 interface TextCreateData {
@@ -28,8 +30,8 @@ interface TextCreateData {
   position: Vec2;
 }
 
-export class TextCreate extends BaseOperation {
-  data: TextCreateData;
+export class TextCreate extends BaseOperation<TextCreateData> {
+  readonly data: TextCreateData;
 
   constructor(content: string, position: Vec2, pos: Array<Vec2>, id?: number) {
     super(OperationType.TEXT_CREATE);
@@ -39,14 +41,14 @@ export class TextCreate extends BaseOperation {
   execute(restruct: ReStruct): void {
     const item = new Text(this.data);
 
-    if (this.data.id == null) {
+    if (this.data.id === undefined) {
       const index = restruct.molecule.texts.add(item);
       this.data.id = index;
     } else {
-      restruct.molecule.texts.set(this.data.id!, item);
+      restruct.molecule.texts.set(this.data.id, item);
     }
 
-    const itemId = this.data.id!;
+    const itemId = this.data.id;
 
     restruct.texts.set(itemId, new ReText(item));
 
@@ -54,8 +56,12 @@ export class TextCreate extends BaseOperation {
     BaseOperation.invalidateItem(restruct, 'texts', itemId, 1);
   }
 
-  invert(): BaseOperation {
-    return new TextDelete(this.data.id!);
+  invert(): TextDelete {
+    assert(
+      this.data.id !== undefined,
+      'TextCreate: cannot invert before execute assigns an id',
+    );
+    return new TextDelete(this.data.id);
   }
 }
 
@@ -66,8 +72,8 @@ interface TextDeleteData {
   pos?: Array<Vec2> | [];
 }
 
-export class TextDelete extends BaseOperation {
-  data: TextDeleteData;
+export class TextDelete extends BaseOperation<TextDeleteData> {
+  readonly data: TextDeleteData;
 
   constructor(id: number) {
     super(OperationType.TEXT_DELETE);
@@ -76,25 +82,41 @@ export class TextDelete extends BaseOperation {
 
   execute(restruct: ReStruct): void {
     const struct = restruct.molecule;
-    const item = struct.texts.get(this.data.id)!;
+    const item = struct.texts.get(this.data.id);
     if (!item) return;
 
-    this.data.content = item.content!;
+    this.data.content = item.content;
     this.data.position = item.position;
+    this.data.pos = item.pos;
 
     restruct.markItemRemoved();
 
-    restruct.clearVisel(restruct.texts.get(this.data.id)!.visel);
+    const reText = restruct.texts.get(this.data.id);
+    if (reText) {
+      restruct.clearVisel(reText.visel);
+    }
     restruct.texts.delete(this.data.id);
 
     struct.texts.delete(this.data.id);
   }
 
   invert(): BaseOperation {
+    assert(
+      this.data.content !== undefined,
+      'TextDelete: cannot invert before execute captures content',
+    );
+    assert(
+      this.data.position,
+      'TextDelete: cannot invert before execute captures position',
+    );
+    assert(
+      this.data.pos,
+      'TextDelete: cannot invert before execute captures pos',
+    );
     return new TextCreate(
-      this.data.content!,
-      this.data.position!,
-      this.data.pos!,
+      this.data.content,
+      this.data.position,
+      this.data.pos,
       this.data.id,
     );
   }

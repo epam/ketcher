@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,23 +14,26 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { useState, useEffect, FC } from 'react';
+import { type FC, useMemo } from 'react';
 import {
+  type Render,
+  type Struct,
   Scale,
   Vec2,
-  Render,
-  Struct,
   SGroup,
   CoordinateTransformation,
+  MonomerMicromolecule,
+  AmbiguousMonomer,
 } from 'ketcher-core';
 
 import SGroupDataRender from './SGroupDataRender';
 import { functionGroupInfoSelector } from '../../../state/functionalGroups/selectors';
 import { connect } from 'react-redux';
 import clsx from 'clsx';
-import { StructRender } from 'components';
-
+import { AmbiguousMonomerPreview, PreviewType, StructRender } from 'components';
+import { useTranslation } from 'react-i18next';
 import classes from './InfoPanel.module.less';
+import type { StoreState } from 'src/script/ui/state/store.types';
 
 const HOVER_PANEL_PADDING = 20;
 const MAX_INFO_PANEL_SIZE = 200;
@@ -88,32 +91,57 @@ interface InfoPanelProps {
 
 const InfoPanel: FC<InfoPanelProps> = (props) => {
   const { clientX, clientY, render, className, groupStruct, sGroup } = props;
-  const [molecule, setMolecule] = useState<Struct | null>(null);
-  const [sGroupData, setSGroupData] = useState<string | null>(null);
-  const groupName = sGroup?.data?.name;
+  const { t } = useTranslation('components');
 
-  useEffect(() => {
+  const sGroupData = useMemo<string | null>(() => {
     if (sGroup && SGroup.isDataSGroup(sGroup)) {
-      setSGroupData(`${sGroup.data?.fieldName}=${sGroup.data?.fieldValue}`);
+      return `${sGroup.data?.fieldName}=${sGroup.data?.fieldValue}`;
     } else if (sGroup && SGroup.isQuerySGroup(sGroup)) {
-      setSGroupData('Query component');
-    } else {
-      setSGroupData(null);
+      return t('structEditor.queryComponent');
     }
-  }, [groupStruct, sGroup]);
+    return null;
+  }, [sGroup, t]);
 
-  useEffect(() => {
-    setMolecule(groupStruct ? groupStruct.clone() : null);
-  }, [groupName, groupStruct]);
+  const molecule = useMemo<Struct | null>(
+    () => (groupStruct ? groupStruct.clone() : null),
+    [groupStruct],
+  );
+
+  // Ambiguous monomer tooltip uses marker coordinates, not mouse position,
+  // so it must be checked before the clientX/clientY guard.
+  // sGroup.pp must exist to avoid assertion error in getContractedPosition.
+  if (render && sGroup instanceof MonomerMicromolecule && sGroup.pp) {
+    const monomer = sGroup.monomer;
+    if (monomer instanceof AmbiguousMonomer) {
+      const { position } = sGroup.getContractedPosition(render.ctab.molecule);
+      const markerPos = CoordinateTransformation.modelToView(position, render);
+      const TOOLTIP_GAP = 10;
+
+      return (
+        <AmbiguousMonomerPreview
+          preview={{
+            type: PreviewType.AmbiguousMonomer,
+            monomer: monomer.variantMonomerItem,
+          }}
+          style={{
+            position: 'absolute',
+            left: `${markerPos.x}px`,
+            top: `${markerPos.y + TOOLTIP_GAP}px`,
+            transform: 'translate(-50%, 0)',
+          }}
+        />
+      );
+    }
+  }
 
   const nonTooltipSGroup =
     !sGroup || SGroup.isMulSGroup(sGroup) || SGroup.isSRUSGroup(sGroup);
 
   if (
     nonTooltipSGroup ||
-    (!molecule && !sGroupData) ||
     clientX === undefined ||
-    clientY === undefined
+    clientY === undefined ||
+    (!molecule && !sGroupData)
   ) {
     return null;
   }
@@ -154,7 +182,6 @@ const InfoPanel: FC<InfoPanelProps> = (props) => {
       clientX={clientX}
       clientY={clientY}
       render={render}
-      groupStruct={groupStruct}
       sGroup={sGroup}
       sGroupData={sGroupData}
       className={className}
@@ -162,7 +189,7 @@ const InfoPanel: FC<InfoPanelProps> = (props) => {
   );
 };
 
-export default connect((store: any) => ({
+export default connect((store: StoreState) => ({
   clientX: functionGroupInfoSelector(store)?.event?.clientX,
   clientY: functionGroupInfoSelector(store)?.event?.clientY,
   groupStruct: functionGroupInfoSelector(store)?.groupStruct || null,

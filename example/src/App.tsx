@@ -1,94 +1,52 @@
+import { StrictMode, useEffect, useState } from 'react';
+import { Editor } from 'ketcher-react';
+import { Ketcher, StructServiceProvider } from 'ketcher-core';
+
 import 'ketcher-react/dist/index.css';
 
-import { useState } from 'react';
-import { ButtonsConfig, Editor } from 'ketcher-react';
+import { getStructServiceProvider } from './utils';
 import {
-  Ketcher,
-  RemoteStructServiceProvider,
-  StructServiceProvider,
-} from 'ketcher-core';
-import { ModeControl } from './ModeControl';
-
-const getHiddenButtonsConfig = (): ButtonsConfig => {
-  const searchParams = new URLSearchParams(window.location.search);
-  const hiddenButtons = searchParams.get('hiddenControls');
-
-  if (!hiddenButtons) return {};
-
-  return hiddenButtons.split(',').reduce((acc, button) => {
-    if (button) acc[button] = { hidden: true };
-
-    return acc;
-  }, {});
-};
-
-let structServiceProvider: StructServiceProvider =
-  new RemoteStructServiceProvider(
-    process.env.API_PATH || process.env.REACT_APP_API_PATH,
-  );
-if (process.env.MODE === 'standalone') {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { StandaloneStructServiceProvider } = require('ketcher-standalone');
-  structServiceProvider =
-    new StandaloneStructServiceProvider() as StructServiceProvider;
-}
-
-const enablePolymerEditor = process.env.ENABLE_POLYMER_EDITOR === 'true';
-
-type PolymerType = ({
-  togglerComponent,
-}: {
-  togglerComponent?: JSX.Element;
-}) => JSX.Element | null;
-
-let PolymerEditor: PolymerType = () => null;
-if (enablePolymerEditor) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { Editor } = require('ketcher-polymer-editor-react');
-  PolymerEditor = Editor as PolymerType;
-}
+  getHiddenButtonsConfig,
+  isMacromoleculesEditorDisabled,
+  getDisabledFunctionalityConfig,
+} from './utils/editorUrlConfig';
+import { safePostMessage } from './utils/safePostMessage';
 
 const App = () => {
   const hiddenButtonsConfig = getHiddenButtonsConfig();
-  const [showPolymerEditor, setShowPolymerEditor] = useState(false);
+  const disableMacromoleculesEditor = isMacromoleculesEditorDisabled();
+  const disabledFunctionalityConfig = getDisabledFunctionalityConfig();
 
-  const togglePolymerEditor = (toggleValue: boolean) => {
-    setShowPolymerEditor(toggleValue);
-    window.isPolymerEditorTurnedOn = toggleValue;
-  };
+  const [structServiceProvider, setStructServiceProvider] =
+    useState<StructServiceProvider>();
+  useEffect(() => {
+    void (async () => {
+      setStructServiceProvider(await getStructServiceProvider());
+    })();
+  }, []);
 
-  const togglerComponent = enablePolymerEditor ? (
-    <ModeControl
-      toggle={togglePolymerEditor}
-      isPolymerEditor={showPolymerEditor}
-    />
-  ) : undefined;
+  if (!structServiceProvider) {
+    return <div>Loading...</div>;
+  }
 
-  return showPolymerEditor ? (
-    <>
-      <PolymerEditor togglerComponent={togglerComponent} />
-    </>
-  ) : (
-    <>
+  return (
+    <StrictMode>
       <Editor
-        // eslint-disable-next-line @typescript-eslint/no-empty-function
         errorHandler={() => {}}
         buttons={hiddenButtonsConfig}
+        disableMacromoleculesEditor={disableMacromoleculesEditor}
+        disabledFunctionality={disabledFunctionalityConfig}
         staticResourcesUrl={process.env.PUBLIC_URL}
         structServiceProvider={structServiceProvider}
         onInit={(ketcher: Ketcher) => {
-          window.ketcher = ketcher;
-
-          window.parent.postMessage(
-            {
-              eventType: 'init',
-            },
-            '*',
-          );
+          globalThis.window.ketcher = ketcher;
+          safePostMessage({
+            eventType: 'init',
+          });
+          globalThis.scrollTo(0, 0);
         }}
-        togglerComponent={togglerComponent}
       />
-    </>
+    </StrictMode>
   );
 };
 

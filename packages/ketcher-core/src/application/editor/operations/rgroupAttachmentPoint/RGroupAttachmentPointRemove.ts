@@ -1,8 +1,7 @@
-import { ReStruct } from 'application/render';
-import assert from 'assert';
-import { RGroupAttachmentPointAdd } from '.';
+import type { ReStruct } from 'application/render';
+import { assert } from 'utilities';
 import { OperationPriority, OperationType } from '../OperationType';
-import BaseOperation from '../base';
+import BaseOperation from '../BaseOperation';
 
 type Data = { atomId: number; attachmentPointType; attachmentPointId: number };
 
@@ -13,9 +12,9 @@ const INITIAL_DATA = {
 };
 
 class RGroupAttachmentPointRemove extends BaseOperation {
-  data: Data;
+  readonly data: Data;
 
-  constructor(attachmentPointId: number) {
+  constructor(attachmentPointId = INITIAL_DATA.attachmentPointId) {
     super(
       OperationType.R_GROUP_ATTACHMENT_POINT_REMOVE,
       OperationPriority.R_GROUP_ATTACHMENT_POINT_REMOVE,
@@ -31,7 +30,7 @@ class RGroupAttachmentPointRemove extends BaseOperation {
     const struct = restruct.molecule;
     const item = struct.rgroupAttachmentPoints.get(attachmentPointId);
     const reItem = restruct.rgroupAttachmentPoints.get(attachmentPointId);
-    assert(item != null && reItem != null);
+    assert(item != undefined && reItem != undefined);
 
     this.data.atomId = item.atomId;
     this.data.attachmentPointType = item.type;
@@ -41,10 +40,6 @@ class RGroupAttachmentPointRemove extends BaseOperation {
     restruct.rgroupAttachmentPoints.delete(attachmentPointId);
 
     struct.rgroupAttachmentPoints.delete(attachmentPointId);
-  }
-
-  invert() {
-    return new RGroupAttachmentPointAdd(this.data);
   }
 }
 

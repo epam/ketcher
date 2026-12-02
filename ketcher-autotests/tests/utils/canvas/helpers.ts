@@ -4,252 +4,179 @@ import {
   expect,
   Locator,
 } from '@playwright/test';
+import { dragMouseTo } from '@utils/clicks';
 import {
-  clickInTheMiddleOfTheScreen,
-  clickOnAtom,
-  pressButton,
-} from '@utils/clicks';
-import { ELEMENT_TITLE } from './types';
-import {
-  Bases,
-  Phosphates,
-  Sugars,
-  TopPanelButton,
-  selectMonomer,
+  waitForCustomEvent,
   waitForRender,
-  AtomButton,
-  RingButton,
-  STRUCTURE_LIBRARY_BUTTON_NAME,
-  TemplateLibrary,
-  selectRing,
-} from '..';
+} from '../common/loaders/waitForRender';
+import { waitForSpinnerFinishedWork } from '../common/loaders/waitForSpinnerFinishedWork/waitForSpinnerFinishedWork';
+import { bondTwoMonomers } from '@utils/macromolecules/polymerBond';
+import { Monomer } from '@utils/types';
 import {
-  selectAtomInToolbar,
-  selectRectangleSelectionTool,
-  selectTopPanelButton,
-} from './tools';
+  getMonomerLocator,
+  AttachmentPoint,
+} from '@utils/macromolecules/monomer';
+import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
+import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Constants';
+import { Library } from '@tests/pages/macromolecules/Library';
+import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 
-import { getLeftTopBarSize } from './common/getLeftTopBarSize';
-import { emptyFunction } from '@utils/common/helpers';
-import { hideMonomerPreview } from '@utils/macromolecules';
-
-export async function drawBenzeneRing(page: Page) {
-  await selectRing(RingButton.Benzene, page);
-  await clickInTheMiddleOfTheScreen(page);
-}
-
-export async function drawCyclohexaneRing(page: Page) {
-  await selectRing(RingButton.Cyclohexane, page);
-  await clickInTheMiddleOfTheScreen(page);
-}
-
-export async function drawCyclopentadieneRing(page: Page) {
-  await selectRing(RingButton.Cyclopentadiene, page);
-  await clickInTheMiddleOfTheScreen(page);
-}
-
-export async function openEditDialogForTemplate(
-  page: Page,
-  itemToChoose: TemplateLibrary,
-  _newName?: string,
-) {
-  await pressButton(page, STRUCTURE_LIBRARY_BUTTON_NAME);
-  await page.getByRole('tab', { name: 'Template Library' }).click();
-  await page.getByRole('button', { name: 'Aromatics (18)' }).click();
-  await page.getByTitle(itemToChoose).getByRole('button').click();
-  await page.getByPlaceholder('template').click();
-}
-
-export async function selectAzuleneOnTemplateLibrary(page: Page) {
-  await page.getByRole('tab', { name: 'Template Library' }).click();
-  await page.getByRole('button', { name: 'Aromatics (18)' }).click();
-  await page.getByTitle('Azulene').getByRole('button').click();
-}
-
-export async function selectAnyStructuresFromAromaticsTable(
-  page: Page,
-  itemToChoose: TemplateLibrary,
-) {
-  await page.getByRole('tab', { name: 'Template Library' }).click();
-  await page.getByRole('button', { name: 'Aromatics (18)' }).click();
-  await page.getByTitle(itemToChoose).getByRole('button').click();
-  await clickInTheMiddleOfTheScreen(page);
-}
-
-export async function addCyclopentadieneRingWithTwoAtoms(page: Page) {
-  await selectAtomInToolbar(AtomButton.Nitrogen, page);
-  await clickOnAtom(page, 'C', 0);
-  const anyAtom = 3;
-  await clickOnAtom(page, 'C', anyAtom);
-}
-
-export async function drawElementByTitle(
-  page: Page,
-  elementTitle: string = ELEMENT_TITLE.HYDROGEN,
-  offsetX = 0,
-  offsetY = 0,
-) {
-  const leftBarWidth = await getLeftToolBarWidth(page);
-  const topBarHeight = await getTopToolBarHeight(page);
-  await page.getByTitle(elementTitle, { exact: true }).click();
-
-  await page.mouse.click(leftBarWidth + offsetX, topBarHeight + offsetY);
-}
-
-export async function getLeftToolBarWidth(page: Page): Promise<number> {
-  const leftBarSize = await page.getByTestId('left-toolbar').boundingBox();
-
-  // we can get padding / margin values of left toolbar through x property
-  if (leftBarSize?.width) {
-    return leftBarSize.width + leftBarSize.x;
-  }
-
-  return Number.MIN_SAFE_INTEGER;
-}
-
-export async function getTopToolBarHeight(page: Page): Promise<number> {
-  const topBarSize = await page.getByTestId('top-toolbar').boundingBox();
-
-  // we can get padding / margin values of top toolbar through y property
-  if (topBarSize?.height) {
-    return topBarSize.height + topBarSize.y;
-  }
-
-  return Number.MIN_SAFE_INTEGER;
-}
-
-export async function getCoordinatesTopAtomOfBenzeneRing(page: Page) {
-  const { carbonAtoms, scale, offset } = await page.evaluate(() => {
-    const allAtoms = [...window.ketcher.editor.struct().atoms.values()];
-    const onlyCarbons = allAtoms.filter((a) => a.label === 'C');
-    return {
-      carbonAtoms: onlyCarbons,
-      scale: window.ketcher.editor.options().microModeScale,
-      offset: window.ketcher?.editor?.options()?.offset,
-    };
-  });
-  let min = {
-    x: Infinity,
-    y: Infinity,
-  };
-  for (const carbonAtom of carbonAtoms) {
-    if (carbonAtom.pp.y < min.y) {
-      min = carbonAtom.pp;
-    }
-  }
-  const { leftBarWidth, topBarHeight } = await getLeftTopBarSize(page);
-  return {
-    x: min.x * scale + offset.x + leftBarWidth,
-    y: min.y * scale + offset.y + topBarHeight,
-  };
-}
-
-export async function screenshotDialog(page: Page, dialogId: string) {
-  const dialog = page.getByTestId(dialogId).getByRole('dialog');
-  await expect(dialog).toHaveScreenshot();
-}
+const scrollBarHideCssPath = './tests/utils/hideScroll.css';
 
 export async function takeElementScreenshot(
   page: Page,
-  elementId: string,
-  options?: { masks?: Locator[]; maxDiffPixelRatio?: number },
+  elementLocator: Locator,
+  options?: {
+    stylePath?: string | string[];
+    maxDiffPixelRatio?: number;
+    maxDiffPixels?: number;
+    hideMonomerPreview?: boolean;
+    delay?: number;
+    padding?: number;
+    paddingWidth?: number;
+    paddingHeight?: number;
+  },
 ) {
-  const maxTimeout = 3000;
-  const element = page.getByTestId(elementId).first();
-  await waitForRender(page, emptyFunction, maxTimeout);
-  await expect(element).toHaveScreenshot({
-    mask: options?.masks,
-    maxDiffPixelRatio: options?.maxDiffPixelRatio,
-  });
-}
-
-export async function getCoordinatesOfTopMostCarbon(page: Page) {
-  const { carbonAtoms, scale, offset } = await page.evaluate(() => {
-    const allAtoms = [...window.ketcher.editor.struct().atoms.values()];
-    const onlyCarbons = allAtoms.filter((a) => a.label === 'C');
-    return {
-      carbonAtoms: onlyCarbons,
-      scale: window.ketcher.editor.options().microModeScale,
-      offset: window.ketcher?.editor?.options()?.offset,
-    };
-  });
-  let min = {
-    x: Infinity,
-    y: Infinity,
-  };
-  for (const carbonAtom of carbonAtoms) {
-    if (carbonAtom.pp.y < min.y) {
-      min = carbonAtom.pp;
-    }
+  if (options?.hideMonomerPreview) {
+    await page.evaluate(() => {
+      globalThis.dispatchEvent(new Event('hidePreview'));
+    });
+    await MonomerPreviewTooltip(page).waitForBecomeHidden();
   }
-  const { leftBarWidth, topBarHeight } = await getLeftTopBarSize(page);
-  return {
-    x: min.x * scale + offset.x + leftBarWidth,
-    y: min.y * scale + offset.y + topBarHeight,
+
+  let element = elementLocator;
+
+  if ((await elementLocator.count()) > 1) {
+    element = element.filter({ has: page.locator(':visible') }).first();
+  }
+
+  await element.waitFor({ state: 'visible' });
+
+  if (!options?.padding && !options?.paddingWidth && !options?.paddingHeight) {
+    await expect(element).toHaveScreenshot(options);
+    return;
+  }
+
+  const box = await element.boundingBox();
+  if (!box) throw new Error('Cannot get bounding box of element');
+
+  const px = options.paddingWidth ?? options.padding ?? 0;
+  const py = options.paddingHeight ?? options.padding ?? 0;
+
+  const clip = {
+    x: Math.max(box.x - px, 0),
+    y: Math.max(box.y - py, 0),
+    width: box.width + px * 2,
+    height: box.height + py * 2,
   };
+
+  if (options?.delay) {
+    await page.waitForTimeout(options.delay);
+  }
+
+  const screenshot = await page.screenshot({ clip });
+
+  expect(screenshot).toMatchSnapshot({
+    ...options,
+  });
 }
 
 export async function takePageScreenshot(
   page: Page,
-  options?: { masks?: Locator[]; maxDiffPixelRatio?: number },
+  options?: {
+    mask?: Locator[];
+    maxDiffPixelRatio?: number;
+    timeout?: number;
+    hideMonomerPreview?: boolean;
+    hideMacromoleculeEditorScrollBars?: boolean;
+  },
 ) {
-  const maxTimeout = 3000;
-  await waitForRender(page, emptyFunction, maxTimeout);
   await expect(page).toHaveScreenshot({
-    mask: options?.masks,
-    maxDiffPixelRatio: options?.maxDiffPixelRatio,
+    ...options,
+    stylePath: options?.hideMacromoleculeEditorScrollBars
+      ? scrollBarHideCssPath
+      : undefined,
   });
 }
 
 export async function takePresetsScreenshot(
   page: Page,
-  options?: { masks?: Locator[]; maxDiffPixelRatio?: number },
+  options?: { mask?: Locator[]; maxDiffPixelRatio?: number },
 ) {
-  await takeElementScreenshot(page, 'rna-accordion', options);
+  await takeElementScreenshot(page, Library(page).rnaTab.rnaAccordion, options);
 }
 
 export async function takeRNABuilderScreenshot(
   page: Page,
-  options?: { masks?: Locator[]; maxDiffPixelRatio?: number },
+  options?: {
+    mask?: Locator[];
+    maxDiffPixelRatio?: number;
+    hideMonomerPreview?: boolean;
+    timeout?: number;
+  },
 ) {
-  await takeElementScreenshot(page, 'rna-editor-expanded', options);
+  await takeElementScreenshot(
+    page,
+    Library(page).rnaTab.rnaEditor.rnaEditorBody,
+    options,
+  );
 }
 
 export async function takeMonomerLibraryScreenshot(
   page: Page,
-  options?: { masks?: Locator[]; maxDiffPixelRatio?: number },
+  options?: {
+    mask?: Locator[];
+    maxDiffPixelRatio?: number;
+    maxDiffPixels?: number;
+    hideMonomerPreview?: boolean;
+    hideMacromoleculeEditorScrollBars?: boolean;
+  },
 ) {
-  await takeElementScreenshot(page, 'monomer-library', options);
+  await takeElementScreenshot(page, Library(page).libraryBody, {
+    ...options,
+    stylePath: options?.hideMacromoleculeEditorScrollBars
+      ? scrollBarHideCssPath
+      : undefined,
+  });
 }
 
 export async function takeEditorScreenshot(
   page: Page,
-  options?: { masks?: Locator[]; maxDiffPixelRatio?: number },
+  options?: {
+    mask?: Locator[];
+    maxDiffPixelRatio?: number;
+    maxDiffPixels?: number;
+    hideMonomerPreview?: boolean;
+    hideMacromoleculeEditorScrollBars?: boolean;
+    stylePath?: string | string[];
+  },
 ) {
-  await takeElementScreenshot(page, 'ketcher-canvas', options);
+  const stylePath = options?.stylePath;
+  await takeElementScreenshot(page, await getVisibleCanvas(page), {
+    ...options,
+    stylePath: options?.hideMacromoleculeEditorScrollBars
+      ? [
+          ...(typeof stylePath === 'string' ? [stylePath] : stylePath || []),
+          scrollBarHideCssPath,
+        ]
+      : stylePath,
+  });
 }
 
 export async function takeLeftToolbarScreenshot(page: Page) {
-  await takeElementScreenshot(page, 'left-toolbar-buttons');
+  await takeElementScreenshot(page, page.getByTestId('left-toolbar-buttons'));
 }
 
 export async function takeLeftToolbarMacromoleculeScreenshot(page: Page) {
-  await takeElementScreenshot(page, 'left-toolbar');
+  await takeElementScreenshot(page, page.getByTestId('left-toolbar'));
 }
 
 export async function takeRightToolbarScreenshot(page: Page) {
-  await takeElementScreenshot(page, 'right-toolbar');
+  await takeElementScreenshot(page, page.getByTestId('right-toolbar'));
 }
 
 export async function takeTopToolbarScreenshot(page: Page) {
-  await takeElementScreenshot(page, 'top-toolbar');
-}
-
-export async function takePolymerEditorScreenshot(page: Page) {
-  const maxTimeout = 3000;
-  const editor = page.locator('.Ketcher-polymer-editor-root');
-  await waitForRender(page, emptyFunction, maxTimeout);
-  await expect(editor).toHaveScreenshot();
+  await takeElementScreenshot(page, page.getByTestId('top-toolbar'));
 }
 
 export async function takeMultitoolDropdownScreenshot(page: Page) {
@@ -276,51 +203,166 @@ export async function getEditorScreenshot(
   return await page.locator('[class*="App-module_canvas"]').screenshot(options);
 }
 
-export async function delay(seconds = 1) {
-  const msInSecond = 1000;
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(true), seconds * msInSecond),
-  );
-}
-
-export async function screenshotBetweenUndoRedo(page: Page) {
-  await selectTopPanelButton(TopPanelButton.Undo, page);
-  await takeEditorScreenshot(page);
-  await selectTopPanelButton(TopPanelButton.Redo, page);
-}
-
-export async function resetAllSettingsToDefault(page: Page) {
-  await selectTopPanelButton(TopPanelButton.Settings, page);
-  await pressButton(page, 'Reset');
-  await pressButton(page, 'Apply');
-}
-
-export async function addMonomerToCanvas(
+export async function addBondedMonomersToCanvas(
   page: Page,
-  monomerFullName: string,
-  alias: string,
-  positionX: number,
-  positionY: number,
-  index: number,
+  monomerType: Monomer,
+  initialPositionX: number,
+  initialPositionY: number,
+  deltaX: number,
+  deltaY: number,
+  amount: number,
+  connectTitle1?: AttachmentPoint,
+  connectTitle2?: AttachmentPoint,
 ) {
-  await page.getByTestId(monomerFullName).click();
-  await page.mouse.click(positionX, positionY);
-  await hideMonomerPreview(page);
-  return await page
-    .locator(`//\*[name() = 'g' and ./\*[name()='text' and .='${alias}']]`)
-    .nth(index);
+  const monomers = [];
+  for (let index = 0; index < amount; index++) {
+    await Library(page).dragMonomerOnCanvas(monomerType, {
+      x: initialPositionX + deltaX * index,
+      y: initialPositionY + deltaY * index,
+    });
+    const monomer = getMonomerLocator(page, monomerType).nth(index);
+    monomers.push(monomer);
+    if (index > 0) {
+      await bondTwoMonomers(
+        page,
+        monomers[index - 1],
+        monomer,
+        connectTitle1,
+        connectTitle2,
+      );
+    }
+  }
+  return monomers;
 }
 
-export async function addMonomerToCenterOfCanvas(
+export async function copyToClipboardByKeyboard(
   page: Page,
-  monomerType: Sugars | Bases | Phosphates,
+  options?:
+    | {
+        delay?: number;
+      }
+    | undefined,
 ) {
-  await selectMonomer(page, monomerType);
-  await clickInTheMiddleOfTheScreen(page);
-  await selectRectangleSelectionTool(page);
+  await pressClipboardShortcut(page, 'KeyC', 'copyOrCutComplete', options);
 }
 
-export async function addPeptideOnCanvas(page: Page, peptideId: string) {
-  await page.getByTestId(peptideId).click();
-  await clickInTheMiddleOfTheScreen(page);
+export async function cutToClipboardByKeyboard(
+  page: Page,
+  options?:
+    | {
+        delay?: number;
+      }
+    | undefined,
+) {
+  await pressClipboardShortcut(page, 'KeyX', 'copyOrCutComplete', options);
+}
+
+export async function pasteFromClipboardByKeyboard(
+  page: Page,
+  options?:
+    | {
+        delay?: number;
+      }
+    | undefined,
+) {
+  await pressClipboardShortcut(page, 'KeyV', 'pasteComplete', options);
+}
+
+async function pressClipboardShortcut(
+  page: Page,
+  key: 'KeyC' | 'KeyX' | 'KeyV',
+  eventName: 'copyOrCutComplete' | 'pasteComplete',
+  options?: { delay?: number },
+) {
+  const isEditingText = await page.evaluate(() => {
+    const element = document.activeElement;
+    return (
+      element instanceof HTMLElement &&
+      element.dataset.cliparea === undefined &&
+      (element instanceof HTMLTextAreaElement ||
+        (element instanceof HTMLInputElement &&
+          !['button', 'submit', 'reset'].includes(element.type)) ||
+        element.isContentEditable)
+    );
+  });
+  const press = async () =>
+    await waitForSpinnerFinishedWork(
+      page,
+      async () => await page.keyboard.press(`ControlOrMeta+${key}`, options),
+    );
+
+  if (isEditingText) {
+    await press();
+    return;
+  }
+
+  const eventReceived = await waitForCustomEvent(page, eventName, 5000, press);
+  expect(eventReceived, `${eventName} was not received`).toBe(true);
+}
+
+export async function undoByKeyboard(
+  page: Page,
+  options?:
+    | {
+        delay?: number;
+      }
+    | undefined,
+) {
+  await waitForRender(page, async () => {
+    await page.keyboard.press(`ControlOrMeta+KeyZ`, options);
+  });
+}
+
+export async function redoByKeyboard(
+  page: Page,
+  options?:
+    | {
+        delay?: number;
+      }
+    | undefined,
+) {
+  await waitForRender(page, async () => {
+    await page.keyboard.press(`ControlOrMeta+Shift+KeyZ`, options);
+  });
+}
+
+export async function selectCanvasArea(
+  page: Page,
+  firstCorner: { x: number; y: number },
+  secondCorner: { x: number; y: number },
+) {
+  await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Rectangle);
+  await page.mouse.move(firstCorner.x, firstCorner.y);
+  await dragMouseTo(page, secondCorner.x, secondCorner.y);
+}
+
+/**
+ * Rubber-band selection around the union of the given locators' bounding boxes.
+ * Selects the rectangle area-selection tool, then drags from the top-left to
+ * the bottom-right of the combined box (with a small padding).
+ */
+export async function rubberBandSelect(
+  page: Page,
+  locators: Locator[],
+  padding = 10,
+): Promise<void> {
+  const boxes: NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>[] = [];
+  for (const locator of locators) {
+    boxes.push((await locator.boundingBox())!);
+  }
+  const minX = Math.min(...boxes.map((box) => box.x)) - padding;
+  const minY = Math.min(...boxes.map((box) => box.y)) - padding;
+  const maxX = Math.max(...boxes.map((box) => box.x + box.width)) + padding;
+  const maxY = Math.max(...boxes.map((box) => box.y + box.height)) + padding;
+  await selectCanvasArea(page, { x: minX, y: minY }, { x: maxX, y: maxY });
+}
+
+export async function getVisibleCanvas(page: Page): Promise<Locator> {
+  const canvas = page.locator(`[data-testid="ketcher-canvas"]:visible`).first();
+  await canvas.waitFor({
+    state: 'visible',
+    timeout: 10000,
+  });
+
+  return canvas;
 }

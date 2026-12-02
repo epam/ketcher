@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,34 +14,79 @@
  * limitations under the License.
  ***************************************************************************/
 
-import {
-  DraftInlineStyleType,
-  RawDraftContentBlock,
-  RawDraftContentState,
-  RawDraftInlineStyleRange,
-} from 'draft-js';
-import { Box2Abs, Text, TextCommand, Vec2 } from 'domain/entities';
-import { flatten, isEqual } from 'lodash/fp';
+import { Box2Abs } from 'domain/entities/box2Abs';
+import type { Text } from 'domain/entities/text';
+import { Vec2 } from 'domain/entities/vec2';
+import { flatten } from 'lodash/fp';
 
 import { LayerMap } from './generalEnumTypes';
 import ReObject from './reobject';
-import ReStruct from './restruct';
+import type ReStruct from './restruct';
+import { removeFirstLineVerticalShift } from './retext.utils';
 import { Scale } from 'domain/helpers';
-import { RaphaelBaseElement } from 'raphael';
+import type { Element, RaphaelBaseElement, RaphaelPaper } from 'raphael';
+import type { Render } from '../raphaelRender';
+import type { RenderOptionStyles, RenderOptions } from '../render.types';
 
-interface CustomRawDraftInlineStyleRange
-  extends Omit<RawDraftInlineStyleRange, 'style'> {
-  style:
-    | DraftInlineStyleType
-    | TextCommand.Subscript
-    | TextCommand.Superscript
-    | TextCommand.FontSize;
+export interface SerializedTextNode {
+  detail?: number;
+  format: number;
+  mode?: string;
+  style: string;
+  text: string;
+  type: string;
+  version?: number;
+  font?: string;
 }
+
+export interface SerializedParagraphNode {
+  children: Array<SerializedTextNode | { type: string }>;
+  direction?: string;
+  format?: string | number;
+  indent?: number;
+  type: string;
+  version?: number;
+  textFormat?: number;
+  textStyle?: string;
+}
+
+export interface SerializedRootNode {
+  children: Array<SerializedParagraphNode>;
+  direction?: string;
+  format?: string | number;
+  indent?: number;
+  type: string;
+  version?: number;
+}
+
+export interface SerializedEditorState {
+  root: SerializedRootNode;
+}
+
+type TextStyles = RenderOptionStyles & { shiftY?: number };
+
+const BOLD_FLAG = 1;
+const ITALIC_FLAG = 2;
+const SUBSCRIPT_FLAG = 32;
+const SUPERSCRIPT_FLAG = 64;
 
 const SCALE = 40; // from ketcher-core
 
+function normalizeTextWhitespace(text: string): string {
+  return text
+    .split(/([^\S\r\n]+)/)
+    .map((part, index) =>
+      index % 2 === 1 ? '\u00a0'.repeat(part.length) : part,
+    )
+    .join('');
+}
+
 class ReText extends ReObject {
-  private item: Text;
+  static isSelectable() {
+    return true;
+  }
+
+  private readonly item: Text;
   paths: Array<Array<RaphaelBaseElement>> = [];
 
   constructor(text: Text) {
@@ -49,12 +94,8 @@ class ReText extends ReObject {
     this.item = text;
   }
 
-  static isSelectable() {
-    return true;
-  }
-
   getReferencePoints(): Array<Vec2> {
-    if (!this.paths.length) return [];
+    if (this.paths.length === 0) return [];
 
     const { p0, p1 } = this.getRelBox(this.paths);
 
@@ -79,7 +120,7 @@ class ReText extends ReObject {
     return new Box2Abs(leftTopPoint, rightBottomPoint);
   }
 
-  hoverPath(render: any): any {
+  hoverPath(render: Render): Element {
     const { p0, p1 } = this.getRelBox(this.paths);
     const topLeft = p0.sub(render.options.offset);
     const { x: width, y: height } = p1.sub(p0);
@@ -88,8 +129,8 @@ class ReText extends ReObject {
   }
 
   getRelBox(paths: Array<Array<RaphaelBaseElement>>): { p0: Vec2; p1: Vec2 } {
-    const firstElOfFirstRow: RaphaelBaseElement = paths[0][0];
-    const leftEdge = firstElOfFirstRow.getBBox().x;
+    const firstElementOfFirstRow: RaphaelBaseElement = paths[0][0];
+    const leftEdge = firstElementOfFirstRow.getBBox().x;
 
     const firstRow: Array<RaphaelBaseElement> = paths[0];
     const topEdge: number = Math.min(
@@ -103,12 +144,17 @@ class ReText extends ReObject {
           : widestRow,
       paths[0],
     );
-    const lastElOfWidestRow: RaphaelBaseElement =
-      widestRow[widestRow.length - 1];
-    const rightEdge: number =
-      lastElOfWidestRow.getBBox().x + lastElOfWidestRow.getBBox().width;
+    const lastElementOfWidestRow = widestRow.at(-1);
+    const lastRow = paths.at(-1);
 
-    const lastRow: Array<RaphaelBaseElement> = paths[paths.length - 1];
+    if (!lastElementOfWidestRow || !lastRow) {
+      throw new Error('Cannot get the bounds of empty selection paths');
+    }
+
+    const rightEdge: number =
+      lastElementOfWidestRow.getBBox().x +
+      lastElementOfWidestRow.getBBox().width;
+
     const bottomEdge: number = Math.max(
       ...lastRow.map((path) => path.getBBox().y + path.getBBox().height),
     );
@@ -126,57 +172,101 @@ class ReText extends ReObject {
     }, 0);
   }
 
-  drawHover(render: any): any {
-    if (!this.paths.length) return null;
-    const ret = this.hoverPath(render).attr(render.options.hoverStyle);
-    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, ret);
-    return ret;
+  drawHover(render: Render): Element | null {
+    if (this.paths.length === 0) return null;
+    const returnValue = this.hoverPath(render).attr(render.options.hoverStyle);
+    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, returnValue);
+    return returnValue;
   }
 
-  makeSelectionPlate(restruct: ReStruct, paper: any, options: any): any {
-    if (!this.paths.length || !paper) return null;
-    return this.hoverPath(restruct.render).attr(options.selectionStyle);
+  makeSelectionPlate(
+    restruct: ReStruct,
+    paper: RaphaelPaper,
+    options: RenderOptions,
+  ): Element | null {
+    return this.paths.length === 0 || !paper
+      ? null
+      : this.hoverPath(restruct.render).attr(options.selectionStyle);
   }
 
-  show(restruct: ReStruct, _id: number, options: any): void {
+  show(restruct: ReStruct, _id: number, options: RenderOptions): void {
     const render = restruct.render;
     const paper = render.paper;
-    const paperScale = Scale.modelToCanvas(this.item.position!, options);
+    const paperScale = Scale.modelToCanvas(this.item.position, options);
 
     let shiftY = 0;
     this.paths = [];
     // TODO: create parser in ketcher-core package
-    const rawContentState: RawDraftContentState | null = this.item.content
-      ? (JSON.parse(this.item.content) as RawDraftContentState)
-      : null;
-    if (!rawContentState) {
+
+    let editorState: SerializedEditorState | undefined;
+    try {
+      if (this.item.content) {
+        const parsed = JSON.parse(this.item.content);
+        // Support Lexical format only (convert at import time).
+        if (parsed?.root) {
+          editorState = parsed as SerializedEditorState;
+        } else {
+          console.warn(
+            'Unsupported editor state format in text content; expected Lexical JSON.',
+          );
+        }
+      }
+    } catch (error) {
+      console.error('Error processing text content:', error);
+    }
+
+    if (!editorState?.root) {
+      console.log('No valid editorState, skipping render');
       return;
     }
 
-    rawContentState.blocks.forEach((block: RawDraftContentBlock) => {
-      const ranges: Array<[number, number, Record<string, any>]> =
-        this.getRanges(block, options);
+    const paragraphs = editorState.root.children.filter(
+      (child) => child.type === 'paragraph',
+    );
+
+    paragraphs.forEach((paragraph: SerializedParagraphNode) => {
+      const textNodes = paragraph.children.filter(
+        (child): child is SerializedTextNode => child.type === 'text',
+      );
+
       let shiftX = 0;
       const row: Array<RaphaelBaseElement> = [];
-      ranges.forEach(([start, end, styles]) => {
-        block.text = block.text.replace(/[^\S\r\n]/g, '\u00a0');
-        const path = paper
-          .text(
-            paperScale.x,
-            paperScale.y,
-            block.text.substring(start, end + 1) || '\u00a0',
-          )
-          .attr({
+
+      if (textNodes.length === 0) {
+        const path = paper.text(paperScale.x, paperScale.y, '\u00a0').attr({
+          font: options.font,
+          'font-size': options.fontszInPx,
+          'text-anchor': 'start',
+          fill: '#000000',
+        });
+        path.node.dataset.testid = 'text-label';
+        path.node.dataset.textId = String(
+          restruct.molecule.texts.keyOf(this.item),
+        );
+        path.translateAbs(0, shiftY);
+        row.push(path);
+      } else {
+        textNodes.forEach((textNode: SerializedTextNode) => {
+          const styles = this.getStylesFromTextNode(textNode, options);
+          const text = normalizeTextWhitespace(textNode.text) || '\u00a0';
+
+          const path = paper.text(paperScale.x, paperScale.y, text).attr({
             font: options.font,
-            'font-size': options.fontsz,
+            'font-size': options.fontszInPx,
             'text-anchor': 'start',
             fill: '#000000',
             ...styles,
           });
-        path.translateAbs(shiftX, shiftY + (styles.shiftY || 0));
-        row.push(path);
-        shiftX += path.getBBox().width;
-      });
+          path.node.dataset.testid = 'text-label';
+          path.node.dataset.textId = String(
+            restruct.molecule.texts.keyOf(this.item),
+          );
+          path.translateAbs(shiftX, shiftY + (styles.shiftY || 0));
+          removeFirstLineVerticalShift(path.node);
+          row.push(path);
+          shiftX += path.getBBox().width;
+        });
+      }
 
       this.paths.push(row);
 
@@ -190,89 +280,52 @@ class ReText extends ReObject {
       LayerMap.data,
       this.visel,
       flatten(this.paths),
-      null,
+      undefined,
       true,
     );
   }
 
-  getRanges(
-    block: RawDraftContentBlock,
-    options: any,
-  ): Array<[number, number, Record<string, any>]> {
-    const ranges: Array<[number, number, Record<string, any>]> = [];
+  getStylesFromTextNode(
+    textNode: SerializedTextNode,
+    options: RenderOptions,
+  ): TextStyles {
+    const styles: TextStyles = {};
+    const format = textNode.format || 0;
 
-    let start = 0;
-    let styles: Record<string, any> = this.getStyles(block, start, options);
-    for (let i = 1; i < block.text.length; i++) {
-      const nextStyles = this.getStyles(block, i, options);
-
-      if (!isEqual(styles, nextStyles)) {
-        ranges.push([start, i - 1, styles]);
-        styles = nextStyles;
-        start = i;
+    // Parse font-size from style string
+    let customFontSize: number | undefined;
+    if (textNode.style) {
+      const fontSizeMatch = /font-size:\s*(\d+(?:\.\d+)?)px/.exec(
+        textNode.style,
+      );
+      if (fontSizeMatch) {
+        customFontSize = Number.parseFloat(fontSizeMatch[1]);
+        styles['font-size'] = customFontSize + 'px';
       }
     }
-    ranges.push([start, block.text.length - 1, styles]);
 
-    return ranges;
-  }
+    if (format & BOLD_FLAG) {
+      styles['font-weight'] = 'bold';
+    }
 
-  getStyles(
-    block: RawDraftContentBlock,
-    index: number,
-    options: any,
-  ): Record<string, string> {
-    const ranges = block.inlineStyleRanges.filter(
-      (inlineRange: CustomRawDraftInlineStyleRange) =>
-        inlineRange.offset <= index &&
-        index < inlineRange.offset + inlineRange.length,
-    );
+    if (format & ITALIC_FLAG) {
+      styles['font-style'] = 'italic';
+    }
 
-    const customFontSize: number | null = ranges.reduce(
-      (acc: number | null, range: any) => {
-        if (range.style.includes(TextCommand.FontSize)) {
-          return range.style.match(/\d+/)?.[0];
-        }
-        return acc;
-      },
-      null,
-    );
+    const fontsz = customFontSize ?? options.fontszInPx;
+    const fontszsub = (customFontSize ?? options.fontszsubInPx) * 0.5;
 
-    return ranges.reduce(
-      (styles: any, textRange: CustomRawDraftInlineStyleRange) => {
-        const fontsz = customFontSize || options.fontsz;
-        const fontszsub = (customFontSize || options.fontszsub) * 0.5;
-        switch (textRange.style) {
-          case TextCommand.Bold:
-            styles['font-weight'] = 'bold';
-            break;
+    if (format & SUBSCRIPT_FLAG) {
+      styles['font-size'] = fontszsub + 'px';
+      styles.shiftY = fontsz / 4;
+    }
 
-          case TextCommand.Italic:
-            styles['font-style'] = 'italic';
-            break;
+    if (format & SUPERSCRIPT_FLAG) {
+      styles['font-size'] = fontszsub + 'px';
+      styles.shiftY = -fontsz / 3;
+    }
 
-          case TextCommand.Subscript:
-            styles['font-size'] = fontszsub + 'px';
-            styles.shiftY = fontsz / 4;
-
-            break;
-
-          case TextCommand.Superscript:
-            styles['font-size'] = fontszsub + 'px';
-            styles.shiftY = -fontsz / 3;
-            break;
-
-          case `${TextCommand.FontSize}_${customFontSize}px`:
-            styles['font-size'] = customFontSize + 'px';
-            break;
-
-          default:
-        }
-
-        return styles;
-      },
-      {},
-    );
+    return styles;
   }
 }
 

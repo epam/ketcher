@@ -1,0 +1,24 @@
+{
+  "rewrites": [
+    {
+      "source": "/popup",
+      "destination": "/popup.html"
+    },
+    {
+      "source": "/duo",
+      "destination": "/duo.html"
+    },
+    {
+      "source": "/closable",
+      "destination": "/closable.html"
+    },
+    {
+      "source": "/iframe",
+      "destination": "/iframe.html"
+    },
+    {
+      "source": "!/**/*.html",
+      "destination": "/index.html"
+    }
+  ]
+}

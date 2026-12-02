@@ -1,0 +1,131 @@
+{
+    "ket_version": "2.0.0",
+    "root": {
+        "nodes": [
+            {
+                "$ref": "mol0"
+            }
+        ],
+        "connections": [],
+        "templates": []
+    },
+    "mol0": {
+        "type": "molecule",
+        "atoms": [
+            {
+                "label": "C",
+                "location": [
+                    13.760190497924633,
+                    -7.375271663119016,
+                    0
+                ]
+            },
+            {
+                "type": "atom-list",
+                "elements": [
+                    "K",
+                    "Ca",
+                    "Sc"
+                ],
+                "alias": "KCS",
+                "location": [
+                    15.489809502075365,
+                    -7.374786666552833,
+                    0
+                ],
+                "charge": 10,
+                "explicitValence": 3,
+                "isotope": 50,
+                "radical": 3,
+                "ringBondCount": 2,
+                "substitutionCount": 4,
+                "unsaturatedAtom": true,
+                "hCount": 4,
+                "queryProperties": {
+                    "aromaticity": "aliphatic",
+                    "ringMembership": 6,
+                    "ringSize": 7,
+                    "connectivity": 8,
+                    "chirality": "anticlockwise"
+                },
+                "implicitHCount": 5
+            },
+            {
+                "label": "C",
+                "location": [
+                    14.626636863410866,
+                    -6.875361452525712,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    15.489809502075365,
+                    -8.375334582588714,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    13.760190497924633,
+                    -8.379820800825907,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    14.628819347958691,
+                    -8.874638547474287,
+                    0
+                ]
+            }
+        ],
+        "bonds": [
+            {
+                "type": 2,
+                "atoms": [
+                    2,
+                    0
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    0,
+                    4
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    4,
+                    5
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    5,
+                    3
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    3,
+                    1
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    1,
+                    2
+                ]
+            }
+        ]
+    }
+}

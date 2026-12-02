@@ -1,4 +1,5 @@
-import Editor from '../Editor';
+import type { Action, Vec2, getItemsToFuse } from 'ketcher-core';
+import type Editor from '../Editor';
 
 interface ToolEventHandler {
   click?(event: Event): void;
@@ -18,16 +19,30 @@ interface ToolEventHandler {
   mouseover?(event: Event): void;
 }
 
+export type HoverTarget =
+  | { id: number; map: string }
+  | { id: string; map: 'merge'; items: Record<string, number[]> };
+
+export type MergeItems = ReturnType<typeof getItemsToFuse>;
+
+export interface MoveDragContext {
+  xy0: Vec2;
+  action?: Action;
+}
+
 export interface Tool extends ToolEventHandler {
   cancel?(): void;
 
   isSelectionRunning?(): boolean;
 
   isNotActiveTool?: boolean;
+
+  ci?: HoverTarget;
 }
 
-export type ToolConstructorInterface = {
-  new (editor: Editor, ...args: any[]): Tool;
-};
+export type ToolConstructorInterface = new (
+  editor: Editor,
+  ...args: unknown[]
+) => Tool;
 
 export type ToolEventHandlerName = keyof ToolEventHandler;

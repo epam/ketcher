@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,28 +14,35 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { FunctionalGroup } from 'ketcher-core';
-import { PropsWithChildren, useCallback } from 'react';
+import {
+  CoordinateTransformation,
+  FunctionalGroup,
+  ketcherProvider,
+  MULTITAIL_ARROW_KEY,
+} from 'ketcher-core';
+import { type FC, type PropsWithChildren, useCallback } from 'react';
 import { useContextMenu } from 'react-contexify';
 import { useAppContext } from 'src/hooks';
-import Editor from 'src/script/editor';
+import type Editor from 'src/script/editor';
 import {
-  ContextMenuShowProps,
+  type ContextMenuProps,
   ContextMenuTriggerType,
+  CONTEXT_MENU_ID,
 } from './contextMenu.types';
 import {
+  getAttachmentGroupTargetForBondHalf,
+  isItemInSelection,
   getMenuPropsForClosestItem,
-  getIsItemInSelection,
   getMenuPropsForSelection,
 } from './ContextMenuTrigger.utils';
 import TemplateTool from 'src/script/editor/tool/template';
 
-const ContextMenuTrigger: React.FC<PropsWithChildren> = ({ children }) => {
-  const { getKetcherInstance } = useAppContext();
-  const { show } = useContextMenu<ContextMenuShowProps>();
+const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
+  const { ketcherId } = useAppContext();
+  const { show } = useContextMenu<ContextMenuProps>();
 
   const getSelectedGroupsInfo = useCallback(() => {
-    const editor = getKetcherInstance().editor as Editor;
+    const editor = ketcherProvider.getKetcher(ketcherId).editor as Editor;
     const struct = editor.struct();
     const selectedAtomIds = editor.selection()?.atoms;
     // Map and Set can do deduplication
@@ -49,42 +56,87 @@ const ContextMenuTrigger: React.FC<PropsWithChildren> = ({ children }) => {
         true,
       );
 
-      functionalGroup !== null &&
+      const relatedSGroup = functionalGroup?.relatedSGroup;
+
+      if (
+        functionalGroup !== null &&
+        relatedSGroup &&
+        !relatedSGroup.isSuperatomWithoutLabel
+      ) {
         selectedFunctionalGroups.set(
           functionalGroup.relatedSGroupId,
           functionalGroup,
         );
+      }
 
-      const sGroupId = struct.sgroups.find((_, sGroup) =>
-        sGroup.atoms.includes(atomId),
+      const sGroupId = struct.sgroups.find(
+        (_, sGroup) =>
+          !sGroup.isSuperatomWithoutLabel && sGroup.atoms.includes(atomId),
       );
 
-      sGroupId !== null && selectedSGroupsIds.add(sGroupId);
+      if (sGroupId !== null) {
+        selectedSGroupsIds.add(sGroupId);
+      }
     });
 
     return {
       selectedFunctionalGroups,
       selectedSGroupsIds,
     };
-  }, [getKetcherInstance]);
+  }, [ketcherId]);
 
   const handleDisplay = useCallback<React.MouseEventHandler<HTMLDivElement>>(
     (event) => {
       event.preventDefault();
 
-      const editor = getKetcherInstance().editor as Editor;
+      const ketcher = ketcherProvider.getKetcher(ketcherId);
+      const editor = ketcher.editor as Editor;
+
+      if (editor.render.options.viewOnlyMode) {
+        return;
+      }
 
       const currentTool = editor.tool();
       if (currentTool instanceof TemplateTool) {
         currentTool.cancel();
       }
 
-      const closestItem = editor.findItem(event, null);
+      // TODO: Consider a better approach to handle context menus for auxiliary UI elements
+      const target = event.target as Element;
+      if (editor.isMonomerCreationWizardActive) {
+        const rLabelElement = target.closest('[data-attachment-point-alias]');
+        if (rLabelElement) {
+          const attachmentPointName = (
+            rLabelElement as HTMLElement | SVGElement
+          ).dataset.attachmentPointAlias;
+          if (attachmentPointName) {
+            show({
+              id: CONTEXT_MENU_ID.FOR_ATTACHMENT_POINT_LABEL + ketcherId,
+              event,
+              props: {
+                attachmentPointName,
+                ketcherId,
+              },
+            });
+            return;
+          }
+        }
+      }
+
+      const foundItem = editor.findItem(event, null);
+      const attachmentGroupTarget = foundItem
+        ? getAttachmentGroupTargetForBondHalf(
+            editor.struct(),
+            foundItem,
+            CoordinateTransformation.pageToModel(event, editor.render),
+          )
+        : null;
+      const closestItem = attachmentGroupTarget ?? foundItem;
       const selection = editor.selection();
       const { selectedFunctionalGroups, selectedSGroupsIds } =
         getSelectedGroupsInfo();
 
-      let showProps: ContextMenuShowProps = null;
+      let showProps: ContextMenuProps | null = null;
       let triggerType: ContextMenuTriggerType;
 
       if (!closestItem) {
@@ -94,11 +146,15 @@ const ContextMenuTrigger: React.FC<PropsWithChildren> = ({ children }) => {
           // if it was a click outside of any item
           editor.selection(null);
         }
+
         return;
+      } else if (attachmentGroupTarget) {
+        editor.selection(null);
+        triggerType = ContextMenuTriggerType.ClosestItem;
       } else if (!selection) {
         triggerType = ContextMenuTriggerType.ClosestItem;
       } else if (
-        getIsItemInSelection({
+        isItemInSelection({
           item: closestItem,
           selection,
           selectedFunctionalGroups,
@@ -106,13 +162,19 @@ const ContextMenuTrigger: React.FC<PropsWithChildren> = ({ children }) => {
         })
       ) {
         if (
-          !selection.bonds &&
-          !selection.atoms &&
-          !selection.rgroupAttachmentPoints
+          selection.bonds ||
+          selection.atoms ||
+          selection.rgroupAttachmentPoints ||
+          selection.attachmentGroups
         ) {
-          triggerType = ContextMenuTriggerType.None;
-        } else {
           triggerType = ContextMenuTriggerType.Selection;
+        } else {
+          const multitailArrows = selection[MULTITAIL_ARROW_KEY];
+          if (multitailArrows) {
+            triggerType = ContextMenuTriggerType.ClosestItem;
+          } else {
+            triggerType = ContextMenuTriggerType.None;
+          }
         }
       } else {
         // closestItem is outside of selection
@@ -126,7 +188,11 @@ const ContextMenuTrigger: React.FC<PropsWithChildren> = ({ children }) => {
         }
 
         case ContextMenuTriggerType.ClosestItem: {
-          showProps = getMenuPropsForClosestItem(editor, closestItem);
+          showProps = getMenuPropsForClosestItem(
+            editor,
+            closestItem,
+            ketcherId,
+          );
           break;
         }
 
@@ -134,23 +200,30 @@ const ContextMenuTrigger: React.FC<PropsWithChildren> = ({ children }) => {
           showProps = getMenuPropsForSelection(
             selection,
             selectedFunctionalGroups,
+            ketcherId,
+            editor,
           );
           break;
         }
       }
 
-      showProps &&
+      if (showProps) {
         show({
           id: showProps.id,
           event,
-          props: showProps,
+          props: { ...showProps, ketcherId },
         });
+      }
     },
-    [getKetcherInstance, getSelectedGroupsInfo, show],
+    [getSelectedGroupsInfo, show, ketcherId],
   );
 
   return (
-    <div style={{ height: '100%' }} onContextMenu={handleDisplay}>
+    <div
+      style={{ height: '100%' }}
+      onContextMenu={handleDisplay}
+      role="application"
+    >
       {children}
     </div>
   );

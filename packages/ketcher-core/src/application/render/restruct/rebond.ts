@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,63 +14,66 @@
  * limitations under the License.
  ***************************************************************************/
 
-import {
-  Atom,
-  Bond,
-  FunctionalGroup,
-  HalfBond,
-  Struct,
-  Vec2,
-} from 'domain/entities';
+import type { BondEndpoint } from 'domain/entities/bondEndpoint';
+import { Bond } from 'domain/entities/bond';
+import { FunctionalGroup } from 'domain/entities/functionalGroup';
+import type { HalfBond } from 'domain/entities/halfBond';
+import type { SGroup } from 'domain/entities/sgroup';
+import type { Struct } from 'domain/entities/struct';
+import { Vec2 } from 'domain/entities/vec2';
 import { LayerMap, StereoColoringType } from './generalEnumTypes';
 import { getColorFromStereoLabel } from './reatom';
 
 import ReObject from './reobject';
-import ReStruct from './restruct';
-import { Render } from '../raphaelRender';
+import type ReStruct from './restruct';
+import type { Render } from '../raphaelRender';
 import { Scale } from 'domain/helpers';
 import draw from '../draw';
-import util from '../util';
+import utility from '../util';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
+import type {
+  RelativeBox,
+  RenderPath,
+  RenderOptions,
+  RenderOptionStyles,
+} from '../render.types';
+import { isNumber } from 'lodash';
+import Visel from './visel';
+import { Coordinates } from 'application/editor/shared/coordinates';
+import type { Element, RaphaelPaper, RaphaelSet } from 'raphael';
+
+type FragmentSelectionPreviewOptions = {
+  disabled?: boolean;
+};
 
 class ReBond extends ReObject {
-  b: Bond;
-  doubleBondShift: number;
-  path: any;
-  neihbid1 = -1;
-  neihbid2 = -1;
-  boldStereo?: boolean;
-  rbb?: { x: number; y: number; width: number; height: number };
-  cip?: {
-    // Raphael paths
-    path: any;
-    text: any;
-    rectangle: any;
-  };
-
-  constructor(bond: Bond) {
-    super('bond');
-    this.b = bond; // TODO rename b to item
-    this.doubleBondShift = 0;
-  }
-
   static isSelectable() {
     return true;
   }
 
-  static bondRecalc(bond: ReBond, restruct: ReStruct, options: any): void {
+  private static getAtomPositionForBond(
+    struct: Struct,
+    atomId: number,
+    sgroup?: SGroup,
+  ) {
+    return sgroup?.isContracted()
+      ? sgroup?.getContractedPosition(struct).atomId
+      : atomId;
+  }
+
+  static bondRecalc(
+    bond: ReBond,
+    restruct: ReStruct,
+    options: RenderOptions,
+  ): void {
     const render = restruct.render;
     const sgroup1 = restruct.molecule.getGroupFromAtomId(bond.b.begin);
     const sgroup2 = restruct.molecule.getGroupFromAtomId(bond.b.end);
-    const beginAtom = restruct.atoms.get(
-      sgroup1 instanceof MonomerMicromolecule
-        ? (sgroup1.getAttachmentAtomId() as number)
-        : bond.b.begin,
+    const beginAtom = restruct.getBondEndpoint(
+      this.getAtomPositionForBond(restruct.molecule, bond.b.begin, sgroup1),
     );
-    const endAtom = restruct.atoms.get(
-      sgroup2 instanceof MonomerMicromolecule
-        ? (sgroup2.getAttachmentAtomId() as number)
-        : bond.b.end,
+    const endAtom = restruct.getBondEndpoint(
+      this.getAtomPositionForBond(restruct.molecule, bond.b.end, sgroup2),
     );
 
     if (
@@ -81,60 +84,102 @@ class ReBond extends ReObject {
     ) {
       return;
     }
-    const p1 =
-      sgroup1 instanceof MonomerMicromolecule
-        ? (sgroup1.pp as Vec2)
+
+    let p1: Vec2;
+    let p2: Vec2;
+
+    p1 =
+      sgroup1 !== sgroup2 && sgroup1?.isContracted()
+        ? sgroup1.getContractedPosition(restruct.molecule).position
         : beginAtom.a.pp;
 
-    const p2 =
-      sgroup2 instanceof MonomerMicromolecule
-        ? (sgroup2.pp as Vec2)
+    p2 =
+      sgroup1 !== sgroup2 && sgroup2?.isContracted()
+        ? sgroup2.getContractedPosition(restruct.molecule).position
         : endAtom.a.pp;
+
     const hb1 = restruct.molecule.halfBonds.get(bond.b.hb1);
     const hb2 = restruct.molecule.halfBonds.get(bond.b.hb2);
 
     if (!hb1?.dir || !hb2?.dir) return;
 
-    hb1.p = beginAtom.getShiftedSegmentPosition(options, hb1.dir, p1);
-    hb2.p = endAtom.getShiftedSegmentPosition(options, hb2.dir, p2);
     bond.b.center = Vec2.lc2(p1, 0.5, p2, 0.5);
     bond.b.len = Vec2.dist(
       Scale.modelToCanvas(p1, render.options),
       Scale.modelToCanvas(p2, render.options),
     );
+
+    hb1.p = beginAtom.getShiftedSegmentPosition(
+      options,
+      hb1.dir,
+      p1,
+      bond.b.len,
+    );
+    hb2.p = endAtom.getShiftedSegmentPosition(options, hb2.dir, p2, bond.b.len);
+
     bond.b.sb = options.lineWidth * 5;
-    /* eslint-disable no-mixed-operators */
+
     bond.b.sa = Math.max(bond.b.sb, bond.b.len / 2 - options.lineWidth * 2);
-    /* eslint-enable no-mixed-operators */
+
     bond.b.angle = (Math.atan2(hb1.dir.y, hb1.dir.x) * 180) / Math.PI;
   }
 
-  drawHover(render: Render) {
-    const ret = this.makeHoverPlate(render);
-    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, ret);
-    return ret;
+  b: Bond;
+  doubleBondShift: number;
+  // A bond's rendered path is a single Element for most bond types, or a
+  // RaphaelSet (paper.set([...])) for aromatic bonds.
+  path: RenderPath;
+  neihbid1 = -1;
+  neihbid2 = -1;
+  boldStereo?: boolean;
+  rbb?: RelativeBox;
+  cip?: {
+    // Raphael paths
+    path: RaphaelSet;
+    text: Element;
+    rectangle: Element;
+  };
+
+  constructor(bond: Bond) {
+    super('bond');
+    this.b = bond; // TODO rename b to item
+    this.doubleBondShift = 0;
+  }
+  drawHover(render: Render, shouldDrawOutline = true) {
+    const returnValue = this.makeHoverPlate(render, shouldDrawOutline);
+    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, returnValue);
+    return returnValue;
   }
 
-  getSelectionPoints(render: Render) {
+  getSelectionPoints(render: Render, isHighlight = false) {
     // please refer to: ketcher-core/docs/data/hover_selection_1.png
     const bond: Bond = this.b;
     const { ctab: restruct, options } = render;
-    const { bondThickness, doubleBondWidth, stereoBondWidth } = options;
-    const regularSelectionThikness = doubleBondWidth + bondThickness;
+    const { bondThickness, bondSpacingInPx, stereoBondWidth } = options;
+    const regularSelectionThikness = bondSpacingInPx + bondThickness;
 
     // get half-bond positions, this is where the actual bond
     // image on the screen is drawn, it may be different e.g. if the
     // bond is connected to an atom with a label as opposed
     // to when it is connected to a Carbon atom w/o a label
     // please refer to: ketcher-core/docs/data/hover_selection_2.png
-    const halfBondStart = restruct.molecule.halfBonds.get(bond.hb1!)!.p;
-    const halfBondEnd = restruct.molecule.halfBonds.get(bond.hb2!)!.p;
+    const halfBondStart =
+      bond.hb1 === undefined
+        ? undefined
+        : restruct.molecule.halfBonds.get(bond.hb1)?.p;
+    const halfBondEnd =
+      bond.hb2 === undefined
+        ? undefined
+        : restruct.molecule.halfBonds.get(bond.hb2)?.p;
+    if (!halfBondStart || !halfBondEnd) return [];
 
     const isStereoBond =
       bond.stereo !== Bond.PATTERN.STEREO.NONE &&
       bond.stereo !== Bond.PATTERN.STEREO.CIS_TRANS;
 
-    const addPadding = isStereoBond ? 0 : -2;
+    const highlightPadding = isHighlight ? -1 : 0;
+    const stereoPadding = isStereoBond ? 0 : -2;
+    const addPadding = highlightPadding + stereoPadding;
 
     // find the points on the line where we will be drawing the curves
     const contourStart = Vec2.getLinePoint(
@@ -150,14 +195,17 @@ class ReBond extends ReObject {
 
     const stereoBondStartHeightCoef = 0.5;
     const bondPadding = 0.5;
-    const addStart = isStereoBond
-      ? stereoBondWidth * stereoBondStartHeightCoef
-      : regularSelectionThikness + bondPadding;
+    const highlightBondPadding = isHighlight ? 0 : 2;
+    const addStart =
+      (isStereoBond
+        ? stereoBondWidth * stereoBondStartHeightCoef
+        : regularSelectionThikness + bondPadding) + highlightBondPadding;
     const stereoBondEndHeightCoef = 1;
-    const addEnd = isStereoBond
-      ? stereoBondWidth +
-        (regularSelectionThikness * stereoBondEndHeightCoef) / stereoBondWidth
-      : regularSelectionThikness + bondPadding;
+    const addEnd =
+      (isStereoBond
+        ? stereoBondWidth +
+          (regularSelectionThikness * stereoBondEndHeightCoef) / stereoBondWidth
+        : regularSelectionThikness + bondPadding) + highlightBondPadding;
 
     const contourPaddedStart = Vec2.getLinePoint(
       contourStart,
@@ -224,8 +272,10 @@ class ReBond extends ReObject {
     ];
   }
 
-  getSelectionContour(render: Render) {
+  getSelectionContour(render: Render, isHighlight: boolean) {
     const { paper } = render;
+    const selectionPoints = this.getSelectionPoints(render, isHighlight);
+    if (selectionPoints.length === 0) return null;
     const [
       startPadTop,
       startTop,
@@ -235,7 +285,7 @@ class ReBond extends ReObject {
       endBottom,
       startPadBottom,
       startBottom,
-    ] = this.getSelectionPoints(render);
+    ] = selectionPoints;
 
     // for a visual representation of the points
     // please refer to: ketcher-core/docs/data/hover_selection_exp.png
@@ -250,57 +300,99 @@ class ReBond extends ReObject {
     return paper.path(pathString);
   }
 
-  makeHoverPlate(render: Render) {
+  makeHoverPlate(render: Render, shouldDrawOutline = true) {
     const restruct = render.ctab;
     const options = render.options;
-    ReBond.bondRecalc(this, restruct, options);
-    const bond = this.b;
-    const sgroups = restruct.sgroups;
-    const functionalGroups = restruct.molecule.functionalGroups;
-    if (
-      FunctionalGroup.isBondInContractedFunctionalGroup(
-        bond,
-        sgroups,
-        functionalGroups,
-      )
-    ) {
+    if (this.isPlateShouldBeHidden(restruct, options)) {
       return null;
     }
 
-    const rect = this.getSelectionContour(render);
+    const rect = this.getSelectionContour(render, false);
+    if (!rect) return null;
 
-    return rect.attr({ ...options.hoverStyle });
+    return rect.attr(
+      shouldDrawOutline
+        ? { ...options.hoverStyle }
+        : { fill: options.hoverStyle.fill, stroke: 'none' },
+    );
   }
 
-  makeSelectionPlate(restruct: ReStruct, _: any, options: any) {
+  makeSelectionPlate(
+    restruct: ReStruct,
+    _paper: RaphaelPaper,
+    options: RenderOptions,
+  ) {
+    if (this.isPlateShouldBeHidden(restruct, options)) {
+      return null;
+    }
+
+    const rect = this.getSelectionContour(restruct.render, false);
+    return !rect ? null : rect.attr(options.selectionStyle);
+  }
+
+  private readonly isPlateShouldBeHidden = (
+    restruct: ReStruct,
+    options: RenderOptions,
+  ) => {
     ReBond.bondRecalc(this, restruct, options);
     const bond = this.b;
     const sgroups = restruct.render.ctab.sgroups;
     const functionalGroups = restruct.render.ctab.molecule.functionalGroups;
-    if (
+
+    // Hide hydrogen bonds if either connected monomer is expanded
+    if (bond.type === Bond.PATTERN.TYPE.HYDROGEN) {
+      const beginSgroup = restruct.molecule.getGroupFromAtomId(bond.begin);
+      const endSgroup = restruct.molecule.getGroupFromAtomId(bond.end);
+
+      if (
+        beginSgroup instanceof MonomerMicromolecule &&
+        beginSgroup.monomer.monomerItem.expanded
+      ) {
+        return true;
+      }
+      if (
+        endSgroup instanceof MonomerMicromolecule &&
+        endSgroup.monomer.monomerItem.expanded
+      ) {
+        return true;
+      }
+    }
+
+    return (
       FunctionalGroup.isBondInContractedFunctionalGroup(
         bond,
         sgroups,
         functionalGroups,
-      )
-    ) {
+      ) || Bond.isBondToHiddenLeavingGroup(restruct.molecule, bond)
+    );
+  };
+
+  private makeHighlitePlate(
+    restruct: ReStruct,
+    highlightStyle: RenderOptionStyles,
+  ) {
+    const options = restruct.render.options;
+    if (this.isPlateShouldBeHidden(restruct, options)) {
       return null;
     }
 
-    const rect = this.getSelectionContour(restruct.render);
-
-    return rect.attr(options.selectionStyle);
+    const rect = this.getSelectionContour(restruct.render, true);
+    return !rect ? null : rect.attr(highlightStyle);
   }
 
-  show(restruct: ReStruct, bid: number, options: any): void {
-    // eslint-disable-line max-statements
+  show(restruct: ReStruct, bid: number, options: RenderOptions): void {
     const render = restruct.render;
     const struct = restruct.molecule;
-    const bond = restruct.molecule.bonds.get(bid)!;
+    const bond = restruct.molecule.bonds.get(bid);
+    if (!bond) return;
     const sgroups = restruct.molecule.sgroups;
     const functionalGroups = restruct.molecule.functionalGroups;
+
+    if (Bond.isBondToHiddenLeavingGroup(struct, bond)) {
+      return;
+    }
+
     if (
-      bond &&
       FunctionalGroup.isBondInContractedFunctionalGroup(
         bond,
         sgroups,
@@ -310,77 +402,97 @@ class ReBond extends ReObject {
       return;
     }
 
+    if (
+      bond.type === Bond.PATTERN.TYPE.HYDROGEN &&
+      Bond.isBondToExpandedMonomer(struct, bond)
+    ) {
+      return;
+    }
+
     const paper = render.paper;
-    const hb1 =
-      this.b.hb1 !== undefined ? struct.halfBonds.get(this.b.hb1) : null;
-    const hb2 =
-      this.b.hb2 !== undefined ? struct.halfBonds.get(this.b.hb2) : null;
+    const hb1Id = this.b.hb1;
+    const hb2Id = this.b.hb2;
+    const hb1 = hb1Id === undefined ? undefined : struct.halfBonds.get(hb1Id);
+    const hb2 = hb2Id === undefined ? undefined : struct.halfBonds.get(hb2Id);
 
     checkStereoBold(bid, this, restruct);
     ReBond.bondRecalc(this, restruct, options);
     setDoubleBondShift(this, struct);
-    if (!hb1 || !hb2) return;
+    if (hb1Id === undefined || hb2Id === undefined || !hb1 || !hb2) return;
     const isSnapping = restruct.isSnappingBond(bid);
     this.path = getBondPath(restruct, this, hb1, hb2, isSnapping);
-    this.rbb = util.relBox(this.path.getBBox());
+    this.rbb = utility.relBox(this.path.getBBox());
     // add layer for bond's skeleton:
     restruct.addReObjectPath(
       LayerMap.bondSkeleton,
       this.visel,
       this.path,
-      null,
+      undefined,
       true,
     );
-    const reactingCenter: any = {};
+    const reactingCenter: { path: Element | null; rbb?: RelativeBox } = {
+      path: null,
+    };
     reactingCenter.path = getReactingCenterPath(render, this, hb1, hb2);
     if (reactingCenter.path) {
-      reactingCenter.rbb = util.relBox(reactingCenter.path.getBBox());
+      reactingCenter.rbb = utility.relBox(reactingCenter.path.getBBox());
       restruct.addReObjectPath(
         LayerMap.data,
         this.visel,
         reactingCenter.path,
-        null,
+        undefined,
         true,
       );
     }
-    const topology: any = {};
+    const topology: { path: Element | null; rbb?: RelativeBox } = {
+      path: null,
+    };
     topology.path = getBondMark(render, this, hb1, hb2);
     if (topology.path) {
-      topology.rbb = util.relBox(topology.path.getBBox());
+      topology.rbb = utility.relBox(topology.path.getBBox());
       restruct.addReObjectPath(
         LayerMap.data,
         this.visel,
         topology.path,
-        null,
+        undefined,
         true,
       );
     }
     this.setHover(this.hover, render);
 
-    let ipath = null;
-    const bondIdxOff = options.subFontSize * 0.6;
+    let ipath: ReturnType<typeof getIdsPath>;
+    const bondIndexOff = options.subFontSize * 0.6;
     if (options.showBondIds) {
-      ipath = getIdsPath(bid, paper, hb1, hb2, bondIdxOff, 0.5, 0.5, hb1.norm);
+      ipath = getIdsPath(
+        bid,
+        paper,
+        hb1,
+        hb2,
+        bondIndexOff,
+        0.5,
+        0.5,
+        hb1.norm,
+      );
       restruct.addReObjectPath(LayerMap.indices, this.visel, ipath);
     }
     if (options.showHalfBondIds) {
       ipath = getIdsPath(
-        this.b.hb1!,
+        hb1Id,
         paper,
         hb1,
         hb2,
-        bondIdxOff,
+        bondIndexOff,
         0.8,
         0.2,
         hb1.norm,
       );
       restruct.addReObjectPath(LayerMap.indices, this.visel, ipath);
       ipath = getIdsPath(
-        this.b.hb2!,
+        hb2Id,
         paper,
         hb1,
         hb2,
-        bondIdxOff,
+        bondIndexOff,
         0.2,
         0.8,
         hb2.norm,
@@ -393,7 +505,7 @@ class ReBond extends ReObject {
         paper,
         hb1,
         hb2,
-        bondIdxOff,
+        bondIndexOff,
         0.5,
         0.5,
         hb2.norm,
@@ -404,7 +516,7 @@ class ReBond extends ReObject {
         paper,
         hb1,
         hb2,
-        bondIdxOff,
+        bondIndexOff,
         0.5,
         0.5,
         hb1.norm,
@@ -416,65 +528,221 @@ class ReBond extends ReObject {
     const highlights = restruct.molecule.highlights;
     let isHighlighted = false;
     let highlightColor = '';
+    let hasHighlightOutline = false;
     highlights.forEach((highlight) => {
       const hasCurrentHighlight = highlight.bonds?.includes(bid);
       isHighlighted = isHighlighted || hasCurrentHighlight;
-      if (hasCurrentHighlight) {
-        highlightColor = highlight.color;
+      if (!hasCurrentHighlight) {
+        return;
       }
+
+      highlightColor = highlight.color;
+      hasHighlightOutline = highlight.outline;
     });
 
-    // Drawing highlight
-    if (isHighlighted) {
-      const style = {
+    // Drawing highlight. Outline highlights (#9441) are drawn as a single
+    // merged contour by ReStruct.showHighlightOutlines, so skip them here;
+    // only filled (active-tab) highlights are drawn per-bond.
+    if (isHighlighted && !hasHighlightOutline) {
+      const style: RenderOptionStyles = {
         fill: highlightColor,
-        stroke: highlightColor,
-        'stroke-width': options.lineattr['stroke-width'] * 7,
-        'stroke-linecap': 'round',
+        stroke: 'none',
       };
 
-      const c = Scale.modelToCanvas(this.b.center, restruct.render.options);
-
-      const highlightPath = getHighlightPath(restruct, hb1, hb2);
-      highlightPath.attr(style);
-
-      restruct.addReObjectPath(
-        LayerMap.hovering,
-        this.visel,
-        highlightPath,
-        c,
-        true,
-      );
+      const returnValue = this.makeHighlitePlate(restruct, style);
+      render.ctab.addReObjectPath(LayerMap.hovering, this.visel, returnValue);
     }
 
     if (bond.cip) {
-      this.cip = util.drawCIPLabel({
+      this.cip = utility.drawCIPLabel({
         atomOrBond: bond,
         position: bond.center,
         restruct: render.ctab,
         visel: this.visel,
       });
     }
+
+    this.addTestIds(restruct.molecule, bond);
+  }
+
+  private addTestIds(struct: Struct, bond: Bond) {
+    const bondPathElement = this.path.items
+      ? this.path.items[0].node
+      : this.path.node;
+
+    if (!bondPathElement) {
+      return;
+    }
+
+    bondPathElement.dataset.testid = 'bond';
+    bondPathElement.dataset.bondid = String(struct.bonds.keyOf(bond));
+    bondPathElement.dataset.bondtype = String(
+      bond.type + (bond.stereo ? 10 + 2 * bond.stereo : 0),
+    );
+    bondPathElement.dataset.bondstereo = String(bond.stereo);
+    bondPathElement.dataset.fromatomid = String(bond.begin);
+    bondPathElement.dataset.toatomid = String(bond.end);
+    bondPathElement.dataset.topology = String(bond.topology);
+    bondPathElement.dataset.reactingCenter = String(bond.reactingCenterStatus);
+
+    const beginSGroupId = struct.getGroupIdFromAtomId(bond.begin);
+    const endSGroupId = struct.getGroupIdFromAtomId(bond.end);
+
+    if (beginSGroupId === endSGroupId) {
+      return;
+    }
+
+    if (isNumber(beginSGroupId)) {
+      bondPathElement.dataset.fromsgroupid = String(beginSGroupId);
+
+      if (struct.sgroups.get(beginSGroupId) instanceof MonomerMicromolecule) {
+        bondPathElement.dataset.frommonomerid = String(beginSGroupId);
+      }
+    }
+
+    if (!isNumber(endSGroupId)) {
+      return;
+    }
+
+    bondPathElement.dataset.tosgroupid = String(endSGroupId);
+
+    if (struct.sgroups.get(endSGroupId) instanceof MonomerMicromolecule) {
+      bondPathElement.dataset.tomonomerid = String(endSGroupId);
+    }
+  }
+
+  public drawFragmentSelectionPreview(
+    render: Render,
+    atomIdToDrawArrows: number,
+    options?: FragmentSelectionPreviewOptions,
+  ) {
+    this.hovering?.node?.remove();
+
+    const halfBond1 =
+      this.b.hb1 && render.ctab.molecule.halfBonds.get(this.b.hb1);
+    const halfBond2 =
+      this.b.hb2 && render.ctab.molecule.halfBonds.get(this.b.hb2);
+    const atom1 = render.ctab.molecule.getBondEndpoint(this.b.begin);
+    const atom2 = render.ctab.molecule.getBondEndpoint(this.b.end);
+
+    if (!halfBond1 || !halfBond2 || !atom1 || !atom2) {
+      return null;
+    }
+
+    const contourBorderRadius = 10;
+    const arrowsOffsetFromContour = 5;
+    const atom1Position = Coordinates.modelToCanvas(atom1.pp);
+    const atom2Position = Coordinates.modelToCanvas(atom2.pp);
+    const bondDirection = halfBond1.p.sub(halfBond2.p).normalized();
+    const bondLength = Vec2.dist(atom2Position, atom1Position);
+    const arrowsDirection =
+      this.b.begin === atomIdToDrawArrows
+        ? bondDirection
+        : bondDirection.scaled(-1);
+    const arrowStart =
+      atomIdToDrawArrows === this.b.begin ? atom1Position : atom2Position;
+    const arrowsOffset = 2;
+    const arrowHeadLength = 4;
+    const offsets = [0, -5, -10];
+    const contourSize = new Vec2(bondLength, 20);
+    const backgroundStart = new Vec2(
+      atomIdToDrawArrows === this.b.begin
+        ? atom1Position.x
+        : atom1Position.x + bondLength / 2,
+      atom1Position.y - contourSize.y / 2,
+    );
+    const newVisel = new Visel('fragment-selection-bond-preview');
+    const backgroundRect = render.paper
+      .rect(
+        backgroundStart.x,
+        backgroundStart.y,
+        contourSize.x / 2,
+        contourSize.y,
+        contourBorderRadius,
+      )
+      .attr({ fill: '#fff', stroke: 'none', 'stroke-width': 0 });
+
+    render.ctab.addReObjectPath(
+      LayerMap.additionalInfo,
+      newVisel,
+      backgroundRect,
+    );
+    backgroundRect.rotate(this.b.angle, atom1Position.x, atom1Position.y);
+
+    // Use gray color for blocked directions, blue for available directions
+    const strokeColor = options?.disabled ? '#9ab5b8' : '#365CFF';
+
+    const contour = render.paper
+      .rect(
+        atom1Position.x,
+        atom1Position.y - contourSize.y / 2,
+        contourSize.x,
+        contourSize.y,
+        contourBorderRadius,
+      )
+      .attr({ fill: 'none', stroke: strokeColor, 'stroke-width': 0.7 });
+
+    render.ctab.addReObjectPath(LayerMap.additionalInfo, newVisel, contour);
+    // TODO find another way instead of this.visel.paths[0] to move by Z only bond skeleton without selection, hover etc
+    render.ctab.movePathOnTopOfLayer(
+      this.visel.paths[0],
+      LayerMap.bondSkeleton,
+    );
+
+    contour.rotate(this.b.angle, atom1Position.x, atom1Position.y);
+
+    const arrowsSet = render.paper.set();
+
+    offsets.forEach((delta) => {
+      const start = new Vec2(
+        arrowStart.x -
+          arrowsOffsetFromContour * arrowsDirection.x +
+          delta * arrowsDirection.x,
+        arrowStart.y -
+          arrowsOffsetFromContour * arrowsDirection.y +
+          delta * arrowsDirection.y,
+      );
+
+      const path = render.paper
+        .path(
+          `M ${
+            start.x -
+            arrowsOffset * arrowsDirection.x +
+            arrowHeadLength * arrowsDirection.y
+          } ${
+            start.y -
+            arrowsOffset * arrowsDirection.y -
+            arrowHeadLength * arrowsDirection.x
+          }` +
+            ` L ${start.x} ${start.y}` +
+            ` L ${
+              start.x -
+              arrowsOffset * arrowsDirection.x -
+              arrowHeadLength * arrowsDirection.y
+            } ${
+              start.y -
+              arrowsOffset * arrowsDirection.y +
+              arrowHeadLength * arrowsDirection.x
+            }`,
+        )
+        .attr({
+          stroke: strokeColor,
+          'stroke-width': 2,
+        });
+
+      arrowsSet.push(path);
+    });
+
+    render.ctab.addReObjectPath(LayerMap.additionalInfo, newVisel, arrowsSet);
+
+    return newVisel;
   }
 }
 
-function getHighlightPath(restruct: ReStruct, hb1: HalfBond, hb2: HalfBond) {
-  const beginning = { x: hb1.p.x, y: hb1.p.y };
-  const end = { x: hb2.p.x, y: hb2.p.y };
-
-  const paper = restruct.render.paper;
-
-  const pathString = `M${beginning.x},${beginning.y} L${end.x},${end.y}`;
-
-  const path = paper.path(pathString);
-
-  return path;
-}
-
 function findIncomingStereoUpBond(
-  atom: Atom,
+  atom: BondEndpoint,
   bid0: number,
-  includeBoldStereoBond: boolean,
+  shouldIncludeBoldStereoBond: boolean,
   restruct: ReStruct,
 ): number {
   return atom.neighbors.findIndex((hbid) => {
@@ -485,23 +753,24 @@ function findIncomingStereoUpBond(
     const neibond = restruct.bonds.get(hb.bid);
 
     if (!neibond) return false;
-    const singleUp =
+
+    const isSingleUp =
       neibond.b.type === Bond.PATTERN.TYPE.SINGLE &&
       neibond.b.stereo === Bond.PATTERN.STEREO.UP;
 
-    if (singleUp) {
-      return (
-        neibond.b.end === hb.begin ||
-        (neibond.boldStereo && includeBoldStereoBond)
-      );
+    if (isSingleUp) {
+      return Bond.isBondToHiddenLeavingGroup(restruct.molecule, neibond.b)
+        ? false
+        : neibond.b.end === hb.begin ||
+            (neibond.boldStereo && shouldIncludeBoldStereoBond);
     }
 
-    return !!(
-      neibond.b.type === Bond.PATTERN.TYPE.DOUBLE &&
+    return neibond.b.type === Bond.PATTERN.TYPE.DOUBLE &&
       neibond.b.stereo === Bond.PATTERN.STEREO.NONE &&
-      includeBoldStereoBond &&
+      shouldIncludeBoldStereoBond &&
       neibond.boldStereo
-    );
+      ? !Bond.isBondToHiddenLeavingGroup(restruct.molecule, neibond.b)
+      : false;
   });
 }
 
@@ -511,21 +780,28 @@ function findIncomingUpBonds(
   restruct: ReStruct,
 ): void {
   const halfbonds = [bond.b.begin, bond.b.end].map((aid) => {
-    const atom = restruct.molecule.atoms.get(aid);
+    const atom = restruct.molecule.getBondEndpoint(aid);
     if (!atom) return -1;
     const pos = findIncomingStereoUpBond(atom, bid0, true, restruct);
     return pos < 0 ? -1 : atom.neighbors[pos];
   });
 
-  bond.neihbid1 = restruct.atoms.get(bond.b.begin)?.showLabel
-    ? -1
-    : halfbonds[0];
-  bond.neihbid2 = restruct.atoms.get(bond.b.end)?.showLabel ? -1 : halfbonds[1];
+  // Keep bold stereo rendering independent from endpoint label visibility:
+  // half-bond coordinates are already shifted away from visible labels.
+  bond.neihbid1 =
+    restruct.getBondEndpoint(bond.b.begin)?.showLabel && !bond.boldStereo
+      ? -1
+      : halfbonds[0];
+  bond.neihbid2 =
+    restruct.getBondEndpoint(bond.b.end)?.showLabel && !bond.boldStereo
+      ? -1
+      : halfbonds[1];
 }
 
-function checkStereoBold(bid0, bond, restruct) {
+function checkStereoBold(bid0: number, bond: ReBond, restruct: ReStruct): void {
   const halfbonds = [bond.b.begin, bond.b.end].map((aid) => {
-    const atom = restruct.molecule.atoms.get(aid);
+    const atom = restruct.molecule.getBondEndpoint(aid);
+    if (!atom) return -1;
     const pos = findIncomingStereoUpBond(atom, bid0, false, restruct);
     return pos < 0 ? -1 : atom.neighbors[pos];
   });
@@ -538,40 +814,34 @@ function getBondPath(
   hb1: HalfBond,
   hb2: HalfBond,
   isSnapping: boolean,
-) {
-  let path: any = null;
+): RenderPath | null {
+  let path: RenderPath | null;
   const render = restruct.render;
   const struct = restruct.molecule;
-  const shiftA = !restruct.atoms.get(hb1.begin)?.showLabel;
-  const shiftB = !restruct.atoms.get(hb2.begin)?.showLabel;
+  const shouldShiftA = !restruct.getBondEndpoint(hb1.begin)?.showLabel;
+  const shouldShiftB = !restruct.getBondEndpoint(hb2.begin)?.showLabel;
   let newHalfBonds: [HalfBond, HalfBond];
   const xShiftMinus1 = -1;
   const xShiftPlus1 = 1;
   switch (bond.b.type) {
-    case Bond.PATTERN.TYPE.SINGLE:
+    case Bond.PATTERN.TYPE.SINGLE: {
       switch (bond.b.stereo) {
-        case Bond.PATTERN.STEREO.UP:
+        case Bond.PATTERN.STEREO.UP: {
           findIncomingUpBonds(hb1.bid, bond, restruct);
-          if (bond.boldStereo && bond.neihbid1 >= 0 && bond.neihbid2 >= 0) {
-            path = getBondSingleStereoBoldPath(
-              render,
-              hb1,
-              hb2,
-              bond,
-              struct,
-              isSnapping,
-            );
-          } else
-            path = getBondSingleUpPath(
-              render,
-              hb1,
-              hb2,
-              bond,
-              struct,
-              isSnapping,
-            );
+          path =
+            bond.boldStereo && bond.neihbid1 >= 0 && bond.neihbid2 >= 0
+              ? getBondSingleStereoBoldPath(
+                  render,
+                  hb1,
+                  hb2,
+                  bond,
+                  struct,
+                  isSnapping,
+                )
+              : getBondSingleUpPath(render, hb1, hb2, bond, struct, isSnapping);
           break;
-        case Bond.PATTERN.STEREO.DOWN:
+        }
+        case Bond.PATTERN.STEREO.DOWN: {
           path = getBondSingleDownPath(
             render,
             hb1,
@@ -581,7 +851,8 @@ function getBondPath(
             isSnapping,
           );
           break;
-        case Bond.PATTERN.STEREO.EITHER:
+        }
+        case Bond.PATTERN.STEREO.EITHER: {
           path = getBondSingleEitherPath(
             render,
             hb1,
@@ -591,7 +862,8 @@ function getBondPath(
             isSnapping,
           );
           break;
-        default:
+        }
+        default: {
           path = draw.bondSingle(
             render.paper,
             hb1,
@@ -601,38 +873,39 @@ function getBondPath(
             getStereoBondColor(render.options, bond, struct),
           );
           break;
+        }
       }
       break;
-    case Bond.PATTERN.TYPE.DOUBLE:
+    }
+    case Bond.PATTERN.TYPE.DOUBLE: {
       findIncomingUpBonds(hb1.bid, bond, restruct);
-      if (
+      path =
         bond.b.stereo === Bond.PATTERN.STEREO.NONE &&
         bond.boldStereo &&
         bond.neihbid1 >= 0 &&
         bond.neihbid2 >= 0
-      ) {
-        path = getBondDoubleStereoBoldPath(
-          render,
-          hb1,
-          hb2,
-          bond,
-          struct,
-          shiftA,
-          shiftB,
-          isSnapping,
-        );
-      } else
-        path = getBondDoublePath(
-          render,
-          hb1,
-          hb2,
-          bond,
-          shiftA,
-          shiftB,
-          isSnapping,
-        );
+          ? getBondDoubleStereoBoldPath(
+              render,
+              hb1,
+              hb2,
+              bond,
+              struct,
+              shouldShiftA,
+              shouldShiftB,
+              isSnapping,
+            )
+          : getBondDoublePath(
+              render,
+              hb1,
+              hb2,
+              bond,
+              shouldShiftA,
+              shouldShiftB,
+              isSnapping,
+            );
       break;
-    case Bond.PATTERN.TYPE.TRIPLE:
+    }
+    case Bond.PATTERN.TYPE.TRIPLE: {
       path = draw.bondTriple(
         render.paper,
         hb1,
@@ -641,25 +914,26 @@ function getBondPath(
         isSnapping,
       );
       break;
+    }
     case Bond.PATTERN.TYPE.AROMATIC: {
-      const inAromaticLoop =
+      const isInAromaticLoop =
         (hb1.loop >= 0 && struct.loops.get(hb1.loop)?.aromatic) ||
         (hb2.loop >= 0 && struct.loops.get(hb2.loop)?.aromatic);
-      path = inAromaticLoop
+      path = isInAromaticLoop
         ? draw.bondSingle(render.paper, hb1, hb2, render.options, isSnapping)
         : getBondAromaticPath(
             render,
             hb1,
             hb2,
             bond,
-            shiftA,
-            shiftB,
+            shouldShiftA,
+            shouldShiftB,
             isSnapping,
           );
       break;
     }
-    case Bond.PATTERN.TYPE.SINGLE_OR_DOUBLE:
-      newHalfBonds = util.updateHalfBondCoordinates(hb1, hb2, xShiftPlus1);
+    case Bond.PATTERN.TYPE.SINGLE_OR_DOUBLE: {
+      newHalfBonds = utility.updateHalfBondCoordinates(hb1, hb2, xShiftPlus1);
       path = getSingleOrDoublePath(
         render,
         newHalfBonds[0],
@@ -667,31 +941,34 @@ function getBondPath(
         isSnapping,
       );
       break;
-    case Bond.PATTERN.TYPE.SINGLE_OR_AROMATIC:
+    }
+    case Bond.PATTERN.TYPE.SINGLE_OR_AROMATIC: {
       path = getBondAromaticPath(
         render,
         hb1,
         hb2,
         bond,
-        shiftA,
-        shiftB,
+        shouldShiftA,
+        shouldShiftB,
         isSnapping,
       );
       break;
-    case Bond.PATTERN.TYPE.DOUBLE_OR_AROMATIC:
-      newHalfBonds = util.updateHalfBondCoordinates(hb1, hb2, xShiftMinus1);
+    }
+    case Bond.PATTERN.TYPE.DOUBLE_OR_AROMATIC: {
+      newHalfBonds = utility.updateHalfBondCoordinates(hb1, hb2, xShiftMinus1);
       path = getBondAromaticPath(
         render,
         newHalfBonds[0],
         newHalfBonds[1],
         bond,
-        shiftA,
-        shiftB,
+        shouldShiftA,
+        shouldShiftB,
         isSnapping,
       );
       break;
-    case Bond.PATTERN.TYPE.ANY:
-      newHalfBonds = util.updateHalfBondCoordinates(hb1, hb2, xShiftMinus1);
+    }
+    case Bond.PATTERN.TYPE.ANY: {
+      newHalfBonds = utility.updateHalfBondCoordinates(hb1, hb2, xShiftMinus1);
       path = draw.bondAny(
         render.paper,
         newHalfBonds[0],
@@ -700,8 +977,9 @@ function getBondPath(
         isSnapping,
       );
       break;
-    case Bond.PATTERN.TYPE.HYDROGEN:
-      newHalfBonds = util.updateHalfBondCoordinates(hb1, hb2, xShiftPlus1);
+    }
+    case Bond.PATTERN.TYPE.HYDROGEN: {
+      newHalfBonds = utility.updateHalfBondCoordinates(hb1, hb2, xShiftPlus1);
       path = draw.bondHydrogen(
         render.paper,
         newHalfBonds[0],
@@ -710,7 +988,8 @@ function getBondPath(
         isSnapping,
       );
       break;
-    case Bond.PATTERN.TYPE.DATIVE:
+    }
+    case Bond.PATTERN.TYPE.DATIVE: {
       path = draw.bondDative(
         render.paper,
         hb1,
@@ -719,8 +998,20 @@ function getBondPath(
         isSnapping,
       );
       break;
-    default:
+    }
+    case Bond.PATTERN.TYPE.HAPTIC: {
+      path = draw.bondHaptic(
+        render.paper,
+        hb1,
+        hb2,
+        render.options,
+        isSnapping,
+      );
+      break;
+    }
+    default: {
       throw new Error('Bond type ' + bond.b.type + ' not supported');
+    }
   }
   if (path) {
     const { previewOpacity } = render.options;
@@ -729,7 +1020,9 @@ function getBondPath(
   return path;
 }
 
-/* Get Path */
+/*
+Get Path
+*/
 function getBondSingleUpPath(
   render: Render,
   hb1: HalfBond,
@@ -738,11 +1031,25 @@ function getBondSingleUpPath(
   struct: Struct,
   isSnapping: boolean,
 ) {
-  // eslint-disable-line max-params
   const a = hb1.p;
   const b = hb2.p;
-  const n = hb1.norm;
   const options = render.options;
+  // Prefer the stored half-bond normal; fall back to a normal derived from
+  // the actual rendered endpoints when hb1.norm is degenerate.
+  // Root cause fixed in struct.ts: halfBondUpdate now runs before
+  // atomAddNeighbor so hb.norm is always populated. This fallback is kept
+  // as a safety net for any future re-init path that skips halfBondUpdate.
+  const DEGENERATE_LENGTH = 1e-4;
+  let n = hb1.norm;
+  if (!n || n.length() < DEGENERATE_LENGTH) {
+    const renderedDirection = b.sub(a);
+    if (renderedDirection.length() < DEGENERATE_LENGTH) {
+      // Both the stored normal and the rendered direction are degenerate —
+      // the bond has zero length; skip drawing to avoid a zero-width wedge.
+      return null;
+    }
+    n = renderedDirection.normalized().rotateSC(1, 0);
+  }
   const bsp = 0.7 * options.stereoBond;
   let b2 = b.addScaled(n, bsp);
   let b3 = b.addScaled(n, -bsp);
@@ -769,7 +1076,7 @@ function getBondSingleUpPath(
 }
 
 function getStereoBondColor(
-  options: any,
+  options: RenderOptions,
   bond: ReBond,
   struct: Struct,
 ): string {
@@ -787,16 +1094,12 @@ function getStereoBondColor(
     stereoLabel = endAtomStereoLabel;
   }
 
-  if (
-    // if no stereolabel presents or presents in both then use default color
-    !stereoLabel ||
+  // if no stereolabel presents or presents in both then use default color
+  return !stereoLabel ||
     options.colorStereogenicCenters === StereoColoringType.Off ||
     options.colorStereogenicCenters === StereoColoringType.LabelsOnly
-  ) {
-    return defaultColor;
-  }
-
-  return getColorFromStereoLabel(options, stereoLabel);
+    ? defaultColor
+    : (getColorFromStereoLabel(options, stereoLabel) ?? defaultColor);
 }
 
 function getBondSingleStereoBoldPath(
@@ -807,7 +1110,6 @@ function getBondSingleStereoBoldPath(
   struct: Struct,
   isSnapping: boolean,
 ) {
-  // eslint-disable-line max-params
   const options = render.options;
   const coords1 = stereoUpBondGetCoordinates(
     hb1,
@@ -843,11 +1145,10 @@ function getBondDoubleStereoBoldPath(
   hb2: HalfBond,
   bond: ReBond,
   struct: Struct,
-  shiftA: boolean,
-  shiftB: boolean,
+  shouldShiftA: boolean,
+  shouldShiftB: boolean,
   isSnapping: boolean,
 ) {
-  // eslint-disable-line max-params
   const a = hb1.p;
   const b = hb2.p;
   const n = hb1.norm;
@@ -856,26 +1157,26 @@ function getBondDoubleStereoBoldPath(
   let b1 = a.addScaled(n, bsp * shift);
   let b2 = b.addScaled(n, bsp * shift);
   if (shift > 0) {
-    if (shiftA) {
+    if (shouldShiftA) {
       b1 = b1.addScaled(
         hb1.dir,
         bsp * getBondLineShift(hb1.rightCos, hb1.rightSin),
       );
     }
-    if (shiftB) {
+    if (shouldShiftB) {
       b2 = b2.addScaled(
         hb1.dir,
         -bsp * getBondLineShift(hb2.leftCos, hb2.leftSin),
       );
     }
   } else if (shift < 0) {
-    if (shiftA) {
+    if (shouldShiftA) {
       b1 = b1.addScaled(
         hb1.dir,
         bsp * getBondLineShift(hb1.leftCos, hb1.leftSin),
       );
     }
-    if (shiftB) {
+    if (shouldShiftB) {
       b2 = b2.addScaled(
         hb1.dir,
         -bsp * getBondLineShift(hb2.rightCos, hb2.rightSin),
@@ -901,22 +1202,22 @@ function getBondDoubleStereoBoldPath(
   );
 }
 
-function getBondLineShift(cos: number, sin: number): number {
-  if (sin < 0 || Math.abs(cos) > 0.9) return 0;
-  return sin / (1 - cos);
+export function getBondLineShift(cos: number, sin: number): number {
+  return sin < 0 || Math.abs(cos) > 0.9 ? 0 : sin / (1 - cos);
 }
 
 function stereoUpBondGetCoordinates(
   hb: HalfBond,
   neihbid: number,
-  bondSpace: any,
+  bondSpace: number,
   struct: Struct,
 ): [Vec2, Vec2] {
   const neihb = struct.halfBonds.get(neihbid);
-  const cos = Vec2.dot(hb.dir, neihb!.dir);
-  const sin = Vec2.cross(hb.dir, neihb!.dir);
+  if (!neihb) return [hb.p, hb.p];
+  const cos = Vec2.dot(hb.dir, neihb.dir);
+  const sin = Vec2.cross(hb.dir, neihb.dir);
   const cosHalf = Math.sqrt(0.5 * (1 - cos));
-  const biss = neihb!.dir.rotateSC(
+  const biss = neihb.dir.rotateSC(
     (sin >= 0 ? -1 : 1) * cosHalf,
     Math.sqrt(0.5 * (1 + cos)),
   );
@@ -931,6 +1232,15 @@ function stereoUpBondGetCoordinates(
   return sin > 0 ? [a1, a2] : [a2, a1];
 }
 
+function calculateLines(length: number, lineWidth: number, interval: number) {
+  const usableLength = length - lineWidth;
+  const linesCount = Math.max(
+    Math.floor(usableLength / (lineWidth + interval)),
+    0,
+  );
+  return linesCount + 2;
+}
+
 function getBondSingleDownPath(
   render: Render,
   hb1: HalfBond,
@@ -939,24 +1249,40 @@ function getBondSingleDownPath(
   struct: Struct,
   isSnapping: boolean,
 ) {
+  const MIN_LINES = 4;
+  const DEFAULT_HASH_SPACING_IN_PX = 1.2;
   const a = hb1.p;
   const b = hb2.p;
   const options = render.options;
   let d = b.sub(a);
-  const len = d.length() + 0.2;
+  const length_ = d.length() + 0.2;
   d = d.normalized();
-  const interval = 1.2 * options.lineWidth;
-  const nlines =
-    Math.max(
-      Math.floor((len - options.lineWidth) / (options.lineWidth + interval)),
-      0,
-    ) + 2;
-  const step = len / (nlines - 1);
+  let hashSpacingInPx = options.hashSpacingInPx ?? DEFAULT_HASH_SPACING_IN_PX;
+  const interval = hashSpacingInPx * options.lineWidth;
+  const gaps = MIN_LINES - 1;
+  const isHashSpacingTooLarge = interval >= length_ / gaps;
+
+  const nlines = calculateLines(length_, options.lineWidth, interval);
+
+  if (isHashSpacingTooLarge && nlines < MIN_LINES) {
+    const averageSpacing = (length_ - options.lineWidth) / gaps;
+    hashSpacingInPx = averageSpacing / options.lineWidth;
+  }
+
+  const intervalAdjusted = hashSpacingInPx * options.lineWidth;
+
+  const finalLines = calculateLines(
+    length_,
+    options.lineWidth,
+    intervalAdjusted,
+  );
+
+  const step = length_ / (finalLines - 1);
   return draw.bondSingleDown(
     render.paper,
     hb1,
     d,
-    nlines,
+    finalLines,
     step,
     options,
     isSnapping,
@@ -976,15 +1302,17 @@ function getBondSingleEitherPath(
   const b = hb2.p;
   const options = render.options;
   let d = b.sub(a);
-  const len = d.length();
+  const length_ = d.length();
   d = d.normalized();
   const interval = 0.6 * options.lineWidth;
   const nlines =
     Math.max(
-      Math.floor((len - options.lineWidth) / (options.lineWidth + interval)),
+      Math.floor(
+        (length_ - options.lineWidth) / (options.lineWidth + interval),
+      ),
       0,
     ) + 2;
-  const step = len / (nlines - 0.5);
+  const step = length_ / (nlines - 0.5);
   return draw.bondSingleEither(
     render.paper,
     hb1,
@@ -1002,17 +1330,16 @@ function getBondDoublePath(
   hb1: HalfBond,
   hb2: HalfBond,
   bond: ReBond,
-  shiftA: boolean,
-  shiftB: boolean,
+  shouldShiftA: boolean,
+  shouldShiftB: boolean,
   isSnapping: boolean,
 ) {
-  // eslint-disable-line max-params, max-statements
-  const cisTrans = bond.b.stereo === Bond.PATTERN.STEREO.CIS_TRANS;
+  const isCisTrans = bond.b.stereo === Bond.PATTERN.STEREO.CIS_TRANS;
 
   const a = hb1.p;
   const b = hb2.p;
   const n = hb1.norm;
-  const shift = cisTrans ? 0 : bond.doubleBondShift;
+  const shift = isCisTrans ? 0 : bond.doubleBondShift;
 
   const options = render.options;
   const bsp = options.bondSpace / 2;
@@ -1025,26 +1352,26 @@ function getBondDoublePath(
   let b2 = b.addScaled(n, s2);
 
   if (shift > 0) {
-    if (shiftA) {
+    if (shouldShiftA) {
       a1 = a1.addScaled(
         hb1.dir,
         options.bondSpace * getBondLineShift(hb1.rightCos, hb1.rightSin),
       );
     }
-    if (shiftB) {
+    if (shouldShiftB) {
       b1 = b1.addScaled(
         hb1.dir,
         -options.bondSpace * getBondLineShift(hb2.leftCos, hb2.leftSin),
       );
     }
   } else if (shift < 0) {
-    if (shiftA) {
+    if (shouldShiftA) {
       a2 = a2.addScaled(
         hb1.dir,
         options.bondSpace * getBondLineShift(hb1.leftCos, hb1.leftSin),
       );
     }
-    if (shiftB) {
+    if (shouldShiftB) {
       b2 = b2.addScaled(
         hb1.dir,
         -options.bondSpace * getBondLineShift(hb2.rightCos, hb2.rightSin),
@@ -1058,7 +1385,7 @@ function getBondDoublePath(
     a2,
     b1,
     b2,
-    cisTrans,
+    isCisTrans,
     options,
     isSnapping,
   );
@@ -1092,11 +1419,10 @@ function getBondAromaticPath(
   hb1: HalfBond,
   hb2: HalfBond,
   bond: ReBond,
-  shiftA: boolean,
-  shiftB: boolean,
+  shouldShiftA: boolean,
+  shouldShiftB: boolean,
   isSnapping: boolean,
 ) {
-  // eslint-disable-line max-params
   const dashdotPattern = [0.125, 0.125, 0.005, 0.125];
   let mask = 0;
   let dash: number[] | null = null;
@@ -1115,8 +1441,8 @@ function getBondAromaticPath(
     hb1,
     hb2,
     bondShift,
-    shiftA,
-    shiftB,
+    shouldShiftA,
+    shouldShiftB,
     options.bondSpace,
     mask,
     dash,
@@ -1128,13 +1454,12 @@ function getAromaticBondPaths(
   hb1: HalfBond,
   hb2: HalfBond,
   shift: number,
-  shiftA: boolean,
-  shiftB: boolean,
+  shouldShiftA: boolean,
+  shouldShiftB: boolean,
   bondSpace: number,
   mask: number,
   dash: number[] | null,
 ) {
-  // eslint-disable-line max-params, max-statements
   const a = hb1.p;
   const b = hb2.p;
   const n = hb1.norm;
@@ -1146,26 +1471,26 @@ function getAromaticBondPaths(
   let a3 = a.addScaled(n, s2);
   let b3 = b.addScaled(n, s2);
   if (shift > 0) {
-    if (shiftA) {
+    if (shouldShiftA) {
       a2 = a2.addScaled(
         hb1.dir,
         bondSpace * getBondLineShift(hb1.rightCos, hb1.rightSin),
       );
     }
-    if (shiftB) {
+    if (shouldShiftB) {
       b2 = b2.addScaled(
         hb1.dir,
         -bondSpace * getBondLineShift(hb2.leftCos, hb2.leftSin),
       );
     }
   } else if (shift < 0) {
-    if (shiftA) {
+    if (shouldShiftA) {
       a3 = a3.addScaled(
         hb1.dir,
         bondSpace * getBondLineShift(hb1.leftCos, hb1.leftSin),
       );
     }
-    if (shiftB) {
+    if (shouldShiftB) {
       b3 = b3.addScaled(
         hb1.dir,
         -bondSpace * getBondLineShift(hb2.rightCos, hb2.rightSin),
@@ -1181,7 +1506,6 @@ function getReactingCenterPath(
   hb1: HalfBond,
   hb2: HalfBond,
 ) {
-  // eslint-disable-line max-statements
   const a = hb1.p;
   const b = hb2.p;
   const c = b.add(a).scaled(0.5);
@@ -1196,67 +1520,74 @@ function getReactingCenterPath(
   const alongIntMadeBroken = 2 * lw; // half interval between along for MADE_OR_BROKEN
   const alongSz = 1.5 * bs; // half size along for CENTER
   const acrossInt = 1.5 * bs; // half interval across for CENTER
-  const acrossSz = 3.0 * bs; // half size across for all
+  const acrossSz = 3 * bs; // half size across for all
   const tiltTan = 0.2; // tangent of the tilt angle
 
   switch (bond.b.reactingCenterStatus) {
-    case Bond.PATTERN.REACTING_CENTER.NOT_CENTER: // X
-      p.push(c.addScaled(n, acrossSz).addScaled(d, tiltTan * acrossSz));
-      p.push(c.addScaled(n, -acrossSz).addScaled(d, -tiltTan * acrossSz));
-      p.push(c.addScaled(n, acrossSz).addScaled(d, -tiltTan * acrossSz));
-      p.push(c.addScaled(n, -acrossSz).addScaled(d, tiltTan * acrossSz));
+    case Bond.PATTERN.REACTING_CENTER.NOT_CENTER: {
+      // X
+      p.push(
+        c.addScaled(n, acrossSz).addScaled(d, tiltTan * acrossSz),
+        c.addScaled(n, -acrossSz).addScaled(d, -tiltTan * acrossSz),
+        c.addScaled(n, acrossSz).addScaled(d, -tiltTan * acrossSz),
+        c.addScaled(n, -acrossSz).addScaled(d, tiltTan * acrossSz),
+      );
       break;
-    case Bond.PATTERN.REACTING_CENTER.CENTER: // #
+    }
+    case Bond.PATTERN.REACTING_CENTER.CENTER: {
+      // #
       p.push(
         c
           .addScaled(n, acrossSz)
           .addScaled(d, tiltTan * acrossSz)
           .addScaled(d, alongIntRc),
-      );
-      p.push(
         c
           .addScaled(n, -acrossSz)
           .addScaled(d, -tiltTan * acrossSz)
           .addScaled(d, alongIntRc),
-      );
-      p.push(
         c
           .addScaled(n, acrossSz)
           .addScaled(d, tiltTan * acrossSz)
           .addScaled(d, -alongIntRc),
-      );
-      p.push(
         c
           .addScaled(n, -acrossSz)
           .addScaled(d, -tiltTan * acrossSz)
           .addScaled(d, -alongIntRc),
+        c.addScaled(d, alongSz).addScaled(n, acrossInt),
+        c.addScaled(d, -alongSz).addScaled(n, acrossInt),
+        c.addScaled(d, alongSz).addScaled(n, -acrossInt),
+        c.addScaled(d, -alongSz).addScaled(n, -acrossInt),
       );
-      p.push(c.addScaled(d, alongSz).addScaled(n, acrossInt));
-      p.push(c.addScaled(d, -alongSz).addScaled(n, acrossInt));
-      p.push(c.addScaled(d, alongSz).addScaled(n, -acrossInt));
-      p.push(c.addScaled(d, -alongSz).addScaled(n, -acrossInt));
       break;
+    }
     // case Bond.PATTERN.REACTING_CENTER.UNCHANGED: draw a circle
-    case Bond.PATTERN.REACTING_CENTER.MADE_OR_BROKEN:
-      p.push(c.addScaled(n, acrossSz).addScaled(d, alongIntMadeBroken));
-      p.push(c.addScaled(n, -acrossSz).addScaled(d, alongIntMadeBroken));
-      p.push(c.addScaled(n, acrossSz).addScaled(d, -alongIntMadeBroken));
-      p.push(c.addScaled(n, -acrossSz).addScaled(d, -alongIntMadeBroken));
+    case Bond.PATTERN.REACTING_CENTER.MADE_OR_BROKEN: {
+      p.push(
+        c.addScaled(n, acrossSz).addScaled(d, alongIntMadeBroken),
+        c.addScaled(n, -acrossSz).addScaled(d, alongIntMadeBroken),
+        c.addScaled(n, acrossSz).addScaled(d, -alongIntMadeBroken),
+        c.addScaled(n, -acrossSz).addScaled(d, -alongIntMadeBroken),
+      );
       break;
-    case Bond.PATTERN.REACTING_CENTER.ORDER_CHANGED:
-      p.push(c.addScaled(n, acrossSz));
-      p.push(c.addScaled(n, -acrossSz));
+    }
+    case Bond.PATTERN.REACTING_CENTER.ORDER_CHANGED: {
+      p.push(c.addScaled(n, acrossSz), c.addScaled(n, -acrossSz));
       break;
-    case Bond.PATTERN.REACTING_CENTER.MADE_OR_BROKEN_AND_CHANGED:
-      p.push(c.addScaled(n, acrossSz).addScaled(d, alongIntMadeBroken));
-      p.push(c.addScaled(n, -acrossSz).addScaled(d, alongIntMadeBroken));
-      p.push(c.addScaled(n, acrossSz).addScaled(d, -alongIntMadeBroken));
-      p.push(c.addScaled(n, -acrossSz).addScaled(d, -alongIntMadeBroken));
-      p.push(c.addScaled(n, acrossSz));
-      p.push(c.addScaled(n, -acrossSz));
+    }
+    case Bond.PATTERN.REACTING_CENTER.MADE_OR_BROKEN_AND_CHANGED: {
+      p.push(
+        c.addScaled(n, acrossSz).addScaled(d, alongIntMadeBroken),
+        c.addScaled(n, -acrossSz).addScaled(d, alongIntMadeBroken),
+        c.addScaled(n, acrossSz).addScaled(d, -alongIntMadeBroken),
+        c.addScaled(n, -acrossSz).addScaled(d, -alongIntMadeBroken),
+        c.addScaled(n, acrossSz),
+        c.addScaled(n, -acrossSz),
+      );
       break;
-    default:
+    }
+    default: {
       return null;
+    }
   }
   return draw.reactingCenter(render.paper, p, render.options);
 }
@@ -1267,10 +1598,9 @@ function getBondMark(
   hb1: HalfBond,
   hb2: HalfBond,
 ) {
-  // eslint-disable-line max-statements
   const options = render.options;
-  let mark: string | null = null;
-  let tooltip: string | null = null;
+  let mark: string;
+  let tooltip: string | undefined;
   if (bond.b.customQuery) {
     mark = bond.b.customQuery;
     if (bond.b.customQuery.length > 8) {
@@ -1298,46 +1628,62 @@ function getBondMark(
   if (bond.b.type === Bond.PATTERN.TYPE.TRIPLE) fixed += options.bondSpace;
   const p = c.add(new Vec2(n.x * (s.x + fixed), n.y * (s.y + fixed)));
   const path = draw.bondMark(render.paper, p, mark, options);
-  tooltip && path.node.childNodes[0].setAttribute('data-tooltip', tooltip);
+  if (tooltip) {
+    (path.node.firstChild as SVGElement).dataset.tooltip =
+      utility.escapeHtml(tooltip);
+  }
 
   return path;
 }
 
 function getIdsPath(
   bid: number,
-  paper: any,
+  paper: RaphaelPaper,
   hb1: HalfBond,
   hb2: HalfBond,
-  bondIdxOff: number,
-  param1: number,
-  param2: number,
+  bondIndexOff: number,
+  parameter1: number,
+  parameter2: number,
   norm: Vec2,
 ) {
-  // eslint-disable-line max-params
-  const pb = Vec2.lc(hb1.p, param1, hb2.p, param2, norm, bondIdxOff);
+  const pb = Vec2.lc(hb1.p, parameter1, hb2.p, parameter2, norm, bondIndexOff);
   const ipath = paper.text(pb.x, pb.y, bid.toString());
-  const irbb = util.relBox(ipath.getBBox());
+  const irbb = utility.relBox(ipath.getBBox());
   draw.recenterText(ipath, irbb);
   return ipath;
 }
-/* ----- */
+/*
+-----
+*/
 
 function setDoubleBondShift(bond: ReBond, struct: Struct): void {
   const hb1 = bond.b.hb1;
   const hb2 = bond.b.hb2;
 
-  if ((!hb1 && hb1 !== 0) || (!hb2 && hb2 !== 0)) {
+  if (hb1 === undefined || hb2 === undefined) {
     bond.doubleBondShift = selectDoubleBondShiftChain(struct, bond);
     return;
   }
 
-  const loop1 = struct.halfBonds.get(hb1)!.loop;
-  const loop2 = struct.halfBonds.get(hb2)!.loop;
+  const halfBond1 = struct.halfBonds.get(hb1);
+  const halfBond2 = struct.halfBonds.get(hb2);
+  if (!halfBond1 || !halfBond2) {
+    bond.doubleBondShift = selectDoubleBondShiftChain(struct, bond);
+    return;
+  }
+  const loop1 = halfBond1.loop;
+  const loop2 = halfBond2.loop;
   if (loop1 >= 0 && loop2 >= 0) {
-    const d1 = struct.loops.get(loop1)!.dblBonds;
-    const d2 = struct.loops.get(loop2)!.dblBonds;
-    const n1 = struct.loops.get(loop1)!.hbs.length;
-    const n2 = struct.loops.get(loop2)!.hbs.length;
+    const loopData1 = struct.loops.get(loop1);
+    const loopData2 = struct.loops.get(loop2);
+    if (!loopData1 || !loopData2) {
+      bond.doubleBondShift = selectDoubleBondShiftChain(struct, bond);
+      return;
+    }
+    const d1 = loopData1.dblBonds;
+    const d2 = loopData2.dblBonds;
+    const n1 = loopData1.hbs.length;
+    const n2 = loopData2.hbs.length;
     bond.doubleBondShift = selectDoubleBondShift(n1, n2, d1, d2);
   } else if (loop1 >= 0) {
     bond.doubleBondShift = -1;
@@ -1354,8 +1700,8 @@ function selectDoubleBondShift(
   d1: number,
   d2: number,
 ): number {
-  if (n1 === 6 && n2 !== 6 && (d1 > 1 || d2 === 1)) return -1;
-  if (n2 === 6 && n1 !== 6 && (d2 > 1 || d1 === 1)) return 1;
+  if (n1 === 6 && n2 !== 6 && (d2 === 1 || d1 > 1)) return -1;
+  if (n2 === 6 && n1 !== 6 && (d1 === 1 || d2 > 1)) return 1;
   if (n2 * d1 > n1 * d2) return -1;
   if (n2 * d1 < n1 * d2) return 1;
   if (n2 > n1) return -1;

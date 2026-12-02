@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,35 +17,49 @@
 import { AtomAdd, FragmentAdd } from '../operations';
 
 import { Action } from './action';
-import { Vec2 } from 'domain/entities';
-import { atomGetAttr } from './utils';
+import { Vec2 } from 'domain/entities/vec2';
+import { atomGetAttribute } from './utilities';
 import { fromBondAddition } from './bond';
+import type { ReAtom, ReStruct } from 'application/render';
 
-export function fromChain(restruct, p0, v, nSect, atomId) {
-  // eslint-disable-line max-params
+export const removeInfoLabelFromAtoms = (restruct: ReStruct) => {
+  restruct.atoms.forEach((atom: ReAtom) => {
+    atom.showInfoLabel = false;
+  });
+};
+
+export function fromChain(
+  restruct: ReStruct,
+  p0: Vec2,
+  v: number,
+  nSect: number,
+  atomId: number | null,
+) {
   const dx = Math.cos(Math.PI / 6);
   const dy = Math.sin(Math.PI / 6);
 
   let action = new Action();
 
   const frid =
-    atomId !== null
-      ? atomGetAttr(restruct, atomId, 'fragment')
-      : (action.addOp(new FragmentAdd().perform(restruct)) as FragmentAdd).frid;
+    atomId === null
+      ? ((action.addOp(new FragmentAdd().perform(restruct)) as FragmentAdd)
+          .frid as number)
+      : (atomGetAttribute(restruct, atomId, 'fragment') as number);
 
-  const chainItems: any = {
+  const chainItems: { atoms: number[]; bonds: number[] } = {
     atoms: [],
     bonds: [],
   };
 
-  let id0 =
-    atomId !== null
-      ? atomId
-      : (
-          action.addOp(
-            new AtomAdd({ label: 'C', fragment: frid }, p0).perform(restruct),
-          ) as AtomAdd
-        ).data.aid;
+  let addedAtoms = atomId ? -1 : 0;
+
+  let id0: number =
+    atomId ??
+    ((
+      action.addOp(
+        new AtomAdd({ label: 'C', fragment: frid }, p0).perform(restruct),
+      ) as AtomAdd
+    ).data.aid as number);
 
   chainItems.atoms.push(id0);
   action.operations.reverse();
@@ -53,7 +67,7 @@ export function fromChain(restruct, p0, v, nSect, atomId) {
   for (let i = 0; i < nSect; i++) {
     const pos = new Vec2(dx * (i + 1), i & 1 ? 0 : dy).rotate(v).add(p0);
 
-    const ret = fromBondAddition(
+    const returnValue = fromBondAddition(
       restruct,
       {},
       id0,
@@ -61,10 +75,18 @@ export function fromChain(restruct, p0, v, nSect, atomId) {
       undefined,
       pos,
     );
-    action = ret[0].mergeWith(action);
-    id0 = ret[2];
-    chainItems.bonds.push(ret[3]);
+    action = returnValue[0].mergeWith(action);
+    id0 = returnValue[2];
+    chainItems.bonds.push(returnValue[3]);
     chainItems.atoms.push(id0);
+  }
+
+  addedAtoms += chainItems.atoms.length;
+
+  const lastAtomInChain = restruct.atoms.get(id0);
+  if (lastAtomInChain) {
+    lastAtomInChain.showInfoLabel = true;
+    lastAtomInChain.infoLabel = String(addedAtoms);
   }
 
   return [action, chainItems];

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,6 +20,7 @@ type Props = {
   label: string;
   styles: string;
   title?: string;
+  testId?: string;
 };
 
 export const DialogActionButton = ({
@@ -28,13 +29,15 @@ export const DialogActionButton = ({
   title,
   styles,
   disabled,
+  testId,
 }: Props) => (
   <input
     key="Open"
     type="button"
     className={styles}
+    data-testid={testId}
     value={label}
-    title={title || label}
+    title={title ?? label}
     disabled={disabled}
     onClick={clickHandler}
   />

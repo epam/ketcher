@@ -3,20 +3,22 @@ import {
   type AtomColor,
   Vec2,
   CoordinateTransformation,
+  getOptionsWithConvertedUnits,
 } from 'ketcher-core';
-import Editor from './Editor';
+import type Editor from './Editor';
+import type { RaphaelElement } from 'raphael';
 
 const HOVER_ICON_OPACITY = 0.7;
 
 export class HoverIcon {
-  element: any;
-  _fill: AtomColor | '';
+  element: RaphaelElement;
+  _fill: AtomColor;
   _label: ElementLabel | '';
   isShown: boolean;
   /**
-   Is required for the case, when mouse moved outside the canvas, then loading of structure
-   happens and icon needs to be shown above loader.
-   */
+  Is required for the case, when mouse moved outside the canvas, then loading of structure
+  happens and icon needs to be shown above loader.
+  */
   shouldBeShownWhenMouseBack: boolean;
   editor: Editor;
 
@@ -40,7 +42,7 @@ export class HoverIcon {
     clientArea.addEventListener('mouseleave', this.onMouseLeave);
   }
 
-  set fill(fillColor: AtomColor | '') {
+  set fill(fillColor: AtomColor) {
     this._fill = fillColor;
     this.element.attr('fill', fillColor);
   }
@@ -59,25 +61,29 @@ export class HoverIcon {
   }
 
   isOverLoader(event: MouseEvent) {
-    const target = <HTMLDivElement>event?.relatedTarget || event.target;
-    return target?.classList.contains('loading-spinner');
+    const target = (event?.relatedTarget ?? event.target) as Element | null;
+    return target?.classList?.contains('loading-spinner');
   }
 
   onMouseMove(event: MouseEvent) {
     if (
-      this.isShown ||
-      (this.isOverLoader(event) && this.shouldBeShownWhenMouseBack)
+      !this.isShown &&
+      (!this.isOverLoader(event) || !this.shouldBeShownWhenMouseBack)
     ) {
-      this.show();
-      this.updatePosition();
+      return;
     }
+
+    this.show();
+    this.updatePosition();
   }
 
   onMouseLeave(event: MouseEvent) {
-    if (!this.isOverLoader(event) && this.isShown) {
-      this.shouldBeShownWhenMouseBack = true;
-      this.hide();
+    if (this.isOverLoader(event) || !this.isShown) {
+      return;
     }
+
+    this.shouldBeShownWhenMouseBack = true;
+    this.hide();
   }
 
   updatePosition() {
@@ -99,31 +105,33 @@ export class HoverIcon {
     this.shouldBeShownWhenMouseBack = false;
   }
 
-  hide(restShouldBeShownWhenMouseBack?: boolean) {
+  hide(shouldResetVisibilityOnMouseReturn?: boolean) {
     this.element.hide();
     this.isShown = false;
 
-    if (restShouldBeShownWhenMouseBack) {
+    if (shouldResetVisibilityOnMouseReturn) {
       this.shouldBeShownWhenMouseBack = false;
     }
   }
 
   initialize(): {
-    element: any;
-    fill: AtomColor | '';
+    element: RaphaelElement;
+    fill: AtomColor;
     label: ElementLabel | '';
   } {
     const render = this.editor.render;
     const fillColor = this.fill ?? '#000000';
-    const element = render.paper.text(0, 0, this.label || '');
+    const element: RaphaelElement = render.paper.text(0, 0, this.label ?? '');
+    const options = getOptionsWithConvertedUnits(this.editor.options());
+
     element.attr('fill', fillColor);
-    element.attr('font-size', this.editor.options().fontsz);
+    element.attr('font-size', options.fontszInPx);
     element.attr('opacity', HOVER_ICON_OPACITY);
 
     return {
       element,
       fill: fillColor,
-      label: this?.label || '',
+      label: this?.label ?? '',
     };
   }
 
@@ -134,5 +142,12 @@ export class HoverIcon {
     this._label = icon.label;
     this.shouldBeShownWhenMouseBack = false;
     this.hide();
+  }
+
+  destroy() {
+    const clientArea = this.editor.render.clientArea;
+    document.removeEventListener('mousemove', this.onMouseMove);
+    clientArea.removeEventListener('mouseover', this.onMouseMove);
+    clientArea.removeEventListener('mouseleave', this.onMouseLeave);
   }
 }

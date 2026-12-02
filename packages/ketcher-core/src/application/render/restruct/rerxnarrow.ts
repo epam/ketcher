@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,22 +14,27 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { Box2Abs, RxnArrow, RxnArrowMode, Vec2 } from 'domain/entities';
+import { Box2Abs } from 'domain/entities/box2Abs';
+import { type RxnArrowMode, RxnArrow } from 'domain/entities/rxnArrow';
+import { Vec2 } from 'domain/entities/vec2';
 
 import { LayerMap } from './generalEnumTypes';
-import Raphael from '../raphael-ext';
+import Raphael from '../raphael-extension';
 import ReObject from './reobject';
-import ReStruct from './restruct';
-import { Render } from '../raphaelRender';
+import type ReStruct from './restruct';
+import type { Render } from '../raphaelRender';
+import type { RenderOptions } from '../render.types';
 import { Scale } from 'domain/helpers';
 import draw from '../draw';
 import util from '../util';
-import { tfx } from 'utilities';
+import { toFixed } from 'utilities';
+import type { RaphaelPaper, RaphaelSet } from 'raphael';
 
 type Arrow = {
   pos: Array<Vec2>;
   mode: RxnArrowMode;
   height?: number;
+  arrowId?: number;
 };
 
 type ArrowParams = {
@@ -42,6 +47,10 @@ interface MinDistanceWithReferencePoint {
 }
 
 class ReRxnArrow extends ReObject {
+  static isSelectable(): boolean {
+    return true;
+  }
+
   item: Arrow;
   isResizing = false;
 
@@ -50,52 +59,47 @@ class ReRxnArrow extends ReObject {
     this.item = arrow;
   }
 
-  static isSelectable(): boolean {
-    return true;
-  }
-
-  calcDistance(p: Vec2, s: any): MinDistanceWithReferencePoint {
+  calcDistance(p: Vec2, s: number): MinDistanceWithReferencePoint {
     const point: Vec2 = new Vec2(p.x, p.y);
     const distRef: MinDistanceWithReferencePoint =
       this.getReferencePointDistance(p);
     const item = this.item;
     const pos = item.pos;
 
-    let dist: number = calculateDistanceToLine(pos, point);
+    let distance: number = point.calculateDistanceToLine([pos[0], pos[1]]);
 
     if (RxnArrow.isElliptical(item)) {
       // currently an elliptical arrow is highlighted if a pointer is close to one of the 3 virtual lines
       // that form a triangle from the arrow's 3 reference points
       // TODO: make a better detection (maybe rectangular, so it's similar to visual highlight/selection)
       const [startPoint, endPoint, middlePoint] = this.getReferencePoints();
-      dist = Math.min(
-        dist,
-        calculateDistanceToLine([startPoint, middlePoint], point),
-        calculateDistanceToLine([middlePoint, endPoint], point),
+      distance = Math.min(
+        distance,
+        point.calculateDistanceToLine([startPoint, middlePoint]),
+        point.calculateDistanceToLine([middlePoint, endPoint]),
       );
     }
 
-    const refPoint: Vec2 | null =
+    const referencePoint: Vec2 | null =
       distRef.minDist <= 8 / s ? distRef.refPoint : null;
     // distance is a smallest between dist to figure and it's reference points
-    dist = Math.min(distRef.minDist, dist);
-    return { minDist: dist, refPoint };
+    distance = Math.min(distRef.minDist, distance);
+    return { minDist: distance, refPoint: referencePoint };
   }
 
   getReferencePointDistance(p: Vec2): MinDistanceWithReferencePoint {
-    const dist: any = [];
-    const refPoints = this.getReferencePoints();
-    refPoints.forEach((rp) => {
-      dist.push({ minDist: Math.abs(Vec2.dist(p, rp)), refPoint: rp });
+    const distances: MinDistanceWithReferencePoint[] = [];
+    const referencePoints = this.getReferencePoints();
+    referencePoints.forEach((rp) => {
+      distances.push({ minDist: Math.abs(Vec2.dist(p, rp)), refPoint: rp });
     });
 
-    const minDist: MinDistanceWithReferencePoint = dist.reduce(
-      (acc, current) =>
-        !acc ? current : acc.minDist < current.minDist ? acc : current,
-      null,
+    const minDistance: MinDistanceWithReferencePoint = distances.reduce(
+      (acc, current) => (acc.minDist < current.minDist ? acc : current),
+      { minDist: Infinity, refPoint: null },
     );
 
-    return minDist;
+    return minDistance;
   }
 
   hoverPath(render: Render) {
@@ -105,32 +109,31 @@ class ReRxnArrow extends ReObject {
   }
 
   drawHover(render: Render) {
-    const ret = this.hoverPath(render).attr(render.options.hoverStyle);
-    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, ret);
-    return ret;
+    const returnValue = this.hoverPath(render).attr(render.options.hoverStyle);
+    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, returnValue);
+    return returnValue;
   }
 
   getReferencePoints(): Array<Vec2> {
-    const refPoints: Array<Vec2> = [];
+    const referencePoints: Array<Vec2> = [];
     const item = this.item;
     const [a, b] = item.pos;
     const height = item.height;
-    refPoints.push(new Vec2(a.x, a.y));
-    refPoints.push(new Vec2(b.x, b.y));
+    referencePoints.push(new Vec2(a.x, a.y), new Vec2(b.x, b.y));
 
-    if (RxnArrow.isElliptical(item)) {
-      const middlePoint = findMiddlePoint(height!, a, b);
-      refPoints.push(middlePoint);
+    if (height !== undefined && RxnArrow.isElliptical(item)) {
+      const middlePoint = findMiddlePoint(height, a, b);
+      referencePoints.push(middlePoint);
     }
-    return refPoints;
+    return referencePoints;
   }
 
   makeAdditionalInfo(restruct: ReStruct) {
     const scaleFactor = restruct.render.options.microModeScale;
-    const refPoints = this.getReferencePoints();
+    const referencePoints = this.getReferencePoints();
     const selectionSet = restruct.render.paper.set();
 
-    refPoints.forEach((rp) => {
+    referencePoints.forEach((rp) => {
       const scaledRP = Scale.modelToCanvas(rp, restruct.render.options);
       selectionSet.push(
         restruct.render.paper
@@ -142,7 +145,11 @@ class ReRxnArrow extends ReObject {
     return selectionSet;
   }
 
-  makeSelectionPlate(restruct: ReStruct, _paper, styles) {
+  makeSelectionPlate(
+    restruct: ReStruct,
+    _paper: RaphaelPaper,
+    styles: RenderOptions,
+  ): RaphaelSet {
     const render = restruct.render;
     const options = restruct.render.options;
     const selectionSet = restruct.render.paper.set();
@@ -155,7 +162,7 @@ class ReRxnArrow extends ReObject {
     return selectionSet;
   }
 
-  generatePath(render: Render, options, type) {
+  generatePath(render: Render, options: RenderOptions, type: string) {
     let path;
     const item = this.item;
     const height =
@@ -173,7 +180,7 @@ class ReRxnArrow extends ReObject {
     );
 
     switch (type) {
-      case 'selection':
+      case 'selection': {
         path = draw.rectangleArrowHighlightAndSelection(
           render.paper,
           { pos, height },
@@ -181,7 +188,8 @@ class ReRxnArrow extends ReObject {
           angle,
         );
         break;
-      case 'arrow':
+      }
+      case 'arrow': {
         path = draw.arrow(
           render.paper,
           { ...item, pos, height },
@@ -191,48 +199,36 @@ class ReRxnArrow extends ReObject {
           this.isResizing,
         );
         break;
+      }
     }
 
     return path;
   }
 
-  getArrowParams(x1, y1, x2, y2): ArrowParams {
+  getArrowParams(x1: number, y1: number, x2: number, y2: number): ArrowParams {
     const length = Math.hypot(x2 - x1, y2 - y1);
     const angle = Raphael.angle(x1, y1, x2, y2) - 180;
 
     return { length, angle };
   }
 
-  show(restruct: ReStruct, _id, options) {
+  show(restruct: ReStruct, _id: number, options: RenderOptions) {
     const path = this.generatePath(restruct.render, options, 'arrow');
+    path.node?.setAttribute('data-testid', 'rxn-arrow');
+    path.node?.setAttribute('data-arrowtype', this.item.mode + '-arrow');
+    if (typeof this.item.arrowId === 'number') {
+      path.node?.setAttribute('data-arrow-id', String(this.item.arrowId));
+    }
 
     const offset = options.offset;
-    if (offset != null) path.translateAbs(offset.x, offset.y);
+    if (offset != undefined) path.translateAbs(offset.x, offset.y);
 
     this.visel.add(path, Box2Abs.fromRelBox(util.relBox(path.getBBox())));
   }
 }
 
-function calculateDistanceToLine(pos: Array<Vec2>, point: Vec2): number {
-  let dist: number;
-  if (
-    (point.x < Math.min(pos[0].x, pos[1].x) ||
-      point.x > Math.max(pos[0].x, pos[1].x)) &&
-    (point.y < Math.min(pos[0].y, pos[1].y) ||
-      point.y > Math.max(pos[0].y, pos[1].y))
-  ) {
-    dist = Math.min(Vec2.dist(pos[0], point), Vec2.dist(pos[1], point));
-  } else {
-    const a = Vec2.dist(pos[0], pos[1]);
-    const b = Vec2.dist(pos[0], point);
-    const c = Vec2.dist(pos[1], point);
-    const per = (a + b + c) / 2;
-    dist = (2 / a) * Math.sqrt(per * (per - a) * (per - b) * (per - c));
-  }
-  return dist;
-}
 function findMiddlePoint(height: number, a: Vec2, b: Vec2) {
-  if (+tfx(height) === 0) {
+  if (+toFixed(height) === 0) {
     const minX = Math.min(a.x, b.x);
     const minY = Math.min(a.y, b.y);
     const x = minX + Math.abs(a.x - b.x) / 2;

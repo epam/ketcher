@@ -1,10 +1,10 @@
-import { Struct } from 'ketcher-core';
+import type { Struct } from 'ketcher-core';
 
 /**
- * return only such elements ids that not part of collapsed group
- * Addition: if an atom in the contracted SGroup,
- * but is an AttachmentPoint -> will be returned as well.
- */
+return only such elements ids that not part of collapsed group
+Addition: if an atom in the contracted SGroup,
+but is an AttachmentPoint -> will be returned as well.
+*/
 export function filterNotInContractedSGroup(
   itemsToFilter: { atoms?: number[]; bonds?: number[] },
   struct: Struct,
@@ -39,4 +39,20 @@ function isNotCollapsedSGroup(groupId: number | null, struct: Struct): boolean {
     );
   }
   return sGroup.checkAttr('expanded', true);
+}
+
+export function filterNotPartOfSuperatomWithoutLabel(
+  itemsToFilter: { atoms?: number[]; bonds?: number[] },
+  struct: Struct,
+) {
+  return {
+    atoms:
+      itemsToFilter.atoms?.filter((atomId) => {
+        return !struct.getGroupFromAtomId(atomId)?.isSuperatomWithoutLabel;
+      }) ?? [],
+    bonds:
+      itemsToFilter.bonds?.filter((bondId) => {
+        return !struct.getGroupFromBondId(bondId)?.isSuperatomWithoutLabel;
+      }) ?? [],
+  };
 }

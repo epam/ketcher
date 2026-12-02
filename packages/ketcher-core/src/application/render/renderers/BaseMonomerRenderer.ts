@@ -1,79 +1,135 @@
-import { BaseRenderer } from './BaseRenderer';
-import { BaseMonomer } from 'domain/entities/BaseMonomer';
-import { D3SvgElementSelection } from 'application/render/types';
-import { DrawingEntity } from 'domain/entities/DrawingEntity';
 import { editorEvents } from 'application/editor/editorEvents';
-import assert from 'assert';
-import {
-  attachmentPointNumberToAngle,
-  anglesToSector,
-  sectorsList,
-  checkFor0and360,
-} from 'domain/helpers/attachmentPointCalculations';
+import type { CoreEditor } from 'application/editor/Editor';
+import { provideEditorInstance } from 'application/editor/editorSingleton';
+import { Coordinates } from 'application/editor/shared/coordinates';
+import type { D3SvgElementSelection } from 'application/render/types';
+import { SELECTION_COLOR } from 'application/render/renderers/constants';
+import { assert } from 'utilities';
 import { AttachmentPoint } from 'domain/AttachmentPoint';
-import { Vec2 } from 'domain/entities';
+import type { BaseMonomer } from 'domain/entities/BaseMonomer';
+import type { DrawingEntity } from 'domain/entities/DrawingEntity';
+import { Vec2 } from 'domain/entities/vec2';
 import {
+  anglesToSector,
+  attachmentPointNumberToAngle,
+  checkFor0and360,
+  sectorsList,
+} from 'domain/helpers/attachmentPointCalculations';
+import type {
   AttachmentPointConstructorParams,
   AttachmentPointName,
 } from 'domain/types';
-import { Coordinates } from 'application/editor/shared/coordinates';
+import { BaseRenderer } from './BaseRenderer';
+import { monomerEntityFactory } from 'domain/helpers/monomerEntityFactory';
+import { AmbiguousMonomer } from 'domain/entities/AmbiguousMonomer';
+import {
+  getMonomerSize,
+  setMonomerSize,
+} from 'application/render/renderers/monomerSizeState';
+import {
+  type HighlightPathData,
+  createRectHighlightPath,
+} from 'application/render/renderers/monomerHighlightShapes';
+
+const labelPositions: { [key: string]: { x: number; y: number } | undefined } =
+  {};
+export const MONOMER_CSS_CLASS = 'monomer';
 
 export abstract class BaseMonomerRenderer extends BaseRenderer {
-  private editorEvents: typeof editorEvents;
-  private selectionCircle?: D3SvgElementSelection<SVGCircleElement, void>;
-  private selectionBorder?: D3SvgElementSelection<SVGUseElement, void>;
-
-  private freeSectorsList: number[] = sectorsList;
-
-  private attachmentPoints: AttachmentPoint[] | [] = [];
-  private hoveredAttachmenPoint: AttachmentPointName | null = null;
-
-  private monomerSymbolElement?: SVGUseElement | SVGRectElement;
-  public monomerSize: { width: number; height: number };
-
-  private enumerationElement?: D3SvgElementSelection<SVGTextElement, void>;
-  public enumeration: number | null = null;
-
-  private beginningElement?: D3SvgElementSelection<SVGTextElement, void>;
-  public beginning: string | null = null;
-
   static isSelectable() {
     return true;
   }
 
+  static get selectionCircleRadius() {
+    return 21;
+  }
+
+  private readonly editorEvents: typeof editorEvents;
+  private readonly editor: CoreEditor;
+  private selectionCircle?: D3SvgElementSelection<SVGCircleElement, void>;
+  private selectionBorder?: D3SvgElementSelection<SVGUseElement, void>;
+  private freeSectorsList: number[] = sectorsList;
+
+  private attachmentPoints: AttachmentPoint[] | [] = [];
+  private hoveredAttachmentPoint: AttachmentPointName | undefined;
+  private _dragTargetAttachmentPoint: AttachmentPointName | null = null;
+  private _dragCircleHoverAttachmentPoint: AttachmentPointName | null = null;
+
+  private readonly monomerSymbolElement?: SVGUseElement | SVGRectElement;
+  private enumerationElement?: D3SvgElementSelection<SVGTextElement, void>;
+  private terminalIndicatorElement?: D3SvgElementSelection<
+    SVGTextElement,
+    void
+  >;
+
+  declare public bodyElement?: D3SvgElementSelection<SVGUseElement, this>;
+  public readonly monomerSize: { width: number; height: number };
+  public enumeration: number | null = null;
+  public CHAIN_START_TERMINAL_INDICATOR_TEXT = '';
+  public CHAIN_END_TERMINAL_INDICATOR_TEXT = '';
+
   protected constructor(
     public monomer: BaseMonomer,
-    private monomerSelectedElementId: string,
-    private monomerHoveredElementId: string,
-    monomerSymbolElementId: string,
-    private scale?: number,
+    private readonly monomerHoveredElementId: string,
+    public monomerSymbolElementId: string,
+    public monomerAutochainPreviewElementId: string,
+    private readonly scale?: number,
   ) {
     super(monomer as DrawingEntity);
     this.monomer.setRenderer(this);
     this.editorEvents = editorEvents;
+    this.editor = provideEditorInstance();
     this.monomerSymbolElement = document.querySelector(
       `${monomerSymbolElementId} .monomer-body`,
     ) as SVGUseElement | SVGRectElement;
-    const rect = this.monomerSymbolElement.getBoundingClientRect();
-    this.monomerSize = { width: rect.width, height: rect.height };
+    // Cross-browser width and height detection via getAttribute()
+    // as getBoundingClientRect() and getBBox() return 0 values in Firefox
+    // in this case (<path> inside <symbol>, <defs>)
+    this.monomerSize = {
+      width: +(this.monomerSymbolElement?.dataset.actualWidth ?? 0),
+      height: +(this.monomerSymbolElement?.dataset.actualHeight ?? 0),
+    };
+    setMonomerSize(this.monomerSize);
   }
 
+  // FIXME: `BaseMonomerRenderer` should not know about `isSnake`.
   private isSnakeBondForAttachmentPoint(
     attachmentPointName: AttachmentPointName,
-  ) {
-    return (
-      this.monomer.attachmentPointsToBonds[attachmentPointName]?.renderer
-        ?.isSnake &&
-      !this.monomer.attachmentPointsToBonds[
-        attachmentPointName
-      ]?.renderer?.isMonomersOnSameHorizontalLine()
-    );
+  ): boolean {
+    const renderer =
+      this.monomer.attachmentPointsToBonds[attachmentPointName]?.renderer;
+    if (!renderer) return false;
+    if ('isSnake' in renderer) {
+      return renderer.isSnake && !renderer.polymerBond.isHorizontal;
+    }
+    return false;
+  }
+
+  public static get monomerSize() {
+    return getMonomerSize();
   }
 
   public get center() {
     return new Vec2(
       this.scaledMonomerPosition.x + this.monomerSize.width / 2,
       this.scaledMonomerPosition.y + this.monomerSize.height / 2,
+    );
+  }
+
+  /**
+  The path that outlines this monomer's replacement-highlight area.
+
+  The default is a rectangle matching the monomer body; renderers with a
+  different body shape (e.g. phosphates, RNA bases) override this. The
+  optional offset lets transient views request an inflated path while keeping
+  the body-shape knowledge inside the renderer.
+  */
+  public getHighlightPath(offset = 0): HighlightPathData {
+    return createRectHighlightPath(
+      this.center,
+      this.monomerSize.width,
+      this.monomerSize.height,
+      offset,
     );
   }
 
@@ -89,7 +145,7 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
       Y: WHITE,
     };
     return (
-      colorsMap[this.monomer.monomerItem.props.MonomerNaturalAnalogCode] ||
+      colorsMap[this.monomer.monomerItem.props.MonomerNaturalAnalogCode] ??
       'black'
     );
   }
@@ -98,18 +154,37 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
     return (
       theme.monomer.color[
         this.monomer.monomerItem.props.MonomerNaturalAnalogCode
-      ]?.regular || theme.monomer.color.default.regular
+      ]?.regular ?? theme.monomer.color.X.regular
     );
   }
 
-  public redrawAttachmentPoints() {
-    this.hoveredAttachmenPoint = null;
+  protected getPeptideColor(theme) {
+    const naturalAnalogCode =
+      this.monomer.monomerItem.props.MonomerNaturalAnalogCode;
+    const peptideColor = theme.peptide.color[naturalAnalogCode]?.regular;
+    return peptideColor ?? this.getMonomerColor(theme);
+  }
+
+  public redrawAttachmentPoints(): void {
+    this.hoveredAttachmentPoint = undefined;
     if (!this.rootElement) return;
     if (this.monomer.attachmentPointsVisible) {
       this.removeAttachmentPoints();
       this.drawAttachmentPoints();
     } else {
       this.removeAttachmentPoints();
+    }
+  }
+
+  public updateAttachmentPoints(): void {
+    this.hoveredAttachmentPoint = undefined;
+    if (!this.rootElement) return;
+    if (this.attachmentPoints.length > 0) {
+      this.attachmentPoints.forEach((point) => {
+        point.updateAttachmentPointStyleForHover();
+      });
+    } else {
+      this.drawAttachmentPoints();
     }
   }
 
@@ -124,10 +199,9 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
       return item.getAngle();
     });
     const isSectorOccupied = allAngles.some((item) => {
-      if (angle !== item && typeof angle === 'number') {
-        return Math.abs(angle - item) < 20 || Math.abs(angle - item) > 340;
-      }
-      return false;
+      return angle !== item && typeof angle === 'number'
+        ? Math.abs(angle - item) < 20 || Math.abs(angle - item) > 340
+        : false;
     });
 
     if (isSectorOccupied) {
@@ -143,19 +217,28 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
     attachmentPoint.updateCoords();
   }
 
-  public drawAttachmentPoints() {
-    if (this.attachmentPoints.length) {
+  public drawAttachmentPoints(
+    appendFunction?: (
+      apName: AttachmentPointName,
+      customAngle?: number,
+    ) => Pick<AttachmentPoint, 'getAngle'>,
+  ) {
+    if (this.attachmentPoints.length > 0) {
       return;
     }
 
-    // draw used attachment points
-    this.monomer.usedAttachmentPointsNamesList.forEach((item) => {
-      const attachmentPoint = this.appendAttachmentPoint(item);
-      const angle = attachmentPoint.getAngle();
+    const appendFunctionToUse =
+      appendFunction ?? this.appendAttachmentPoint.bind(this);
+    const hasDragTarget = this._dragTargetAttachmentPoint !== null;
 
-      this.attachmentPoints.push(attachmentPoint as never);
+    // draw used attachment points (hidden when a drag target is active)
+    if (!hasDragTarget) {
+      this.monomer.usedAttachmentPointsNamesList.forEach((item) => {
+        const attachmentPoint = appendFunctionToUse(item);
+        const angle: number = attachmentPoint.getAngle();
 
-      if (typeof angle === 'number') {
+        this.attachmentPoints.push(attachmentPoint as never);
+
         // remove this sector from list of free sectors
         const newList = this.freeSectorsList.filter((item) => {
           return (
@@ -164,8 +247,8 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
           );
         });
         this.freeSectorsList = checkFor0and360(newList);
-      }
-    });
+      });
+    }
 
     const unrenderedAtPoints: AttachmentPointName[] = [];
 
@@ -176,7 +259,7 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
 
       // if this angle is free for unused att point, draw it
       if (this.freeSectorsList.includes(properAngleForFreeAttachmentPoint)) {
-        const attachmentPoint = this.appendAttachmentPoint(
+        const attachmentPoint = appendFunctionToUse(
           item,
           properAngleForFreeAttachmentPoint,
         );
@@ -195,23 +278,34 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
 
     unrenderedAtPoints.forEach((item) => {
       const customAngle = this.freeSectorsList.shift();
-      const attachmentPoint = this.appendAttachmentPoint(item, customAngle);
+      const attachmentPoint = appendFunctionToUse(item, customAngle);
       this.attachmentPoints.push(attachmentPoint as never);
     });
   }
 
-  public appendAttachmentPoint(
+  protected prepareAttachmentPointsParams(
     attachmentPointName: AttachmentPointName,
     customAngle?: number,
-  ) {
+  ): AttachmentPointConstructorParams {
+    // Attachment points are only ever prepared/drawn after the root element
+    // has been appended (see drawAttachmentPoints callers, which bail out
+    // early when `rootElement` is not yet set). Reaching this point without
+    // a root element would indicate a programming error, not a normal
+    // runtime case.
+    if (!this.rootElement) {
+      throw new Error(
+        'Cannot prepare attachment point params before the root element is appended.',
+      );
+    }
+
     let rotation;
 
     if (!this.monomer.isAttachmentPointUsed(attachmentPointName)) {
       rotation = attachmentPointNumberToAngle[attachmentPointName];
     }
-    const attachmentPointParams: AttachmentPointConstructorParams = {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      rootElement: this.rootElement!,
+
+    return {
+      rootElement: this.rootElement,
       monomer: this.monomer,
       bodyWidth: this.monomerSize.width,
       bodyHeight: this.monomerSize.height,
@@ -220,13 +314,27 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
       isUsed: this.monomer.isAttachmentPointUsed(attachmentPointName),
       isPotentiallyUsed:
         this.monomer.isAttachmentPointPotentiallyUsed(attachmentPointName) ||
-        this.hoveredAttachmenPoint === attachmentPointName,
-      angle: customAngle || rotation,
-      isSnake: !!this.isSnakeBondForAttachmentPoint(attachmentPointName),
+        this.hoveredAttachmentPoint === attachmentPointName,
+      angle: customAngle ?? rotation,
+      applyZoomForPositionCalculation: true,
+      // FIXME: `BaseMonomerRenderer` should not know about `isSnake`.
+      isSnake: this.isSnakeBondForAttachmentPoint(attachmentPointName),
+      isDragTarget: this._dragTargetAttachmentPoint === attachmentPointName,
+      isDragCircleHover:
+        this._dragCircleHoverAttachmentPoint === attachmentPointName,
     };
+  }
 
-    const attPointInstance = new AttachmentPoint(attachmentPointParams);
-    return attPointInstance;
+  public appendAttachmentPoint(
+    attachmentPointName: AttachmentPointName,
+    customAngle?: number,
+  ) {
+    const attachmentPointParams = this.prepareAttachmentPointsParams(
+      attachmentPointName,
+      customAngle,
+    );
+
+    return new AttachmentPoint(attachmentPointParams);
   }
 
   public removeAttachmentPoints() {
@@ -237,52 +345,144 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
     this.freeSectorsList = sectorsList;
   }
 
-  public hoverAttachmenPoint(attachmentPointName: AttachmentPointName) {
-    this.hoveredAttachmenPoint = attachmentPointName;
+  public hoverAttachmentPoint(attachmentPointName: AttachmentPointName): void {
+    this.hoveredAttachmentPoint = attachmentPointName;
   }
 
-  private appendRootElement(
-    canvas: D3SvgElementSelection<SVGSVGElement, void>,
+  public setDragTargetAttachmentPoint(
+    attachmentPointName: AttachmentPointName | null,
+  ): void {
+    this._dragTargetAttachmentPoint = attachmentPointName;
+  }
+
+  public setDragCircleHoverAttachmentPoint(
+    attachmentPointName: AttachmentPointName | null,
+  ): void {
+    this._dragCircleHoverAttachmentPoint = attachmentPointName;
+  }
+
+  protected raiseAttachmentPoints() {
+    this.attachmentPoints.forEach((attachmentPoint) => {
+      attachmentPoint.raise();
+    });
+  }
+
+  protected appendRootElement(
+    canvas:
+      | D3SvgElementSelection<SVGSVGElement, void>
+      | D3SvgElementSelection<SVGGElement, void>,
   ) {
-    return canvas
+    let monomerTypeAttribute = '';
+
+    if (this.monomer instanceof AmbiguousMonomer) {
+      monomerTypeAttribute = AmbiguousMonomer.getMonomerClass(
+        this.monomer.monomers,
+      );
+    } else if (this.monomer.monomerItem.props.isMicromoleculeFragment) {
+      monomerTypeAttribute = 'CHEM';
+    } else if (this.monomer.monomerItem.props.MonomerClass) {
+      monomerTypeAttribute = this.monomer.monomerItem.props.MonomerClass;
+    }
+
+    const rootElement = canvas
       .append('g')
       .data([this])
+      .attr('class', MONOMER_CSS_CLASS)
       .attr('transition', 'transform 0.2s')
+      .attr('data-testid', 'monomer')
+      .attr('data-monomertype', monomerTypeAttribute)
+      .attr('data-monomeralias', this.monomer.label)
+      .attr('data-monomerid', this.monomer.id)
+      .attr(
+        'data-naturalAnalogue',
+        this.monomer.monomerItem.props.MonomerNaturalAnalogCode,
+      )
+      .attr(
+        'data-number-of-attachment-points',
+        this.monomer.listOfAttachmentPoints.length,
+      )
+      .attr(
+        'data-hydrogen-connection-number',
+        this.monomer.hydrogenBonds.length,
+      )
       .attr(
         'transform',
         `translate(${this.scaledMonomerPosition.x}, ${
           this.scaledMonomerPosition.y
-        }) scale(${this.scale || 1})`,
+        }) scale(${this.scale ?? 1})`,
       ) as never as D3SvgElementSelection<SVGGElement, void>;
+
+    this.monomer.listOfAttachmentPoints.forEach((attachmentPoint) => {
+      const bond = this.monomer.attachmentPointsToBonds[attachmentPoint];
+      rootElement.attr(
+        `data-${attachmentPoint}`,
+        Object.hasOwn(this.monomer.attachmentPointsToBonds, attachmentPoint) &&
+          !!bond,
+      );
+    });
+    return rootElement;
   }
 
-  private appendLabel(rootElement: D3SvgElementSelection<SVGGElement, void>) {
+  protected appendLabel(rootElement: D3SvgElementSelection<SVGGElement, void>) {
+    const fontSize = 6;
     const textElement = rootElement
       .append('text')
       .text(this.monomer.label)
       .attr('fill', this.textColor)
-      .attr('font-size', '12px')
-      .attr('line-height', '12px')
+      .attr('font-size', `${fontSize}px`)
+      .attr('line-height', `${fontSize}px`)
       .attr('font-weight', '700')
       .style('cursor', 'pointer')
       .style('user-select', 'none')
       .attr('pointer-events', 'none');
 
-    const textBBox = (textElement.node() as SVGTextElement).getBBox();
+    // cache label position to reuse it form other monomers with same label
+    // need to improve performance for large amount of monomers
+    // getBBox triggers reflow
+    const [, monomerClass] = monomerEntityFactory(
+      this.monomer instanceof AmbiguousMonomer
+        ? this.monomer.variantMonomerItem
+        : this.monomer.monomerItem,
+    );
+    const monomerUniqueKey = this.monomer.label + monomerClass;
 
+    if (
+      !Object.hasOwn(labelPositions, monomerUniqueKey) ||
+      labelPositions[monomerUniqueKey] === undefined
+    ) {
+      const textBBox = (textElement.node() as SVGTextElement).getBBox();
+      labelPositions[monomerUniqueKey] = {
+        x: this.width / 2 - textBBox.width / 2,
+        y: this.height / 2,
+      };
+    }
     textElement
-      .attr('x', this.width / 2 - textBBox.width / 2)
-      .attr('y', this.height / 2);
+      .attr('x', labelPositions[monomerUniqueKey]?.x ?? 0)
+      .attr('y', labelPositions[monomerUniqueKey]?.y ?? 0);
+
+    if (this.scale && this.scale !== 1) {
+      labelPositions[monomerUniqueKey] = undefined;
+    }
+  }
+
+  public setLabelVisibility(isVisible: boolean) {
+    this.rootElement?.select('text').style('opacity', isVisible ? 1 : 0);
   }
 
   public appendHover(
     hoverAreaElement: D3SvgElementSelection<SVGGElement, void>,
   ) {
+    let cursor = 'default';
+
     if (this.hoverElement) this.hoverElement.remove();
+    if (this.editor.selectedTool?.name === 'select-tool') cursor = 'move';
+
     return hoverAreaElement
+      .style('cursor', cursor)
       .append('use')
       .attr('href', this.monomerHoveredElementId)
-      .attr('pointer-events', 'none');
+      .attr('pointer-events', 'none')
+      .attr('class', 'dynamic-element');
   }
 
   public removeHover() {
@@ -290,36 +490,46 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
     this.hoverElement.remove();
   }
 
-  private get scaledMonomerPosition() {
+  public static getScaledMonomerPosition(
+    positionInAngstoms: Vec2,
+    monomerSize?: { width?: number; height?: number },
+  ) {
+    const { width = 0, height = 0 } = monomerSize ?? {};
+
     // we need to convert monomer coordinates(stored in angstroms) to pixels.
     // it needs to be done in view layer of application (like renderers)
-    const monomerPositionInPixels = Coordinates.modelToCanvas(
-      this.monomer.position,
-    );
+    const monomerPositionInPixels =
+      Coordinates.modelToCanvas(positionInAngstoms);
 
     return new Vec2(
-      monomerPositionInPixels.x - this.monomerSize.width / 2,
-      monomerPositionInPixels.y - this.monomerSize.height / 2,
+      monomerPositionInPixels.x - width / 2,
+      monomerPositionInPixels.y - height / 2,
     );
+  }
+
+  public get scaledMonomerPosition() {
+    return BaseMonomerRenderer.getScaledMonomerPosition(
+      this.monomer.position,
+      this.monomerSize,
+    );
+  }
+
+  public get scaledPosition() {
+    return this.scaledMonomerPosition;
   }
 
   public appendSelection() {
     if (this.selectionCircle) {
       this.selectionCircle.attr('cx', this.center.x).attr('cy', this.center.y);
     } else {
-      this.selectionBorder = this.rootElement
-        ?.append('use')
-        .attr('href', this.monomerSelectedElementId)
-        .attr('stroke', '#57FF8F')
-        .attr('pointer-events', 'none');
-
       this.selectionCircle = this.canvas
         ?.insert('circle', ':first-child')
-        .attr('r', '42px')
+        .attr('r', `${BaseMonomerRenderer.selectionCircleRadius}px`)
         .attr('opacity', '0.7')
         .attr('cx', this.center.x)
         .attr('cy', this.center.y)
-        .attr('fill', '#57FF8F');
+        .attr('fill', SELECTION_COLOR)
+        .attr('class', 'dynamic-element');
     }
   }
 
@@ -332,7 +542,7 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
 
   protected abstract appendBody(
     rootElement: D3SvgElementSelection<SVGGElement, void>,
-    theme,
+    theme?,
   );
 
   protected appendHoverAreaElement() {
@@ -340,7 +550,10 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
   }
 
   private appendEvents() {
-    assert(this.bodyElement);
+    if (!this.bodyElement) {
+      return;
+    }
+
     this.bodyElement
       .on('mouseover', (event) => {
         this.editorEvents.mouseOverDrawingEntity.dispatch(event);
@@ -350,6 +563,10 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
         this.editorEvents.mouseOnMoveMonomer.dispatch(event);
       })
       .on('mouseleave', (event) => {
+        if (event.relatedTarget?.__data__ instanceof AttachmentPoint) {
+          return;
+        }
+
         this.editorEvents.mouseLeaveDrawingEntity.dispatch(event);
         this.editorEvents.mouseLeaveMonomer.dispatch(event);
       })
@@ -358,18 +575,21 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
       });
   }
 
-  protected abstract get enumerationElementPosition(): {
+  public abstract get enumerationElementPosition(): {
     x: number;
     y: number;
   } | void;
 
-  protected abstract get beginningElementPosition(): {
+  public abstract get beginningElementPosition(): {
     x: number;
     y: number;
   } | void;
 
   public setEnumeration(enumeration: number | null) {
-    this.enumeration = enumeration;
+    this.enumeration =
+      enumeration === null
+        ? null
+        : (this.monomer.monomerItem.seqId ?? enumeration);
   }
 
   protected appendEnumeration() {
@@ -379,55 +599,99 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
       .append('text')
       .attr('direction', 'rtl')
       .attr('fill', '#7C7C7F')
-      .attr('font-size', '12px')
-      .attr('line-height', '14px')
+      .attr('font-size', '6px')
+      .attr('line-height', '7px')
       .attr('font-weight', '500')
       .attr('text-align', 'right')
+      .attr('style', 'user-select: none;')
+      .attr('pointer-events', 'none')
       .attr('x', this.enumerationElementPosition.x)
       .attr('y', this.enumerationElementPosition.y)
       .text(this.enumeration);
+
+    this.raiseAttachmentPoints();
   }
 
-  public redrawEnumeration() {
-    assert(this.enumerationElement);
+  public redrawEnumeration(shouldDrawTerminalIndicator: boolean) {
+    this.redrawChainTerminalIndicator(shouldDrawTerminalIndicator);
+
+    if (!this.enumerationElement) return;
+
     this.enumerationElement.text(this.enumeration);
   }
 
-  public setBeginning(beginning: string | null) {
-    this.beginning = beginning;
-  }
+  public redrawChainTerminalIndicator(shouldDraw: boolean) {
+    if (
+      !this.rootElement ||
+      !this.CHAIN_START_TERMINAL_INDICATOR_TEXT ||
+      !this.beginningElementPosition
+    ) {
+      return;
+    }
 
-  protected appendChainBeginning() {
-    assert(this.rootElement);
-    assert(this.beginningElementPosition);
-    this.beginningElement = this.rootElement
+    this.terminalIndicatorElement?.remove();
+
+    if (!shouldDraw) {
+      return;
+    }
+
+    this.terminalIndicatorElement = this.rootElement
       .append('text')
       .attr('direction', 'rtl')
       .attr('fill', '#0097A8')
-      .attr('font-size', '12px')
-      .attr('line-height', '14px')
+      .attr('font-size', '6px')
+      .attr('line-height', '7px')
       .attr('font-weight', '700')
       .attr('text-align', 'right')
+      .attr('style', 'user-select: none;')
+      .attr('pointer-events', 'none')
       .attr('x', this.beginningElementPosition.x)
       .attr('y', this.beginningElementPosition.y)
-      .text(this.beginning);
+      .text(
+        this.monomer.monomerItem.isAntisense
+          ? this.CHAIN_END_TERMINAL_INDICATOR_TEXT
+          : this.CHAIN_START_TERMINAL_INDICATOR_TEXT,
+      );
+
+    this.raiseAttachmentPoints();
   }
 
-  public reDrawChainBeginning() {
-    assert(this.beginningElement);
-    assert(this.beginningElementPosition);
-    this.beginningElement
-      .attr('x', this.beginningElementPosition.x)
-      .attr('y', this.beginningElementPosition.y)
-      .text(this.beginning);
+  protected abstract get modificationConfig();
+
+  protected drawModification() {
+    const config = this.modificationConfig;
+    if (!config || !this.monomer.isModification) {
+      return;
+    }
+
+    const DARK_COLOR = '#333333';
+    const LIGHT_COLOR = 'white';
+    let fillColor: string | undefined;
+
+    if (config.requiresFill) {
+      const isTextColorDark = this.textColor === DARK_COLOR;
+      fillColor = isTextColorDark ? LIGHT_COLOR : DARK_COLOR;
+    }
+
+    const useElement = this.rootElement
+      ?.append('use')
+      .attr('xlink:href', config.backgroundId)
+      .attr('pointer-events', 'none')
+      .attr('class', 'modification-background');
+
+    if (fillColor) {
+      useElement?.attr('fill', fillColor);
+    }
   }
 
-  public show(theme) {
+  public show(theme?) {
     this.rootElement =
-      this.rootElement ||
+      this.rootElement ??
       this.appendRootElement(this.scale ? this.canvasWrapper : this.canvas);
     this.bodyElement = this.appendBody(this.rootElement, theme);
+    this.bodyElement?.attr('data-testid', 'shape');
     this.appendEvents();
+    this.drawModification();
 
     this.appendLabel(this.rootElement);
     this.appendHoverAreaElement();
@@ -438,7 +702,9 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
   }
 
   public drawSelection() {
-    assert(this.rootElement);
+    if (!this.rootElement) {
+      return;
+    }
     if (this.monomer.selected) {
       this.appendSelection();
       this.raiseElement();
@@ -463,7 +729,7 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
       'transform',
       `translate(${this.scaledMonomerPosition.x}, ${
         this.scaledMonomerPosition.y
-      }) scale(${this.scale || 1})`,
+      }) scale(${this.scale ?? 1})`,
     );
   }
 
@@ -471,6 +737,8 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
     this.rootElement?.remove();
     this.rootElement = undefined;
     this.removeSelection();
-    this.editorEvents.mouseLeaveMonomer.dispatch();
+    if (this.monomer.hovered) {
+      this.editorEvents.mouseLeaveMonomer.dispatch();
+    }
   }
 }

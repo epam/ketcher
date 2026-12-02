@@ -1,6 +1,10 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
+
+import { vi } from 'vitest';
 import { AtomList, Bond, Vec2 } from 'domain/entities';
 import { basic, reaction, rgroups } from './fixtures';
 
+import { MolSerializer } from '../molSerializer';
 import molParsers from '../v2000';
 import utils from '../utils';
 
@@ -524,6 +528,46 @@ describe('parseCTabV2000', () => {
       expect(struct.atoms.get(1)!.attachmentPoints).toBe(2);
     });
 
+    it('should create RGroupAttachmentPoint instances from atom attachment points', () => {
+      const lines = [
+        '   14.0000   -3.0000    0.0000 S   0  0  0  0  0  0  0  0  0  0  0  0',
+        '   15.0000   -3.0000    0.0000 S   0  0  0  0  0  0  0  0  0  0  0  0',
+        '   16.0000   -3.0000    0.0000 S   0  0  0  0  0  0  0  0  0  0  0  0',
+        'M  APO  3   1   1   2   2   3   3',
+      ];
+
+      const struct = molParsers.parseCTabV2000(lines, createCountsLine(3));
+
+      // Verify atoms have attachmentPoints property set
+      expect(struct.atoms.get(0)!.attachmentPoints).toBe(1); // FirstSideOnly
+      expect(struct.atoms.get(1)!.attachmentPoints).toBe(2); // SecondSideOnly
+      expect(struct.atoms.get(2)!.attachmentPoints).toBe(3); // BothSides
+
+      // Verify RGroupAttachmentPoint instances are created
+      expect(struct.rgroupAttachmentPoints.size).toBe(4); // 1 + 1 + 2 = 4 total
+
+      // Get all attachment points
+      const attachmentPoints = Array.from(
+        struct.rgroupAttachmentPoints.values(),
+      );
+
+      // Atom 0 (FirstSideOnly) should have 1 primary attachment point
+      const atom0Points = attachmentPoints.filter((ap) => ap.atomId === 0);
+      expect(atom0Points.length).toBe(1);
+      expect(atom0Points[0].type).toBe('primary');
+
+      // Atom 1 (SecondSideOnly) should have 1 secondary attachment point
+      const atom1Points = attachmentPoints.filter((ap) => ap.atomId === 1);
+      expect(atom1Points.length).toBe(1);
+      expect(atom1Points[0].type).toBe('secondary');
+
+      // Atom 2 (BothSides) should have 2 attachment points (primary and secondary)
+      const atom2Points = attachmentPoints.filter((ap) => ap.atomId === 2);
+      expect(atom2Points.length).toBe(2);
+      expect(atom2Points.some((ap) => ap.type === 'primary')).toBe(true);
+      expect(atom2Points.some((ap) => ap.type === 'secondary')).toBe(true);
+    });
+
     it('should parse atom list', () => {
       const lines = [
         '   14.0000   -3.0000    0.0000 S   0  0  0  0  0  0  0  0  0  0  0  0',
@@ -570,12 +614,12 @@ describe('parseCTabV2000', () => {
 
       expect(firstSGroup.type).toBe('GEN');
       expect(secondSGroup.type).toBe('SRU');
-      expect(firstSGroup.data.subtype).toBe('ALT');
-      expect(secondSGroup.data.subtype).toBe('RAN');
+      expect(firstSGroup.data.subtype).toBe('alt');
+      expect(secondSGroup.data.subtype).toBe('ran');
       expect(firstSGroup.data.label).toBe(1);
       expect(secondSGroup.data.label).toBe(2);
       expect((firstSGroup as any).parent).toBe(2);
-      expect(firstSGroup.data.connectivity).toBe('EU');
+      expect(firstSGroup.data.connectivity).toBe('eu');
       expect(secondSGroup.data.connectivity).toBe('ht');
       expect(firstSGroup.data.subscript).toBe('3');
       expect(firstSGroup.atoms).toEqual([0, 1]);
@@ -656,7 +700,7 @@ describe('parseRxn2000', () => {
   it('should correctly parse 3 mol structures', () => {
     const lines = reaction.split('\n');
     const shouldReactionRelayout = false;
-    const spy = jest.spyOn(utils, 'rxnMerge');
+    const spy = vi.spyOn(utils, 'rxnMerge');
     molParsers.parseRxn2000(lines, shouldReactionRelayout);
     expect(spy.mock.calls[0][0]).toHaveLength(3);
     expect(spy.mock.calls[0][1]).toBe(2);
@@ -723,10 +767,81 @@ describe('parseRg2000', () => {
 
   it('should parse correctly rg ext', () => {
     const lines = rgroups.split('\n');
-    const spy = jest.spyOn(utils, 'rgMerge');
+    const spy = vi.spyOn(utils, 'rgMerge');
     molParsers.parseRg2000(lines);
     expect(spy.mock.calls[0][0].atoms.size).toBe(14);
     expect(spy.mock.calls[0][0].bonds.size).toBe(14);
     expect(Object.keys(spy.mock.calls[0][1])).toHaveLength(3);
+  });
+});
+
+describe('MolSerializer unsupported version deserialization', () => {
+  const v3000Molfile = [
+    '',
+    '  -INDIGO-06082312232D',
+    '',
+    '  0  0  0  0  0  0  0  0  0  0  0 V3000',
+    'M  V30 BEGIN CTAB',
+    'M  V30 COUNTS 6 6 0 0 0',
+    'M  V30 BEGIN ATOM',
+    'M  V30 1 C 0 0 0 0',
+    'M  V30 2 C 1 0 0 0',
+    'M  V30 3 C 0.5 0.866 0 0',
+    'M  V30 4 C -0.5 0.866 0 0',
+    'M  V30 5 C -1 0 0 0',
+    'M  V30 6 C -0.5 -0.866 0 0',
+    'M  V30 END ATOM',
+    'M  V30 BEGIN BOND',
+    'M  V30 1 1 1 2',
+    'M  V30 2 1 2 3',
+    'M  V30 3 1 3 4',
+    'M  V30 4 1 4 5',
+    'M  V30 5 1 5 6',
+    'M  V30 6 1 6 1',
+    'M  V30 END BOND',
+    'M  V30 END CTAB',
+    'M  END',
+  ].join('\n');
+
+  const v3000Rxnfile = [
+    '$RXN V3000',
+    '',
+    '',
+    '',
+    'M  V30 COUNTS 1 1 0 0',
+    '$MOL',
+    '',
+    '  Ketcher 04131617372D 1   1.00000     0.00000     0',
+    '',
+    'M  V30 BEGIN CTAB',
+    'M  V30 COUNTS 6 6 0 0 0',
+    'M  V30 BEGIN ATOM',
+    'M  V30 1 C 0 0 0 0',
+    'M  V30 END ATOM',
+    'M  V30 END CTAB',
+    'M  END',
+    '$MOL',
+    '',
+    '  Ketcher 04131617372D 1   1.00000     0.00000     0',
+    '',
+    'M  V30 BEGIN CTAB',
+    'M  V30 COUNTS 6 6 0 0 0',
+    'M  V30 BEGIN ATOM',
+    'M  V30 1 C 1 0 0 0',
+    'M  V30 END ATOM',
+    'M  V30 END CTAB',
+    'M  END',
+  ].join('\n');
+
+  it('throws for a V3000 molecule', () => {
+    expect(() => new MolSerializer().deserialize(v3000Molfile)).toThrow(
+      /version unknown/i,
+    );
+  });
+
+  it('throws for a V3000 reaction', () => {
+    expect(() => new MolSerializer().deserialize(v3000Rxnfile)).toThrow(
+      /version unknown/i,
+    );
   });
 });

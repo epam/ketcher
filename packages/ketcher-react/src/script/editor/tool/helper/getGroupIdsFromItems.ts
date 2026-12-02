@@ -1,4 +1,4 @@
-import { mergeMapOfItemsToSet, Struct } from 'ketcher-core';
+import { type Struct, Atom, mergeMapOfItemsToSet } from 'ketcher-core';
 
 type Items = {
   atoms?: number[];
@@ -6,21 +6,25 @@ type Items = {
 };
 
 function getGroupIdsFromItemArrays(struct: Struct, items?: Items): number[] {
-  if (!struct.sgroups.size) return [];
+  if (struct.sgroups.size === 0) return [];
 
   const groupsIds = new Set<number>();
-
-  items?.atoms?.forEach((atomId) => {
-    const groupId = struct.getGroupIdFromAtomId(atomId);
-    if (groupId !== null) groupsIds.add(groupId);
-  });
-
+  if (items?.atoms) {
+    items.atoms
+      .filter((atomId) => {
+        return !Atom.isSuperatomLeavingGroupAtom(struct, atomId);
+      })
+      .forEach((atomId) => {
+        const groupId = struct.getGroupIdFromAtomId(atomId);
+        if (groupId !== null) groupsIds.add(groupId);
+      });
+  }
   items?.bonds?.forEach((bondId) => {
     const groupId = struct.getGroupIdFromBondId(bondId);
     if (groupId !== null) groupsIds.add(groupId);
   });
 
-  return Array.from(groupsIds);
+  return [...groupsIds];
 }
 
 type MergeItems = {
@@ -32,10 +36,8 @@ function getGroupIdsFromItemMaps(
   struct: Struct,
   mergeMaps: MergeItems | null,
 ): number[] {
-  const atoms =
-    mergeMaps?.atoms && Array.from(mergeMapOfItemsToSet(mergeMaps.atoms));
-  const bonds =
-    mergeMaps?.bonds && Array.from(mergeMapOfItemsToSet(mergeMaps.bonds));
+  const atoms = mergeMaps?.atoms && [...mergeMapOfItemsToSet(mergeMaps.atoms)];
+  const bonds = mergeMaps?.bonds && [...mergeMapOfItemsToSet(mergeMaps.bonds)];
 
   return getGroupIdsFromItemArrays(struct, { atoms, bonds });
 }

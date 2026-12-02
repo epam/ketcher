@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,8 +14,8 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { ChemicalMimeType } from 'domain/services';
-import { SupportedFormat } from './structFormatter.types';
+import { ChemicalMimeType } from 'domain/services/struct/structService.types';
+import type { SupportedFormat } from './structFormatter.types';
 import { SupportedFormatProperties } from './supportedFormatProperties';
 
 type FormatPropertiesMap = {
@@ -36,6 +36,7 @@ const formatProperties: FormatPropertiesMap = {
     ChemicalMimeType.Mol,
     ['.mol'],
     true,
+    { 'molfile-saving-mode': '2000' },
   ),
   molV3000: new SupportedFormatProperties(
     'MDL Molfile V3000',
@@ -49,6 +50,7 @@ const formatProperties: FormatPropertiesMap = {
     ChemicalMimeType.Rxn,
     ['.rxn'],
     true,
+    { 'molfile-saving-mode': '2000' },
   ),
   rxnV3000: new SupportedFormatProperties(
     'MDL Rxnfile V3000',
@@ -62,11 +64,14 @@ const formatProperties: FormatPropertiesMap = {
     ChemicalMimeType.DaylightSmiles,
     ['.smi', '.smiles'],
     true,
+    { 'smiles-saving-format': 'daylight' },
   ),
   smilesExt: new SupportedFormatProperties(
     'Extended SMILES',
     ChemicalMimeType.ExtendedSmiles,
     ['.cxsmi', '.cxsmiles'],
+    false,
+    { 'smiles-saving-format': 'chemaxon' },
   ),
   smarts: new SupportedFormatProperties(
     'Daylight SMARTS',
@@ -118,6 +123,7 @@ const formatProperties: FormatPropertiesMap = {
     ChemicalMimeType.SDF,
     ['.sdf'],
     true,
+    { 'molfile-saving-mode': '2000' },
   ),
   sdfV3000: new SupportedFormatProperties(
     'SDF V3000',
@@ -126,11 +132,69 @@ const formatProperties: FormatPropertiesMap = {
     true,
     { 'molfile-saving-mode': '3000' },
   ),
+  fasta: new SupportedFormatProperties(
+    'FASTA',
+    ChemicalMimeType.FASTA,
+    ['.fasta'],
+    true,
+  ),
+  idt: new SupportedFormatProperties(
+    'IDT',
+    ChemicalMimeType.IDT,
+    ['.idt'],
+    false,
+  ),
+  axoLabs: new SupportedFormatProperties(
+    'AxoLabs',
+    ChemicalMimeType.AXOLABS,
+    ['.axolabs'],
+    true,
+  ),
+  helm: new SupportedFormatProperties(
+    'HELM',
+    ChemicalMimeType.HELM,
+    ['.helm'],
+    true,
+  ),
+  biln: new SupportedFormatProperties(
+    'BILN',
+    ChemicalMimeType.BILN,
+    ['.biln'],
+    true,
+  ),
+  sequence: new SupportedFormatProperties(
+    'SEQUENCE',
+    ChemicalMimeType.SEQUENCE,
+    ['.seq'],
+    false,
+    {},
+  ),
+  'sequence-3-letter': new SupportedFormatProperties(
+    'SEQUENCE (3-letter code)',
+    ChemicalMimeType.SEQUENCE,
+    ['.seq'],
+    false,
+    {},
+  ),
   unknown: new SupportedFormatProperties(
     'Unknown',
     ChemicalMimeType.UNKNOWN,
     ['.'],
     true,
+  ),
+  rdf: new SupportedFormatProperties(
+    'RDF V2000',
+    ChemicalMimeType.RDF,
+    ['.rdf'],
+    true,
+    { 'molfile-saving-mode': '2000' },
+  ),
+  rdfV3000: new SupportedFormatProperties(
+    'RDF V3000',
+    ChemicalMimeType.RDF,
+    ['.rdf'],
+    true,
+    { 'molfile-saving-mode': '3000' },
   ),
 };
 

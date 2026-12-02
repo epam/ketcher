@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,24 +15,20 @@
  ***************************************************************************/
 
 import styled from '@emotion/styled';
-import { IconButton } from 'components';
+import { IconButton, IconButtonCustomIcon } from 'components';
+import { css } from '@emotion/react';
+
+const TopToolbarIconStyles = css`
+  padding: 2px;
+  width: 28px;
+  height: 28px;
+  margin: 2px;
+`;
 
 export const TopToolbarIconButton = styled(IconButton)`
-  border-radius: 4px;
-  padding: 2px;
+  ${TopToolbarIconStyles}
+`;
 
-  @media only screen {
-    @container (min-width: 1024px) {
-      height: 32px;
-      width: 32px;
-      padding: 4px;
-    }
-  }
-  @media only screen {
-    @container (min-width: 1920px) {
-      height: 40px;
-      width: 40px;
-      padding: 5px;
-    }
-  }
+export const TopToolbarCustomIconButton = styled(IconButtonCustomIcon)`
+  ${TopToolbarIconStyles}
 `;

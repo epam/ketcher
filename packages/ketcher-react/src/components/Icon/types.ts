@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,12 +14,12 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { iconNameToIcon } from './utils/iconNameToIcon';
-import { MouseEvent } from 'react';
+import type { iconNameToIcon } from './utils/iconNameToIcon';
+import type { MouseEvent } from 'react';
 
 export type SvgComponent = React.FunctionComponent<
   React.SVGProps<SVGSVGElement> & {
-    title?: string | undefined;
+    title?: string;
   }
 >;
 
@@ -28,5 +28,10 @@ export type IconName = keyof typeof iconNameToIcon;
 export interface IIconProps {
   name: IconName;
   className?: string;
+  title?: string;
   onClick?: (e: MouseEvent) => void;
+  onMouseOver?: (e: MouseEvent) => void;
+  onMouseOut?: (e: MouseEvent) => void;
+  onDoubleClick?: (e: MouseEvent) => void;
+  dataTestId?: string;
 }

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,6 +16,7 @@
 
 import {
   AtomMove,
+  AttachmentGroupAttribute,
   BondMove,
   EnhancedFlagMove,
   FragmentAdd,
@@ -28,25 +29,31 @@ import {
   SGroupDataMove,
   SimpleObjectMove,
   TextMove,
+  ImageMove,
+  MultitailArrowMove,
 } from '../operations';
-import { Pile, RGroup, Vec2 } from 'domain/entities';
+import { Pile } from 'domain/entities/pile';
+import { RGroup } from 'domain/entities/rgroup';
+import { Vec2 } from 'domain/entities/vec2';
 import { fromRGroupFragment, fromUpdateIfThen } from './rgroup';
 
 import { Action } from './action';
-import { fromAtomsFragmentAttr } from './atom';
-import { getRelSGroupsBySelection } from './utils';
+import { fromAtomsFragmentAttribute } from './atom';
+import { getRelatedSGroupsBySelection } from './utilities';
+import { IMAGE_KEY, MULTITAIL_ARROW_KEY } from 'domain/constants';
 
 export function fromMultipleMove(restruct, lists, d: Vec2) {
   d = new Vec2(d);
 
   const action = new Action();
   const struct = restruct.molecule;
-  const loops = new Pile();
-  const atomsToInvalidate = new Pile();
+  const loops = new Pile<number>();
+  const atomsToInvalidate = new Pile<number>();
 
   if (lists.atoms) {
-    const atomSet = new Pile(lists.atoms);
+    const atomSet = new Pile<number>(lists.atoms);
     const bondlist: Array<number> = [];
+    const relatedSgroups = getRelatedSGroupsBySelection(struct, lists.atoms);
 
     restruct.bonds.forEach((bond, bid) => {
       if (atomSet.has(bond.b.begin) && atomSet.has(bond.b.end)) {
@@ -73,7 +80,8 @@ export function fromMultipleMove(restruct, lists, d: Vec2) {
     });
 
     loops.forEach((loopId) => {
-      if (restruct.reloops.get(loopId) && restruct.reloops.get(loopId).visel) {
+      const loop = restruct.reloops.get(loopId);
+      if (loop?.visel) {
         // hack
         action.addOp(new LoopMove(loopId, d));
       }
@@ -83,9 +91,16 @@ export function fromMultipleMove(restruct, lists, d: Vec2) {
       action.addOp(new AtomMove(aid, d, !atomsToInvalidate.has(aid)));
     });
 
-    if (lists.sgroupData && lists.sgroupData.length === 0) {
-      const sgroups = getRelSGroupsBySelection(struct, lists.atoms);
-      sgroups.forEach((sg) => {
+    relatedSgroups.forEach((sgroup) => {
+      sgroup?.atoms.forEach((aid) => {
+        if (!atomSet.has(aid)) {
+          action.addOp(new AtomMove(aid, d, true));
+        }
+      });
+    });
+
+    if (lists.sgroupData?.length === 0) {
+      relatedSgroups.forEach((sg) => {
         action.addOp(new SGroupDataMove(sg.id, d));
       });
     }
@@ -127,6 +142,20 @@ export function fromMultipleMove(restruct, lists, d: Vec2) {
     });
   }
 
+  const images = lists[IMAGE_KEY];
+  if (images) {
+    images.forEach((image) => {
+      action.addOp(new ImageMove(image, d));
+    });
+  }
+
+  const multitailArrows = lists[MULTITAIL_ARROW_KEY];
+  if (multitailArrows) {
+    multitailArrows.forEach((multitailArrow) => {
+      action.addOp(new MultitailArrowMove(multitailArrow, d));
+    });
+  }
+
   return action.perform(restruct);
 }
 
@@ -136,11 +165,13 @@ export function fromStereoFlagUpdate(restruct, frid, flag = null) {
   if (!flag) {
     const struct = restruct.molecule;
     const frag = restruct.molecule.frags.get(frid);
-    frag.stereoAtoms.forEach((aid) => {
-      if (struct.atoms.get(aid).stereoLabel === null) {
-        action.addOp(new FragmentDeleteStereoAtom(frid, aid));
-      }
-    });
+    if (frag) {
+      frag.stereoAtoms.forEach((aid) => {
+        if (struct.atoms.get(aid).stereoLabel === null) {
+          action.addOp(new FragmentDeleteStereoAtom(frid, aid));
+        }
+      });
+    }
   }
 
   action.addOp(new FragmentStereoFlag(frid));
@@ -148,40 +179,46 @@ export function fromStereoFlagUpdate(restruct, frid, flag = null) {
 }
 
 /**
- * @param restruct { ReStruct }
- * @param aid { number }
- * @param frid { number }
- * @param newfrid { number }
- * @returns { Action }
- */
+@param restruct { ReStruct }
+@param aid { number }
+@param frid { number }
+@param newfrid { number }
+@returns { Action }
+*/
 function processAtom(restruct, aid, frid, newfrid) {
-  const queue = [aid];
-  const usedIds = new Pile(queue);
+  const struct = restruct.molecule;
+  const atomIds = struct
+    .findConnectedComponent(aid)
+    .filter((id) => struct.atoms.get(id).fragment === frid);
+  const atomAction = fromAtomsFragmentAttribute(restruct, atomIds, newfrid);
+  const action = new Action();
 
-  while (queue.length > 0) {
-    const id = queue.shift();
+  struct.attachmentGroups.forEach((group, groupId) => {
+    if (group.atomIds.some((id) => atomIds.has(id))) {
+      action.addOp(
+        new AttachmentGroupAttribute(groupId, 'fragment', newfrid).perform(
+          restruct,
+        ),
+      );
+    }
+  });
 
-    restruct.molecule.atomGetNeighbors(id).forEach((nei) => {
-      if (
-        restruct.molecule.atoms.get(nei.aid).fragment === frid &&
-        !usedIds.has(nei.aid)
-      ) {
-        usedIds.add(nei.aid);
-        queue.push(nei.aid);
-      }
-    });
-  }
-
-  return fromAtomsFragmentAttr(restruct, usedIds, newfrid);
+  // fromFragmentSplit reverses these operations so undo restores atoms before
+  // the group recalculates its fragment from its members.
+  return action.mergeWith(atomAction);
 }
 
 /**
- * @param restruct { ReStruct }
- * @param frid { number }
- * @param rgForRemove
- * @return { Action }
- */
-// TODO [RB] the thing is too tricky :) need something else in future
+Gives each connected component of fragment `frid` its own new fragment,
+moving its atoms, attachment groups and R-group membership. Unless `frid`
+is -1, the old fragment is then removed from its R-group and deleted.
+Called after atoms or bonds are erased, when a fragment may fall apart.
+The operations are reversed at the end (see processAtom).
+@param restruct { ReStruct }
+@param frid { number }
+@param rgForRemove
+@return { Action }
+*/
 export function fromFragmentSplit(
   restruct,
   frid,
@@ -191,15 +228,17 @@ export function fromFragmentSplit(
   const rgid = RGroup.findRGroupByFragment(restruct.molecule.rgroups, frid);
 
   restruct.molecule.atoms.forEach((atom, aid) => {
-    if (atom.fragment === frid) {
-      const newfrid = (
-        action.addOp(new FragmentAdd().perform(restruct)) as FragmentAdd
-      ).frid;
-
-      action.mergeWith(processAtom(restruct, aid, frid, newfrid));
-
-      if (rgid) action.mergeWith(fromRGroupFragment(restruct, rgid, newfrid));
+    if (atom.fragment !== frid) {
+      return;
     }
+
+    const newfrid = (
+      action.addOp(new FragmentAdd().perform(restruct)) as FragmentAdd
+    ).frid;
+
+    action.mergeWith(processAtom(restruct, aid, frid, newfrid));
+
+    if (rgid) action.mergeWith(fromRGroupFragment(restruct, rgid, newfrid));
   });
 
   if (frid !== -1) {

@@ -1,0 +1,67 @@
+/****************************************************************************
+ * Copyright 2021 EPAM Systems
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *    https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ ***************************************************************************/
+
+import styled from '@emotion/styled';
+import { forwardRef } from 'react';
+import { scrollbarThin } from 'theming/mixins';
+
+export type TextEditorProps = {
+  value: string;
+  inputHandler?: (str: string) => void;
+  readonly?: boolean;
+  className?: string;
+  testId?: string;
+};
+
+const StyledTextarea = styled.textarea`
+  min-width: 430px;
+  padding: 12px;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  resize: none;
+  box-sizing: border-box;
+  outline: transparent;
+  border: none;
+  color: ${({ theme }) => theme.ketcher.color.input.text.active};
+  font-size: ${({ theme }) => theme.ketcher.font.size.regular};
+  background-color: ${({ theme, readOnly }) =>
+    readOnly
+      ? theme.ketcher.color.input.background.disabled
+      : theme.ketcher.color.input.background.primary};
+
+  ${({ theme }) => scrollbarThin(theme)};
+`;
+
+export const TextArea = forwardRef<HTMLTextAreaElement, TextEditorProps>(
+  ({ value, inputHandler, readonly = false, className, testId }, ref) => {
+    return (
+      <StyledTextarea
+        value={value}
+        readOnly={readonly}
+        onChange={
+          inputHandler ? (event) => inputHandler(event.target.value) : undefined
+        }
+        ref={ref}
+        className={className}
+        data-testid={testId}
+      />
+    );
+  },
+);
+
+TextArea.displayName = 'TextArea';

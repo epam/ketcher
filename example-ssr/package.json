@@ -1,0 +1,30 @@
+{
+  "name": "example-ssr",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 5173",
+    "build": "next build",
+    "test:types": "tsc --noEmit",
+    "start": "next start",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "ketcher-core": "*",
+    "ketcher-macromolecules": "*",
+    "ketcher-react": "*",
+    "ketcher-standalone": "*",
+    "next": "16.4.5",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19.2.3",
+    "@types/react-dom": "^19.2.3",
+    "cross-env": "^7.0.3",
+    "eslint": "10.15.0",
+    "eslint-config-next": "16.4.2",
+    "typescript": "^6.0.3"
+  }
+}

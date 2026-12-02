@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,38 +14,14 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { StyledButton, StyledIcon } from './styles';
-import { IIconButtonProps } from './types';
+import { StyledIcon } from './styles';
+import type { IIconButtonProps } from './types';
+import { IconButtonBase } from './IconButtonBase';
 
-export const IconButton = ({
-  onClick,
-  iconName,
-  shortcut,
-  title,
-  className,
-  isActive = false,
-  isHidden = false,
-  disabled = false,
-  testId,
-}: IIconButtonProps) => {
-  const combinedTitle = shortcut ? `${title} (${shortcut})` : title;
-
-  if (isHidden) {
-    return null;
-  }
-
+export const IconButton = ({ iconName, ...props }: IIconButtonProps) => {
   return (
-    <StyledButton
-      className={className}
-      title={combinedTitle}
-      onClick={onClick}
-      disabled={disabled}
-      isActive={isActive}
-      data-testid={testId}
-    >
+    <IconButtonBase {...props}>
       <StyledIcon name={iconName} />
-    </StyledButton>
+    </IconButtonBase>
   );
 };
-
-export default IconButton;

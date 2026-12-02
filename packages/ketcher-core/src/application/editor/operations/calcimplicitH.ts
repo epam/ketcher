@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,12 +14,12 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { BaseOperation } from './base';
+import { BaseOperation } from './BaseOperation';
 import { OperationPriority, OperationType } from './OperationType';
-import { ReStruct } from '../../render';
+import type { ReStruct } from '../../render';
 
 export class CalcImplicitH extends BaseOperation {
-  atomIds: Array<number>;
+  readonly atomIds: Array<number>;
 
   constructor(aids: Array<number>) {
     super(OperationType.CALC_IMPLICIT_H, OperationPriority.CALC_IMPLICIT_H);

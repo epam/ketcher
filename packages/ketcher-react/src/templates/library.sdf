@@ -30,9 +30,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl1
-
 >  <atomid>
 0
 
@@ -72,9 +69,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl2
-
 >  <atomid>
 0
 
@@ -109,9 +103,6 @@ alpha-D-Arabinofuranose
 M  END
 >  <group>
 alpha-D-Sugars
-
->  <prerender>
-library.svg#tmpl3
 
 >  <atomid>
 0
@@ -148,9 +139,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl4
-
 $$$$
 alpha-D-Erythrofuranose
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -175,9 +163,6 @@ alpha-D-Erythrofuranose
 M  END
 >  <group>
 alpha-D-Sugars
-
->  <prerender>
-library.svg#tmpl5
 
 >  <atomid>
 0
@@ -218,9 +203,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl6
-
 $$$$
 alpha-D-Glucopyranose
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -253,9 +235,6 @@ alpha-D-Glucopyranose
 M  END
 >  <group>
 alpha-D-Sugars
-
->  <prerender>
-library.svg#tmpl7
 
 $$$$
 alpha-D-Gulopyranose
@@ -290,9 +269,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl8
-
 $$$$
 alpha-D-Idopyranose
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -326,9 +302,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl9
-
 $$$$
 alpha-D-Lyxofuranose
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -358,9 +331,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl10
-
 $$$$
 alpha-D-Lyxopyranose
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -389,9 +359,6 @@ alpha-D-Lyxopyranose
 M  END
 >  <group>
 alpha-D-Sugars
-
->  <prerender>
-library.svg#tmpl11
 
 $$$$
 alpha-D-Mannopyranose
@@ -426,9 +393,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl12
-
 $$$$
 alpha-D-Psicofuranose
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -461,9 +425,6 @@ alpha-D-Psicofuranose
 M  END
 >  <group>
 alpha-D-Sugars
-
->  <prerender>
-library.svg#tmpl13
 
 >  <atomid>
 1
@@ -500,9 +461,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl14
-
 $$$$
 alpha-D-Ribopyranose
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -531,9 +489,6 @@ alpha-D-Ribopyranose
 M  END
 >  <group>
 alpha-D-Sugars
-
->  <prerender>
-library.svg#tmpl15
 
 $$$$
 alpha-D-Sorbofuranose
@@ -567,9 +522,6 @@ alpha-D-Sorbofuranose
 M  END
 >  <group>
 alpha-D-Sugars
-
->  <prerender>
-library.svg#tmpl16
 
 >  <atomid>
 1
@@ -610,9 +562,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl17
-
 >  <atomid>
 1
 
@@ -652,9 +601,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl18
-
 >  <atomid>
 0
 
@@ -686,9 +632,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl19
-
 $$$$
 alpha-D-Xylofuranose
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -717,9 +660,6 @@ alpha-D-Xylofuranose
 M  END
 >  <group>
 alpha-D-Sugars
-
->  <prerender>
-library.svg#tmpl20
 
 $$$$
 alpha-D-Xylopyranose
@@ -750,9 +690,6 @@ M  END
 >  <group>
 alpha-D-Sugars
 
->  <prerender>
-library.svg#tmpl21
-
 $$$$
 Cyclopenta-1,3-diene
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -771,9 +708,6 @@ Cyclopenta-1,3-diene
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl22
 
 >  <atomid>
 2
@@ -808,9 +742,6 @@ $$$$
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl23
 
 >  <atomid>
 6
@@ -848,9 +779,6 @@ M  END
 >  <group>
 Aromatics
 
->  <prerender>
-library.svg#tmpl24
-
 >  <atomid>
 6
 
@@ -886,9 +814,6 @@ Azulene
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl25
 
 >  <atomid>
 4
@@ -934,9 +859,6 @@ M  END
 >  <group>
 Aromatics
 
->  <prerender>
-library.svg#tmpl26
-
 >  <atomid>
 2
 
@@ -980,9 +902,6 @@ Z-Stilbene
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl27
 
 >  <atomid>
 3
@@ -1029,9 +948,6 @@ M  END
 >  <group>
 Aromatics
 
->  <prerender>
-library.svg#tmpl28
-
 >  <atomid>
 10
 
@@ -1076,9 +992,6 @@ Phenantrene
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl29
 
 >  <atomid>
 0
@@ -1129,9 +1042,6 @@ Pyrene
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl30
 
 >  <atomid>
 10
@@ -1186,9 +1096,6 @@ Triphenylene
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl31
 
 >  <atomid>
 7
@@ -1249,9 +1156,6 @@ M  END
 >  <group>
 Aromatics
 
->  <prerender>
-library.svg#tmpl32
-
 >  <atomid>
 18
 
@@ -1294,9 +1198,6 @@ $$$$
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl33
 
 >  <atomid>
 0
@@ -1348,9 +1249,6 @@ $$$$
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl34
 
 >  <atomid>
 0
@@ -1418,9 +1316,6 @@ Porphyrin
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl35
 
 >  <atomid>
 10
@@ -1524,9 +1419,6 @@ Phthalocyanine
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl36
 
 >  <atomid>
 1
@@ -1692,9 +1584,6 @@ C60
 M  END
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl37
 
 $$$$
 C80
@@ -1905,9 +1794,6 @@ M  END
 >  <group>
 Aromatics
 
->  <prerender>
-library.svg#tmpl38
-
 $$$$
 beta-D-Allopyranose
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -1940,9 +1826,6 @@ beta-D-Allopyranose
 M  END
 >  <group>
 beta-D-Sugars
-
->  <prerender>
-library.svg#tmpl39
 
 >  <atomid>
 0
@@ -1983,9 +1866,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl40
-
 >  <atomid>
 0
 
@@ -2020,9 +1900,6 @@ beta-D-Arabinofuranose
 M  END
 >  <group>
 beta-D-Sugars
-
->  <prerender>
-library.svg#tmpl41
 
 >  <atomid>
 0
@@ -2059,9 +1936,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl42
-
 >  <atomid>
 0
 
@@ -2092,9 +1966,6 @@ beta-D-Erythrofuranose
 M  END
 >  <group>
 beta-D-Sugars
-
->  <prerender>
-library.svg#tmpl43
 
 >  <atomid>
 0
@@ -2135,9 +2006,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl44
-
 >  <atomid>
 1
 
@@ -2176,9 +2044,6 @@ beta-D-Galactopyranose
 M  END
 >  <group>
 beta-D-Sugars
-
->  <prerender>
-library.svg#tmpl45
 
 >  <atomid>
 0
@@ -2219,9 +2084,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl46
-
 >  <atomid>
 0
 
@@ -2260,9 +2122,6 @@ beta-D-Gulopyranose
 M  END
 >  <group>
 beta-D-Sugars
-
->  <prerender>
-library.svg#tmpl47
 
 >  <atomid>
 0
@@ -2303,9 +2162,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl48
-
 >  <atomid>
 0
 
@@ -2341,9 +2197,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl49
-
 >  <atomid>
 0
 
@@ -2378,9 +2231,6 @@ beta-D-Lyxopyranose
 M  END
 >  <group>
 beta-D-Sugars
-
->  <prerender>
-library.svg#tmpl50
 
 >  <atomid>
 0
@@ -2421,9 +2271,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl51
-
 >  <atomid>
 0
 
@@ -2463,9 +2310,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl52
-
 >  <atomid>
 1
 
@@ -2501,9 +2345,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl53
-
 >  <atomid>
 0
 
@@ -2538,9 +2379,6 @@ beta-D-Ribopyranose
 M  END
 >  <group>
 beta-D-Sugars
-
->  <prerender>
-library.svg#tmpl54
 
 >  <atomid>
 0
@@ -2581,9 +2419,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl55
-
 >  <atomid>
 1
 
@@ -2622,9 +2457,6 @@ beta-D-Tagatofuranose
 M  END
 >  <group>
 beta-D-Sugars
-
->  <prerender>
-library.svg#tmpl56
 
 >  <atomid>
 1
@@ -2665,9 +2497,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl57
-
 >  <atomid>
 0
 
@@ -2698,9 +2527,6 @@ beta-D-Threofuranose
 M  END
 >  <group>
 beta-D-Sugars
-
->  <prerender>
-library.svg#tmpl58
 
 >  <atomid>
 0
@@ -2737,9 +2563,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl59
-
 >  <atomid>
 0
 
@@ -2775,9 +2598,6 @@ M  END
 >  <group>
 beta-D-Sugars
 
->  <prerender>
-library.svg#tmpl60
-
 >  <atomid>
 0
 
@@ -2803,9 +2623,6 @@ Bicyclo[1-1-1]pentane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl61
 
 >  <atomid>
 2
@@ -2834,9 +2651,6 @@ Bicyclo[2-1-1]hexane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl62
 
 >  <atomid>
 5
@@ -2868,9 +2682,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl63
-
 >  <atomid>
 6
 
@@ -2900,9 +2711,6 @@ Bicyclo[3-1-1]heptane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl64
 
 >  <atomid>
 1
@@ -2936,9 +2744,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl65
-
 >  <atomid>
 1
 
@@ -2970,9 +2775,6 @@ Bicyclo[3-2-1]octane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl66
 
 >  <atomid>
 1
@@ -3006,9 +2808,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl67
-
 >  <atomid>
 6
 
@@ -3040,9 +2839,6 @@ Bicyclo[4-1-1]octane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl68
 
 >  <atomid>
 6
@@ -3078,9 +2874,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl69
-
 >  <atomid>
 5
 
@@ -3114,9 +2907,6 @@ Bicyclo[3-3-1]nonane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl70
 
 >  <atomid>
 4
@@ -3152,9 +2942,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl71
-
 >  <atomid>
 6
 
@@ -3188,9 +2975,6 @@ Bicyclo[4-2-1]nonane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl72
 
 >  <atomid>
 6
@@ -3226,9 +3010,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl73
-
 >  <atomid>
 6
 
@@ -3262,9 +3043,6 @@ Bicyclo[5-1-1]nonane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl74
 
 >  <atomid>
 5
@@ -3302,9 +3080,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl75
-
 >  <atomid>
 5
 
@@ -3340,9 +3115,6 @@ Bicyclo[4-2-2]decane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl76
 
 >  <atomid>
 6
@@ -3380,9 +3152,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl77
-
 >  <atomid>
 6
 
@@ -3418,9 +3187,6 @@ Bicyclo[4-2-2]decane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl78
 
 >  <atomid>
 6
@@ -3458,9 +3224,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl79
-
 >  <atomid>
 9
 
@@ -3496,9 +3259,6 @@ Bicyclo[4-3-1]decane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl80
 
 >  <atomid>
 9
@@ -3536,9 +3296,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl81
-
 >  <atomid>
 4
 
@@ -3575,9 +3332,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl82
-
 >  <atomid>
 4
 
@@ -3613,9 +3367,6 @@ Bicyclo[5-2-1]decane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl83
 
 >  <atomid>
 6
@@ -3655,9 +3406,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl84
-
 >  <atomid>
 5
 
@@ -3695,9 +3443,6 @@ Bicyclo[4-3-2]undecane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl85
 
 >  <atomid>
 9
@@ -3737,9 +3482,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl86
-
 >  <atomid>
 9
 
@@ -3777,9 +3519,6 @@ Bicyclo[4-3-2]undecane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl87
 
 >  <atomid>
 4
@@ -3819,9 +3558,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl88
-
 >  <atomid>
 4
 
@@ -3859,9 +3595,6 @@ Bicyclo[4-4-1]undecane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl89
 
 >  <atomid>
 1
@@ -3901,9 +3634,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl90
-
 >  <atomid>
 1
 
@@ -3942,9 +3672,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl91
-
 >  <atomid>
 1
 
@@ -3982,9 +3709,6 @@ Bicyclo[5-3-1]undecane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl92
 
 >  <atomid>
 1
@@ -4026,9 +3750,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl93
-
 >  <atomid>
 1
 
@@ -4068,9 +3789,6 @@ Bicyclo[4-4-2]dodecane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl94
 
 >  <atomid>
 1
@@ -4112,9 +3830,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl95
-
 >  <atomid>
 1
 
@@ -4155,9 +3870,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl96
-
 >  <atomid>
 1
 
@@ -4197,9 +3909,6 @@ Bicyclo[5-4-1]dodecane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl97
 
 >  <atomid>
 8
@@ -4243,9 +3952,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl98
-
 >  <atomid>
 10
 
@@ -4287,9 +3993,6 @@ Bicyclo[5-4-2]tridecane
 M  END
 >  <group>
 Bicycles
-
->  <prerender>
-library.svg#tmpl99
 
 >  <atomid>
 8
@@ -4333,9 +4036,6 @@ M  END
 >  <group>
 Bicycles
 
->  <prerender>
-library.svg#tmpl100
-
 >  <atomid>
 8
 
@@ -4373,9 +4073,6 @@ M  END
 >  <group>
 Bridged Polycyclics
 
->  <prerender>
-library.svg#tmpl101
-
 >  <atomid>
 1
 
@@ -4411,9 +4108,6 @@ M  END
 >  <group>
 Bridged Polycyclics
 
->  <prerender>
-library.svg#tmpl102
-
 >  <atomid>
 7
 
@@ -4443,9 +4137,6 @@ Prismane
 M  END
 >  <group>
 Bridged Polycyclics
-
->  <prerender>
-library.svg#tmpl103
 
 >  <atomid>
 3
@@ -4483,9 +4174,6 @@ Twistane
 M  END
 >  <group>
 Bridged Polycyclics
-
->  <prerender>
-library.svg#tmpl104
 
 >  <atomid>
 0
@@ -4525,9 +4213,6 @@ $$$$
 M  END
 >  <group>
 Crown Ethers
-
->  <prerender>
-library.svg#tmpl105
 
 >  <atomid>
 0
@@ -4569,9 +4254,6 @@ $$$$
 M  END
 >  <group>
 Crown Ethers
-
->  <prerender>
-library.svg#tmpl106
 
 >  <atomid>
 0
@@ -4616,9 +4298,6 @@ M  END
 >  <group>
 Crown Ethers
 
->  <prerender>
-library.svg#tmpl107
-
 $$$$
 15-Crown-5
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -4657,9 +4336,6 @@ $$$$
 M  END
 >  <group>
 Crown Ethers
-
->  <prerender>
-library.svg#tmpl108
 
 $$$$
 16-Crown-5
@@ -4701,9 +4377,6 @@ $$$$
 M  END
 >  <group>
 Crown Ethers
-
->  <prerender>
-library.svg#tmpl109
 
 >  <atomid>
 0
@@ -4754,9 +4427,6 @@ M  END
 >  <group>
 Crown Ethers
 
->  <prerender>
-library.svg#tmpl110
-
 $$$$
 18-Crown-6
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -4801,9 +4471,6 @@ $$$$
 M  END
 >  <group>
 Crown Ethers
-
->  <prerender>
-library.svg#tmpl111
 
 $$$$
 20-Crown-6
@@ -4853,9 +4520,6 @@ $$$$
 M  END
 >  <group>
 Crown Ethers
-
->  <prerender>
-library.svg#tmpl112
 
 $$$$
 21-Crown-7
@@ -4907,9 +4571,6 @@ $$$$
 M  END
 >  <group>
 Crown Ethers
-
->  <prerender>
-library.svg#tmpl113
 
 >  <atomid>
 0
@@ -4974,9 +4635,6 @@ M  END
 >  <group>
 Crown Ethers
 
->  <prerender>
-library.svg#tmpl114
-
 $$$$
 27-Crown-9
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -5039,9 +4697,6 @@ $$$$
 M  END
 >  <group>
 Crown Ethers
-
->  <prerender>
-library.svg#tmpl115
 
 $$$$
 30-Crown-10
@@ -5112,9 +4767,6 @@ M  END
 >  <group>
 Crown Ethers
 
->  <prerender>
-library.svg#tmpl116
-
 >  <atomid>
 0
 
@@ -5140,9 +4792,6 @@ ALA-D-Alanine
 M  END
 >  <group>
 D-Amino Acids
-
->  <prerender>
-library.svg#tmpl117
 
 >  <atomid>
 2
@@ -5182,9 +4831,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl118
-
 >  <atomid>
 0
 
@@ -5216,9 +4862,6 @@ ASN-D-Asparagine
 M  END
 >  <group>
 D-Amino Acids
-
->  <prerender>
-library.svg#tmpl119
 
 >  <atomid>
 0
@@ -5252,9 +4895,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl120
-
 >  <atomid>
 0
 
@@ -5282,9 +4922,6 @@ CYS-D-Cysteine
 M  END
 >  <group>
 D-Amino Acids
-
->  <prerender>
-library.svg#tmpl121
 
 >  <atomid>
 0
@@ -5320,9 +4957,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl122
-
 >  <atomid>
 0
 
@@ -5357,9 +4991,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl123
-
 >  <atomid>
 0
 
@@ -5383,9 +5014,6 @@ GLY-Glycine
 M  END
 >  <group>
 D-Amino Acids
-
->  <prerender>
-library.svg#tmpl124
 
 >  <atomid>
 2
@@ -5424,9 +5052,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl125
-
 >  <atomid>
 0
 
@@ -5459,9 +5084,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl126
-
 >  <atomid>
 5
 
@@ -5493,9 +5115,6 @@ LEU-D-Leucine
 M  END
 >  <group>
 D-Amino Acids
-
->  <prerender>
-library.svg#tmpl127
 
 >  <atomid>
 5
@@ -5531,9 +5150,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl128
-
 >  <atomid>
 6
 
@@ -5566,9 +5182,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl129
-
 >  <atomid>
 5
 
@@ -5577,37 +5190,36 @@ library.svg#tmpl129
 
 $$$$
 PHE-D-Phenylalanine
-  Ketcher 11161713142D 1   1.00000     0.00000     0
+  Ketcher  4 22514402D 1   1.00000     0.00000     0
 
- 11 11  0     1  0            999 V2000
-   12.5510   -6.0250    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
-   13.4169   -6.5249    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   14.2830   -6.0250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   14.2830   -5.0250    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
-   15.1490   -6.5249    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
-   13.4169   -7.5249    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   12.5510   -8.0249    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   12.5510   -9.0250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   13.4169   -9.5250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   14.2830   -9.0250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   14.2830   -8.0249    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+ 12 12  0  0  1  0  0  0  0  0999 V2000
+   25.2012  -10.8254    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
+   26.0671  -11.3253    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   26.9332  -10.8254    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   26.9332   -9.8254    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   27.7992  -11.3253    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   26.0671  -12.3253    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   25.2011  -12.8253    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   24.3373  -14.3246    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   25.2014  -13.8260    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.4702  -13.8247    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   24.3304  -12.3234    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.4676  -12.8290    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
   2  1  1  1     0  0
   2  3  1  0     0  0
   2  6  1  0     0  0
   3  4  2  0     0  0
   3  5  1  0     0  0
   6  7  1  0     0  0
-  6 11  2  0     0  0
-  7  8  2  0     0  0
+  9  7  2  0     0  0
+  7 11  1  0     0  0
+ 11 12  2  0     0  0
+ 12 10  1  0     0  0
+ 10  8  2  0     0  0
   8  9  1  0     0  0
-  9 10  2  0     0  0
- 10 11  1  0     0  0
 M  END
 >  <group>
 D-Amino Acids
-
->  <prerender>
-library.svg#tmpl130
 
 >  <atomid>
 0
@@ -5640,9 +5252,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl131
-
 >  <atomid>
 6
 
@@ -5670,9 +5279,6 @@ SER-D-Serine
 M  END
 >  <group>
 D-Amino Acids
-
->  <prerender>
-library.svg#tmpl132
 
 >  <atomid>
 0
@@ -5703,9 +5309,6 @@ THR-D-Threonine
 M  END
 >  <group>
 D-Amino Acids
-
->  <prerender>
-library.svg#tmpl133
 
 >  <atomid>
 4
@@ -5753,9 +5356,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl134
-
 >  <atomid>
 0
 
@@ -5797,9 +5397,6 @@ M  END
 >  <group>
 D-Amino Acids
 
->  <prerender>
-library.svg#tmpl135
-
 >  <atomid>
 0
 
@@ -5829,9 +5426,6 @@ VAL-D-Valine
 M  END
 >  <group>
 D-Amino Acids
-
->  <prerender>
-library.svg#tmpl136
 
 >  <atomid>
 4
@@ -5871,9 +5465,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl137
-
 >  <atomid>
 0
 
@@ -5912,9 +5503,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl138
-
 >  <atomid>
 0
 
@@ -5949,9 +5537,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl139
-
 >  <atomid>
 6
 
@@ -5982,9 +5567,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl140
-
 >  <atomid>
 0
 
@@ -6014,9 +5596,6 @@ D-Erythrulose
 M  END
 >  <group>
 D-Sugars
-
->  <prerender>
-library.svg#tmpl141
 
 >  <atomid>
 4
@@ -6056,9 +5635,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl142
-
 >  <atomid>
 7
 
@@ -6096,9 +5672,6 @@ D-Galactose
 M  END
 >  <group>
 D-Sugars
-
->  <prerender>
-library.svg#tmpl143
 
 >  <atomid>
 0
@@ -6138,9 +5711,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl144
-
 >  <atomid>
 0
 
@@ -6178,9 +5748,6 @@ D-Gulose
 M  END
 >  <group>
 D-Sugars
-
->  <prerender>
-library.svg#tmpl145
 
 >  <atomid>
 0
@@ -6220,9 +5787,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl146
-
 >  <atomid>
 0
 
@@ -6256,9 +5820,6 @@ D-Lyxose
 M  END
 >  <group>
 D-Sugars
-
->  <prerender>
-library.svg#tmpl147
 
 >  <atomid>
 6
@@ -6298,9 +5859,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl148
-
 >  <atomid>
 0
 
@@ -6339,9 +5897,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl149
-
 >  <atomid>
 7
 
@@ -6376,9 +5931,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl150
-
 >  <atomid>
 6
 
@@ -6412,9 +5964,6 @@ D-Ribulose
 M  END
 >  <group>
 D-Sugars
-
->  <prerender>
-library.svg#tmpl151
 
 >  <atomid>
 7
@@ -6454,9 +6003,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl152
-
 >  <atomid>
 7
 
@@ -6494,9 +6040,6 @@ D-Tagatose
 M  END
 >  <group>
 D-Sugars
-
->  <prerender>
-library.svg#tmpl153
 
 >  <atomid>
 7
@@ -6536,9 +6079,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl154
-
 >  <atomid>
 0
 
@@ -6568,9 +6108,6 @@ D-Threose
 M  END
 >  <group>
 D-Sugars
-
->  <prerender>
-library.svg#tmpl155
 
 >  <atomid>
 0
@@ -6606,9 +6143,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl156
-
 >  <atomid>
 6
 
@@ -6643,9 +6177,6 @@ M  END
 >  <group>
 D-Sugars
 
->  <prerender>
-library.svg#tmpl157
-
 >  <atomid>
 7
 
@@ -6670,9 +6201,6 @@ $$$$
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl158
 
 >  <atomid>
 1
@@ -6701,9 +6229,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl159
-
 >  <atomid>
 0
 
@@ -6729,9 +6254,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl160
-
 >  <atomid>
 1
 
@@ -6756,9 +6278,6 @@ Imidazole
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl161
 
 >  <atomid>
 0
@@ -6793,9 +6312,6 @@ Indole
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl162
 
 >  <atomid>
 6
@@ -6833,9 +6349,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl163
-
 >  <atomid>
 8
 
@@ -6860,9 +6373,6 @@ Isoxazole
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl164
 
 >  <atomid>
 2
@@ -6891,9 +6401,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl165
-
 >  <atomid>
 5
 
@@ -6918,9 +6425,6 @@ Oxazole
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl166
 
 >  <atomid>
 4
@@ -6949,9 +6453,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl167
-
 >  <atomid>
 5
 
@@ -6978,9 +6479,6 @@ Piperidine
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl168
 
 >  <atomid>
 5
@@ -7016,9 +6514,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl169
-
 >  <atomid>
 6
 
@@ -7045,9 +6540,6 @@ Pyran
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl170
 
 >  <atomid>
 0
@@ -7076,9 +6568,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl171
-
 >  <atomid>
 0
 
@@ -7103,9 +6592,6 @@ Pyrazol
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl172
 
 >  <atomid>
 0
@@ -7134,9 +6620,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl173
-
 >  <atomid>
 0
 
@@ -7163,9 +6646,6 @@ Pyridine
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl174
 
 >  <atomid>
 3
@@ -7196,9 +6676,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl175
-
 >  <atomid>
 5
 
@@ -7226,9 +6703,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl176
-
 >  <atomid>
 4
 
@@ -7254,9 +6728,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl177
-
 $$$$
 Pyrone
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -7280,9 +6751,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl178
-
 >  <atomid>
 4
 
@@ -7291,25 +6759,22 @@ library.svg#tmpl178
 
 $$$$
 Pyrrolidine
-  Ketcher 11161713142D 1   1.00000     0.00000     0
+  Ketcher 10132614112D 1   1.00000     0.00000     0
 
-  5  5  0     0  0            999 V2000
-    3.7210   -3.9181    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-    4.3632   -3.3980    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
-    5.0779   -3.8107    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-    4.8532   -4.6492    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-    4.0171   -4.6492    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-  2  3  1  0     0  0
-  1  2  1  0     0  0
-  3  4  1  0     0  0
-  4  5  1  0     0  0
-  5  1  1  0     0  0
+  5  5  0  0  0  0  0  0  0  0999 V2000
+   19.2844  -10.8007    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
+   20.0934  -11.3885    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.7844  -12.3396    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.7844  -12.3396    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.4754  -11.3885    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  5  1  0     0  0
+  5  4  1  0     0  0
+  4  3  1  0     0  0
+  3  2  1  0     0  0
+  2  1  1  0     0  0
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl179
 
 >  <atomid>
 1
@@ -7347,9 +6812,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl180
-
 >  <atomid>
 9
 
@@ -7358,25 +6820,22 @@ library.svg#tmpl180
 
 $$$$
 Tetrahydrofuran
-  Ketcher 11161713142D 1   1.00000     0.00000     0
+  Ketcher 10132614112D 1   1.00000     0.00000     0
 
-  5  5  0     0  0            999 V2000
-    3.7210   -3.9181    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-    4.3632   -3.3980    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
-    5.0779   -3.8107    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-    4.8532   -4.6492    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-    4.0171   -4.6492    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-  2  3  1  0     0  0
-  1  2  1  0     0  0
-  3  4  1  0     0  0
-  4  5  1  0     0  0
-  5  1  1  0     0  0
+  5  5  0  0  0  0  0  0  0  0999 V2000
+   19.2844  -10.8007    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   20.0934  -11.3885    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.7844  -12.3396    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.7844  -12.3396    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.4754  -11.3885    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  5  1  0     0  0
+  5  4  1  0     0  0
+  4  3  1  0     0  0
+  3  2  1  0     0  0
+  2  1  1  0     0  0
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl181
 
 >  <atomid>
 2
@@ -7386,25 +6845,22 @@ library.svg#tmpl181
 
 $$$$
 Tetrahydrothiophene
-  Ketcher 11161713142D 1   1.00000     0.00000     0
+  Ketcher 10132614112D 1   1.00000     0.00000     0
 
-  5  5  0     0  0            999 V2000
-    3.7210   -3.9181    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-    4.3632   -3.3980    0.0000 S   0  0  0  0  0  0  0  0  0  0  0  0
-    5.0779   -3.8107    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-    4.8532   -4.6492    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-    4.0171   -4.6492    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-  2  3  1  0     0  0
-  1  2  1  0     0  0
-  3  4  1  0     0  0
-  4  5  1  0     0  0
-  5  1  1  0     0  0
+  5  5  0  0  0  0  0  0  0  0999 V2000
+   19.2844  -10.8007    0.0000 S   0  0  0  0  0  0  0  0  0  0  0  0
+   20.0934  -11.3885    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.7844  -12.3396    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.7844  -12.3396    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.4754  -11.3885    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  5  1  0     0  0
+  5  4  1  0     0  0
+  4  3  1  0     0  0
+  3  2  1  0     0  0
+  2  1  1  0     0  0
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl182
 
 >  <atomid>
 2
@@ -7431,9 +6887,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl183
-
 >  <atomid>
 0
 
@@ -7458,9 +6911,6 @@ Thiophene
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl184
 
 >  <atomid>
 4
@@ -7489,9 +6939,6 @@ M  END
 >  <group>
 Heterocyclic Rings
 
->  <prerender>
-library.svg#tmpl185
-
 >  <atomid>
 3
 
@@ -7516,9 +6963,6 @@ Triazole
 M  END
 >  <group>
 Heterocyclic Rings
-
->  <prerender>
-library.svg#tmpl186
 
 >  <atomid>
 0
@@ -7545,9 +6989,6 @@ ALA-L-Alanine
 M  END
 >  <group>
 L-Amino Acids
-
->  <prerender>
-library.svg#tmpl187
 
 >  <atomid>
 2
@@ -7587,9 +7028,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl188
-
 >  <atomid>
 0
 
@@ -7621,9 +7059,6 @@ ASN-L-Asparagine
 M  END
 >  <group>
 L-Amino Acids
-
->  <prerender>
-library.svg#tmpl189
 
 >  <atomid>
 0
@@ -7657,9 +7092,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl190
-
 >  <atomid>
 0
 
@@ -7687,9 +7119,6 @@ CYS-L-Cysteine
 M  END
 >  <group>
 L-Amino Acids
-
->  <prerender>
-library.svg#tmpl191
 
 >  <atomid>
 0
@@ -7725,9 +7154,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl192
-
 >  <atomid>
 0
 
@@ -7762,9 +7188,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl193
-
 >  <atomid>
 0
 
@@ -7788,9 +7211,6 @@ GLY-Glycine
 M  END
 >  <group>
 L-Amino Acids
-
->  <prerender>
-library.svg#tmpl194
 
 >  <atomid>
 2
@@ -7829,9 +7249,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl195
-
 >  <atomid>
 0
 
@@ -7864,9 +7281,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl196
-
 >  <atomid>
 5
 
@@ -7898,9 +7312,6 @@ LEU-L-Leucine
 M  END
 >  <group>
 L-Amino Acids
-
->  <prerender>
-library.svg#tmpl197
 
 >  <atomid>
 5
@@ -7936,9 +7347,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl198
-
 >  <atomid>
 6
 
@@ -7971,9 +7379,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl199
-
 >  <atomid>
 5
 
@@ -7982,37 +7387,36 @@ library.svg#tmpl199
 
 $$$$
 PHE-L-Phenylalanine
-  Ketcher 11161713142D 1   1.00000     0.00000     0
+  Ketcher  4 22514402D 1   1.00000     0.00000     0
 
- 11 11  0     1  0            999 V2000
-   12.5510   -6.0250    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
-   13.4169   -6.5249    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   14.2830   -6.0250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   14.2830   -5.0250    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
-   15.1490   -6.5249    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
-   13.4169   -7.5249    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   12.5510   -8.0249    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   12.5510   -9.0250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   13.4169   -9.5250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   14.2830   -9.0250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   14.2830   -8.0249    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+ 12 12  0  0  1  0  0  0  0  0999 V2000
+   25.2012  -10.8254    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
+   26.0671  -11.3253    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   26.9332  -10.8254    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   26.9332   -9.8254    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   27.7992  -11.3253    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   26.0671  -12.3253    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   25.2011  -12.8253    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   24.3373  -14.3246    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   25.2014  -13.8260    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.4702  -13.8247    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   24.3304  -12.3234    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.4676  -12.8290    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
   2  1  1  6     0  0
   2  3  1  0     0  0
   2  6  1  0     0  0
   3  4  2  0     0  0
   3  5  1  0     0  0
   6  7  1  0     0  0
-  6 11  2  0     0  0
-  7  8  2  0     0  0
+  9  7  2  0     0  0
+  7 11  1  0     0  0
+ 11 12  2  0     0  0
+ 12 10  1  0     0  0
+ 10  8  2  0     0  0
   8  9  1  0     0  0
-  9 10  2  0     0  0
- 10 11  1  0     0  0
 M  END
 >  <group>
 L-Amino Acids
-
->  <prerender>
-library.svg#tmpl200
 
 >  <atomid>
 0
@@ -8045,9 +7449,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl201
-
 >  <atomid>
 6
 
@@ -8075,9 +7476,6 @@ SER-L-Serine
 M  END
 >  <group>
 L-Amino Acids
-
->  <prerender>
-library.svg#tmpl202
 
 >  <atomid>
 0
@@ -8108,9 +7506,6 @@ THR-L-Threonine
 M  END
 >  <group>
 L-Amino Acids
-
->  <prerender>
-library.svg#tmpl203
 
 >  <atomid>
 4
@@ -8158,9 +7553,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl204
-
 >  <atomid>
 0
 
@@ -8202,9 +7594,6 @@ M  END
 >  <group>
 L-Amino Acids
 
->  <prerender>
-library.svg#tmpl205
-
 >  <atomid>
 0
 
@@ -8234,9 +7623,6 @@ VAL-L-Valine
 M  END
 >  <group>
 L-Amino Acids
-
->  <prerender>
-library.svg#tmpl206
 
 >  <atomid>
 4
@@ -8274,9 +7660,6 @@ M  END
 >  <group>
 Nucleobases
 
->  <prerender>
-library.svg#tmpl207
-
 >  <atomid>
 0
 
@@ -8307,9 +7690,6 @@ Cytosine
 M  END
 >  <group>
 Nucleobases
-
->  <prerender>
-library.svg#tmpl208
 
 >  <atomid>
 0
@@ -8349,9 +7729,6 @@ M  END
 >  <group>
 Nucleobases
 
->  <prerender>
-library.svg#tmpl209
-
 >  <atomid>
 0
 
@@ -8385,9 +7762,6 @@ M  END
 >  <group>
 Nucleobases
 
->  <prerender>
-library.svg#tmpl210
-
 >  <atomid>
 0
 
@@ -8418,9 +7792,6 @@ Uracil
 M  END
 >  <group>
 Nucleobases
-
->  <prerender>
-library.svg#tmpl211
 
 >  <atomid>
 0
@@ -8465,9 +7836,6 @@ M  END
 >  <group>
 Nucleobases
 
->  <prerender>
-library.svg#tmpl212
-
 >  <atomid>
 0
 
@@ -8510,9 +7878,6 @@ Deoxyribose
 M  END
 >  <group>
 Nucleobases
-
->  <prerender>
-library.svg#tmpl213
 
 >  <atomid>
 0
@@ -8565,9 +7930,6 @@ M  END
 >  <group>
 Nucleobases
 
->  <prerender>
-library.svg#tmpl214
-
 >  <atomid>
 0
 
@@ -8618,9 +7980,6 @@ Deoxyribose monophosphate
 M  END
 >  <group>
 Nucleobases
-
->  <prerender>
-library.svg#tmpl215
 
 >  <atomid>
 0
@@ -8684,9 +8043,6 @@ Adenosine monophosphate
 M  END
 >  <group>
 Nucleobases
-
->  <prerender>
-library.svg#tmpl216
 
 >  <atomid>
 22
@@ -8758,9 +8114,6 @@ Adenosine diphosphate
 M  END
 >  <group>
 Nucleobases
-
->  <prerender>
-library.svg#tmpl217
 
 >  <atomid>
 26
@@ -8841,9 +8194,6 @@ M  END
 >  <group>
 Nucleobases
 
->  <prerender>
-library.svg#tmpl218
-
 >  <atomid>
 30
 
@@ -8870,9 +8220,6 @@ Benzene
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl219
 
 >  <atomid>
 0
@@ -8901,9 +8248,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl220
-
 >  <atomid>
 3
 
@@ -8930,9 +8274,6 @@ Chair
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl221
 
 >  <atomid>
 0
@@ -8961,9 +8302,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl222
-
 >  <atomid>
 0
 
@@ -8990,9 +8328,6 @@ Chair2
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl223
 
 >  <atomid>
 0
@@ -9045,9 +8380,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl224
-
 >  <atomid>
 0
 
@@ -9099,9 +8431,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl225
-
 >  <atomid>
 0
 
@@ -9126,9 +8455,6 @@ Cyclopentadiene
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl226
 
 >  <atomid>
 0
@@ -9155,9 +8481,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl227
-
 >  <atomid>
 0
 
@@ -9179,9 +8502,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl228
-
 $$$$
 Ring4
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -9198,9 +8518,6 @@ Ring4
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl229
 
 $$$$
 Ring5
@@ -9221,9 +8538,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl230
-
 $$$$
 Ring5
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -9242,9 +8556,6 @@ Ring5
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl231
 
 $$$$
 Ring6
@@ -9266,9 +8577,6 @@ Ring6
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl232
 
 $$$$
 Ring7
@@ -9292,9 +8600,6 @@ Ring7
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl233
 
 >  <atomid>
 0
@@ -9327,9 +8632,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl234
-
 $$$$
 Ring9
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -9356,9 +8658,6 @@ Ring9
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl235
 
 $$$$
 Ring10
@@ -9388,9 +8687,6 @@ Ring10
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl236
 
 >  <atomid>
 0
@@ -9429,9 +8725,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl237
-
 $$$$
 Ring12
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -9464,9 +8757,6 @@ Ring12
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl238
 
 >  <atomid>
 0
@@ -9508,9 +8798,6 @@ Ring13
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl239
 
 >  <atomid>
 0
@@ -9555,9 +8842,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl240
-
 $$$$
 Ring15
   Ketcher 11161713142D 1   1.00000     0.00000     0
@@ -9596,9 +8880,6 @@ Ring15
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl241
 
 $$$$
 Ring16
@@ -9640,9 +8921,6 @@ Ring16
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl242
 
 >  <atomid>
 0
@@ -9694,9 +8972,6 @@ Ring18
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl243
 
 >  <atomid>
 0
@@ -9752,9 +9027,6 @@ Ring20
 M  END
 >  <group>
 Rings
-
->  <prerender>
-library.svg#tmpl244
 
 >  <atomid>
 13
@@ -9813,9 +9085,6 @@ M  END
 >  <group>
 Rings
 
->  <prerender>
-library.svg#tmpl245
-
 >  <atomid>
 0
 
@@ -9864,9 +9133,6 @@ alpha-D-Allopyranose
 M  END
 >  <group>
 Sugars
-
->  <prerender>
-library.svg#tmpl246
 
 >  <atomid>
 9
@@ -9917,9 +9183,6 @@ M  END
 >  <group>
 Sugars
 
->  <prerender>
-library.svg#tmpl247
-
 >  <atomid>
 9
 
@@ -9968,9 +9231,6 @@ alpha-D-Galactopyranose
 M  END
 >  <group>
 Sugars
-
->  <prerender>
-library.svg#tmpl248
 
 >  <atomid>
 9
@@ -10021,9 +9281,6 @@ M  END
 >  <group>
 Sugars
 
->  <prerender>
-library.svg#tmpl249
-
 >  <atomid>
 9
 
@@ -10072,9 +9329,6 @@ alpha-D-Gulopyranose
 M  END
 >  <group>
 Sugars
-
->  <prerender>
-library.svg#tmpl250
 
 >  <atomid>
 9
@@ -10125,9 +9379,6 @@ M  END
 >  <group>
 Sugars
 
->  <prerender>
-library.svg#tmpl251
-
 >  <atomid>
 9
 
@@ -10177,9 +9428,6 @@ M  END
 >  <group>
 Sugars
 
->  <prerender>
-library.svg#tmpl252
-
 >  <atomid>
 9
 
@@ -10228,9 +9476,6 @@ alpha-D-Talopyranose
 M  END
 >  <group>
 Sugars
-
->  <prerender>
-library.svg#tmpl253
 
 >  <atomid>
 9
@@ -10397,14 +9642,14 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl254
-
 >  <atomid>
 18
 
 >  <bondid>
 34
+
+>  <abbreviation>
+C60
 
 $$$$
 adamantane
@@ -10437,14 +9682,14 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl255
-
 >  <atomid>
 1
 
 >  <bondid>
 0
+>  <abbreviation>
+adamantane
+
 $$$$
 cubane
   Ketcher  3131814142D 1   1.00000     0.00000     0
@@ -10480,8 +9725,8 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl256
+>  <abbreviation>
+cubane
 
 $$$$
 ring 6 boat
@@ -10534,8 +9779,8 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl257
+>  <abbreviation>
+ring 6 boat
 
 $$$$
 ring 6 chair
@@ -10588,11 +9833,11 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl258
+>  <abbreviation>
+ring 6 chair
 
 $$$$
-ferrocene
+Ferrocene_covalent
   Ketcher  3131814142D 1   1.00000     0.00000     0
 
  21 30  0     0  0            999 V2000
@@ -10654,15 +9899,136 @@ M  END
 
 >  <bondid>
 29
+M  END
+>  <atomid>
+0
+
+>  <bondid>
+17
 
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl259
+>  <abbreviation>
+Cp2Fe
 
 $$$$
-bis(benzene)chromium
+Ferrocene_haptic
+  Ketcher  3312515452D 1   1.00000     0.00000     0
+
+ 21 20  0  0  0  0  0  0  0  0999 V2000
+   18.6460   -4.5375   -0.8000 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.9220   -4.9896    1.0386 H   0  0  0  0  0  0  0  0  0  0  0  0
+   17.2813   -5.1445    1.9248 H   0  0  0  0  0  0  0  0  0  0  0  0
+   15.8946   -4.7843    0.6869 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.6781   -4.4030   -1.0782 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.5511   -4.8448    0.5474 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.0373   -4.6186   -0.4433 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.1553   -4.6966   -0.3086 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.3523   -4.9671    0.7659 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.3644   -5.0597    1.2928 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.3894   -6.4972   -0.0451 Fe  0  0  0  0  0  0  0  0  0  0  0  0
+   15.7780   -7.9960   -1.0471 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.2527   -8.4356    0.7278 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.0892   -8.5470    0.8961 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.8590   -8.1917   -0.7704 H   0  0  0  0  0  0  0  0  0  0  0  0
+   17.4537   -7.8147   -2.0609 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.2140   -8.1348   -0.6109 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.3837   -7.9392   -1.3234 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.4235   -8.0292   -0.7659 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.6677   -8.2843    0.2883 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.7711   -8.3489    0.3843 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  8  1  0     0  0
+  2  9  1  0     0  0
+  3 10  1  0     0  0
+  4  6  1  0     0  0
+  5  7  1  0     0  0
+  6  7  2  0     0  0
+  6 10  1  0     0  0
+  8  9  2  0     0  0
+  9 10  1  0     0  0
+  7  8  1  0     0  0
+ 12 19  1  0     0  0
+ 13 20  1  0     0  0
+ 14 21  1  0     0  0
+ 15 17  1  0     0  0
+ 16 18  1  0     0  0
+ 17 18  1  0     0  0
+ 17 21  2  0     0  0
+ 18 19  1  0     0  0
+ 19 20  2  0     0  0
+ 20 21  1  0     0  0
+M  CHG  3  10  -1  11   2  18  -1
+M  END
+>  <group>
+3D Templates
+
+>  <abbreviation>
+Cp2Fe
+
+$$$$
+bis(benzene)chromium_haptic
+  Ketcher  3312515482D 1   1.00000     0.00000     0
+
+ 25 24  0  0  0  0  0  0  0  0999 V2000
+   15.5943   -4.9414    0.8347 H   0  0  0  0  0  0  0  0  0  0  0  0
+   19.1199   -4.8546    0.5825 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.3715   -4.3444   -0.5880 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.3737   -5.5242    2.0796 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.1093   -4.2689   -0.7544 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.5048   -5.6195    2.2914 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.3228   -4.9476    0.6064 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.7835   -4.6451   -0.0595 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.7658   -4.6163   -0.1320 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.3558   -5.0010    0.7455 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.8970   -5.3030    1.4153 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.9151   -5.3301    1.4835 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.5592   -8.0714   -0.7290 H   0  0  0  0  0  0  0  0  0  0  0  0
+   19.1408   -8.0591   -0.7289 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.4658   -8.6551    0.6508 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.2575   -7.4020   -2.1900 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.2358   -8.6811    0.6916 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.3511   -7.3583   -2.2669 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.3303   -7.9895   -0.6955 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.8357   -8.3381    0.0882 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.8332   -8.3381    0.0882 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.3340   -7.9895   -0.6931 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.8308   -7.6398   -1.4835 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.8346   -7.6399   -1.4817 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.3363   -6.4730   -0.0045 Cr  0  0  0  0  0  0  0  0  0  0  0  0
+  1 10  1  0     0  0
+  2  7  1  0     0  0
+  3  8  1  0     0  0
+  4 11  1  0     0  0
+  5  9  1  0     0  0
+  6 12  1  0     0  0
+  7  9  1  0     0  0
+  7 11  2  0     0  0
+  8  9  2  0     0  0
+  8 10  1  0     0  0
+ 10 12  2  0     0  0
+ 11 12  1  0     0  0
+ 13 22  1  0     0  0
+ 14 19  1  0     0  0
+ 15 20  1  0     0  0
+ 16 23  1  0     0  0
+ 17 21  1  0     0  0
+ 18 24  1  0     0  0
+ 19 21  1  0     0  0
+ 19 23  2  0     0  0
+ 20 22  1  0     0  0
+ 22 24  2  0     0  0
+ 23 24  1  0     0  0
+ 20 21  2  0     0  0
+M  END
+>  <group>
+3D Templates
+
+>  <abbreviation>
+Cr(C6H6)2
+
+$$$$
+bis(benzene)chromium_covalent
   Ketcher  3131814142D 1   1.00000     0.00000     0
 
  25 36  0     0  0            999 V2000
@@ -10737,38 +10103,38 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl260
+>  <abbreviation>
+Cr(C6H6)2
 
 $$$$
-B12H12(2-)
-  Ketcher  3131814142D 1   1.00000     0.00000     0
+Dodecaborate
+  -INDIGO-03312515463D
 
- 24 42  0     0  0            999 V2000
-   12.4312   -3.2376    0.4439 B   0  0  0  0  0  6  0  0  0  0  0  0
-   16.4207   -5.8576   -0.2695 B   0  0  0  0  0  6  0  0  0  0  0  0
-   14.1001   -6.2706    3.8919 B   0  0  0  0  0  6  0  0  0  0  0  0
-    9.3404   -6.0750    2.9813 B   0  0  0  0  0  6  0  0  0  0  0  0
-    8.7969   -5.5378   -1.7981 B   0  0  0  0  0  6  0  0  0  0  0  0
-   13.1757   -5.4213   -3.7933 B   0  0  0  0  0  6  0  0  0  0  0  0
-    8.1864   -9.9878    0.2781 B   0  0  0  0  0  6  0  0  0  0  0  0
-   10.5209   -9.5795   -3.9123 B   0  0  0  0  0  6  0  0  0  0  0  0
-   15.2666   -9.7699   -2.9723 B   0  0  0  0  0  6  0  0  0  0  0  0
-   15.8533  -10.3140    1.7916 B   0  0  0  0  0  6  0  0  0  0  0  0
-   11.4884  -10.4352    3.7578 B   0  0  0  0  0  6  0  0  0  0  0  0
-   12.1760  -12.6074   -0.4354 B   0  0  0  0  0  6  0  0  0  0  0  0
-   12.4749   -1.7046    0.5839 H   0  0  0  0  0  0  0  0  0  0  0  0
-   17.8310   -5.1795   -0.3652 H   0  0  0  0  0  0  0  0  0  0  0  0
-   14.6662   -5.7081    5.2069 H   0  0  0  0  0  0  0  0  0  0  0  0
-    8.3627   -5.4572    3.9536 H   0  0  0  0  0  0  0  0  0  0  0  0
-    7.6209   -4.7599   -2.4114 H   0  0  0  0  0  0  0  0  0  0  0  0
-   13.4468   -4.5890   -5.0444 H   0  0  0  0  0  0  0  0  0  0  0  0
-    6.8191  -10.6723    0.3591 H   0  0  0  0  0  0  0  0  0  0  0  0
-    9.9409  -10.1369   -5.1983 H   0  0  0  0  0  0  0  0  0  0  0  0
-   16.2582  -10.3930   -3.9739 H   0  0  0  0  0  0  0  0  0  0  0  0
-   17.0014  -11.0826    2.4636 H   0  0  0  0  0  0  0  0  0  0  0  0
-   11.1894  -11.2582    5.0672 H   0  0  0  0  0  0  0  0  0  0  0  0
-   12.1461  -14.1455   -0.6043 H   0  0  0  0  0  0  0  0  0  0  0  0
+ 24 42  0  0  0  0  0  0  0  0999 V2000
+   17.3845   -4.9529    0.1441 B   0  0  0  0  0  0  0  0  0  0  0  0
+   18.6799   -5.8037   -0.0875 B   0  0  0  0  0  0  0  0  0  0  0  0
+   17.9264   -5.9378    1.2637 B   0  0  0  0  0  0  0  0  0  0  0  0
+   16.3808   -5.8743    0.9681 B   0  0  0  0  0  0  0  0  0  0  0  0
+   16.2044   -5.6998   -0.5839 B   0  0  0  0  0  0  0  0  0  0  0  0
+   17.6262   -5.6620   -1.2317 B   0  0  0  0  0  0  0  0  0  0  0  0
+   16.0061   -7.1448    0.0903 B   0  0  0  0  0  0  0  0  0  0  0  0
+   16.7642   -7.0122   -1.2704 B   0  0  0  0  0  0  0  0  0  0  0  0
+   18.3052   -7.0740   -0.9651 B   0  0  0  0  0  0  0  0  0  0  0  0
+   18.4957   -7.2507    0.5818 B   0  0  0  0  0  0  0  0  0  0  0  0
+   17.0783   -7.2901    1.2202 B   0  0  0  0  0  0  0  0  0  0  0  0
+   17.3016   -7.9954   -0.1414 B   0  0  0  0  0  0  0  0  0  0  0  0
+   17.3987   -4.4551    0.1896 H   0  0  0  0  0  0  0  0  0  0  0  0
+   19.1379   -5.5835   -0.1186 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.1102   -5.7551    1.6907 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.0634   -5.6737    1.2838 H   0  0  0  0  0  0  0  0  0  0  0  0
+   15.8225   -5.4472   -0.7830 H   0  0  0  0  0  0  0  0  0  0  0  0
+   17.7142   -5.3917   -1.6380 H   0  0  0  0  0  0  0  0  0  0  0  0
+   15.5621   -7.3671    0.1166 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.5758   -7.1932   -1.6880 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.6271   -7.2764   -1.2904 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.8685   -7.5003    0.8000 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.9812   -7.5573    1.6454 H   0  0  0  0  0  0  0  0  0  0  0  0
+   17.2919   -8.4949   -0.1962 H   0  0  0  0  0  0  0  0  0  0  0  0
   1  2  1  0  0  0  0
   1  3  1  0  0  0  0
   1  4  1  0  0  0  0
@@ -10813,20 +10179,244 @@ B12H12(2-)
   1 13  1  0  0  0  0
 M  CHG  2   1  -1  12  -1
 M  END
->  <atomid>
-12
-
->  <bondid>
-0
-
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl261
+>  <abbreviation>
+B12H12(2-)
 
 $$$$
-vitamin B12
+Vitamin B12_dative
+  -INDIGO-03312515413D
+
+103114  0  0  1  0  0  0  0  0999 V2000
+   16.4280   -4.2779   -2.8020 C   0  0  2  0  0  0  0  0  0  0  0  0
+   15.9522   -3.4839   -4.0210 C   0  0  2  0  0  0  0  0  0  0  0  0
+   17.1035   -3.4780   -4.8521 C   0  0  1  0  0  0  0  0  0  0  0  0
+   18.2357   -3.7357   -4.1287 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.5797   -3.6065   -4.4278 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.5526   -3.9409   -3.5181 C   0  0  0  0  0  0  0  0  0  0  0  0
+   21.7296   -3.8307   -3.7707 C   0  0  1  0  0  0  0  0  0  0  0  0
+   22.3160   -4.2143   -2.8064 C   0  0  1  0  0  0  0  0  0  0  0  0
+   21.5064   -4.5467   -1.9697 C   0  0  0  0  0  0  0  0  0  0  0  0
+   21.8581   -5.0196   -0.7834 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.8967   -5.3912    0.1165 C   0  0  0  0  0  0  0  0  0  0  0  0
+   21.2373   -5.8415    1.1947 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.1262   -6.0594    1.7698 C   0  0  1  0  0  0  0  0  0  0  0  0
+   19.2135   -5.7719    1.0400 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.9012   -5.9408    1.3393 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.9118   -5.5869    0.4475 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.4930   -5.6648    0.5286 C   0  0  1  0  0  0  0  0  0  0  0  0
+   14.9479   -5.4767   -0.7076 C   0  0  2  0  0  0  0  0  0  0  0  0
+   16.0459   -4.8177   -1.4877 C   0  0  1  0  0  0  0  0  0  0  0  0
+   18.7250   -4.7550   -1.5362 Co  0  0  0  0  0  0  0  0  0  0  0  0
+   17.8776   -4.2402   -2.8666 N   0  0  0  0  0  0  0  0  0  0  0  0
+   20.1809   -4.4243   -2.3083 N   0  0  0  0  0  0  0  0  0  0  0  0
+   19.5884   -5.2713   -0.2036 N   0  0  0  0  0  0  0  0  0  0  0  0
+   17.2862   -5.0852   -0.7797 N   0  0  0  0  0  0  0  0  0  0  0  0
+   18.7215   -3.1484   -0.9733 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.1522   -6.0059   -3.0572 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.4285   -2.2451   -3.6876 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.7683   -4.1418   -4.7150 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.1619   -2.2214   -5.4978 H   0  0  0  0  0  0  0  0  0  0  0  0
+   17.3041   -4.1031   -5.8101 C   0  0  0  0  0  0  0  0  0  0  0  0
+   22.4943   -4.8963   -4.7165 C   0  0  0  0  0  0  0  0  0  0  0  0
+   22.0113   -2.6829   -3.9972 C   0  0  0  0  0  0  0  0  0  0  0  0
+   21.8132   -6.8399    1.1025 C   0  0  0  0  0  0  0  0  0  0  0  0
+   21.7803   -5.4692    1.7840 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.1288   -5.0457    2.7840 H   0  0  0  0  0  0  0  0  0  0  0  0
+   20.0702   -7.2516    2.0783 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.0822   -6.8974    1.0358 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.0142   -4.6470    1.3968 C   0  0  0  0  0  0  0  0  0  0  0  0
+   13.8108   -4.6654   -0.6273 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.5567   -6.7319   -1.2417 H   0  0  0  0  0  0  0  0  0  0  0  0
+   19.9371   -3.1023   -5.6736 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.5273   -6.4256    2.6029 C   0  0  0  0  0  0  0  0  0  0  0  0
+   12.9464   -7.2614    0.1295 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.7697   -4.1274   -1.1945 H   0  0  0  0  0  0  0  0  0  0  0  0
+   18.7641   -7.6474   -2.5966 N   0  0  0  0  0  0  0  0  0  0  0  0
+   18.2593   -8.1136   -2.5759 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.3136   -7.9546   -2.7962 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.1848   -8.6408   -2.8737 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.5214   -8.7163   -2.7250 N   0  0  1  0  0  0  0  0  0  0  0  0
+   19.9555   -7.7346   -2.9078 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.4206   -8.1595   -3.0960 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.2917   -8.8457   -3.1735 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.6677   -9.0677   -3.0629 C   0  0  0  0  0  0  0  0  0  0  0  0
+   21.0626   -7.9379   -3.2074 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.7562   -9.2710   -3.3454 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.9544   -9.1891   -2.8553 C   0  0  2  0  0  0  0  0  0  0  0  0
+   15.7380   -9.4902   -2.1444 C   0  0  1  0  0  0  0  0  0  0  0  0
+   18.0778   -9.5034   -2.0289 C   0  0  2  0  0  0  0  0  0  0  0  0
+   17.5407  -10.0031   -0.8085 O   0  0  0  0  0  0  0  0  0  0  0  0
+   16.1036   -9.9845   -0.9041 C   0  0  2  0  0  0  0  0  0  0  0  0
+   18.5101  -10.3746   -2.2484 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.8784   -8.0688   -3.2417 O   0  0  0  0  0  0  0  0  0  0  0  0
+   16.8197  -10.3262   -4.0929 H   0  0  0  0  0  0  0  0  0  0  0  0
+   15.5817  -11.3388   -0.6930 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.7077  -11.3312    0.4546 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.8066   -8.9017    0.1339 H   0  0  0  0  0  0  0  0  0  0  0  0
+   14.9660  -10.5002   -2.8486 H   0  0  0  0  0  0  0  0  0  0  0  0
+   14.3363   -8.2937   -2.4401 P   0  0  2  0  0  0  0  0  0  0  0  0
+   14.9681   -8.2720   -2.0184 O   0  0  0  0  0  0  0  0  0  0  0  0
+   13.7117   -9.1309   -2.2377 O   0  0  0  0  0  0  0  0  0  0  0  0
+   12.9492   -9.0231   -1.8000 C   0  0  1  0  0  0  0  0  0  0  0  0
+   12.2562   -8.7531   -2.2165 C   0  0  0  0  0  0  0  0  0  0  0  0
+   13.7318   -7.9599   -4.0172 O   0  0  0  0  0  0  0  0  0  0  0  0
+   13.0570   -8.3499   -1.2210 H   0  0  0  0  0  0  0  0  0  0  0  0
+   12.7584   -9.7717   -1.3970 C   0  0  0  0  0  0  0  0  0  0  0  0
+   11.4463   -9.3799   -1.7642 N   0  0  0  0  0  0  0  0  0  0  0  0
+   11.4572   -8.6850   -0.9561 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.0977   -7.5732   -2.0905 O   0  0  0  0  0  0  0  0  0  0  0  0
+   10.7658   -8.7134   -0.4125 O   0  0  0  0  0  0  0  0  0  0  0  0
+   12.9453   -4.9999   -0.6904 C   0  0  0  0  0  0  0  0  0  0  0  0
+   12.0840   -4.4886   -0.6948 N   0  0  0  0  0  0  0  0  0  0  0  0
+   12.8652   -5.7285   -0.7472 O   0  0  0  0  0  0  0  0  0  0  0  0
+   14.2805   -2.3848   -3.7574 C   0  0  0  0  0  0  0  0  0  0  0  0
+   13.4116   -1.9269   -3.7636 N   0  0  0  0  0  0  0  0  0  0  0  0
+   14.1111   -3.1033   -3.8194 O   0  0  0  0  0  0  0  0  0  0  0  0
+   18.0852   -3.2353   -5.7545 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.0512   -2.2592   -5.7302 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.6540   -1.6188   -5.7300 N   0  0  0  0  0  0  0  0  0  0  0  0
+   18.6732   -1.6811   -5.6890 O   0  0  0  0  0  0  0  0  0  0  0  0
+   21.2877   -2.2409   -4.0158 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.5425   -2.6256   -4.0571 N   0  0  0  0  0  0  0  0  0  0  0  0
+   20.6701   -1.7927   -4.0299 O   0  0  0  0  0  0  0  0  0  0  0  0
+   22.9958   -3.3124   -2.3776 H   0  0  0  0  0  0  0  0  0  0  0  0
+   23.0144   -5.1504   -3.0705 C   0  0  0  0  0  0  0  0  0  0  0  0
+   22.8556   -5.9254   -3.0975 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.2071   -6.6494   -3.1019 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.5410   -7.2087   -3.1027 N   0  0  0  0  0  0  0  0  0  0  0  0
+   22.6092   -6.9965   -3.1360 O   0  0  0  0  0  0  0  0  0  0  0  0
+   21.2046   -7.5788    2.1171 C   0  0  0  0  0  0  0  0  0  0  0  0
+   21.3595   -8.4436    2.1008 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.9522   -9.0277    2.0684 N   0  0  0  0  0  0  0  0  0  0  0  0
+   22.1026   -8.8878    2.1202 O   0  0  0  0  0  0  0  0  0  0  0  0
+   18.7063   -2.2189   -0.6808 N   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  1 19  1  0  0  0  0
+  1 21  1  0  0  0  0
+  1 26  1  0  0  0  0
+  2  3  1  0  0  0  0
+  2 27  1  0  0  0  0
+  2 28  1  0  0  0  0
+  3  4  1  0  0  0  0
+  3 29  1  0  0  0  0
+  3 30  1  0  0  0  0
+  4  5  1  0  0  0  0
+  4 21  2  0  0  0  0
+  5  6  2  0  0  0  0
+  5 41  1  0  0  0  0
+  6  7  1  0  0  0  0
+  6 22  1  0  0  0  0
+  7  8  1  0  0  0  0
+  7 31  1  0  0  0  0
+  7 32  1  0  0  0  0
+  8  9  1  0  0  0  0
+  8 93  1  0  0  0  0
+  8 94  1  0  0  0  0
+  9 10  1  0  0  0  0
+  9 22  2  0  0  0  0
+ 10 11  2  0  0  0  0
+ 11 12  1  0  0  0  0
+ 11 23  1  0  0  0  0
+ 12 13  1  0  0  0  0
+ 12 33  1  0  0  0  0
+ 12 34  1  0  0  0  0
+ 13 14  1  0  0  0  0
+ 13 35  1  0  0  0  0
+ 13 36  1  0  0  0  0
+ 14 15  1  0  0  0  0
+ 14 23  2  0  0  0  0
+ 15 16  2  0  0  0  0
+ 15 42  1  0  0  0  0
+ 16 17  1  0  0  0  0
+ 16 24  1  0  0  0  0
+ 17 18  1  0  0  0  0
+ 17 37  1  0  0  0  0
+ 17 38  1  0  0  0  0
+ 18 19  1  0  0  0  0
+ 18 39  1  0  0  0  0
+ 18 40  1  0  0  0  0
+ 19 24  1  0  0  0  0
+ 19 44  1  0  0  0  0
+ 25103  3  0  0  0  0
+ 27 83  1  0  0  0  0
+ 30 86  1  0  0  0  0
+ 32 90  1  0  0  0  0
+ 36 99  1  0  0  0  0
+ 37 43  1  0  0  0  0
+ 39 80  1  0  0  0  0
+ 43 77  1  0  0  0  0
+ 45 46  2  0  0  0  0
+ 45 47  1  0  0  0  0
+ 46 49  1  0  0  0  0
+ 47 48  2  0  0  0  0
+ 47 50  1  0  0  0  0
+ 48 49  1  0  0  0  0
+ 48 53  1  0  0  0  0
+ 49 58  1  0  0  0  0
+ 50 51  2  0  0  0  0
+ 51 52  1  0  0  0  0
+ 51 54  1  0  0  0  0
+ 52 53  2  0  0  0  0
+ 52 55  1  0  0  0  0
+ 56 57  1  0  0  0  0
+ 56 58  1  0  0  0  0
+ 56 62  1  0  0  0  0
+ 56 63  1  0  0  0  0
+ 57 60  1  0  0  0  0
+ 57 67  1  0  0  0  0
+ 57 69  1  0  0  0  0
+ 58 59  1  0  0  0  0
+ 58 61  1  0  0  0  0
+ 59 60  1  0  0  0  0
+ 60 64  1  0  0  0  0
+ 60 66  1  0  0  0  0
+ 64 65  1  0  0  0  0
+ 68 69  1  0  0  0  0
+ 68 70  1  0  0  0  0
+ 68 73  2  0  0  0  0
+ 68 78  1  0  0  0  0
+ 70 71  1  0  0  0  0
+ 71 72  1  0  0  0  0
+ 71 74  1  0  0  0  0
+ 71 75  1  0  0  0  0
+ 72 76  1  0  0  0  0
+ 76 77  1  0  0  0  0
+ 77 79  2  0  0  0  0
+ 80 81  1  0  0  0  0
+ 80 82  2  0  0  0  0
+ 83 85  2  0  0  0  0
+ 86 87  1  0  0  0  0
+ 87 88  1  0  0  0  0
+ 87 89  2  0  0  0  0
+ 90 91  1  0  0  0  0
+ 90 92  2  0  0  0  0
+ 94 95  1  0  0  0  0
+ 95 96  1  0  0  0  0
+ 96 97  1  0  0  0  0
+ 96 98  2  0  0  0  0
+ 99100  1  0  0  0  0
+100101  1  0  0  0  0
+100102  2  0  0  0  0
+ 83 84  1  0  0  0  0
+ 25 20  9  0  0  0  0
+ 21 20  9  0  0  0  0
+ 24 20  9  0  0  0  0
+ 45 20  9  0  0  0  0
+ 23 20  9  0  0  0  0
+ 22 20  9  0  0  0  0
+M  CHG  4  20   1  24  -1  25  -1  78  -1
+M  END
+>  <group>
+3D Templates
+
+>  <abbreviation>
+C63H88CoN14O14P
+
+$$$$
+Vitamin B12_covalent
   Ketcher  3131814142D 1   1.00000     0.00000     0
 
 103114  0     0  0            999 V2000
@@ -11058,8 +10648,8 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl262
+>  <abbreviation>
+C63H88CoN14O14P
 
 $$$$
 sucrose
@@ -11139,11 +10729,99 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl263
+>  <abbreviation>
+sucrose
 
 $$$$
-Mo7O24
+Heptamolybdate ion_dative
+  -INDIGO-03312515443D
+
+ 31 42  0  0  0  0  0  0  0  0999 V2000
+   18.4677   -7.9741    0.4125 Mo  0  0  0  0  0  0  0  0  0  0  0  0
+   18.2144   -9.0440    0.0304 O   0  0  0  0  0  0  0  0  0  0  0  0
+   19.4315   -8.3961    0.9253 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.7534   -6.4779    0.2889 Mo  0  0  0  0  0  0  0  0  0  0  0  0
+   18.7173   -6.8980    0.8027 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.0401   -4.9816    0.1655 Mo  0  0  0  0  0  0  0  0  0  0  0  0
+   16.0740   -4.5540   -0.3376 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.2913   -3.9060    0.5565 O   0  0  0  0  0  0  0  0  0  0  0  0
+   18.0040   -5.4018    0.6794 O   0  0  0  0  0  0  0  0  0  0  0  0
+   18.0877   -7.3561   -1.0859 Mo  0  0  0  0  0  0  0  0  0  0  0  0
+   17.8018   -8.4457   -1.4534 O   0  0  0  0  0  0  0  0  0  0  0  0
+   19.0750   -7.7631   -0.5929 O   0  0  0  0  0  0  0  0  0  0  0  0
+   18.6821   -7.1722   -2.1186 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.3635   -5.8475   -1.2255 Mo  0  0  0  0  0  0  0  0  0  0  0  0
+   16.3639   -5.4195   -1.7265 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.0879   -6.9494   -1.5752 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.6478   -4.7701   -0.8389 O   0  0  0  0  0  0  0  0  0  0  0  0
+   18.3612   -6.2669   -0.7148 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.9572   -5.6662   -2.2763 O   0  0  0  0  0  0  0  0  0  0  0  0
+   16.8720   -7.7514    0.8975 Mo  0  0  0  0  0  0  0  0  0  0  0  0
+   16.5980   -8.8053    0.5010 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.8583   -8.1882    1.4264 O   0  0  0  0  0  0  0  0  0  0  0  0
+   16.2425   -7.9578    1.8944 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.5000   -7.5460   -0.0916 O   0  0  0  0  0  0  0  0  0  0  0  0
+   16.1933   -6.2498    0.7667 Mo  0  0  0  0  0  0  0  0  0  0  0  0
+   15.9297   -7.2940    0.3845 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.1436   -6.6904    1.3026 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.2384   -5.8517    0.2833 O   0  0  0  0  0  0  0  0  0  0  0  0
+   16.4294   -5.1940    1.1790 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.5969   -6.4504    1.7553 O   0  0  0  0  0  0  0  0  0  0  0  0
+   16.7863   -6.0492   -0.2149 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  2  0  0  0  0
+  1  3  2  0  0  0  0
+  1  5  1  0  0  0  0
+  1 12  1  0  0  0  0
+  1 22  1  0  0  0  0
+  1 24  1  0  0  0  0
+  4  5  1  0  0  0  0
+  4  9  1  0  0  0  0
+  4 18  1  0  0  0  0
+  4 24  1  0  0  0  0
+  4 27  1  0  0  0  0
+  4 31  1  0  0  0  0
+  6  7  2  0  0  0  0
+  6  8  2  0  0  0  0
+  6  9  1  0  0  0  0
+  6 17  1  0  0  0  0
+  6 29  1  0  0  0  0
+  6 27  1  0  0  0  0
+ 10 11  2  0  0  0  0
+ 10 12  1  0  0  0  0
+ 10 13  2  0  0  0  0
+ 10 16  1  0  0  0  0
+ 10 18  1  0  0  0  0
+ 10 24  1  0  0  0  0
+ 14 15  2  0  0  0  0
+ 14 16  1  0  0  0  0
+ 14 17  1  0  0  0  0
+ 14 24  1  0  0  0  0
+ 14 19  2  0  0  0  0
+  9 14  1  0  0  0  0
+ 20 21  2  0  0  0  0
+ 20 22  1  0  0  0  0
+  5 20  1  0  0  0  0
+ 20 26  1  0  0  0  0
+ 20 27  1  0  0  0  0
+ 25 26  1  0  0  0  0
+ 25 27  1  0  0  0  0
+ 25 28  2  0  0  0  0
+ 25 29  1  0  0  0  0
+ 25 30  2  0  0  0  0
+ 25 31  1  0  0  0  0
+ 20 23  2  0  0  0  0
+M  CHG  8   1   2   5  -1   6   2   9  -1  10   2  12  -2  14   2  16  -2
+M  CHG  8  17  -2  18  -1  20   2  22  -2  24  -1  25   2  26  -2  27  -1
+M  CHG  2  29  -2  31  -1
+M  END
+>  <group>
+3D Templates
+
+>  <abbreviation>
+Mo7O24(6-)
+
+$$$$
+Heptamolybdate ion_covalent
   Ketcher  3131814142D 1   1.00000     0.00000     0
 
  31 42  0     0  0            999 V2000
@@ -11231,8 +10909,8 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl264
+>  <abbreviation>
+Mo7O24(6-)
 
 $$$$
 C20H20
@@ -11339,11 +11017,87 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl265
+>  <abbreviation>
+C20H20
 
 $$$$
-Co4CO12
+Tetracobalt dodecacarbonyl_dative
+  -INDIGO-03312515423D
+
+ 28 33  0  0  0  0  0  0  0  0999 V2000
+   17.7209   -5.9276    0.1578 Co  0  0  0  0  0  0  0  0  0  0  0  0
+   19.2423   -5.2448    0.5528 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.5073   -4.6902   -1.0065 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.9598   -4.9280    1.4016 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.0159   -4.9114    0.7574 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.4149   -4.0696   -1.5867 O   0  0  0  0  0  0  0  0  0  0  0  0
+   16.5847   -4.4295    2.0078 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.2598   -8.6407    1.7152 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.5069   -7.4625    1.9290 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.2480   -8.9929    1.9591 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.6274   -7.2300    2.2740 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.9969   -6.7234   -1.1691 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.7245   -7.9864   -1.3456 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.8513   -6.3329   -1.3649 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.4536   -8.2301   -1.6329 O   0  0  0  0  0  0  0  0  0  0  0  0
+   19.1330   -7.4567   -0.8554 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.9481   -8.5769   -1.0127 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.4328   -7.2049   -0.9539 O   0  0  0  0  0  0  0  0  0  0  0  0
+   19.1529   -8.8834   -1.1785 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.6737   -7.5690    0.7861 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.4692   -7.4081    1.4013 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.2683   -7.9399    1.2282 Co  0  0  0  0  0  0  0  0  0  0  0  0
+   18.8991   -8.2285    0.9635 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.9960   -8.5388    1.7147 O   0  0  0  0  0  0  0  0  0  0  0  0
+   18.5344   -7.9515   -0.6701 Co  0  0  0  0  0  0  0  0  0  0  0  0
+   17.5066   -7.5868   -1.9670 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.2792   -7.4934   -0.7734 Co  0  0  0  0  0  0  0  0  0  0  0  0
+   17.6150   -7.4372   -3.3310 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1 22  1  0  0  0  0
+  1 25  1  0  0  0  0
+  1 27  1  0  0  0  0
+  2  5  3  0  0  0  0
+  4  7  3  0  0  0  0
+  8 10  3  0  0  0  0
+  8 22  9  0  0  0  0
+  9 11  3  0  0  0  0
+  9 22  9  0  0  0  0
+ 12 14  3  0  0  0  0
+ 12 27  9  0  0  0  0
+ 13 15  3  0  0  0  0
+ 13 27  9  0  0  0  0
+ 16 18  3  0  0  0  0
+ 16 25  9  0  0  0  0
+ 17 19  3  0  0  0  0
+ 17 25  9  0  0  0  0
+ 20 21  2  0  0  0  0
+ 20 22  9  0  0  0  0
+ 22 25  1  0  0  0  0
+ 22 27  1  0  0  0  0
+ 23 24  2  0  0  0  0
+ 25 27  1  0  0  0  0
+ 26 27  9  0  0  0  0
+ 26 28  2  0  0  0  0
+  3  6  3  0  0  0  0
+  4  1  9  0  0  0  0
+  3  1  9  0  0  0  0
+  2  1  9  0  0  0  0
+ 23 25  9  0  0  0  0
+ 23 22  9  0  0  0  0
+ 26 25  9  0  0  0  0
+ 20 27  9  0  0  0  0
+M  CHG  8   2  -1   3  -1   4  -1   5   1   6   1   7   1   8  -1   9  -1
+M  CHG  8  10   1  11   1  12  -1  13  -1  14   1  15   1  16  -1  17  -1
+M  CHG  8  18   1  19   1  20  -2  22   2  23  -2  25   2  26  -2  27   2
+M  END
+>  <group>
+3D Templates
+
+>  <abbreviation>
+Co4(CO)12
+
+$$$$
+Tetracobalt dodecacarbonyl_covalent
   Ketcher  3131814142D 1   1.00000     0.00000     0
 
  28 33  0     0  0            999 V2000
@@ -11418,11 +11172,46 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl266
+>  <abbreviation>
+Co4(CO)12
 
 $$$$
-FeCO5
+Iron pentacarbonyl_dative
+  -INDIGO-03312515433D
+
+ 11 10  0  0  0  0  0  0  0  0999 V2000
+   17.8272   -6.5434    0.0016 Fe  0  0  0  0  0  0  0  0  0  0  0  0
+   16.5160   -6.5546    0.0060 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.4365   -6.3526   -1.1017 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.4929   -6.7351    1.0861 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.8279   -4.9640    0.2302 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.8265   -8.1106   -0.2271 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.9473   -6.1954   -2.0026 O   0  0  0  0  0  0  0  0  0  0  0  0
+   19.0125   -6.8785    1.9652 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.4727   -6.5682    0.0394 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.8279   -3.9110    0.3907 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.8266   -9.1515   -0.3878 O   0  0  0  0  0  0  0  0  0  0  0  0
+  2  9  3  0  0  0  0
+  3  7  3  0  0  0  0
+  4  8  3  0  0  0  0
+  6 11  3  0  0  0  0
+  5 10  3  0  0  0  0
+  2  1  9  0  0  0  0
+  5  1  9  0  0  0  0
+  6  1  9  0  0  0  0
+  3  1  9  0  0  0  0
+  4  1  9  0  0  0  0
+M  CHG  8   2  -1   3  -1   4  -1   5  -1   6  -1   7   1   8   1   9   1
+M  CHG  2  10   1  11   1
+M  END
+>  <group>
+3D Templates
+
+>  <abbreviation>
+Fe(CO)5
+
+$$$$
+Iron pentacarbonyl_covalent
   Ketcher  3131814142D 1   1.00000     0.00000     0
 
  11 10  0     0  0            999 V2000
@@ -11457,11 +11246,172 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl267
+>  <abbreviation>
+Fe(CO)5
 
 $$$$
-Chlorophyll A
+Chlorophyll A_dative
+Ketcher  6302616152D 1   1.00000     0.00000     0
+
+ 71 77  0  0  0  0  0  0  0  0999 V2000
+   24.8209   -8.7388   -2.1057 C   0  0  0  0  0  0  0  0  0  0  0  0
+   24.0921   -8.0127   -2.7528 C   0  0  0  0  0  0  0  0  0  0  0  0
+   22.6738   -7.4352   -3.4804 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.4555   -6.7470   -3.7192 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.2881   -5.7941   -4.3677 C   0  0  0  0  0  0  0  0  0  0  0  0
+   24.2380   -5.0730   -4.6298 C   0  0  0  0  0  0  0  0  0  0  0  0
+   24.1578   -4.1986   -5.2262 C   0  0  0  0  0  0  0  0  0  0  0  0
+   25.1064   -3.7637   -5.2689 C   0  0  0  0  0  0  0  0  0  0  0  0
+   25.7702   -4.3367   -4.7146 C   0  0  0  0  0  0  0  0  0  0  0  0
+   26.9307   -4.0695   -4.6128 C   0  0  0  0  0  0  0  0  0  0  0  0
+   27.6738   -4.8019   -3.9663 C   0  0  0  0  0  0  0  0  0  0  0  0
+   28.7008   -4.6214   -3.8459 C   0  0  0  0  0  0  0  0  0  0  0  0
+   29.1050   -5.3936   -3.2439 C   0  0  0  0  0  0  0  0  0  0  0  0
+   28.3164   -6.0455   -3.0025 C   0  0  0  0  0  0  0  0  0  0  0  0
+   28.4500   -7.0109   -2.3555 C   0  0  0  0  0  0  0  0  0  0  0  0
+   27.5303   -7.7449   -2.1087 C   0  0  0  0  0  0  0  0  0  0  0  0
+   27.6158   -8.6082   -1.5249 C   0  0  0  0  0  0  0  0  0  0  0  0
+   26.6571   -9.0619   -1.4569 C   0  0  0  0  0  0  0  0  0  0  0  0
+   25.9448   -9.9652   -1.0312 C   0  0  0  0  0  0  0  0  0  0  0  0
+   26.0001   -8.4557   -2.0052 C   0  0  0  0  0  0  0  0  0  0  0  0
+   26.4473   -7.4638   -2.5492 N   0  0  0  0  0  0  0  0  0  0  0  0
+   24.5397   -7.0195   -3.2931 N   0  0  0  0  0  0  0  0  0  0  0  0
+   25.3367   -5.3459   -4.1814 N   0  0  0  0  0  0  0  0  0  0  0  0
+   27.2266   -5.7935   -3.4258 N   0  0  0  0  0  0  0  0  0  0  0  0
+   25.8866   -6.3921   -3.3672 Mg  0  0  0  0  0  0  0  0  0  0  0  0
+   26.3008  -10.8979   -0.3372 O   0  0  0  0  0  0  0  0  0  0  0  0
+   22.8621   -9.1610   -3.3543 H   0  0  0  0  0  0  0  0  0  0  0  0
+   21.9116   -6.9229   -2.9766 H   0  0  0  0  0  0  0  0  0  0  0  0
+   22.2666   -7.8685   -4.3465 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.1511   -3.7851   -5.7485 C   0  0  0  0  0  0  0  0  0  0  0  0
+   25.4002   -2.7257   -5.8811 C   0  0  0  0  0  0  0  0  0  0  0  0
+   26.5441   -2.3009   -5.8578 C   0  0  0  0  0  0  0  0  0  0  0  0
+   29.3361   -3.6771   -4.3216 C   0  0  0  0  0  0  0  0  0  0  0  0
+   30.2695   -5.5063   -2.8842 C   0  0  0  0  0  0  0  0  0  0  0  0
+   31.1294   -6.1088   -3.5256 C   0  0  0  0  0  0  0  0  0  0  0  0
+   28.6383   -9.0137   -0.9930 C   0  0  0  0  0  0  0  0  0  0  0  0
+   24.0151   -9.8207   -0.6175 H   0  0  0  0  0  0  0  0  0  0  0  0
+   24.8077   -9.7683   -1.4442 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.4133  -11.1512   -2.6504 C   0  0  0  0  0  0  0  0  0  0  0  0
+   23.6868  -10.4752   -2.1733 O   0  0  0  0  0  0  0  0  0  0  0  0
+   24.5258  -10.4430   -1.9194 C   0  0  0  0  0  0  0  0  0  0  0  0
+   25.0804  -11.0884   -2.1428 O   0  0  0  0  0  0  0  0  0  0  0  0
+   23.0510   -8.2012   -2.8846 C   0  0  0  0  0  0  0  0  0  0  0  0
+   22.7670   -8.2084   -1.9042 C   0  0  0  0  0  0  0  0  0  0  0  0
+   21.9407   -8.7567   -1.6150 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.0641   -8.4338    0.4204 C   0  0  0  0  0  0  0  0  0  0  0  0
+   20.2660   -8.8122   -1.0350 O   0  0  0  0  0  0  0  0  0  0  0  0
+   21.0891   -8.2637   -1.3208 C   0  0  0  0  0  0  0  0  0  0  0  0
+   21.0508   -7.2363   -1.3104 O   0  0  0  0  0  0  0  0  0  0  0  0
+   19.4156   -8.3211   -0.7410 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.5875   -8.8694   -0.4502 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.6245   -9.9033   -0.4630 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.9161   -8.9251    0.1263 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.7405   -8.3784   -0.1613 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.7009   -7.3495   -0.1474 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.1822   -6.9252    0.7217 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.9411   -7.2762    1.8350 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.0404   -7.4031    0.4241 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.3104   -7.3199    0.1700 C   0  0  0  0  0  0  0  0  0  0  0  0
+   15.1602   -5.8948    0.7255 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.0214   -5.3836    0.5076 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.8808   -3.8435    0.2881 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.3214   -4.2202   -0.7149 H   0  0  0  0  0  0  0  0  0  0  0  0
+   16.0119   -4.3498    0.5066 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.6767   -4.1763    1.0332 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.8695   -2.8114    0.2887 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.7356   -2.3099    0.0713 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.7407   -1.2735    0.0672 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.6093    0.2512   -0.1578 C   0  0  0  0  0  0  0  0  0  0  0  0
+   18.6093   -0.7769   -0.1578 C   0  0  0  0  0  0  0  0  0  0  0  0
+   19.4722   -1.2950   -0.3670 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0     0  0
+  1 20  2  0     0  0
+  1 38  1  0     0  0
+  2 22  2  0     0  0
+  2 43  1  0     0  0
+  3  4  1  0     0  0
+  3 28  1  0     0  0
+  3 29  1  0     0  0
+  3 43  1  0     0  0
+  4  5  2  0     0  0
+  4 22  1  0     0  0
+  5  6  1  0     0  0
+  6  7  2  0     0  0
+  6 23  1  0     0  0
+  7  8  1  0     0  0
+  7 30  1  0     0  0
+  8  9  2  0     0  0
+  8 31  1  0     0  0
+  9 10  1  0     0  0
+  9 23  1  0     0  0
+ 10 11  2  0     0  0
+ 11 12  1  0     0  0
+ 11 24  1  0     0  0
+ 12 13  2  0     0  0
+ 12 33  1  0     0  0
+ 13 14  1  0     0  0
+ 13 34  1  0     0  0
+ 14 15  1  0     0  0
+ 14 24  2  0     0  0
+ 15 16  2  0     0  0
+ 16 17  1  0     0  0
+ 16 21  1  0     0  0
+ 17 18  2  0     0  0
+ 17 36  1  0     0  0
+ 18 19  1  0     0  0
+ 18 20  1  0     0  0
+ 19 26  2  0     0  0
+ 19 38  1  0     0  0
+ 20 21  1  0     0  0
+ 22 25  9  0     0  0
+ 24 25  9  0     0  0
+ 27 43  1  0     0  0
+ 31 32  2  0     0  0
+ 34 35  1  0     0  0
+ 37 38  1  0     0  0
+ 38 41  1  0     0  0
+ 39 40  1  0     0  0
+ 40 41  1  0     0  0
+ 41 42  2  0     0  0
+ 43 44  1  0     0  0
+ 44 45  1  0     0  0
+ 45 48  1  0     0  0
+ 46 53  1  0     0  0
+ 46 58  1  0     0  0
+ 47 48  1  0     0  0
+ 47 50  1  0     0  0
+ 48 49  2  0     0  0
+ 50 51  1  0     0  0
+ 51 52  1  0     0  0
+ 51 54  2  0     0  0
+ 53 54  1  0     0  0
+ 54 55  1  0     0  0
+ 56 57  1  0     0  0
+ 56 58  1  0     0  0
+ 56 59  1  0     0  0
+ 56 60  1  0     0  0
+ 60 61  1  0     0  0
+ 61 64  1  0     0  0
+ 62 63  1  0     0  0
+ 62 64  1  0     0  0
+ 62 65  1  0     0  0
+ 62 66  1  0     0  0
+ 66 67  1  0     0  0
+ 67 68  1  0     0  0
+ 68 70  1  0     0  0
+ 70 71  1  0     0  0
+ 69 70  1  0     0  0
+M  CHG  3  21  -1  23  -1  25   2
+M  END
+>  <group>
+3D Templates
+
+>  <abbreviation>
+C55H72MgN4O5
+
+$$$$
+Chlorophyll A_covalent
   Ketcher  3131814142D 1   1.00000     0.00000     0
 
  71 79  0     0  0            999 V2000
@@ -11626,53 +11576,54 @@ M  END
 >  <group>
 3D Templates
 
->  <prerender>
-library.svg#tmpl268
+>  <abbreviation>
+C55H72MgN4O5
 
 $$$$
 Phenylalanine mustard
   Ketcher  8252313372D 1   1.00000     0.00000     0
 
- 19 19  0  0  0  0  0  0  0  0999 V2000
-   18.7500   -9.0090    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   19.7500   -9.0090    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   20.2500   -9.8750    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   19.7500  -10.7410    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   18.7500  -10.7410    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   18.2500   -9.8750    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   17.2500   -9.8750    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   16.7500  -10.7410    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   15.7500  -10.7410    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   15.2500   -9.8750    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
-   15.2500  -11.6071    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
-   17.2500  -11.6071    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
-   21.2500   -9.8750    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
-   21.7500   -9.0090    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   22.7500   -9.0090    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   23.2500   -8.1429    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
-   21.7500  -10.7410    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   22.7500  -10.7410    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
-   23.2500  -11.6071    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
-  1  2  2  0     0  0
-  2  3  1  0     0  0
-  3  4  2  0     0  0
-  4  5  1  0     0  0
-  5  6  2  0     0  0
-  6  1  1  0     0  0
-  6  7  1  0     0  0
-  7  8  1  0     0  0
+ 19 19  0  0  1  0  0  0  0  0999 V2000
+    5.5721   -3.1600    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    2.1079   -3.1600    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    2.1079  -11.1600    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8401  -11.1600    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8401   -5.1600    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
+    2.1079   -9.1600    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8401   -6.1600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8401   -9.1600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8401   -8.1600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7061   -4.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9740   -4.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9740   -9.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7061   -6.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9740   -6.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7061   -7.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9740   -7.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7061   -3.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9740   -3.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9740  -10.6600    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1 17  1  0     0  0
+  2 18  1  0     0  0
+  3 19  1  0     0  0
+  4 19  2  0     0  0
+  5  7  1  0     0  0
+  5 10  1  0     0  0
+  5 11  1  0     0  0
+ 12  6  1  1     0  0
+  7 13  2  0     0  0
+  7 14  1  0     0  0
   8  9  1  0     0  0
-  9 10  2  0     0  0
-  9 11  1  0     0  0
-  8 12  1  1     0  0
-  3 13  1  0     0  0
-  13 14  1  0     0  0
-  14 15  1  0     0  0
-  15 16  1  0     0  0
-  13 17  1  0     0  0
-  17 18  1  0     0  0
-  18 19  1  0     0  0
+  8 12  1  0     0  0
+  9 15  2  0     0  0
+  9 16  1  0     0  0
+ 10 17  1  0     0  0
+ 11 18  1  0     0  0
+ 12 19  1  0     0  0
+ 13 15  1  0     0  0
+ 14 16  2  0     0  0
 M  END
+
 >  <atomid>
 0
 
@@ -11681,8 +11632,5 @@ M  END
 
 >  <group>
 Aromatics
-
->  <prerender>
-library.svg#tmpl269
 
 $$$$

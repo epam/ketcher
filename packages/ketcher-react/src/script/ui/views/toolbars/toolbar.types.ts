@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ***************************************************************************/
+import type { IMAGE_KEY, MULTITAIL_ARROW_TOOL_NAME } from 'ketcher-core';
+import type { ActionStatus } from '../../state/action';
 
 type TopGroup = 'document' | 'edit' | 'zoom' | 'process' | 'meta';
 
@@ -68,6 +70,7 @@ type LeftToolbarItemVariant =
   | 'select'
   | 'select-lasso'
   | 'select-rectangle'
+  | 'select-structure'
   | 'select-fragment'
   | 'erase'
   // bond group
@@ -77,6 +80,7 @@ type LeftToolbarItemVariant =
   | 'bond-double'
   | 'bond-triple'
   | 'bond-dative'
+  | 'bond-haptic'
   | 'bond-stereo'
   | 'bond-up'
   | 'bond-down'
@@ -106,6 +110,7 @@ type LeftToolbarItemVariant =
   | 'reaction-arrow-filled-bow'
   | 'reaction-arrow-dashed-open-angle'
   | 'reaction-arrow-failed'
+  | 'reaction-arrow-retrosynthetic'
   | 'reaction-arrow-both-ends-filled-triangle'
   | 'reaction-arrow-equilibrium-filled-half-bow'
   | 'reaction-arrow-equilibrium-filled-triangle'
@@ -118,6 +123,7 @@ type LeftToolbarItemVariant =
   | 'reaction-arrow-elliptical-arc-arrow-filled-triangle'
   | 'reaction-arrow-elliptical-arc-arrow-open-angle'
   | 'reaction-arrow-elliptical-arc-arrow-open-half-angle'
+  | typeof MULTITAIL_ARROW_TOOL_NAME
   // mapping
   | 'reaction-mapping-tools'
   | 'reaction-automap'
@@ -128,31 +134,26 @@ type LeftToolbarItemVariant =
   | 'rgroup-label'
   | 'rgroup-fragment'
   | 'rgroup-attpoints'
+  // create monomer
+  | 'create-monomer'
   // shape group
   | 'shapes'
   | 'shape-ellipse'
   | 'shape-rectangle'
   | 'shape-line'
   // text group
-  | 'text';
+  | 'text'
+  // image group
+  | typeof IMAGE_KEY;
 
 type BottomToolbarItemVariant =
-  | 'template-common'
-  | 'template-lib'
-  | 'enhanced-stereo'
-  | 'fullscreen';
+  'template-common' | 'template-lib' | 'enhanced-stereo' | 'fullscreen';
 
 type RightToolbarItemVariant =
-  | 'atom'
-  | 'freq-atoms'
-  | 'period-table'
-  | 'extended-table'
-  | 'any-atom';
+  'atom' | 'freq-atoms' | 'period-table' | 'extended-table' | 'any-atom';
 
 type FloatingToolItemVariant =
-  | 'transform-flip-h'
-  | 'transform-flip-v'
-  | 'erase';
+  'transform-flip-h' | 'transform-flip-v' | 'erase';
 
 type ToolbarItemVariant =
   | TopToolbarItemVariant
@@ -167,6 +168,10 @@ interface ToolbarItem {
   options?: ToolbarItem[];
 }
 
+type ToolbarStatus = {
+  [key in ToolbarItemVariant]?: ActionStatus;
+};
+
 export type { ToolbarGroupVariant };
 
 export type {
@@ -178,4 +183,4 @@ export type {
   ToolbarItemVariant,
 };
 
-export type { ToolbarItem };
+export type { ToolbarItem, ToolbarStatus };

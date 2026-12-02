@@ -1,6 +1,6 @@
-import { Render } from '../raphaelRender';
-import { ViewBox } from '../render.types';
-import { RaphaelElement, RaphaelRectAttr } from './types';
+import type { Render } from '../raphaelRender';
+import type { ViewBox } from '../render.types';
+import type { RaphaelElement, RaphaelRectAttribute } from './types';
 
 export abstract class Scrollbar {
   protected bar: RaphaelElement | null = null;
@@ -18,33 +18,41 @@ export abstract class Scrollbar {
     this.render = render;
   }
 
+  public destroy() {
+    this.hide();
+  }
+
   update() {
     this.bar = this.hasOffset() ? this.redraw() : this.hide();
   }
 
-  protected redraw() {
+  protected redraw(): RaphaelElement {
     return this.bar ? this.updateAttr() : this.draw();
   }
 
-  protected updateAttr() {
-    const attr = this.getDynamicAttr();
-    return this.bar?.attr(attr);
+  protected updateAttr(): RaphaelElement {
+    if (!this.bar) throw new Error('Unexpected state no bar');
+
+    const attribute = this.getDynamicAttr();
+    return this.bar.attr(attribute);
   }
 
-  protected hide() {
+  protected hide(): null {
     this.bar?.undrag();
     this.bar?.remove();
     return null;
   }
 
-  protected draw() {
+  protected draw(): RaphaelElement {
     const { x, y, width, height, r } = this.getDynamicAttr();
     const bar = this.render.paper.rect(x, y, width, height, r).attr({
       stroke: this.COLOR,
       fill: this.COLOR,
     });
 
-    /** @see https://dmitrybaranovskiy.github.io/raphael/reference.html#Element.drag */
+    /**
+    @see https://dmitrybaranovskiy.github.io/raphael/reference.html#Element.drag
+    */
     bar.drag(
       this.onDragMove,
       this.onDragStart,
@@ -67,7 +75,9 @@ export abstract class Scrollbar {
   }
 
   abstract hasOffset(): boolean;
-  abstract getDynamicAttr(): RaphaelRectAttr;
+
+  abstract getDynamicAttr(): RaphaelRectAttribute;
+
   abstract onDragMove(
     dx: number,
     dy: number,

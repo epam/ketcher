@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,18 +14,18 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { Scale } from 'ketcher-core';
+import { CoordinateTransformation, Scale, type Vec2 } from 'ketcher-core';
 import locate from './locate';
-import Editor from '../../Editor';
+import type Editor from '../../Editor';
 
 class LassoHelper {
-  mode: any;
+  mode: number;
   editor: Editor;
-  fragment: any;
-  points: any;
-  selection: any;
+  fragment: boolean | null;
+  points: Vec2[] | null = null;
+  selection: ReturnType<Editor['render']['selectionPolygon']> | null = null;
 
-  constructor(mode, editor, fragment) {
+  constructor(mode: number, editor: Editor, fragment: boolean | null) {
     this.mode = mode;
     this.fragment = fragment;
     this.editor = editor;
@@ -33,6 +33,10 @@ class LassoHelper {
 
   getSelection() {
     const rnd = this.editor.render;
+
+    if (!this.points) {
+      throw new Error('Lasso points are not initialized');
+    }
 
     if (this.mode === 0) {
       return locate.inPolygon(rnd.ctab, this.points);
@@ -42,12 +46,12 @@ class LassoHelper {
       return locate.inRectangle(rnd.ctab, this.points[0], this.points[1]);
     }
 
-    throw new Error('Selector mode unknown'); // eslint-disable-line no-else-return
+    throw new Error('Selector mode unknown');
   }
 
-  begin(event) {
+  begin(event: MouseEvent) {
     const rnd = this.editor.render;
-    this.points = [rnd.page2obj(event)];
+    this.points = [CoordinateTransformation.pageToModel(event, rnd)];
     if (this.mode === 1) {
       this.points.push(this.points[0]);
     }
@@ -57,7 +61,7 @@ class LassoHelper {
     return !!this.points;
   }
 
-  addPoint(event) {
+  addPoint(event: MouseEvent) {
     if (!this.points) {
       return null;
     }
@@ -65,9 +69,12 @@ class LassoHelper {
     const rnd = this.editor.render;
 
     if (this.mode === 0) {
-      this.points.push(rnd.page2obj(event));
+      this.points.push(CoordinateTransformation.pageToModel(event, rnd));
     } else if (this.mode === 1) {
-      this.points = [this.points[0], rnd.page2obj(event)];
+      this.points = [
+        this.points[0],
+        CoordinateTransformation.pageToModel(event, rnd),
+      ];
     }
 
     this.update();
@@ -80,16 +87,18 @@ class LassoHelper {
       this.selection = null;
     }
 
-    if (this.points && this.points.length > 1) {
-      const rnd = this.editor.render;
-      const dp = this.points.map((p) =>
-        Scale.modelToCanvas(p, rnd.options).add(rnd.options.offset),
-      );
-      this.selection =
-        this.mode === 0
-          ? rnd.selectionPolygon(dp)
-          : rnd.selectionRectangle(dp[0], dp[1]);
+    if (!this.points || this.points.length <= 1) {
+      return;
     }
+
+    const rnd = this.editor.render;
+    const dp = this.points.map((p) =>
+      Scale.modelToCanvas(p, rnd.options).add(rnd.options.offset),
+    );
+    this.selection =
+      this.mode === 0
+        ? rnd.selectionPolygon(dp)
+        : rnd.selectionRectangle(dp[0], dp[1]);
   }
 
   end() {

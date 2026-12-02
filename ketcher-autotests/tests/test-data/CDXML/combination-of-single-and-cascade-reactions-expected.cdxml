@@ -1,0 +1,583 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd">
+<CDXML BondLength="30.000000" LabelFont="3" CaptionFont="4">
+    <fonttable id="1">
+        <font id="2" charset="utf-8" name="Arial"/>
+        <font id="3" charset="utf-8" name="Times New Roman"/>
+    </fonttable>
+    <colortable>
+        <color r="1" g="1" b="1"/>
+        <color r="0" g="0" b="0"/>
+        <color r="1" g="0" b="0"/>
+        <color r="1" g="1" b="0"/>
+        <color r="0" g="1" b="0"/>
+        <color r="0" g="1" b="1"/>
+        <color r="0" g="0" b="1"/>
+        <color r="1" g="0" b="1"/>
+        <color r="0.5" g="0.5" b="0.5"/>
+    </colortable>
+    <page HeightPages="1" WidthPages="1">
+        <fragment id="4">
+            <n id="5" p="1409.720703 -48.088692"/>
+            <n id="6" p="1435.689941 -33.069969"/>
+            <n id="7" p="1435.666138 -3.068507"/>
+            <n id="8" Element="7" NumHydrogens="1" p="1461.683228 -48.046688">
+                <t p="1461.683228 -48.046688" LabelJustification="Left">
+                    <s font="3" size="10" face="96">NH</s>
+                </t>
+            </n>
+            <n id="9" p="1487.652466 -33.027966"/>
+            <n id="10" p="1513.645874 -48.004684"/>
+            <n id="11" Element="8" NumHydrogens="1" p="1513.669800 -78.006126">
+                <t p="1513.669800 -78.006126" LabelJustification="Left">
+                    <s font="3" size="10" face="96">OH</s>
+                </t>
+            </n>
+            <n id="12" p="1539.615112 -32.985962"/>
+            <n id="13" Element="8" NumHydrogens="0" p="1565.608398 -47.962681">
+                <t p="1565.608398 -47.962681" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="14" p="1591.577393 -32.943962"/>
+            <n id="15" p="1591.553467 -2.942498"/>
+            <n id="16" p="1617.522949 12.076222"/>
+            <n id="17" p="1643.515991 -2.900494"/>
+            <n id="18" p="1669.485352 12.118226"/>
+            <n id="19" p="1695.478638 -2.858491"/>
+            <n id="20" Element="7" NumHydrogens="2" p="1721.447998 12.160229">
+                <t p="1721.447998 12.160229" LabelJustification="Left">
+                    <s font="3" size="10" face="96">NH</s>
+                    <s font="3" size="10" face="32">2</s>
+                </t>
+            </n>
+            <n id="21" Element="8" NumHydrogens="0" p="1695.502686 -32.859955">
+                <t p="1695.502686 -32.859955" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="22" p="1643.540039 -32.901958"/>
+            <n id="23" p="1617.571045 -47.920677"/>
+            <b id="224" B="5" E="6"/>
+            <b id="225" B="6" E="7"/>
+            <b id="226" B="6" E="8"/>
+            <b id="227" B="8" E="9"/>
+            <b id="228" B="9" E="10"/>
+            <b id="229" B="10" E="11"/>
+            <b id="230" B="10" E="12"/>
+            <b id="231" B="12" E="13"/>
+            <b id="232" B="13" E="14"/>
+            <b id="233" B="14" E="15" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="234" B="15" E="16" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="235" B="16" E="17" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="236" B="17" E="18"/>
+            <b id="237" B="18" E="19"/>
+            <b id="238" B="19" E="20"/>
+            <b id="239" B="19" E="21" Order="2"/>
+            <b id="240" B="17" E="22" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="241" B="22" E="23" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="242" B="23" E="14" Order="1.5" Display="Dash" Display2="Dash"/>
+        </fragment>
+        <fragment id="24">
+            <n id="25" p="1040.846313 42.293373"/>
+            <n id="26" p="1066.868530 27.365309"/>
+            <n id="27" p="1092.806641 42.437366"/>
+            <n id="28" Element="7" NumHydrogens="0" p="1066.952515 -2.634814">
+                <t p="1066.952515 -2.634814" LabelJustification="Left">
+                    <s font="3" size="10" face="96">N</s>
+                </t>
+            </n>
+            <n id="29" p="1041.014404 -17.706892"/>
+            <n id="30" p="1014.992188 -2.778830"/>
+            <n id="31" Element="8" NumHydrogens="1" p="1014.908325 27.221302">
+                <t p="1014.908325 27.221302" LabelJustification="Left">
+                    <s font="3" size="10" face="96">OH</s>
+                </t>
+            </n>
+            <n id="32" p="989.054138 -17.850889"/>
+            <n id="33" Element="8" NumHydrogens="0" p="963.026062 -2.922828">
+                <t p="963.026062 -2.922828" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="34" p="937.093933 -17.994888"/>
+            <n id="35" p="937.171997 -47.995010"/>
+            <n id="36" p="911.233765 -63.067089"/>
+            <n id="37" p="885.211731 -48.139030"/>
+            <n id="38" p="859.273621 -63.211090"/>
+            <n id="39" p="859.357605 -93.211212"/>
+            <n id="40" Element="7" NumHydrogens="2" p="833.419556 -108.283287">
+                <t p="833.419556 -108.283287" LabelJustification="Left">
+                    <s font="3" size="10" face="96">NH</s>
+                    <s font="3" size="10" face="32">2</s>
+                </t>
+            </n>
+            <n id="41" Element="8" NumHydrogens="0" p="885.379639 -108.139275">
+                <t p="885.379639 -108.139275" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="42" p="885.133789 -18.138887"/>
+            <n id="43" p="911.065796 -3.066826"/>
+            <n id="44" p="1092.980591 -17.562893"/>
+            <n id="45" Element="7" p="1120.346680 -5.274830">
+                <t p="1120.346680 -5.274830" LabelJustification="Left">
+                    <s font="3" size="10" face="96">N</s>
+                </t>
+            </n>
+            <n id="46" p="1140.482788 -27.516926"/>
+            <n id="47" p="1170.476929 -27.438927"/>
+            <n id="48" p="1185.555054 -53.371033"/>
+            <n id="49" p="1170.627075 -79.399162"/>
+            <n id="50" p="1140.626831 -79.477158"/>
+            <n id="51" p="1125.554688 -53.539043"/>
+            <n id="52" Element="8" NumHydrogens="0" p="1096.190674 -47.389011">
+                <t p="1096.190674 -47.389011" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <b id="243" B="25" E="26"/>
+            <b id="244" B="26" E="27"/>
+            <b id="245" B="26" E="28"/>
+            <b id="246" B="28" E="29"/>
+            <b id="247" B="29" E="30"/>
+            <b id="248" B="30" E="31"/>
+            <b id="249" B="30" E="32"/>
+            <b id="250" B="32" E="33"/>
+            <b id="251" B="33" E="34"/>
+            <b id="252" B="34" E="35" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="253" B="35" E="36" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="254" B="36" E="37" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="255" B="37" E="38"/>
+            <b id="256" B="38" E="39"/>
+            <b id="257" B="39" E="40"/>
+            <b id="258" B="39" E="41" Order="2"/>
+            <b id="259" B="37" E="42" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="260" B="42" E="43" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="261" B="28" E="44"/>
+            <b id="262" B="44" E="45" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="263" B="45" E="46" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="264" B="46" E="47" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="265" B="47" E="48" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="266" B="48" E="49" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="267" B="49" E="50" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="268" B="50" E="51" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="269" B="51" E="52" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="270" B="43" E="34" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="271" B="52" E="44" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="272" B="51" E="46" Order="1.5" Display="Dash" Display2="Dash"/>
+        </fragment>
+        <fragment id="53">
+            <n id="54" Element="7" NumHydrogens="2" p="203.072998 -144.440475">
+                <t p="203.072998 -144.440475" LabelJustification="Left">
+                    <s font="3" size="10" face="96">NH</s>
+                    <s font="3" size="10" face="32">2</s>
+                </t>
+            </n>
+            <n id="55" p="177.080551 -129.464188"/>
+            <n id="56" Element="8" NumHydrogens="0" p="151.112076 -144.482452">
+                <t p="151.112076 -144.482452" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="57" p="177.056519 -99.463684"/>
+            <n id="58" p="151.064087 -84.481438"/>
+            <n id="59" p="151.040131 -54.480927"/>
+            <n id="60" p="125.047691 -39.504673"/>
+            <n id="61" p="99.079224 -54.522930"/>
+            <n id="62" Element="8" NumHydrogens="0" p="73.086784 -39.540684">
+                <t p="73.086784 -39.540684" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="63" p="47.118382 -54.564934"/>
+            <n id="64" p="21.125948 -39.582672"/>
+            <n id="65" Element="8" NumHydrogens="0" p="-4.842527 -54.606934">
+                <t p="-4.842527 -54.606934" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="66" p="99.103256 -84.523445"/>
+            <n id="67" p="125.095680 -99.499695"/>
+            <b id="273" B="54" E="55"/>
+            <b id="274" B="55" E="56" Order="2"/>
+            <b id="275" B="55" E="57"/>
+            <b id="276" B="57" E="58"/>
+            <b id="277" B="58" E="59" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="278" B="59" E="60" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="279" B="60" E="61" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="280" B="61" E="62"/>
+            <b id="281" B="62" E="63"/>
+            <b id="282" B="63" E="64"/>
+            <b id="283" B="64" E="65" Order="2"/>
+            <b id="284" B="61" E="66" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="285" B="66" E="67" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="286" B="67" E="58" Order="1.5" Display="Dash" Display2="Dash"/>
+        </fragment>
+        <fragment id="68">
+            <n id="69" p="-436.902222 -84.607239"/>
+            <n id="70" p="-436.929230 -54.605930"/>
+            <n id="71" p="-462.919373 -39.623299"/>
+            <n id="72" p="-410.957123 -39.587284"/>
+            <n id="73" p="-384.963989 -54.563931"/>
+            <n id="74" Element="8" NumHydrogens="0" p="-358.994873 -39.545280">
+                <t p="-358.994873 -39.545280" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="75" p="-333.007751 -54.521946"/>
+            <n id="76" p="-307.035645 -39.503277"/>
+            <n id="77" p="-281.042511 -54.479942"/>
+            <n id="78" p="-281.015533 -84.481224"/>
+            <n id="79" p="-255.025375 -99.463875"/>
+            <n id="80" p="-254.998367 -129.465164"/>
+            <n id="81" Element="7" NumHydrogens="2" p="-229.008301 -144.441833">
+                <t p="-229.008301 -144.441833" LabelJustification="Left">
+                    <s font="3" size="10" face="96">NH</s>
+                    <s font="3" size="10" face="32">2</s>
+                </t>
+            </n>
+            <n id="82" Element="8" NumHydrogens="0" p="-280.967499 -144.483826">
+                <t p="-280.967499 -144.483826" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="83" p="-306.987640 -99.499878"/>
+            <n id="84" p="-332.983765 -84.523232"/>
+            <b id="287" B="69" E="70"/>
+            <b id="288" B="70" E="71"/>
+            <b id="289" B="70" E="72" Order="2"/>
+            <b id="290" B="72" E="73"/>
+            <b id="291" B="73" E="74"/>
+            <b id="292" B="74" E="75"/>
+            <b id="293" B="75" E="76" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="294" B="76" E="77" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="295" B="77" E="78" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="296" B="78" E="79"/>
+            <b id="297" B="79" E="80"/>
+            <b id="298" B="80" E="81"/>
+            <b id="299" B="80" E="82" Order="2"/>
+            <b id="300" B="78" E="83" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="301" B="83" E="84" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="302" B="84" E="75" Order="1.5" Display="Dash" Display2="Dash"/>
+        </fragment>
+        <fragment id="85">
+            <n id="86" p="-143.008469 299.510834"/>
+            <n id="87" p="-91.099632 299.496277"/>
+            <n id="88" p="-117.004929 284.507690"/>
+            <n id="89" p="-91.099632 329.524445"/>
+            <n id="90" p="-143.008469 329.659088"/>
+            <n id="91" p="-116.939438 344.509430"/>
+            <b id="303" B="88" E="86" Order="2"/>
+            <b id="304" B="86" E="90"/>
+            <b id="305" B="90" E="91" Order="2"/>
+            <b id="306" B="91" E="89"/>
+            <b id="307" B="89" E="87" Order="2"/>
+            <b id="308" B="87" E="88"/>
+        </fragment>
+        <fragment id="92">
+            <n id="93" p="-314.757812 297.260864"/>
+            <n id="94" p="-262.848969 297.246307"/>
+            <n id="95" p="-288.754272 282.257690"/>
+            <n id="96" p="-262.848969 327.274445"/>
+            <n id="97" p="-314.757812 327.409088"/>
+            <n id="98" p="-288.688782 342.259430"/>
+            <b id="309" B="95" E="93" Order="2"/>
+            <b id="310" B="93" E="97"/>
+            <b id="311" B="97" E="98" Order="2"/>
+            <b id="312" B="98" E="96"/>
+            <b id="313" B="96" E="94" Order="2"/>
+            <b id="314" B="94" E="95"/>
+        </fragment>
+        <fragment id="99">
+            <n id="100" p="84.240631 490.760071"/>
+            <n id="101" p="136.149490 490.745544"/>
+            <n id="102" p="110.244186 475.756927"/>
+            <n id="103" p="136.149490 520.773682"/>
+            <n id="104" p="84.240631 520.908325"/>
+            <n id="105" p="110.309677 535.758667"/>
+            <b id="315" B="102" E="100" Order="2"/>
+            <b id="316" B="100" E="104"/>
+            <b id="317" B="104" E="105" Order="2"/>
+            <b id="318" B="105" E="103"/>
+            <b id="319" B="103" E="101" Order="2"/>
+            <b id="320" B="101" E="102"/>
+        </fragment>
+        <fragment id="106">
+            <n id="107" p="-131.008530 484.010132"/>
+            <n id="108" p="-79.099678 483.995544"/>
+            <n id="109" p="-105.004974 469.006958"/>
+            <n id="110" p="-79.099678 514.023743"/>
+            <n id="111" p="-131.008530 514.158386"/>
+            <n id="112" p="-104.939484 529.008667"/>
+            <b id="321" B="109" E="107" Order="2"/>
+            <b id="322" B="107" E="111"/>
+            <b id="323" B="111" E="112" Order="2"/>
+            <b id="324" B="112" E="110"/>
+            <b id="325" B="110" E="108" Order="2"/>
+            <b id="326" B="108" E="109"/>
+        </fragment>
+        <fragment id="113">
+            <n id="114" p="397.739410 676.009399"/>
+            <n id="115" p="449.648254 675.994812"/>
+            <n id="116" p="423.742950 661.006226"/>
+            <n id="117" p="449.648254 706.023010"/>
+            <n id="118" p="397.739410 706.157654"/>
+            <n id="119" p="423.808441 721.007935"/>
+            <b id="327" B="116" E="114" Order="2"/>
+            <b id="328" B="114" E="118"/>
+            <b id="329" B="118" E="119" Order="2"/>
+            <b id="330" B="119" E="117"/>
+            <b id="331" B="117" E="115" Order="2"/>
+            <b id="332" B="115" E="116"/>
+        </fragment>
+        <fragment id="120">
+            <n id="121" p="180.990265 675.259399"/>
+            <n id="122" p="232.899094 675.244812"/>
+            <n id="123" p="206.993805 660.256165"/>
+            <n id="124" p="232.899094 705.273010"/>
+            <n id="125" p="180.990265 705.407654"/>
+            <n id="126" p="207.059296 720.257935"/>
+            <b id="333" B="123" E="121" Order="2"/>
+            <b id="334" B="121" E="125"/>
+            <b id="335" B="125" E="126" Order="2"/>
+            <b id="336" B="126" E="124"/>
+            <b id="337" B="124" E="122" Order="2"/>
+            <b id="338" B="122" E="123"/>
+        </fragment>
+        <fragment id="127">
+            <n id="128" Element="7" NumHydrogens="2" p="427.238831 -242.840973">
+                <t p="427.238831 -242.840973" LabelJustification="Left">
+                    <s font="3" size="10" face="96">NH</s>
+                    <s font="3" size="10" face="32">2</s>
+                </t>
+            </n>
+            <n id="129" p="453.231567 -227.864563"/>
+            <n id="130" Element="8" NumHydrogens="0" p="479.200256 -242.882935">
+                <t p="479.200256 -242.882935" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="131" p="453.255585 -197.863739"/>
+            <n id="132" p="479.242188 -182.881348"/>
+            <n id="133" p="479.266205 -152.880524"/>
+            <n id="134" p="505.258942 -137.904114"/>
+            <n id="135" p="531.233582 -152.922501"/>
+            <n id="136" Element="8" NumHydrogens="0" p="557.220337 -137.940094">
+                <t p="557.220337 -137.940094" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="137" p="557.244385 -107.939285"/>
+            <n id="138" p="583.237122 -92.962891"/>
+            <n id="139" Element="8" NumHydrogens="1" p="609.205750 -107.981308">
+                <t p="609.205750 -107.981308" LabelJustification="Left">
+                    <s font="3" size="10" face="96">OH</s>
+                </t>
+            </n>
+            <n id="140" p="583.261108 -62.962074"/>
+            <n id="141" Element="17" NumHydrogens="0" p="609.253784 -47.979668">
+                <t p="609.253784 -47.979668" LabelJustification="Left">
+                    <s font="3" size="10" face="96">Cl</s>
+                </t>
+            </n>
+            <n id="142" p="531.209717 -182.923340"/>
+            <n id="143" p="505.217010 -197.899765"/>
+            <b id="339" B="128" E="129"/>
+            <b id="340" B="129" E="130" Order="2"/>
+            <b id="341" B="129" E="131"/>
+            <b id="342" B="131" E="132"/>
+            <b id="343" B="132" E="133" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="344" B="133" E="134" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="345" B="134" E="135" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="346" B="135" E="136"/>
+            <b id="347" B="136" E="137"/>
+            <b id="348" B="137" E="138"/>
+            <b id="349" B="138" E="139"/>
+            <b id="350" B="138" E="140"/>
+            <b id="351" B="140" E="141"/>
+            <b id="352" B="135" E="142" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="353" B="142" E="143" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="354" B="143" E="132" Order="1.5" Display="Dash" Display2="Dash"/>
+        </fragment>
+        <fragment id="144">
+            <n id="145" p="431.667816 64.663666"/>
+            <n id="146" p="461.667236 64.639671"/>
+            <n id="147" p="476.648926 38.648140"/>
+            <n id="148" Element="7" NumHydrogens="1" p="476.691010 90.607185">
+                <t p="476.691010 90.607185" LabelJustification="Left">
+                    <s font="3" size="10" face="96">NH</s>
+                </t>
+            </n>
+            <n id="149" p="506.696442 90.583191"/>
+            <n id="150" Element="7" p="524.300049 66.295639">
+                <t p="524.300049 66.295639" LabelJustification="Left">
+                    <s font="3" size="10" face="96">N</s>
+                </t>
+            </n>
+            <n id="151" p="552.841553 75.547462"/>
+            <n id="152" p="578.809082 60.529747"/>
+            <n id="153" p="604.800537 75.505470"/>
+            <n id="154" p="604.824524 105.504921"/>
+            <n id="155" p="578.857056 120.522636"/>
+            <n id="156" p="552.865540 105.546913"/>
+            <n id="157" Element="8" NumHydrogens="0" p="524.335999 114.846741">
+                <t p="524.335999 114.846741" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <b id="355" B="145" E="146"/>
+            <b id="356" B="146" E="147"/>
+            <b id="357" B="146" E="148"/>
+            <b id="358" B="148" E="149"/>
+            <b id="359" B="149" E="150" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="360" B="150" E="151" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="361" B="151" E="152" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="362" B="152" E="153" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="363" B="153" E="154" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="364" B="154" E="155" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="365" B="155" E="156" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="366" B="156" E="157" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="367" B="157" E="149" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="368" B="156" E="151" Order="1.5" Display="Dash" Display2="Dash"/>
+        </fragment>
+        <fragment id="158">
+            <n id="159" Element="17" NumHydrogens="0" p="125.094254 -191.357300">
+                <t p="125.094254 -191.357300" LabelJustification="Left">
+                    <s font="3" size="10" face="96">Cl</s>
+                </t>
+            </n>
+            <n id="160" p="99.127068 -206.380798"/>
+            <n id="161" Element="53" NumHydrogens="0" p="73.135925 -191.399292">
+                <t p="73.135925 -191.399292" LabelJustification="Left">
+                    <s font="3" size="10" face="96">I</s>
+                </t>
+            </n>
+            <b id="369" B="159" E="160"/>
+            <b id="370" B="160" E="161"/>
+        </fragment>
+        <fragment id="162">
+            <n id="163" p="151.085907 52.351028"/>
+            <n id="164" p="125.094536 37.369396"/>
+            <n id="165" p="125.070580 7.370144"/>
+            <n id="166" Element="7" NumHydrogens="0" p="99.127213 52.393028">
+                <t p="99.127213 52.393028" LabelJustification="Left">
+                    <s font="3" size="10" face="96">N</s>
+                </t>
+            </n>
+            <n id="167" p="73.135849 37.411400"/>
+            <n id="168" Element="16" NumHydrogens="0" p="47.144558 22.429777">
+                <t p="47.144558 22.429777" LabelJustification="Left">
+                    <s font="3" size="10" face="96">S</s>
+                </t>
+            </n>
+            <b id="371" B="163" E="164"/>
+            <b id="372" B="164" E="165"/>
+            <b id="373" B="164" E="166"/>
+            <b id="374" B="166" E="167" Order="2"/>
+            <b id="375" B="167" E="168" Order="2"/>
+        </fragment>
+        <fragment id="169">
+            <n id="170" Element="7" NumHydrogens="2" p="60.126686 159.268585">
+                <t p="60.126686 159.268585" LabelJustification="Left">
+                    <s font="3" size="10" face="96">NH</s>
+                    <s font="3" size="10" face="32">2</s>
+                </t>
+            </n>
+            <n id="171" p="86.119049 144.286392"/>
+            <n id="172" p="112.087311 159.310577"/>
+            <n id="173" p="138.079681 144.328400"/>
+            <n id="174" p="138.103638 114.328026"/>
+            <n id="175" p="112.135376 99.309837"/>
+            <n id="176" p="86.143013 114.286026"/>
+            <n id="177" Element="8" NumHydrogens="1" p="60.174679 99.267838">
+                <t p="60.174679 99.267838" LabelJustification="Left">
+                    <s font="3" size="10" face="96">OH</s>
+                </t>
+            </n>
+            <b id="376" B="170" E="171"/>
+            <b id="377" B="171" E="172" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="378" B="172" E="173" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="379" B="173" E="174" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="380" B="174" E="175" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="381" B="175" E="176" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="382" B="176" E="177"/>
+            <b id="383" B="176" E="171" Order="1.5" Display="Dash" Display2="Dash"/>
+        </fragment>
+        <fragment id="178">
+            <n id="179" p="-712.957581 -119.315971"/>
+            <n id="180" p="-738.926392 -134.334488"/>
+            <n id="181" p="-738.902466 -164.335480"/>
+            <n id="182" p="-764.919312 -119.357979"/>
+            <n id="183" p="-790.888123 -134.376480"/>
+            <n id="184" Element="8" NumHydrogens="1" p="-816.881042 -119.393974">
+                <t p="-816.881042 -119.393974" LabelJustification="Left">
+                    <s font="3" size="10" face="96">OH</s>
+                </t>
+            </n>
+            <b id="384" B="179" E="180"/>
+            <b id="385" B="180" E="181"/>
+            <b id="386" B="180" E="182" Order="2"/>
+            <b id="387" B="182" E="183"/>
+            <b id="388" B="183" E="184"/>
+        </fragment>
+        <fragment id="185">
+            <n id="186" Element="7" NumHydrogens="2" p="-842.753296 -11.881604">
+                <t p="-842.753296 -11.881604" LabelJustification="Left">
+                    <s font="3" size="10" face="96">NH</s>
+                    <s font="3" size="10" face="32">2</s>
+                </t>
+            </n>
+            <n id="187" p="-816.826660 -26.971992"/>
+            <n id="188" Element="8" NumHydrogens="0" p="-816.934631 -56.972740">
+                <t p="-816.934631 -56.972740" LabelJustification="Left">
+                    <s font="3" size="10" face="96">O</s>
+                </t>
+            </n>
+            <n id="189" p="-790.791931 -12.067605"/>
+            <n id="190" p="-764.865295 -27.157993"/>
+            <n id="191" p="-738.830627 -12.253607"/>
+            <n id="192" p="-712.903992 -27.349987"/>
+            <n id="193" p="-713.011963 -57.344761"/>
+            <n id="194" Element="8" NumHydrogens="1" p="-687.085327 -72.441139">
+                <t p="-687.085327 -72.441139" LabelJustification="Left">
+                    <s font="3" size="10" face="96">OH</s>
+                </t>
+            </n>
+            <n id="195" p="-739.046631 -72.255142"/>
+            <n id="196" p="-764.973267 -57.158760"/>
+            <b id="389" B="186" E="187"/>
+            <b id="390" B="187" E="188" Order="2"/>
+            <b id="391" B="187" E="189"/>
+            <b id="392" B="189" E="190"/>
+            <b id="393" B="190" E="191" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="394" B="191" E="192" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="395" B="192" E="193" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="396" B="193" E="194"/>
+            <b id="397" B="193" E="195" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="398" B="195" E="196" Order="1.5" Display="Dash" Display2="Dash"/>
+            <b id="399" B="196" E="190" Order="1.5" Display="Dash" Display2="Dash"/>
+        </fragment>
+        <arrow id="400" BoundingBox="818.836487 -32.922901 633.212158 -32.922901" FillType="None" ArrowheadType="Solid" HeadSize="2250" ArrowheadWidth="563" ArrowheadHead="Full" ArrowheadCenterSize="2250" Head3D="818.836487 -32.922901 0.000000" Tail3D="633.212158 -32.922901 0.000000"/>
+        <graphic id="401" BoundingBox="633.212158 -145.431305 633.212158 79.585197" GraphicType="Line"/>
+        <graphic id="402" BoundingBox="623.837158 -145.431305 633.212158 -145.431305" GraphicType="Line"/>
+        <graphic id="403" BoundingBox="623.837158 79.585197 633.212158 79.585197" GraphicType="Line"/>
+        <arrow id="404" BoundingBox="412.655701 -145.431305 227.031296 -145.431305" FillType="None" ArrowheadType="Solid" HeadSize="2250" ArrowheadWidth="563" ArrowheadHead="Full" ArrowheadCenterSize="2250" Head3D="412.655701 -145.431305 0.000000" Tail3D="227.031296 -145.431305 0.000000"/>
+        <graphic id="405" BoundingBox="227.031296 -198.869110 227.031296 -91.993500" GraphicType="Line"/>
+        <graphic id="406" BoundingBox="217.656296 -198.869110 227.031296 -198.869110" GraphicType="Line"/>
+        <graphic id="407" BoundingBox="217.656296 -91.993500 227.031296 -91.993500" GraphicType="Line"/>
+        <arrow id="408" BoundingBox="412.655701 79.585197 227.031296 79.585197" FillType="None" ArrowheadType="Solid" HeadSize="2250" ArrowheadWidth="563" ArrowheadHead="Full" ArrowheadCenterSize="2250" Head3D="412.655701 79.585197 0.000000" Tail3D="227.031296 79.585197 0.000000"/>
+        <graphic id="409" BoundingBox="227.031296 29.881500 227.031296 129.289200" GraphicType="Line"/>
+        <graphic id="410" BoundingBox="217.656296 29.881500 227.031296 29.881500" GraphicType="Line"/>
+        <graphic id="411" BoundingBox="217.656296 129.289200 227.031296 129.289200" GraphicType="Line"/>
+        <arrow id="412" BoundingBox="-477.502502 -91.993797 -663.127197 -91.993797" FillType="None" ArrowheadType="Solid" HeadSize="2250" ArrowheadWidth="563" ArrowheadHead="Full" ArrowheadCenterSize="2250" Head3D="-477.502502 -91.993797 0.000000" Tail3D="-663.127197 -91.993797 0.000000"/>
+        <graphic id="413" BoundingBox="-663.127197 -141.825897 -663.127197 -42.161400" GraphicType="Line"/>
+        <graphic id="414" BoundingBox="-672.502197 -141.825897 -663.127197 -141.825897" GraphicType="Line"/>
+        <graphic id="415" BoundingBox="-672.502197 -42.161400 -663.127197 -42.161400" GraphicType="Line"/>
+        <arrow id="197" BoundingBox="1395.137573 -32.922951 1200.138306 -32.922951" FillType="None" ArrowheadType="Solid" HeadSize="2250" ArrowheadWidth="563" ArrowheadHead="Full" ArrowheadCenterSize="2250" Head3D="1395.137573 -32.922951 0.000000" Tail3D="1200.138306 -32.922951 0.000000"/>
+        <arrow id="200" BoundingBox="-19.425892 -91.993561 -214.425018 -91.993546" FillType="None" ArrowheadType="Solid" HeadSize="2250" ArrowheadWidth="563" ArrowheadHead="Full" ArrowheadCenterSize="2250" Head3D="-19.425892 -91.993561 0.000000" Tail3D="-214.425018 -91.993546 0.000000"/>
+        <arrow id="203" BoundingBox="-163.493896 318.258545 -238.553589 318.258545" FillType="None" ArrowheadType="Solid" HeadSize="2250" ArrowheadWidth="563" ArrowheadHead="Full" ArrowheadCenterSize="25" Head3D="-163.493896 318.258545 0.000000" Tail3D="-238.553589 318.258545 0.000000"/>
+        <arrow id="206" BoundingBox="59.242485 502.757843 -36.054371 502.757843" FillType="None" ArrowheadType="Solid" HeadSize="2250" ArrowheadWidth="563" ArrowheadHead="Full" ArrowheadCenterSize="25" Head3D="59.242485 502.757843 0.000000" Tail3D="-36.054371 502.757843 0.000000"/>
+        <arrow id="209" BoundingBox="372.696594 695.507080 263.194458 695.507080" FillType="None" ArrowheadType="Solid" HeadSize="2250" ArrowheadWidth="563" ArrowheadHead="Full" ArrowheadCenterSize="25" Head3D="372.696594 695.507080 0.000000" Tail3D="263.194458 695.507080 0.000000"/>
+    </page>
+</CDXML>

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,14 +14,15 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { useState, useEffect, FC } from 'react';
-import { Render } from 'ketcher-core';
+import { type FC, useState, useEffect } from 'react';
+import type { Render } from 'ketcher-core';
 
 import classes from './InfoPanel.module.less';
 import { connect } from 'react-redux';
 import clsx from 'clsx';
 import { TOOLTIP_DELAY } from 'src/script/editor/utils/functionalGroupsTooltip';
 import { debounce } from 'lodash';
+import type { StoreState } from 'src/script/ui/state/store.types';
 
 const HOVER_PANEL_PADDING = 20;
 const tooltipOffset = {
@@ -42,24 +43,32 @@ interface InfoPanelProps {
 function getPanelPosition(
   position: CursorPosition,
   render: Render,
+  canvasOffset: { x: number; y: number },
 ): CursorPosition {
   const width = 140;
   const height = 40;
-  // adjust position to keep inside viewport
+
+  // Convert viewport coordinates to canvas-relative coordinates
+  const canvasRelativeX = position.x - canvasOffset.x;
+  const canvasRelativeY = position.y - canvasOffset.y;
+
+  // adjust position to keep inside canvas area
   const viewportRightLimit = render?.clientArea?.clientWidth - width / 2;
   const viewportBottomLimit = render?.clientArea?.clientHeight - height;
-  position.y -= tooltipOffset.y;
-  position.x -= tooltipOffset.x;
 
-  if (position.x > viewportRightLimit) {
-    position.x = position.x - width - HOVER_PANEL_PADDING;
+  let adjustedX = canvasRelativeX - tooltipOffset.x;
+  let adjustedY = canvasRelativeY - tooltipOffset.y;
+
+  if (adjustedX > viewportRightLimit) {
+    adjustedX = adjustedX - width - HOVER_PANEL_PADDING;
   }
 
-  if (position.y > viewportBottomLimit) {
-    position.y -= HOVER_PANEL_PADDING;
+  if (adjustedY > viewportBottomLimit) {
+    adjustedY -= HOVER_PANEL_PADDING;
   }
 
-  return position;
+  // Return canvas-relative coordinates
+  return { x: adjustedX, y: adjustedY };
 }
 
 const InfoTooltip: FC<InfoPanelProps> = (props) => {
@@ -113,22 +122,34 @@ const InfoTooltip: FC<InfoPanelProps> = (props) => {
     return null;
   }
 
-  const shiftedPosition = getPanelPosition(position, render);
+  // Get canvas offset from viewport
+  const canvasRect = render?.clientArea?.getBoundingClientRect();
+  const canvasOffset = canvasRect
+    ? { x: canvasRect.left, y: canvasRect.top }
+    : { x: 0, y: 0 };
+
+  const shiftedPosition = getPanelPosition(position, render, canvasOffset);
+  const isSmall = ["5'", "3'"].includes((tooltip || '').trim());
 
   return (
     <div
       id="atomInfoTooltip"
+      data-testid="atom-info-tooltip"
       role="tooltip"
       style={{
         left: shiftedPosition.x + 'px',
         top: shiftedPosition.y + 'px',
       }}
-      className={clsx(classes.infoTooltip, className)}
+      className={clsx(
+        classes.infoTooltip,
+        isSmall && classes.infoTooltipSmallSquare,
+        className,
+      )}
       dangerouslySetInnerHTML={{ __html: tooltip }}
     />
   );
 };
 
-export default connect((store: any) => ({
+export default connect((store: StoreState) => ({
   render: store.editor?.render?.ctab?.render,
 }))(InfoTooltip);

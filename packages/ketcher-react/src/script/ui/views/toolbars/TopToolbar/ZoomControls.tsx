@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,13 +14,18 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { useState, useRef, useCallback } from 'react';
+import { type RefObject, useState, useRef, useCallback } from 'react';
 import styled from '@emotion/styled';
+import { useTranslation } from 'react-i18next';
 import { Button, Popover } from '@mui/material';
 
-import { zoomList } from 'src/script/ui/action/zoom';
+import { zoomList } from '../../../action/zoom';
 import { ZoomInput, updateInputString } from './ZoomInput';
 import { Icon } from 'components';
+import {
+  KETCHER_ROOT_NODE_CSS_SELECTOR,
+  KETCHER_MACROMOLECULES_ROOT_NODE_SELECTOR,
+} from '../../../../../constants';
 
 const ElementAndDropdown = styled('div')`
   position: relative;
@@ -78,11 +83,8 @@ const ShortcutLabel = styled('span')`
 `;
 
 const getIntegerFromString = (zoomInput: string | undefined): number => {
-  const zoomNumber = parseInt(zoomInput || '');
-  if (isNaN(zoomNumber)) {
-    return 0;
-  }
-  return zoomNumber;
+  const zoomNumber = Number.parseInt(zoomInput ?? '');
+  return Number.isNaN(zoomNumber) ? 0 : zoomNumber;
 };
 
 const getValidZoom = (zoom: number, currentZoom: number): number => {
@@ -121,7 +123,9 @@ export const ZoomControls = ({
   hiddenButtons,
   shortcuts,
 }: ZoomProps) => {
+  const { t } = useTranslation(['toolbar', 'toolbars']);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -145,9 +149,11 @@ export const ZoomControls = ({
       onZoomSubmit();
     }
     setIsExpanded(false);
+    setAnchorEl(null);
   };
 
   const onExpand = () => {
+    setAnchorEl(containerRef.current);
     setIsExpanded(true);
   };
 
@@ -157,7 +163,7 @@ export const ZoomControls = ({
 
   return (
     <ElementAndDropdown ref={containerRef}>
-      <DropDownButton onClick={onExpand}>
+      <DropDownButton onClick={onExpand} data-testid="zoom-selector">
         <ZoomLabel data-testid="zoom-input">
           {Math.round(currentZoom)}%
         </ZoomLabel>
@@ -167,8 +173,11 @@ export const ZoomControls = ({
       <Dropdown
         open={isExpanded}
         onClose={onClose}
-        anchorEl={containerRef.current}
-        container={containerRef.current}
+        anchorEl={anchorEl}
+        container={
+          document.querySelector(KETCHER_ROOT_NODE_CSS_SELECTOR) ||
+          document.querySelector(KETCHER_MACROMOLECULES_ROOT_NODE_SELECTOR)
+        }
         anchorOrigin={{
           vertical: 'bottom',
           horizontal: 'left',
@@ -176,40 +185,39 @@ export const ZoomControls = ({
       >
         <DropDownContent>
           <ZoomInput
-            data-testid="zoom-value"
             onZoomSubmit={onZoomSubmit}
-            inputRef={inputRef}
+            inputRef={inputRef as RefObject<HTMLInputElement>}
             currentZoom={currentZoom}
             shortcuts={shortcuts}
           />
           {!hiddenButtons.includes('zoom-out') && (
             <ZoomControlButton
               data-testid="zoom-out"
-              title="Zoom Out"
+              title={t('zoom.out')}
               onClick={onZoomOut}
               disabled={disabledButtons.includes('zoom-out')}
             >
-              <span>Zoom out</span>
+              <span>{t('toolbars:zoom.outLabel')}</span>
               <ShortcutLabel>{shortcuts['zoom-out']}</ShortcutLabel>
             </ZoomControlButton>
           )}
           {!hiddenButtons.includes('zoom-in') && (
             <ZoomControlButton
               data-testid="zoom-in"
-              title="Zoom In"
+              title={t('zoom.in')}
               onClick={onZoomIn}
               disabled={disabledButtons.includes('zoom-in')}
             >
-              <span>Zoom in</span>
+              <span>{t('toolbars:zoom.inLabel')}</span>
               <ShortcutLabel>{shortcuts['zoom-in']}</ShortcutLabel>
             </ZoomControlButton>
           )}
           <ZoomControlButton
             data-testid="zoom-default"
-            title="Zoom 100%"
+            title={t('toolbars:zoom.reset')}
             onClick={resetZoom}
           >
-            <span>Zoom 100%</span>
+            <span>{t('toolbars:zoom.reset')}</span>
             <ShortcutLabel>{shortcuts.zoom}</ShortcutLabel>
           </ZoomControlButton>
         </DropDownContent>

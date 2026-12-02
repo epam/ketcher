@@ -1,29 +1,41 @@
-import { Dispatch } from 'redux';
+import type { Dispatch } from 'redux';
 import {
   fromAtomAddition,
-  fromAtomsAttrs,
+  fromAtomsAttributes,
   fromBondAddition,
-  fromBondsAttrs,
+  fromBondsAttributes,
   fromFragmentDeletion,
   FunctionalGroup,
   Atom,
   Action,
   KetcherLogger,
+  bondChangingAction,
+  type AtomAttributes,
+  type BondAttributes,
 } from 'ketcher-core';
 import { STRUCT_TYPE } from 'src/constants';
 import { openDialog } from './modal';
 import { getSelectedAtoms } from '../../editor/tool/select';
 import { onAction } from './shared';
-import { Editor } from '../../editor';
+import type { Editor } from '../../editor';
 import { updateSelectedAtoms } from 'src/script/ui/state/modal/atoms';
-import { fromAtom, toAtom, fromBond, toBond } from '../data/convert/structconv';
+import {
+  type ElementFormData,
+  fromAtom,
+  toAtom,
+  fromBond,
+  toBond,
+} from '../data/convert/structconv';
 import SGroupTool from '../../editor/tool/sgroup';
 import { deleteFunctionalGroups } from '../../editor/tool/helper/deleteFunctionalGroups';
+import TemplateTool from '../../editor/tool/template';
+import { dispatchMonomerOrGroupDialog } from '../../editor/tool/monomerDialog.helpers';
+import { runDeleteWithAttachmentGroupSplitConfirm } from '../../editor/utils/attachmentGroupSplit';
 
 type TNewAction = {
   tool?: string;
   dialog?: string;
-  opts?: any;
+  opts?: unknown;
 };
 
 type HandlersProps = {
@@ -32,6 +44,8 @@ type HandlersProps = {
   editor: Editor;
   dispatch: Dispatch;
 };
+
+type ItemHandler = (props: HandlersProps) => void;
 
 type HandleHotkeyOverItemProps = {
   hoveredItem: Record<string, number>;
@@ -66,10 +80,12 @@ function eraseItem({
   editor: Editor;
   item: Record<string, number[]>;
 }) {
-  const action = fromFragmentDeletion(editor.render.ctab, item);
-
-  editor.update(action);
-  editor.hover(null);
+  runDeleteWithAttachmentGroupSplitConfirm(
+    editor,
+    item,
+    () => fromFragmentDeletion(editor.render.ctab, item),
+    () => editor.hover(null),
+  );
 }
 
 function handleEraser({
@@ -80,19 +96,25 @@ function handleEraser({
 }: HandleHotkeyOverItemProps) {
   const item = mapItemsToArrays(hoveredItem);
   const itemType = Object.keys(hoveredItem)[0];
+  const activeTool = editor.tool();
 
-  if ([STRUCT_TYPE.atoms, STRUCT_TYPE.bonds].includes(itemType)) {
-    isFunctionalGroupChange(
-      { editor, hoveredItemId: item[itemType][0], newAction, dispatch },
-      itemType,
-    ).then((res) => {
-      res && eraseItem({ editor, item });
-    });
-
-    return;
+  if (activeTool instanceof TemplateTool) {
+    activeTool.templatePreview?.hideConnectedPreview();
   }
 
-  eraseItem({ editor, item });
+  if ([STRUCT_TYPE.atoms, STRUCT_TYPE.bonds].includes(itemType)) {
+    void (async () => {
+      const isFunctionalGroup = await isFunctionalGroupChange(
+        { editor, hoveredItemId: item[itemType][0], newAction, dispatch },
+        itemType,
+      );
+      if (isFunctionalGroup) {
+        eraseItem({ editor, item });
+      }
+    })();
+  } else {
+    eraseItem({ editor, item });
+  }
 }
 
 function handleDialog({
@@ -105,19 +127,21 @@ function handleDialog({
   const dialogHandler = getDialogHandler(dialogType);
   const hoveredItemId = hoveredItem[dialogType];
 
-  if (dialogHandler) {
-    const props: HandlersProps = {
-      hoveredItemId,
-      newAction,
-      editor,
-      dispatch,
-    };
-    return dialogHandler(props);
+  if (!dialogHandler) {
+    return;
   }
+
+  const props: HandlersProps = {
+    hoveredItemId,
+    newAction,
+    editor,
+    dispatch,
+  };
+  dialogHandler(props);
 }
 
 function getDialogHandler(itemType: string) {
-  const dialogs = {
+  const dialogs: Record<string, ItemHandler> = {
     atoms: (props: HandlersProps) => handleAtomPropsDialog(props),
     bonds: (props: HandlersProps) => handleBondPropsDialog(props),
   };
@@ -133,10 +157,9 @@ function handleAtomPropsDialog({
   dispatch,
 }: HandlersProps) {
   const selection = editor.selection();
-  const atomsSelected = selection?.atoms;
   const restruct = editor.render.ctab;
 
-  if (atomsSelected && atomsSelected.includes(hoveredItemId)) {
+  if (selection?.atoms?.includes(hoveredItemId)) {
     const atoms = getSelectedAtoms(selection, restruct.molecule);
     const changeAtomPromise = editor.event.elementEdit.dispatch(atoms);
 
@@ -149,23 +172,31 @@ function handleAtomPropsDialog({
     const atomFromStruct = restruct.atoms.get(hoveredItemId);
     const convertedAtomForModal = fromAtom(atomFromStruct?.a);
 
-    openDialog(dispatch, newAction.dialog, convertedAtomForModal)
-      .then((res) => {
-        const updatedAtom = fromAtomsAttrs(
+    if (!newAction.dialog) return;
+    const dialog = newAction.dialog;
+
+    void (async () => {
+      try {
+        const res = await openDialog(
+          dispatch,
+          dialog,
+          convertedAtomForModal ?? undefined,
+        );
+        const updatedAtom = fromAtomsAttributes(
           restruct,
           hoveredItemId,
-          toAtom(res),
+          toAtom(res as ElementFormData),
           false,
         );
 
         editor.update(updatedAtom);
-      })
-      .catch((e) => {
+      } catch (error) {
         KetcherLogger.error(
           'handleHotkeysOverItem.ts::handleAtomPropsDialog',
-          e,
+          error,
         );
-      });
+      }
+    })();
   }
 }
 
@@ -179,23 +210,34 @@ function handleBondPropsDialog({
   const bondFromStruct = restruct.bonds.get(hoveredItemId);
   const convertedBondForModal = fromBond(bondFromStruct?.b);
 
-  openDialog(dispatch, newAction.dialog, convertedBondForModal)
-    .then((res) => {
-      const updatedBond = fromBondsAttrs(
+  if (!newAction.dialog) return;
+  const dialog = newAction.dialog;
+
+  void (async () => {
+    try {
+      const res = await openDialog(
+        dispatch,
+        dialog,
+        convertedBondForModal ?? undefined,
+      );
+      const convertedBond = toBond(res as ReturnType<typeof fromBond>);
+      if (!convertedBond) return;
+
+      const updatedBond = fromBondsAttributes(
         restruct,
         hoveredItemId,
-        toBond(res),
+        convertedBond,
         false,
       );
 
       editor.update(updatedBond);
-    })
-    .catch((e) => {
+    } catch (error) {
       KetcherLogger.error(
         'handleHoutkeysOverItem.ts::handleBondPropsDialog',
-        e,
+        error,
       );
-    });
+    }
+  })();
 }
 
 function handleTool({
@@ -216,10 +258,11 @@ function handleTool({
         newAction,
         dispatch,
       };
-      isFunctionalGroupChange(props, item).then((result) => {
+      void (async () => {
+        const result = await isFunctionalGroupChange(props, item);
         if (!result && isChangeStructureTool) return;
         toolHandler(props);
-      });
+      })();
     }
   }
 }
@@ -228,12 +271,13 @@ async function isFunctionalGroupChange(
   props: HandlersProps,
   type: string,
 ): Promise<boolean> {
-  if (type === 'sgroups') return true;
-  return await isChangingFunctionalGroup(props, type);
+  return type === 'sgroups'
+    ? true
+    : await isChangingFunctionalGroup(props, type);
 }
 
 function getToolHandler(itemType: string, toolName = '') {
-  const items = {
+  const items: Record<string, Record<string, ItemHandler>> = {
     atoms: {
       atom: (props: HandlersProps) => handleAtomTool(props),
       bond: (props: HandlersProps) => handleBondTool(props),
@@ -245,6 +289,9 @@ function getToolHandler(itemType: string, toolName = '') {
       hand: ({ dispatch }: HandlersProps) =>
         dispatch(onAction({ tool: 'hand' })),
     },
+    bonds: {
+      bond: (props: HandlersProps) => handleBondTypeChangeTool(props),
+    },
     sgroups: {
       atom: (props: HandlersProps) => handleSgroupsTool(props),
     },
@@ -253,15 +300,12 @@ function getToolHandler(itemType: string, toolName = '') {
 
   const item = items[itemType];
 
-  if (item) {
-    return item[toolName];
-  }
-  return items._default[toolName];
+  return item ? item[toolName] : items._default[toolName];
 }
 
 function handleAtomTool({ hoveredItemId, newAction, editor }: HandlersProps) {
-  const atomProps = { ...newAction.opts };
-  const updatedAtoms = fromAtomsAttrs(
+  const atomProps = { ...(newAction.opts as Partial<AtomAttributes>) };
+  const updatedAtoms = fromAtomsAttributes(
     editor.render.ctab,
     hoveredItemId,
     atomProps,
@@ -275,7 +319,7 @@ function handleSgroupsTool({
   newAction,
   editor,
 }: HandlersProps) {
-  const atomProps = { ...newAction.opts };
+  const atomProps = { ...(newAction.opts as Partial<AtomAttributes>) };
   const action = new Action();
   const ctab = editor.render.ctab;
   const sGroup = ctab.molecule.sgroups.get(hoveredItemId);
@@ -289,7 +333,12 @@ function handleSgroupsTool({
   );
   deleteFunctionalGroups([hoveredItemId], ctab, action);
   action.mergeWith(
-    fromAtomsAttrs(editor.render.ctab, SGroupPositionAtomId, atomProps, true),
+    fromAtomsAttributes(
+      editor.render.ctab,
+      SGroupPositionAtomId,
+      atomProps,
+      true,
+    ),
   );
   editor.update(action);
 }
@@ -297,32 +346,49 @@ function handleSgroupsTool({
 function handleBondTool({ hoveredItemId, newAction, editor }: HandlersProps) {
   const newBond = fromBondAddition(
     editor.render.ctab,
-    newAction.opts,
+    newAction.opts as Partial<BondAttributes>,
     hoveredItemId,
     { label: 'C' },
   )[0];
   editor.update(newBond);
 }
 
+function handleBondTypeChangeTool({
+  hoveredItemId,
+  newAction,
+  editor,
+}: HandlersProps) {
+  const restruct = editor.render.ctab;
+  const bond = restruct.bonds.get(hoveredItemId)?.b;
+  if (!bond) return;
+
+  const action = bondChangingAction(restruct, hoveredItemId, bond, {
+    ...(newAction.opts as Partial<BondAttributes>),
+  });
+  editor.update(action);
+}
+
 function handleChargeTool({ hoveredItemId, newAction, editor }: HandlersProps) {
   const existingAtom = editor.render.ctab.atoms.get(hoveredItemId)?.a;
-  if (existingAtom) {
-    const updatedAtom = fromAtomsAttrs(
-      editor.render.ctab,
-      hoveredItemId,
-      {
-        charge: existingAtom.charge + newAction.opts,
-      },
-      null,
-    );
-    editor.update(updatedAtom);
+  if (!existingAtom) {
+    return;
   }
+
+  const updatedAtom = fromAtomsAttributes(
+    editor.render.ctab,
+    hoveredItemId,
+    {
+      charge: (existingAtom.charge ?? 0) + (newAction.opts as number),
+    },
+    null,
+  );
+  editor.update(updatedAtom);
 }
 
 function mapItemsToArrays(
   items: Record<string, number>,
 ): Record<string, number[]> {
-  const mappedItems = {};
+  const mappedItems: Record<string, number[]> = {};
   for (const item in items) {
     mappedItems[item] = [items[item]];
   }
@@ -344,21 +410,24 @@ async function handleRGroupAtomTool({ hoveredItemId, editor }: HandlersProps) {
       rglabel,
       fragId: atom ? atom.fragment : null,
     });
-    element = Object.assign({}, Atom.attrlist, element);
+    element = { ...Atom.attrlist, ...element };
 
     if (!hoveredItemId && hoveredItemId !== 0 && element.rglabel) {
       editor.update(fromAtomAddition(editor.render.ctab, null, element));
     } else if (rglabel !== element.rglabel) {
-      if (!element.rglabel && label !== 'R#') {
+      if (label !== 'R#' && !element.rglabel) {
         element.label = label;
       }
 
       editor.update(
-        fromAtomsAttrs(editor.render.ctab, hoveredItemId, element, false),
+        fromAtomsAttributes(editor.render.ctab, hoveredItemId, element, false),
       );
     }
-  } catch (e) {
-    KetcherLogger.error('handleHotkeysOverItem.ts::handleRGroupAtomTool', e);
+  } catch (error) {
+    KetcherLogger.error(
+      'handleHotkeysOverItem.ts::handleRGroupAtomTool',
+      error,
+    );
   } // w/o changes
 }
 
@@ -386,7 +455,7 @@ async function isChangingFunctionalGroup(
   const fgId = getFunctionalGroupIdByItem(editor, hoveredItemId, type);
 
   if (fgId !== null) {
-    await editor.event.removeFG.dispatch({ fgIds: [fgId] });
+    dispatchMonomerOrGroupDialog(editor, [fgId]);
 
     return false;
   }

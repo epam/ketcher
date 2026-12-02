@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,26 +19,57 @@ import {
   ErrorsContext,
   SettingsContext,
 } from './../../../contexts';
-import { Ketcher, StructService } from 'ketcher-core';
+import type { Api } from 'src/script/api';
 
 import App from './App.container';
 import { Provider } from 'react-redux';
-import { Root } from 'react-dom/client';
-import createStore from '../state';
-import { initKeydownListener } from '../state/hotkeys';
-import { initResize } from '../state/toolbar';
-import { initMouseListener } from '../state/mouse';
+import type { Root } from 'react-dom/client';
+import createStore, { setServer } from '../state';
+import { initKeydownListener, removeKeydownListener } from '../state/hotkeys';
+import { initResize, removeResizeListener } from '../state/toolbar';
+import { initMouseListener, removeMouseListeners } from '../state/mouse';
+import type Editor from 'src/script/editor';
+import type { ButtonsConfig } from '../../builders/ketcher/ButtonsConfig';
+import type { CustomButton } from '../../builders/ketcher/CustomButtons';
+import type { StoreOptions } from '../state/store.types';
+
+export interface InitAppOptions extends StoreOptions {
+  buttons: ButtonsConfig;
+  errorHandler: ((message: string) => void) | null;
+  version: string;
+  buildDate: string;
+  buildNumber: string;
+  customButtons: Array<CustomButton>;
+}
 
 function initApp(
+  prevKetcherId: string,
+  ketcherId: string,
   element: HTMLDivElement | null,
   appRoot: Root,
   staticResourcesUrl: string,
-  options: any,
-  server: StructService,
-  setEditor: (editor: any) => void,
+  options: InitAppOptions,
+  server: Api,
+  resolve: (args: { editor: Editor; setServer: (server: Api) => void }) => void,
   togglerComponent?: JSX.Element,
 ) {
+  // hack to return server setter to Editor.tsx
+  // because it does not have access to store
+
+  let getServerSetter: () => (structService: Api) => void;
+
+  const setEditor = (editor) => {
+    const setServer = getServerSetter();
+    resolve({ editor, setServer });
+  };
   const store = createStore(options, server, setEditor);
+
+  getServerSetter = () => {
+    return (structService: Api) => {
+      store.dispatch(setServer(structService));
+    };
+  };
+
   store.dispatch(initKeydownListener(element));
   store.dispatch(initMouseListener(element));
   store.dispatch(initResize());
@@ -46,10 +77,13 @@ function initApp(
   appRoot.render(
     <Provider store={store}>
       <SettingsContext.Provider value={{ staticResourcesUrl }}>
-        <ErrorsContext.Provider value={{ errorHandler: options.errorHandler }}>
+        <ErrorsContext.Provider
+          value={{ errorHandler: options.errorHandler ?? (() => {}) }}
+        >
           <AppContext.Provider
             value={{
-              getKetcherInstance: () => (window as any).ketcher as Ketcher,
+              ketcherId,
+              prevKetcherId,
             }}
           >
             <App togglerComponent={togglerComponent} />
@@ -58,6 +92,12 @@ function initApp(
       </SettingsContext.Provider>
     </Provider>,
   );
+
+  return () => {
+    store.dispatch(removeKeydownListener(element));
+    store.dispatch(removeMouseListeners(element));
+    removeResizeListener();
+  };
 }
 
 export { initApp };

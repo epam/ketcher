@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,7 +14,9 @@
  * limitations under the License.
  ***************************************************************************/
 
-import action, { UiAction, UiActionAction } from '../../../../action';
+import type { Struct } from 'ketcher-core';
+import action, { type UiAction, type UiActionAction } from '../../../../action';
+import type { ToolbarStatus } from '../../toolbar.types';
 
 import { ActionButton } from '../../ToolbarGroupItem/ActionButton';
 import templates from '../../../../data/templates';
@@ -24,11 +26,12 @@ interface TemplatesListProps {
   active?: {
     tool?: string;
     opts: {
-      struct: any;
+      struct: Struct;
     };
   };
   disableableButtons: string[];
   indigoVerification: boolean;
+  status: ToolbarStatus;
 }
 
 interface TemplatesListCallProps {
@@ -38,11 +41,12 @@ interface TemplatesListCallProps {
 type Props = TemplatesListProps & TemplatesListCallProps;
 
 const TemplatesList = (props: Props) => {
-  const { active, disableableButtons, indigoVerification, onAction } = props;
+  const { active, disableableButtons, indigoVerification, onAction, status } =
+    props;
 
-  const isTemplate = active && active.tool === 'template';
+  const isTemplate = active?.tool === 'template';
 
-  const makeAction = (struct, index): UiAction => ({
+  const makeAction = (struct: Struct, index: number): UiAction => ({
     shortcut: action[`template-${index}`].shortcut,
     action: { tool: 'template', opts: { struct } },
     title: struct.name,
@@ -59,8 +63,8 @@ const TemplatesList = (props: Props) => {
               name={iconName}
               action={makeAction(struct, index)}
               onAction={onAction}
-              selected={isTemplate && active && active.opts.struct === struct}
-              status={action[`template-${index}`]}
+              selected={isTemplate && active?.opts.struct === struct}
+              status={status[`template-${index}`]}
               disableableButtons={disableableButtons}
               indigoVerification={indigoVerification}
             />

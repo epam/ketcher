@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,39 +14,37 @@
  * limitations under the License.
  ***************************************************************************/
 
+import type { AtomAttributes } from 'domain/entities/atom';
+import { type BondAttributes, Bond } from 'domain/entities/bond';
+import type { Vec2 } from 'domain/entities/vec2';
+import { FunctionalGroup } from 'domain/entities/functionalGroup';
 import {
-  Atom,
-  Bond,
-  Neighbor,
-  StereoLabel,
-  Struct,
-  Vec2,
-  AtomAttributes,
-  BondAttributes,
-  FunctionalGroup,
-} from 'domain/entities';
+  isBondTypeAllowedForEndpoints,
+  isHapticBondWithAttachmentGroup,
+} from 'domain/helpers/hapticBond';
+import { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
+import type { SGroup } from 'domain/entities/sgroup';
 import {
   AtomAdd,
-  AtomAttr,
+  AtomAttribute,
   BondAdd,
-  BondAttr,
+  BondAttribute,
   BondDelete,
   CalcImplicitH,
   FragmentAdd,
+  FragmentAddStereoAtom,
+  FragmentDeleteStereoAtom,
   FragmentStereoFlag,
 } from '../operations';
-import { atomForNewBond, atomGetAttr } from './utils';
-import {
-  fromAtomMerge,
-  fromStereoAtomAttrs,
-  mergeFragmentsIfNeeded,
-  mergeSgroups,
-} from './atom';
+import { atomForNewBond, atomGetAttribute } from './utilities';
+import { mergeFragmentsIfNeeded, mergeSgroups } from './atom';
+import { fromAtomMerge } from './atomMerge';
+import { fromBondStereoUpdate } from './bondStereo';
 
 import { Action } from './action';
-import { ReStruct } from '../../render';
-import { StereoValidator } from 'domain/helpers';
+import type { ReSGroup, ReStruct } from '../../render';
 import utils from '../shared/utils';
+import { fromSgroupAttachmentPointRemove } from './sgroupAttachmentPoint';
 
 export function fromBondAddition(
   reStruct: ReStruct,
@@ -58,50 +56,58 @@ export function fromBondAddition(
 ): [Action, number, number, number] {
   const action = new Action();
   const struct = reStruct.molecule;
+  const getFragmentAtomId = (endpointId: number) =>
+    struct.atoms.has(endpointId)
+      ? endpointId
+      : struct.attachmentGroups.get(endpointId)?.atomIds[0];
 
   const mouseDownNothingAndUpNothing = (
-    beginAtomAttr: AtomAttributes,
-    endAtomAttr: AtomAttributes,
+    beginAtomAttribute: AtomAttributes,
+    endAtomAttribute: AtomAttributes,
   ) => {
     const newFragmentId = (
       action.addOp(new FragmentAdd().perform(reStruct)) as FragmentAdd
-    ).frid;
+    ).frid as number;
 
     const newBeginAtomId: number = (
       action.addOp(
         new AtomAdd(
-          { ...beginAtomAttr, fragment: newFragmentId },
+          { ...beginAtomAttribute, fragment: newFragmentId },
           beginAtomPos,
         ).perform(reStruct),
       ) as AtomAdd
-    ).data.aid;
+    ).data.aid as number;
 
     const newEndAtomId: number = (
       action.addOp(
         new AtomAdd(
-          { ...endAtomAttr, fragment: newFragmentId },
+          { ...endAtomAttribute, fragment: newFragmentId },
           endAtomPos,
         ).perform(reStruct),
       ) as AtomAdd
-    ).data.aid;
+    ).data.aid as number;
 
     return [newBeginAtomId, newEndAtomId] as const;
   };
 
   const mouseDownNothingAndUpAtom = (
-    beginAtomAttr: AtomAttributes,
+    beginAtomAttribute: AtomAttributes,
     endAtomId: number,
   ) => {
-    const fragmentId = atomGetAttr(reStruct, endAtomId, 'fragment');
+    const fragmentAtomId = getFragmentAtomId(endAtomId);
+    const fragmentId =
+      fragmentAtomId === undefined
+        ? -1
+        : atomGetAttribute(reStruct, fragmentAtomId, 'fragment');
 
     const newBeginAtomId: number = (
       action.addOp(
         new AtomAdd(
-          { ...beginAtomAttr, fragment: fragmentId },
+          { ...beginAtomAttribute, fragment: fragmentId as number },
           beginAtomPos,
         ).perform(reStruct),
       ) as AtomAdd
-    ).data.aid;
+    ).data.aid as number;
 
     const endAtom = struct.atoms.get(endAtomId);
     if (
@@ -110,7 +116,6 @@ export function fromBondAddition(
         endAtom,
         struct.sgroups,
         struct.functionalGroups,
-        false,
       )
     ) {
       mergeSgroups(action, reStruct, [newBeginAtomId], endAtomId);
@@ -120,21 +125,25 @@ export function fromBondAddition(
 
   const mouseDownAtomAndUpNothing = (
     beginAtomId: number,
-    endAtomAttr: AtomAttributes,
+    endAtomAttribute: AtomAttributes,
   ) => {
-    const fragmentId = atomGetAttr(reStruct, beginAtomId, 'fragment');
+    const fragmentAtomId = getFragmentAtomId(beginAtomId);
+    const fragmentId =
+      fragmentAtomId === undefined
+        ? -1
+        : atomGetAttribute(reStruct, fragmentAtomId, 'fragment');
 
     const newEndAtomId: number = (
       action.addOp(
         new AtomAdd(
           {
-            ...endAtomAttr,
-            fragment: fragmentId,
+            ...endAtomAttribute,
+            fragment: fragmentId as number,
           },
           endAtomPos ?? atomForNewBond(reStruct, begin, bond).pos,
         ).perform(reStruct),
       ) as AtomAdd
-    ).data.aid;
+    ).data.aid as number;
 
     const beginAtom = struct.atoms.get(beginAtomId);
     if (
@@ -143,7 +152,6 @@ export function fromBondAddition(
         beginAtom,
         struct.sgroups,
         struct.functionalGroups,
-        false,
       )
     ) {
       mergeSgroups(action, reStruct, [newEndAtomId], beginAtomId);
@@ -154,48 +162,58 @@ export function fromBondAddition(
 
   let beginAtomId: number, endAtomId: number;
 
-  const startsOnAtom = typeof begin === 'number';
-  const endsOnAtom = typeof end === 'number';
+  const isStartOnAtom = typeof begin === 'number';
+  const isEndOnAtom = typeof end === 'number';
 
-  if (!startsOnAtom && !endsOnAtom) {
+  if (!isStartOnAtom && !isEndOnAtom) {
     [beginAtomId, endAtomId] = mouseDownNothingAndUpNothing(begin, end);
-  } else if (!startsOnAtom && endsOnAtom) {
+  } else if (!isStartOnAtom && isEndOnAtom) {
     [beginAtomId, endAtomId] = mouseDownNothingAndUpAtom(begin, end);
-  } else if (startsOnAtom && !endsOnAtom) {
+  } else if (isStartOnAtom && !isEndOnAtom) {
     [beginAtomId, endAtomId] = mouseDownAtomAndUpNothing(begin, end);
   } else {
     [beginAtomId, endAtomId] = [begin as number, end as number];
-  }
 
-  if (atomGetAttr(reStruct, beginAtomId, 'label') === '*') {
-    action.addOp(new AtomAttr(beginAtomId, 'label', 'C').perform(reStruct));
-  }
-
-  if (atomGetAttr(reStruct, endAtomId, 'label') === '*') {
-    action.addOp(new AtomAttr(endAtomId, 'label', 'C').perform(reStruct));
+    if (reStruct.sgroups && reStruct.sgroups.size > 0) {
+      reStruct.sgroups.forEach((sgroup) => {
+        if (sgroup.item?.type && sgroup.item?.type === 'SUP') {
+          addAttachmentPointToSuperatom(sgroup, beginAtomId, endAtomId);
+        }
+      });
+    }
   }
 
   const newBondId = (
     action.addOp(
       new BondAdd(beginAtomId, endAtomId, bond).perform(reStruct),
     ) as BondAdd
-  ).data.bid;
+  ).data.bid as number;
   const newBond = struct.bonds.get(newBondId);
   if (newBond) {
-    action.addOp(
-      new CalcImplicitH([newBond.begin, newBond.end]).perform(reStruct),
+    const atomIds = [newBond.begin, newBond.end].filter((id) =>
+      struct.atoms.has(id),
     );
-    action.mergeWith(fromBondStereoUpdate(reStruct, newBond));
+    if (atomIds.length > 0) {
+      action.addOp(new CalcImplicitH(atomIds).perform(reStruct));
+    }
+    if (atomIds.length === 2) {
+      action.mergeWith(fromBondStereoUpdate(reStruct, newBond));
+    }
   }
 
   action.operations.reverse();
 
-  const mergedFragmentId = mergeFragmentsIfNeeded(
-    action,
-    reStruct,
-    beginAtomId,
-    endAtomId,
-  );
+  const beginFragmentAtomId = getFragmentAtomId(beginAtomId);
+  const endFragmentAtomId = getFragmentAtomId(endAtomId);
+  const mergedFragmentId =
+    beginFragmentAtomId === undefined || endFragmentAtomId === undefined
+      ? undefined
+      : mergeFragmentsIfNeeded(
+          action,
+          reStruct,
+          beginFragmentAtomId,
+          endFragmentAtomId,
+        );
   if (struct.frags.get(mergedFragmentId || 0)?.stereoAtoms && !bond.stereo) {
     action.addOp(
       new FragmentStereoFlag(mergedFragmentId || 0).perform(reStruct),
@@ -205,33 +223,68 @@ export function fromBondAddition(
   return [action, beginAtomId, endAtomId, newBondId];
 }
 
-export function fromBondsAttrs(
+export function fromBondsAttributes(
   restruct: ReStruct,
   ids: Array<number> | number,
-  attrs: Bond,
-  reset?: boolean,
+  attributes: Partial<Bond>,
+  shouldReset?: boolean,
 ): Action {
   const struct = restruct.molecule;
   const action = new Action();
   const bids = Array.isArray(ids) ? ids : [ids];
 
   bids.forEach((bid) => {
+    const bond = struct.bonds.get(bid);
+    if (!bond) {
+      return;
+    }
+
+    const resultingType =
+      'type' in attributes
+        ? attributes.type
+        : shouldReset
+          ? Bond.attrGetDefault('type')
+          : bond.type;
+    if (
+      typeof resultingType === 'number' &&
+      !isBondTypeAllowedForEndpoints(struct, bond, resultingType)
+    ) {
+      return;
+    }
+
+    let shouldRecalculateImplicitH = false;
+    let shouldUpdateStereo = false;
+
     Object.keys(Bond.attrlist).forEach((key) => {
-      if (!(key in attrs) && !reset) return;
+      const hasAttribute = Object.hasOwn(attributes, key);
+      if (!hasAttribute && !shouldReset) return;
 
-      const value = key in attrs ? attrs[key] : Bond.attrGetDefault(key);
+      const value = hasAttribute ? attributes[key] : Bond.attrGetDefault(key);
 
-      action.addOp(new BondAttr(bid, key, value).perform(restruct));
-      if (key === 'stereo' && key in attrs) {
-        const bond = struct.bonds.get(bid);
-        if (bond) {
-          action.addOp(
-            new CalcImplicitH([bond.begin, bond.end]).perform(restruct),
-          );
-          action.mergeWith(fromBondStereoUpdate(restruct, bond));
-        }
+      action.addOp(
+        new BondAttribute(
+          bid,
+          key as keyof typeof Bond.attrlist,
+          value,
+        ).perform(restruct),
+      );
+      if (key === 'type') {
+        shouldRecalculateImplicitH = true;
       }
+      if (key !== 'stereo' || !hasAttribute) {
+        return;
+      }
+
+      shouldRecalculateImplicitH = true;
+      shouldUpdateStereo = true;
     });
+
+    if (shouldRecalculateImplicitH) {
+      action.addOp(new CalcImplicitH([bond.begin, bond.end]).perform(restruct));
+    }
+    if (shouldUpdateStereo) {
+      action.mergeWith(fromBondStereoUpdate(restruct, bond));
+    }
   });
 
   return action;
@@ -246,165 +299,131 @@ export function fromBondsMerge(
   const atomPairs = new Map();
   let action = new Action();
 
-  mergeMap.forEach((dstId, srcId) => {
-    const bond = struct.bonds.get(srcId);
-    const bondCI = struct.bonds.get(dstId);
+  mergeMap.forEach((destinationId, sourceId) => {
+    const bond = struct.bonds.get(sourceId);
+    const bondCI = struct.bonds.get(destinationId);
     if (!bond || !bondCI) return;
+    if (
+      isHapticBondWithAttachmentGroup(struct, bond) ||
+      isHapticBondWithAttachmentGroup(struct, bondCI)
+    ) {
+      return;
+    }
     const params = utils.mergeBondsParams(struct, bond, struct, bondCI);
-    if (!params.merged) return;
-    atomPairs.set(bond.begin, !params.cross ? bondCI.begin : bondCI.end);
-    atomPairs.set(bond.end, !params.cross ? bondCI.end : bondCI.begin);
+    if (!params?.merged) return;
+    atomPairs.set(bond.begin, params.cross ? bondCI.end : bondCI.begin);
+    atomPairs.set(bond.end, params.cross ? bondCI.begin : bondCI.end);
   });
 
-  atomPairs.forEach((dst, src) => {
-    action = fromAtomMerge(restruct, src, dst).mergeWith(action);
+  // Shared vertex atoms fused earlier in this batch may already be deleted;
+  // resolve through prior merges to the atom that actually survived. Can't
+  // cycle: fromAtomMerge always deletes src and keeps dst, so a resolved id
+  // is never re-inserted as a key once it has appeared as a value below.
+  const survivingAtomId = new Map<number, number>();
+  const resolveAtomId = (atomId: number): number => {
+    let resolved = atomId;
+    let next = survivingAtomId.get(resolved);
+    while (next !== undefined) {
+      resolved = next;
+      next = survivingAtomId.get(resolved);
+    }
+    return resolved;
+  };
+
+  atomPairs.forEach((destination, source) => {
+    const resolvedSource = resolveAtomId(source);
+    const resolvedDestination = resolveAtomId(destination);
+
+    if (
+      resolvedSource === resolvedDestination ||
+      !struct.atoms.has(resolvedSource) ||
+      !struct.atoms.has(resolvedDestination)
+    ) {
+      return;
+    }
+
+    action = fromAtomMerge(
+      restruct,
+      resolvedSource,
+      resolvedDestination,
+    ).mergeWith(action);
+    survivingAtomId.set(resolvedSource, resolvedDestination);
   });
 
   return action;
 }
 
-function fromBondFlipping(restruct: ReStruct, id: number): Action {
+export function fromBondFlipping(restruct: ReStruct, id: number): Action {
   const bond = restruct.molecule.bonds.get(id);
 
   const action = new Action();
   action.addOp(new BondDelete(id).perform(restruct));
 
-  // TODO: find better way to avoid problem with bond.begin = 0
-  if (Number.isInteger(bond?.end) && Number.isInteger(bond?.begin)) {
-    action.addOp(new BondAdd(bond?.end, bond?.begin, bond).perform(restruct));
+  if (!bond) {
+    return action;
   }
 
-  // todo: swap atoms stereoLabels and stereoAtoms in fragment
+  const bondAddOp = new BondAdd(bond.end, bond.begin, bond);
+  action.addOp(bondAddOp.perform(restruct));
+
+  if (bond.stereo && bond.stereo !== Bond.PATTERN.STEREO.NONE) {
+    action.mergeWith(fromFlippedBondStereo(restruct, bond, bondAddOp.data.bid));
+  }
 
   return action;
 }
 
-export function fromBondStereoUpdate(
+/**
+ * Keeps the stereo configuration of a stereo bond whose direction was flipped.
+ * If the old begin atom was a stereo atom, its stereo label and parity move to
+ * the old end atom, which is the new begin. Otherwise the stereo of the new
+ * bond is recalculated.
+ */
+function fromFlippedBondStereo(
   restruct: ReStruct,
-  bond: Bond,
-  withReverse?: boolean,
+  oldBond: Bond,
+  newBondId: number | null,
 ): Action {
-  const action = new Action();
   const struct = restruct.molecule;
+  const action = new Action();
+  const oldBeginId = oldBond.begin;
+  const oldEndId = oldBond.end;
+  const oldBeginAtom = struct.atoms.get(oldBeginId);
+  const frid = oldBeginAtom?.fragment;
 
-  const beginFrId = struct.atoms.get(bond?.begin)?.fragment;
-  const endFrId = struct.atoms.get(bond?.end)?.fragment;
+  if (frid === undefined) {
+    return action;
+  }
 
-  const fragmentStereoBonds: Array<Bond> = [];
+  const isOldBeginStereoAtom =
+    struct.frags.get(frid)?.stereoAtoms.includes(oldBeginId) ?? false;
 
-  struct.bonds.forEach((bond) => {
-    if (struct.atoms.get(bond.begin)?.fragment === beginFrId) {
-      fragmentStereoBonds.push(bond);
-    }
+  if (!isOldBeginStereoAtom) {
+    const newBond =
+      newBondId === null ? undefined : struct.bonds.get(newBondId);
+    return newBond ? fromBondStereoUpdate(restruct, newBond) : action;
+  }
 
-    if (
-      beginFrId !== endFrId &&
-      struct.atoms.get(bond.begin)?.fragment === endFrId
-    ) {
-      fragmentStereoBonds.push(bond);
-    }
-  });
-
-  const stereoAtomsMap = getStereoAtomsMap(struct, fragmentStereoBonds, bond);
-
-  stereoAtomsMap.forEach((stereoProp, aId) => {
-    if (struct.atoms.get(aId)?.stereoLabel !== stereoProp.stereoLabel) {
-      action.mergeWith(
-        fromStereoAtomAttrs(restruct, aId, stereoProp, withReverse),
-      );
-    }
-  });
+  const stereoLabel = oldBeginAtom?.stereoLabel ?? null;
+  const stereoParity = oldBeginAtom?.stereoParity ?? 0;
+  action.addOp(
+    new AtomAttribute(oldBeginId, 'stereoLabel', null).perform(restruct),
+  );
+  action.addOp(
+    new AtomAttribute(oldBeginId, 'stereoParity', 0).perform(restruct),
+  );
+  action.addOp(
+    new FragmentDeleteStereoAtom(frid, oldBeginId).perform(restruct),
+  );
+  action.addOp(
+    new AtomAttribute(oldEndId, 'stereoLabel', stereoLabel).perform(restruct),
+  );
+  action.addOp(
+    new AtomAttribute(oldEndId, 'stereoParity', stereoParity).perform(restruct),
+  );
+  action.addOp(new FragmentAddStereoAtom(frid, oldEndId).perform(restruct));
 
   return action;
-}
-
-export function getStereoAtomsMap(
-  struct: Struct,
-  bonds: Array<Bond>,
-  bond?: Bond,
-) {
-  const stereoAtomsMap = new Map();
-  const correctAtomIds: Array<number> = [];
-
-  bonds.forEach((bond: Bond | undefined) => {
-    if (bond) {
-      const beginNeighs: Array<Neighbor> | undefined = struct.atomGetNeighbors(
-        bond.begin,
-      );
-      const endNeighs: Array<Neighbor> | undefined = struct.atomGetNeighbors(
-        bond.end,
-      );
-
-      if (
-        StereoValidator.isCorrectStereoCenter(
-          bond,
-          beginNeighs,
-          endNeighs,
-          struct,
-        )
-      ) {
-        const stereoLabel = struct.atoms.get(bond.begin)?.stereoLabel;
-        if (
-          stereoLabel == null ||
-          stereoAtomsMap.get(bond.begin)?.stereoLabel == null
-        ) {
-          stereoAtomsMap.set(bond.begin, {
-            stereoParity: getStereoParity(bond.stereo),
-            stereoLabel: stereoLabel || `${StereoLabel.Abs}`,
-          });
-        }
-        correctAtomIds.push(bond.begin);
-      } else {
-        if (!correctAtomIds.includes(bond.begin)) {
-          stereoAtomsMap.set(bond.begin, {
-            stereoParity: Atom.PATTERN.STEREO_PARITY.NONE,
-            stereoLabel: null,
-          });
-        }
-        if (!correctAtomIds.includes(bond.end)) {
-          stereoAtomsMap.set(bond.end, {
-            stereoParity: Atom.PATTERN.STEREO_PARITY.NONE,
-            stereoLabel: null,
-          });
-        }
-      }
-    }
-  });
-
-  // in case the stereo band is flipped, changed or removed
-  // TODO the duplication of the code below should be fixed, mayby by function
-  if (bond) {
-    if (!correctAtomIds.includes(bond.begin)) {
-      stereoAtomsMap.set(bond.begin, {
-        stereoParity: Atom.PATTERN.STEREO_PARITY.NONE,
-        stereoLabel: null,
-      });
-    }
-    if (!correctAtomIds.includes(bond.end)) {
-      stereoAtomsMap.set(bond.end, {
-        stereoParity: Atom.PATTERN.STEREO_PARITY.NONE,
-        stereoLabel: null,
-      });
-    }
-  }
-
-  return stereoAtomsMap;
-}
-
-function getStereoParity(stereo: number): number | null {
-  let newAtomParity: number | null = null;
-  switch (stereo) {
-    case Bond.PATTERN.STEREO.UP:
-      newAtomParity = Atom.PATTERN.STEREO_PARITY.ODD;
-      break;
-    case Bond.PATTERN.STEREO.EITHER:
-      newAtomParity = Atom.PATTERN.STEREO_PARITY.EITHER;
-      break;
-    case Bond.PATTERN.STEREO.DOWN:
-      newAtomParity = Atom.PATTERN.STEREO_PARITY.EVEN;
-      break;
-  }
-  return newAtomParity;
 }
 
 const plainBondTypes = [
@@ -417,7 +436,7 @@ export function bondChangingAction(
   restruct: ReStruct,
   itemID: number,
   bond: Bond,
-  bondProps: any,
+  bondProps: Partial<BondAttributes>,
 ): Action {
   const action = new Action();
   let newItemId = itemID;
@@ -429,20 +448,68 @@ export function bondChangingAction(
     bond.stereo === bondProps.stereo
   ) {
     action.mergeWith(fromBondFlipping(restruct, itemID));
-    newItemId = (action.operations[1] as BondAdd).data.bid;
+    newItemId = (action.operations[1] as BondAdd).data.bid as number;
   }
   // if bondTool is stereo and equal to bond for change
 
-  const loop = plainBondTypes.includes(bondProps.type) ? plainBondTypes : null;
+  const loop =
+    bondProps.type !== undefined && plainBondTypes.includes(bondProps.type)
+      ? plainBondTypes
+      : undefined;
   if (
+    loop &&
     bondProps.stereo === Bond.PATTERN.STEREO.NONE &&
     bondProps.type === Bond.PATTERN.TYPE.SINGLE &&
-    bond.stereo === Bond.PATTERN.STEREO.NONE &&
-    loop
+    bond.stereo === Bond.PATTERN.STEREO.NONE
   ) {
     // if `Single bond` tool is chosen and bond for change in `plainBondTypes`
     bondProps.type = loop[(loop.indexOf(bond.type) + 1) % loop.length];
   }
 
-  return fromBondsAttrs(restruct, newItemId, bondProps).mergeWith(action);
+  return fromBondsAttributes(restruct, newItemId, bondProps).mergeWith(action);
+}
+
+function addAttachmentPointToSuperatom(
+  sgroup: ReSGroup,
+  beginAtomId: number,
+  endAtomId: number,
+) {
+  (sgroup.item?.atoms as number[]).forEach((atomId) => {
+    if (beginAtomId === atomId || endAtomId === atomId) {
+      if (
+        !(sgroup.item as SGroup)
+          .getAttachmentPoints()
+          .map((attachmentPoint) => attachmentPoint.atomId)
+          .includes(atomId)
+      )
+        sgroup.item?.addAttachmentPoint(
+          new SGroupAttachmentPoint(atomId, undefined, undefined),
+        );
+    }
+  });
+}
+
+export function removeAttachmentPointFromSuperatom(
+  sgroup: ReSGroup,
+  beginAtomId: number | undefined,
+  endAtomId: number | undefined,
+  action: Action,
+  restruct: ReStruct,
+) {
+  (sgroup.item?.atoms as number[]).forEach((atomId) => {
+    if (beginAtomId !== atomId && endAtomId !== atomId) {
+      return;
+    }
+
+    const anotherSideAtomId = beginAtomId === atomId ? endAtomId : beginAtomId;
+    action.mergeWith(
+      fromSgroupAttachmentPointRemove(
+        restruct,
+        sgroup.item?.id as number,
+        atomId,
+        anotherSideAtomId,
+        false,
+      ),
+    );
+  });
 }

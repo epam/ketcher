@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,57 +14,80 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { BaseCallProps, BaseProps } from '../../../modal.types';
-import { FC, useEffect, useState } from 'react';
-import { Dialog } from '../../../../components';
+import type { BaseCallProps, BaseProps } from '../../../modal.types';
+import { type FC, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Dialog,
+  type DialogParams,
+  LoadingCircles,
+} from '../../../../components';
 import classes from './Open.module.less';
 import Recognize from '../../process/Recognize/Recognize';
 import { fileOpener } from '../../../../../utils/';
 import { DialogActionButton } from './components/DialogActionButton';
 import { ViewSwitcher } from './components/ViewSwitcher';
-import { getFormatMimeTypeByFileName } from 'ketcher-core';
-import { useDispatch } from 'react-redux';
-import { load } from 'src/script/ui/state/shared';
+import { getFormatMimeTypeByFileName, ketcherProvider } from 'ketcher-core';
+import { useAppContext } from 'src/hooks';
+
+type OpenResult = {
+  structStr: string;
+  fragment: boolean;
+  'input-format'?: string;
+};
 
 interface OpenProps {
-  server: any;
+  server: unknown;
   errorHandler: (err: string) => void;
   isRecognizeDisabled: boolean;
   isAnalyzingFile: boolean;
-  ignoreChiralFlag: boolean;
 }
 
 type Props = OpenProps &
   Pick<BaseProps, 'className'> &
-  BaseCallProps & { onImageUpload: (file: File) => void };
+  BaseCallProps<OpenResult> & { onImageUpload: (file: File) => void };
 
 const MODAL_STATES = {
   idle: 'idle',
   textEditor: 'textEditor',
   imageRec: 'imageRec',
+  presentationViewer: 'presentationViewer',
 };
 
-const FooterContent = ({ structStr, openHandler, copyHandler, onCancel }) => {
+const FooterContent = ({
+  structStr,
+  openHandler,
+  copyHandler,
+  onCancel,
+  isAddToCanvasDisabled,
+}) => {
+  const { t } = useTranslation(['common', 'dialogs']);
   return (
     <div className={classes.footerContent}>
-      <button onClick={onCancel} className={classes.cancelButton}>
-        Cancel
+      <button
+        onClick={onCancel}
+        className={classes.cancelButton}
+        data-testid="cancel-button"
+      >
+        {t('common:button.cancel')}
       </button>
       <div className={classes.buttonsContainer}>
         <DialogActionButton
           key="openButton"
-          disabled={!structStr}
+          disabled={!structStr.trim()}
           clickHandler={openHandler}
           styles={classes.openButton}
-          label="Open as New Project"
+          label={t('dialogs:document.open.openAsNewProject')}
+          testId="open-as-new-button"
         />
         <DialogActionButton
           key="copyButton"
-          disabled={!structStr}
+          disabled={!structStr.trim() || isAddToCanvasDisabled}
           clickHandler={copyHandler}
           styles={classes.copyButton}
-          label="Add to Canvas"
-          title="Structure will be loaded as fragment and added to Clipboard"
+          label={t('dialogs:shared.addToCanvas')}
+          title={t('dialogs:shared.addToCanvasTooltip')}
+          testId="add-to-canvas-button"
         />
       </div>
     </div>
@@ -78,49 +101,72 @@ const Open: FC<Props> = (props) => {
     errorHandler,
     isAnalyzingFile,
     isRecognizeDisabled,
-    /* eslint-disable @typescript-eslint/no-unused-vars */
-    ignoreChiralFlag,
-    /* eslint-enable @typescript-eslint/no-unused-vars */
     ...rest
   } = props;
 
   const [structStr, setStructStr] = useState<string>('');
+  const [structList, setStructList] = useState<string[]>([]);
   const [fileName, setFileName] = useState<string>('');
-  const [opener, setOpener] = useState<any>();
   const [currentState, setCurrentState] = useState(MODAL_STATES.idle);
-  const dispatch = useDispatch();
-  useEffect(() => {
-    if (server) {
-      fileOpener(server).then((chosenOpener) => {
-        setOpener({ chosenOpener });
-      });
-    }
-  }, [server]);
+  const [isLoading, setIsLoading] = useState(false);
+  const { t } = useTranslation(['dialogs']);
+  const { ketcherId } = useAppContext();
+  const ketcher = useMemo(
+    () => ketcherProvider.getKetcher(ketcherId),
+    [ketcherId],
+  );
 
-  const onFileLoad = (files) => {
+  const onFileLoad = (files: File[]) => {
+    const windowContext = globalThis as unknown as Record<string, unknown>;
+    if (windowContext.isKetcherFullscreenBeforeFilePicker) {
+      void document.documentElement.requestFullscreen?.().catch(() => {
+        // Restore fullscreen if it was active before file picker opened
+      });
+      windowContext.isKetcherFullscreenBeforeFilePicker = false;
+    }
+
+    setIsLoading(true);
     const onLoad = (fileContent) => {
-      setStructStr(fileContent);
-      setCurrentState(MODAL_STATES.textEditor);
+      if (fileContent.isPPTX) {
+        if (fileContent.structures.length === 0 && files[0].size > 0) {
+          errorHandler(t('dialogs:document.open.passwordProtectedError'));
+        }
+        setStructStr('');
+        setStructList(fileContent.structures);
+        setCurrentState(MODAL_STATES.presentationViewer);
+      } else {
+        setStructStr(fileContent);
+        setCurrentState(MODAL_STATES.textEditor);
+      }
+      setIsLoading(false);
     };
-    const onError = () => errorHandler('Error processing file');
+    const onError = () => {
+      setIsLoading(false);
+      errorHandler(t('dialogs:document.open.errorProcessingFile'));
+    };
 
     setFileName(files[0].name);
-    opener.chosenOpener(files[0]).then(onLoad, onError);
+    void (async () => {
+      let fileContent;
+      try {
+        const chosenOpener = await fileOpener(server);
+        fileContent = await chosenOpener(files[0]);
+      } catch {
+        onError();
+        return;
+      }
+      onLoad(fileContent);
+    })();
   };
 
-  const onImageLoad = (files) => {
+  const onImageLoad = (files: File[]) => {
     onImageUpload(files[0]);
     setCurrentState(MODAL_STATES.imageRec);
   };
 
   // @TODO after Recognize is refactored this will not be necessary
   // currently not destructuring onOk with other props so we can pass it with ...rest to Recognize below
-
-  const onOk = async (res) => {
-    await dispatch(
-      load(res.structStr, { badHeaderRecover: true, fragment: res.fragment }),
-    );
-  };
+  const { onOk } = rest;
 
   const copyHandler = () => {
     const format = getFormatMimeTypeByFileName(fileName);
@@ -128,32 +174,39 @@ const Open: FC<Props> = (props) => {
   };
 
   const openHandler = () => {
-    onOk({ structStr, fragment: false });
+    setIsLoading(true);
+    setTimeout(() => {
+      onOk({ structStr, fragment: false });
+      setIsLoading(false);
+    }, 0);
   };
 
-  const withFooterContent =
-    currentState === MODAL_STATES.textEditor && !isAnalyzingFile;
+  const hasFooterContent =
+    (currentState === MODAL_STATES.textEditor ||
+      currentState === MODAL_STATES.presentationViewer) &&
+    !isAnalyzingFile;
 
   // @TODO after refactoring of Recognize modal
   // add Recognize rendering logic into ViewSwitcher component here
   if (currentState === MODAL_STATES.imageRec) {
     return <Recognize {...rest} />;
   }
-
   return (
     <Dialog
-      title="Open structure"
+      title={t('dialogs:document.open.dialogTitle')}
       className={classes.open}
-      params={rest}
+      // Dialog expects a looser `onOk` result type
+      params={rest as DialogParams}
       result={() => null}
       data-testid="openStructureModal"
       footerContent={
-        withFooterContent ? (
+        hasFooterContent ? (
           <FooterContent
             structStr={structStr}
             openHandler={openHandler}
             copyHandler={copyHandler}
             onCancel={rest.onCancel}
+            isAddToCanvasDisabled={ketcher.editor.render.options.viewOnlyMode}
           />
         ) : undefined
       }
@@ -173,10 +226,16 @@ const Open: FC<Props> = (props) => {
         structStr={structStr}
         inputHandler={setStructStr}
         autoFocus
+        structList={structList}
       />
+      {isLoading && (
+        <div className={classes.loadingContainer}>
+          <LoadingCircles />
+        </div>
+      )}
     </Dialog>
   );
 };
 
-export type { OpenProps };
+export type { OpenProps, OpenResult };
 export default Open;

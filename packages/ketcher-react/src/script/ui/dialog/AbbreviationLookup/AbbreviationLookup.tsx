@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,21 +15,22 @@
  ***************************************************************************/
 
 import {
-  ChangeEvent,
-  CSSProperties,
-  FocusEvent,
-  KeyboardEvent,
-  MutableRefObject,
-  SyntheticEvent,
+  type ChangeEvent,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MutableRefObject,
+  type SyntheticEvent,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import assert from 'assert';
+import { useTranslation } from 'react-i18next';
+import { assert } from 'ketcher-core';
 import { Icon } from 'components';
 import MuiAutocomplete, {
-  AutocompleteChangeReason,
+  type AutocompleteChangeReason,
 } from '@mui/material/Autocomplete';
 import { KETCHER_ROOT_NODE_CSS_SELECTOR } from 'src/constants';
 import classes from './AbbreviationLookup.module.less';
@@ -44,14 +45,10 @@ import {
   highlightOptionLabel,
 } from './AbbreviationLookup.utils';
 import {
-  AbbreviationOption,
+  type AbbreviationOption,
   AbbreviationType,
 } from './AbbreviationLookup.types';
-import {
-  ABBREVIATION_LOOKUP_TEST_ID,
-  NO_MATCHING_RESULTS_LABEL,
-  START_TYPING_NOTIFICATION_LABEL,
-} from './AbbreviationLookup.constants';
+import { ABBREVIATION_LOOKUP_TEST_ID } from './AbbreviationLookup.constants';
 import { CLIP_AREA_BASE_CLASS } from '../../component/cliparea/cliparea';
 
 interface Props {
@@ -59,14 +56,15 @@ interface Props {
 }
 
 export const AbbreviationLookup = ({ options }: Props) => {
-  const inputRef = useRef<HTMLInputElement | null>();
-  const autocompleteRef = useRef<HTMLInputElement | null>();
+  const { t } = useTranslation('dialogs');
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const autocompleteRef = useRef<HTMLInputElement | null>(null);
 
   const dispatch = useDispatch();
 
   const cursorPosition = useSelector(selectCursorPosition);
   const usedCursorPositionRef = useRef(cursorPosition);
-  const [portalStyle, setPortalSize] = useState({} as CSSProperties);
+  const [portalStyle, setPortalStyle] = useState({} as CSSProperties);
 
   const initialLookupValue = useSelector(selectAbbreviationLookupValue);
   const [lookupValue, setLookupValue] = useState(initialLookupValue);
@@ -75,8 +73,6 @@ export const AbbreviationLookup = ({ options }: Props) => {
   );
 
   useLayoutEffect(() => {
-    inputRef.current?.focus();
-
     const containerHeight = autocompleteRef.current?.offsetHeight ?? 0;
     const containerWidth = autocompleteRef.current?.offsetWidth ?? 0;
 
@@ -93,10 +89,12 @@ export const AbbreviationLookup = ({ options }: Props) => {
     const left = Math.min(Math.max(0, calculatedLeft), maxLeft);
     const top = Math.min(Math.max(0, calculatedTop), maxTop);
 
-    setPortalSize({
+    setPortalStyle({
       left: `${left}px`,
       top: `${top}px`,
     });
+
+    inputRef.current?.focus();
 
     // TODO extract to a separate hook or utils
     return () => {
@@ -121,11 +119,11 @@ export const AbbreviationLookup = ({ options }: Props) => {
       return;
     }
 
-    if (option.type === AbbreviationType.Template) {
-      dispatch(onAction({ tool: 'template', opts: option.template }));
-    } else {
-      dispatch(onAction({ tool: 'atom', opts: option.element }));
-    }
+    dispatch(
+      option.type === AbbreviationType.Template
+        ? onAction({ tool: 'template', opts: option.template })
+        : onAction({ tool: 'atom', opts: option.element }),
+    );
 
     closePanel();
   };
@@ -163,8 +161,8 @@ export const AbbreviationLookup = ({ options }: Props) => {
         autoHighlight
         noOptionsText={
           loweredLookupValue
-            ? NO_MATCHING_RESULTS_LABEL
-            : START_TYPING_NOTIFICATION_LABEL
+            ? t('toolbox.abbreviationLookup.noMatchingResults')
+            : t('toolbox.abbreviationLookup.startTypingPrompt')
         }
         classes={{
           option: classes.optionItem,
@@ -194,13 +192,14 @@ export const AbbreviationLookup = ({ options }: Props) => {
                   setLookupValue(event.target.value);
                   setLoweredLookupValue(event.target.value.toLowerCase());
                 }}
+                data-testid={`AbbreviationLookup-input`}
               />
             </div>
           );
         }}
         renderOption={(props, option) => {
           return (
-            <li {...props} title={option.label}>
+            <li {...props} title={option.label} key={option.label}>
               <div className={classes.optionItemContent}>
                 {highlightOptionLabel(option, loweredLookupValue)}
               </div>

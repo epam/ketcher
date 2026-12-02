@@ -1,4 +1,5 @@
 import { Atom, AttachmentPoints, radicalElectrons } from 'domain/entities/atom';
+import { SettingsManager } from 'utilities';
 
 describe('radicalElectrons', () => {
   it('should return 1 if passed radical is Douplet (value = 2)', () => {
@@ -99,6 +100,11 @@ describe('Atom', () => {
   });
 
   describe('attrGetDefault static function', () => {
+    it('ignores inherited property names', () => {
+      expect(Atom.attrGetDefault('constructor')).toBeUndefined();
+      expect(Atom.attrGetDefault('toString')).toBeUndefined();
+    });
+
     it('should return default attr if value is in attrsList', () => {
       expect(Atom.attrGetDefault('label')).toBe('C');
     });
@@ -157,6 +163,19 @@ describe('Atom', () => {
       };
       const atom = new Atom(paramsWithHCount);
       expect(atom.isQuery()).toBeTruthy();
+    });
+
+    it.each([
+      { queryProperties: { ringMembership: 0 } },
+      { queryProperties: { ringSize: 0 } },
+      { queryProperties: { connectivity: 0 } },
+    ])('should return true for zero-valued query properties', (queryParams) => {
+      const atom = new Atom({
+        ...hydrogenParams,
+        ...queryParams,
+      });
+
+      expect(atom.isQuery()).toBe(true);
     });
 
     it('should return falsy value if it is default atom', () => {
@@ -304,7 +323,7 @@ describe('Atom', () => {
     it('should return false if atom has rgLabel', () => {
       const paramsWithRgLabel = {
         ...hydrogenParams,
-        rglabel: 'test',
+        rglabel: 1,
       };
 
       const atom = new Atom(paramsWithRgLabel);
@@ -415,7 +434,200 @@ describe('Atom', () => {
       expect(litium.valence).toBe(1);
     });
 
+    it('should allow nitrogen valence 5 with five connections', () => {
+      const nitrogenParams = {
+        ...hydrogenParams,
+        label: 'N',
+        implicitH: 0,
+      };
+
+      const nitrogen = new Atom(nitrogenParams);
+      expect(nitrogen.calcValence(5)).toBe(true);
+      expect(nitrogen.valence).toBe(5);
+      expect(nitrogen.implicitH).toBe(0);
+      expect(nitrogen.badConn).toBe(false);
+    });
+
+    it('should use implicit H count query property for carbon', () => {
+      const carbon = new Atom({
+        ...hydrogenParams,
+        label: 'C',
+        charge: null,
+        implicitHCount: 8,
+        isotope: null,
+      });
+
+      expect(carbon.calcValence(0)).toBe(true);
+      expect(carbon.valence).toBe(4);
+      expect(carbon.implicitH).toBe(8);
+      expect(carbon.badConn).toBe(false);
+    });
+
+    it('should continue using implicit H count query property for heteroatoms', () => {
+      const nitrogen = new Atom({
+        ...hydrogenParams,
+        label: 'N',
+        charge: null,
+        implicitHCount: 4,
+        isotope: null,
+      });
+
+      expect(nitrogen.calcValence(0)).toBe(true);
+      expect(nitrogen.valence).toBe(3);
+      expect(nitrogen.implicitH).toBe(4);
+      expect(nitrogen.badConn).toBe(false);
+    });
+
+    it('should set valence = 2 for Platinum with 2 or fewer connections', () => {
+      const platinumParams = {
+        ...hydrogenParams,
+        label: 'Pt',
+        charge: null,
+      };
+
+      const platinum = new Atom(platinumParams);
+      expect(platinum.calcValence(2)).toBe(true);
+      expect(platinum.valence).toBe(2);
+      expect(platinum.implicitH).toBe(0);
+      expect(platinum.badConn).toBe(false);
+    });
+
+    it('should set valence = 4 for Platinum with 3-4 connections', () => {
+      const platinumParams = {
+        ...hydrogenParams,
+        label: 'Pt',
+        charge: null,
+      };
+
+      const platinum = new Atom(platinumParams);
+      expect(platinum.calcValence(4)).toBe(true);
+      expect(platinum.valence).toBe(4);
+      expect(platinum.implicitH).toBe(0);
+      expect(platinum.badConn).toBe(false);
+    });
+
+    it('should return false for Platinum with more than 4 connections', () => {
+      const platinumParams = {
+        ...hydrogenParams,
+        label: 'Pt',
+        charge: null,
+      };
+
+      const platinum = new Atom(platinumParams);
+      expect(platinum.calcValence(5)).toBe(false);
+      expect(platinum.badConn).toBe(true);
+    });
+
+    it('should handle Platinum with charge correctly', () => {
+      const platinumWithChargeParams = {
+        ...hydrogenParams,
+        label: 'Pt',
+        charge: 2,
+      };
+
+      const platinum = new Atom(platinumWithChargeParams);
+      // With charge +2 and 2 connections: connectionCount + radicalCount + absCharge = 2 + 0 + 2 = 4
+      // This should use valence 4
+      expect(platinum.calcValence(2)).toBe(true);
+      expect(platinum.valence).toBe(4);
+      expect(platinum.implicitH).toBe(0);
+      expect(platinum.badConn).toBe(false);
+    });
+
     // TODO: Add other test cases for calcValence function
+  });
+
+  describe('calcValence - biovia-2017 valence mode', () => {
+    afterEach(() => {
+      SettingsManager.valenceMode = 'default';
+    });
+
+    it.each(['Al', 'Li', 'Be', 'Sn', 'Bi', 'Pt', 'Fe'])(
+      'should give metal %p zero valence and zero implicit H when unconnected in biovia-2017 mode',
+      (label) => {
+        SettingsManager.valenceMode = 'biovia-2017';
+        const atom = new Atom({ ...hydrogenParams, label, charge: null });
+
+        expect(atom.calcValence(0)).toBe(true);
+        expect(atom.valence).toBe(0);
+        expect(atom.implicitH).toBe(0);
+        expect(atom.badConn).toBe(false);
+      },
+    );
+
+    it.each(['Al', 'Li', 'Be', 'Sn', 'Bi', 'Pt', 'Fe'])(
+      'should give metal %p valence equal to its connection count and zero implicit H in biovia-2017 mode',
+      (label) => {
+        SettingsManager.valenceMode = 'biovia-2017';
+        const atom = new Atom({ ...hydrogenParams, label, charge: null });
+
+        expect(atom.calcValence(1)).toBe(true);
+        expect(atom.valence).toBe(1);
+        expect(atom.implicitH).toBe(0);
+        expect(atom.badConn).toBe(false);
+      },
+    );
+
+    it.each(['Al', 'Li', 'Pt'])(
+      'should keep pre-existing (non-zero) default valence for metal %p when mode is default',
+      (label) => {
+        SettingsManager.valenceMode = 'default';
+        const atom = new Atom({ ...hydrogenParams, label, charge: null });
+
+        expect(atom.calcValence(0)).toBe(true);
+        expect(atom.valence).not.toBe(0);
+      },
+    );
+
+    it.each(['Al', 'Li', 'Pt'])(
+      'should keep pre-existing (non-zero) default valence for metal %p when mode is biovia-2009',
+      (label) => {
+        SettingsManager.valenceMode = 'biovia-2009';
+        const atom = new Atom({ ...hydrogenParams, label, charge: null });
+
+        expect(atom.calcValence(0)).toBe(true);
+        expect(atom.valence).not.toBe(0);
+      },
+    );
+
+    it.each(['C', 'N', 'O', 'Cl', 'Si', 'B'])(
+      'should leave non-metal/metalloid %p valence unaffected by biovia-2017 mode',
+      (label) => {
+        const atomDefault = new Atom({
+          ...hydrogenParams,
+          label,
+          charge: null,
+        });
+        SettingsManager.valenceMode = 'default';
+        atomDefault.calcValence(0);
+        const defaultValence = atomDefault.valence;
+        const defaultImplicitH = atomDefault.implicitH;
+
+        const atomBiovia2017 = new Atom({
+          ...hydrogenParams,
+          label,
+          charge: null,
+        });
+        SettingsManager.valenceMode = 'biovia-2017';
+        atomBiovia2017.calcValence(0);
+
+        expect(atomBiovia2017.valence).toBe(defaultValence);
+        expect(atomBiovia2017.implicitH).toBe(defaultImplicitH);
+      },
+    );
+
+    it('should still honor an explicit implicitHCount override for a metal in biovia-2017 mode', () => {
+      SettingsManager.valenceMode = 'biovia-2017';
+      const atom = new Atom({
+        ...hydrogenParams,
+        label: 'Al',
+        charge: null,
+        implicitHCount: 2,
+      });
+
+      expect(atom.calcValence(0)).toBe(true);
+      expect(atom.implicitH).toBe(2);
+    });
   });
 
   describe('calcValenceMinusHyd', () => {

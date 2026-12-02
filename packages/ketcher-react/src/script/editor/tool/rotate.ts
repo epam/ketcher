@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,11 +15,12 @@
  ***************************************************************************/
 
 import {
-  Atom,
-  Bond,
-  FlipDirection,
+  type Atom,
+  type Bond,
+  type FlipDirection,
+  type Vec2,
+  Action,
   FunctionalGroup,
-  Vec2,
   fromFlip,
   fromItemsFuse,
   fromRotate,
@@ -27,12 +28,22 @@ import {
   getItemsToFuse,
   isAttachmentBond,
   vectorUtils,
+  getRelatedSGroupsBySelection,
+  MonomerMicromolecule,
+  RotateMonomerOperation,
+  CoordinateTransformation,
+  assert,
 } from 'ketcher-core';
-import assert from 'assert';
 import { intersection, throttle } from 'lodash';
-import Editor, { Selection } from '../Editor';
-import { Tool } from './Tool';
+import type { Editor, Selection } from '../Editor';
+import type { MergeItems, MoveDragContext, Tool } from './Tool';
 import { normalizeAngle } from '../utils/normalizeAngle';
+
+interface RotateDragContext extends MoveDragContext {
+  angle1: number;
+  angle?: number;
+  mergeItems?: MergeItems;
+}
 
 type SnapMode = 'one-bond' | 'multiple-bonds';
 type SnapInfo = {
@@ -59,7 +70,7 @@ const ANGLE_INDICATOR_VISIBLE_DELTA = Math.PI / 9; // 20 degrees
 
 class RotateTool implements Tool {
   private readonly editor: Editor;
-  dragCtx: any;
+  dragCtx?: RotateDragContext;
   isNotActiveTool = true;
   private centerAtomId?: number;
   private snapInfo: SnapInfo | null = null;
@@ -67,18 +78,20 @@ class RotateTool implements Tool {
   constructor(editor: Editor, flipDirection?: FlipDirection) {
     this.editor = editor;
 
-    if (flipDirection) {
-      const selectionCenter = this.getCenter();
-      const canvasCenter = this.reStruct.getVBoxObj().centre();
-      const action = fromFlip(
-        this.reStruct,
-        this.selection,
-        flipDirection,
-        selectionCenter || canvasCenter,
-      );
-      editor.update(action);
-      editor.rotateController.rerender();
+    if (!flipDirection) {
+      return;
     }
+
+    const selectionCenter = this.getCenter();
+    const canvasCenter = this.reStruct.getVBoxObj().centre();
+    const action = fromFlip(
+      this.reStruct,
+      this.selection,
+      flipDirection,
+      selectionCenter || canvasCenter,
+    );
+    editor.update(action);
+    editor.rotateController.rerender();
   }
 
   private get reStruct() {
@@ -112,6 +125,8 @@ class RotateTool implements Tool {
   }
 
   getCenter() {
+    this.centerAtomId = undefined;
+
     if (!this.selection) {
       return;
     }
@@ -126,10 +141,10 @@ class RotateTool implements Tool {
 
     if (attachmentBonds.size > 1) {
       /**
-       *  Handle multiple attachment bonds with one intersection:
-       *               0    (selected atom)
-       *             / | \  (bonds)
-       */
+      Handle multiple attachment bonds with one intersection:
+                   0    (selected atom)
+                 / | \  (bonds)
+      */
       const bondPoints: [number, number][] = [];
       attachmentBonds.forEach((bond) => {
         bondPoints.push([bond.begin, bond.end]);
@@ -144,34 +159,41 @@ class RotateTool implements Tool {
       }
     } else if (attachmentBonds.size === 1) {
       /**
-       * Handle one attachment bond:
-       * 1. the bond is unselected
-       *          0  (selected atom) --> center
-       *          |  (unselected bond)
-       *          o  (unselected atom)
-       * 2. the bond is selected
-       *          0  (selected atom)
-       *          |  (selected bond)
-       *          o  (unselected atom) --> center
-       */
+      Handle one attachment bond:
+      1. the bond is unselected
+               0  (selected atom) --> center
+               |  (unselected bond)
+               o  (unselected atom)
+      2. the bond is selected
+               0  (selected atom)
+               |  (selected bond)
+               o  (unselected atom) --> center
+      */
       const attachmentBondId = attachmentBonds.keys().next().value as number;
       const attachmentBond = attachmentBonds.get(attachmentBondId) as Bond;
-      this.centerAtomId = [attachmentBond.begin, attachmentBond.end].find(
+      const centerAtomId = [attachmentBond.begin, attachmentBond.end].find(
         (atomId) =>
           this.selection?.bonds?.includes(attachmentBondId)
             ? !visibleAtoms.includes(atomId)
             : visibleAtoms.includes(atomId),
-      ) as number;
-      center = this.struct.atoms.get(this.centerAtomId)?.pp;
+      );
+      const centerAtom =
+        centerAtomId === undefined
+          ? undefined
+          : this.struct.atoms.get(centerAtomId);
+      if (centerAtom) {
+        this.centerAtomId = centerAtomId;
+        center = centerAtom.pp;
+      }
     }
 
     const { texts, rxnArrows, rxnPluses } = this.selection;
     if (
       !center &&
-      (visibleAtoms.length ||
-        texts?.length ||
-        rxnArrows?.length ||
-        rxnPluses?.length)
+      (visibleAtoms.length > 0 ||
+        (texts?.length ?? 0) > 0 ||
+        (rxnArrows?.length ?? 0) > 0 ||
+        (rxnPluses?.length ?? 0) > 0)
     ) {
       center = this.reStruct.getSelectionBoxCenter({
         atoms: visibleAtoms,
@@ -185,82 +207,144 @@ class RotateTool implements Tool {
   }
 
   mousemove = throttle((event) => {
-    if (!this.dragCtx) {
+    if (this.dragCtx) {
+      const dragCtx = this.dragCtx;
+
+      const mousePos = CoordinateTransformation.pageToModel(
+        event,
+        this.editor.render,
+      );
+      const mouseMoveAngle =
+        vectorUtils.calcAngle(dragCtx.xy0, mousePos) - dragCtx.angle1;
+
+      let rotateAngle = mouseMoveAngle;
+      this.reStruct.clearSnappingBonds();
+      if (this.snapInfo) {
+        this.snapInfo.snapAngleDrawingProps = null;
+      }
+      if (!event.ctrlKey) {
+        const [isSnapping, rotateAngleWithSnapping] = this.snap(mouseMoveAngle);
+        rotateAngle = isSnapping
+          ? rotateAngleWithSnapping
+          : vectorUtils.fracAngle(mouseMoveAngle, null);
+      }
+
+      const rotateAngleInDegrees = vectorUtils.degrees(rotateAngle);
+      if (!('angle' in dragCtx) || dragCtx.angle !== rotateAngleInDegrees) {
+        dragCtx.action?.perform(this.reStruct);
+
+        dragCtx.angle = rotateAngleInDegrees;
+        dragCtx.action = fromRotate(
+          this.reStruct,
+          this.selection,
+          dragCtx.xy0,
+          rotateAngle,
+        );
+
+        this.editor.event.message.dispatch({
+          info: rotateAngleInDegrees + 'º',
+        });
+
+        const expSel = this.editor.explicitSelected();
+        dragCtx.mergeItems = getItemsToFuse(this.editor, expSel);
+        this.editor.hover(getHoverToFuse(dragCtx.mergeItems), null, event);
+
+        this.editor.update(dragCtx.action, true);
+      }
+    } else {
       this.editor.hover(null, null, event);
-      return true;
     }
-
-    const dragCtx = this.dragCtx;
-
-    const mousePos = this.editor.render.page2obj(event);
-    const mouseMoveAngle =
-      vectorUtils.calcAngle(dragCtx.xy0, mousePos) - dragCtx.angle1;
-
-    let rotateAngle = mouseMoveAngle;
-    this.reStruct.clearSnappingBonds();
-    if (this.snapInfo) {
-      this.snapInfo.snapAngleDrawingProps = null;
-    }
-    if (!event.ctrlKey) {
-      const [isSnapping, rotateAngleWithSnapping] = this.snap(mouseMoveAngle);
-      rotateAngle = isSnapping
-        ? rotateAngleWithSnapping
-        : vectorUtils.fracAngle(mouseMoveAngle, null);
-    }
-
-    const rotateAngleInDegrees = vectorUtils.degrees(rotateAngle);
-    if ('angle' in dragCtx && dragCtx.angle === rotateAngleInDegrees) {
-      return true;
-    }
-
-    if ('action' in dragCtx) {
-      dragCtx.action.perform(this.reStruct);
-    }
-
-    dragCtx.angle = rotateAngleInDegrees;
-    dragCtx.action = fromRotate(
-      this.reStruct,
-      this.selection,
-      dragCtx.xy0,
-      rotateAngle,
-    );
-
-    this.editor.event.message.dispatch({ info: rotateAngleInDegrees + 'º' });
-
-    const expSel = this.editor.explicitSelected();
-    dragCtx.mergeItems = getItemsToFuse(this.editor, expSel);
-    this.editor.hover(getHoverToFuse(dragCtx.mergeItems), null, event);
-
-    this.editor.update(dragCtx.action, true);
     return true;
   }, 40); // 25fps
 
   mouseup() {
-    if (!this.dragCtx) {
-      return true;
+    if (this.dragCtx) {
+      this.reStruct.clearSnappingBonds();
+      this.editor.update(true);
+
+      const dragCtx = this.dragCtx;
+
+      let isMergingSGroup = false;
+
+      const { atoms, bonds } = dragCtx.mergeItems ?? {};
+
+      atoms?.forEach((dst: number, src: number) => {
+        if (
+          this.struct.isAtomFromMacromolecule(src) ||
+          this.struct.isAtomFromMacromolecule(dst)
+        ) {
+          isMergingSGroup = true;
+        }
+      });
+      bonds?.forEach((dst: number, src: number) => {
+        if (
+          this.struct.isBondFromMacromolecule(src) ||
+          this.struct.isBondFromMacromolecule(dst)
+        ) {
+          isMergingSGroup = true;
+        }
+      });
+
+      let action = dragCtx.action ?? new Action();
+
+      if (!isMergingSGroup) {
+        action = fromItemsFuse(this.reStruct, dragCtx.mergeItems).mergeWith(
+          action,
+        );
+      }
+
+      if (this.selection?.atoms) {
+        const sGroups = getRelatedSGroupsBySelection(
+          this.struct,
+          this.selection?.atoms,
+        );
+        const monomerSGroups: MonomerMicromolecule[] = [];
+        sGroups.forEach((sGroup) => {
+          if (sGroup instanceof MonomerMicromolecule) {
+            monomerSGroups.push(sGroup);
+          }
+        });
+        // If at least one monomer in the selection is expanded, every
+        // monomer (including collapsed ones) gets its rotation metadata
+        // assigned, matching the atom-transform behavior in `fromRotate`.
+        // If none are expanded, no monomer gets a `RotateMonomerOperation`
+        // since their atoms were only rigidly translated, not rotated.
+        const hasExpandedMonomer = monomerSGroups.some((sGroup) =>
+          sGroup.isExpanded(),
+        );
+        const monomerRotateAction = new Action();
+        if (hasExpandedMonomer) {
+          monomerSGroups.forEach((sGroup) => {
+            const angleInRadians = ((dragCtx.angle ?? 0) * Math.PI) / 180;
+            monomerRotateAction.addOp(
+              new RotateMonomerOperation({
+                id: sGroup.id,
+                value: angleInRadians,
+              }),
+            );
+          });
+        }
+        // `perform` executes the rotation and returns the inverted action
+        // (the one that must go into the undo history). Merging the
+        // un-inverted `monomerRotateAction` here instead would make `undo`
+        // re-apply the rotation instead of reverting it.
+        const invertedMonomerRotateAction = monomerRotateAction.perform(
+          this.reStruct,
+        );
+        action = action.mergeWith(invertedMonomerRotateAction);
+      }
+
+      delete this.dragCtx;
+      this.editor.update(action);
+
+      if (dragCtx.mergeItems) {
+        this.editor.selection(null);
+      }
+
+      this.editor.event.message.dispatch({
+        info: false,
+      });
     }
-
-    this.reStruct.clearSnappingBonds();
-    this.editor.update(true);
-
-    const dragCtx = this.dragCtx;
-
-    const action = dragCtx.action
-      ? fromItemsFuse(this.reStruct, dragCtx.mergeItems).mergeWith(
-          dragCtx.action,
-        )
-      : fromItemsFuse(this.reStruct, dragCtx.mergeItems);
-    delete this.dragCtx;
-
-    this.editor.update(action);
-
-    if (dragCtx.mergeItems) {
-      this.editor.selection(null);
-    }
-
-    this.editor.event.message.dispatch({
-      info: false,
-    });
     return true;
   }
 
@@ -279,7 +363,11 @@ class RotateTool implements Tool {
     }
 
     const centerAtom = this.struct.atoms.get(this.centerAtomId);
-    assert(centerAtom != null);
+    if (!centerAtom) {
+      this.centerAtomId = undefined;
+      this.snapInfo = null;
+      return;
+    }
     const {
       rotatableHalfBondIds,
       rotatableHalfBondAngles,

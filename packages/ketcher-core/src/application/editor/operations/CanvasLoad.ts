@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,10 +14,11 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { BaseOperation } from './base';
+import { BaseOperation } from './BaseOperation';
 import { OperationType } from './OperationType';
-import { ReStruct } from '../../render';
-import { Struct } from 'domain/entities';
+import type { ReStruct } from '../../render';
+import type { Struct } from 'domain/entities/struct';
+import { KetcherLogger } from 'utilities';
 
 export class CanvasLoad extends BaseOperation {
   data: {
@@ -30,13 +31,21 @@ export class CanvasLoad extends BaseOperation {
   }
 
   execute(restruct: ReStruct) {
+    KetcherLogger.log('CanvasLoad.execute(), start');
+    if (restruct.molecule === this.data.struct)
+      throw new Error(
+        `Unexpected data.struct loaded is equal to the restruct.molecule current`,
+      );
+
+    // Remove the drawn elements of the current structure before the new one is rendered
+    restruct.clearVisels();
     const oldStruct = restruct.molecule;
-    restruct.clearVisels(); // TODO: What is it?
     if (this.data.struct) {
-      restruct.render.setMolecule(this.data.struct);
+      restruct.render.setMolecule(this.data.struct, true);
     }
 
     this.data.struct = oldStruct;
+    KetcherLogger.log('CanvasLoad.execute(), end');
   }
 
   invert() {

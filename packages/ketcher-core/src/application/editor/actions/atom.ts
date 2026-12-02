@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,14 +14,12 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { Atom, Bond, RGroup, SGroupAttachmentPoint } from 'domain/entities';
+import { Atom, type AtomAttributes } from 'domain/entities/atom';
+import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
+import { RGroup } from 'domain/entities/rgroup';
 import {
   AtomAdd,
-  AtomAttr,
-  AtomDelete,
-  BondAdd,
-  BondAttr,
-  BondDelete,
+  AtomAttribute,
   CalcImplicitH,
   FragmentAdd,
   FragmentAddStereoAtom,
@@ -29,73 +27,121 @@ import {
   FragmentDeleteStereoAtom,
   SGroupAtomAdd,
 } from '../operations';
-import { atomGetAttr, atomGetDegree, atomGetSGroups } from './utils';
+import {
+  type AtomAttributeName,
+  atomGetAttribute,
+  atomGetSGroups,
+} from './utilities';
 import { fromRGroupFragment, fromUpdateIfThen } from './rgroup';
-import { removeAtomFromSgroupIfNeeded, removeSgroupIfNeeded } from './sgroup';
+import { fromBondStereoUpdate } from './bondStereo';
 
 import { Action } from './action';
-import { fromBondStereoUpdate } from './bond';
+import { isNumber } from 'lodash';
 import { without } from 'lodash/fp';
-import ReStruct from 'application/render/restruct/restruct';
-import assert from 'assert';
-import { SGroupAttachmentPointRemove } from '../operations/sgroup/sgroupAttachmentPoints';
+import type { Pile } from 'domain/entities/pile';
+import type { Point } from 'domain/entities/vec2';
+import type ReStruct from 'application/render/restruct/restruct';
+import { assert } from 'utilities';
+import { isAtomLabelAllowedByHapticBonds } from 'domain/helpers/hapticBond';
 
-export function fromAtomAddition(restruct, pos, atom) {
-  atom = Object.assign({}, atom);
+export function fromAtomAddition(
+  restruct: ReStruct,
+  pos: Point | null,
+  atom?: Partial<AtomAttributes>,
+  fragmentId: number | null = null,
+) {
+  const atomAttributes: Partial<AtomAttributes> = { ...atom };
   const action = new Action();
-  atom.fragment = (
-    action.addOp(new FragmentAdd().perform(restruct)) as FragmentAdd
-  ).frid;
 
-  const aid = (
-    action.addOp(new AtomAdd(atom, pos).perform(restruct)) as AtomAdd
-  ).data.aid;
+  if (fragmentId === null) {
+    const fragmentAdd = new FragmentAdd();
+    action.addOp(fragmentAdd.perform(restruct));
+    assert(fragmentAdd.frid !== null, 'Fragment was not added');
+    atomAttributes.fragment = fragmentAdd.frid;
+  } else {
+    atomAttributes.fragment = fragmentId;
+  }
+
+  const atomAdd = new AtomAdd(atomAttributes, pos ?? undefined);
+  action.addOp(atomAdd.perform(restruct));
+  const { aid } = atomAdd.data;
+  assert(aid !== null, 'Atom was not added');
   action.addOp(new CalcImplicitH([aid]).perform(restruct));
 
   return action;
 }
 
-export function fromAtomsAttrs(
+export function fromAtomsAttributes(
   restruct: ReStruct,
   ids: Array<number> | number,
-  attrs: any,
+  attributes: Partial<AtomAttributes> | null | undefined,
   reset: boolean | null,
 ) {
   const action = new Action();
   const aids = Array.isArray(ids) ? ids : [ids];
+  const atomAttributes = attributes ?? {};
+  // Object.keys is typed as string[]; Atom.attrlist is keyed by atom attribute names
+  const attributeNames = Object.keys(Atom.attrlist) as AtomAttributeName[];
 
   aids.forEach((atomId) => {
-    Object.keys(Atom.attrlist).forEach((key) => {
-      if (key === 'attachmentPoints' && !(key in attrs)) return;
-      if (!(key in attrs) && !reset) return;
+    const atom = restruct.molecule.atoms.get(atomId);
+    assert(atom != undefined);
 
-      const value = key in attrs ? attrs[key] : Atom.attrGetDefault(key);
+    const resultingLabel =
+      'label' in atomAttributes
+        ? atomAttributes.label
+        : reset
+          ? Atom.attrGetDefault('label')
+          : atom.label;
+    if (resultingLabel !== atom.label) {
+      if (
+        typeof resultingLabel !== 'string' ||
+        !isAtomLabelAllowedByHapticBonds(
+          restruct.molecule,
+          atomId,
+          resultingLabel,
+        )
+      ) {
+        return;
+      }
+    }
+
+    attributeNames.forEach((key) => {
+      const hasAttribute = Object.hasOwn(atomAttributes, key);
+      if (key === 'attachmentPoints' && !hasAttribute) return;
+      if (!reset && !hasAttribute) return;
+
+      const value = hasAttribute
+        ? atomAttributes[key]
+        : Atom.attrGetDefault(key);
 
       switch (key) {
         case 'stereoLabel':
-          if (key in attrs && value) {
-            action.addOp(new AtomAttr(atomId, key, value).perform(restruct));
+        case 'stereoParity': {
+          if (value && hasAttribute) {
+            action.addOp(
+              new AtomAttribute(atomId, key, value).perform(restruct),
+            );
           }
           break;
-        case 'stereoParity':
-          if (key in attrs && value) {
-            action.addOp(new AtomAttr(atomId, key, value).perform(restruct));
-          }
+        }
+        default: {
+          action.addOp(new AtomAttribute(atomId, key, value).perform(restruct));
           break;
-        default:
-          action.addOp(new AtomAttr(atomId, key, value).perform(restruct));
-          break;
+        }
       }
     });
 
     if (
       !reset &&
-      'label' in attrs &&
-      attrs.label !== null &&
-      attrs.label !== 'L#' &&
-      !('atomList' in attrs)
+      'label' in atomAttributes &&
+      atomAttributes.label !== null &&
+      atomAttributes.label !== 'L#' &&
+      !('atomList' in atomAttributes)
     ) {
-      action.addOp(new AtomAttr(atomId, 'atomList', null).perform(restruct));
+      action.addOp(
+        new AtomAttribute(atomId, 'atomList', null).perform(restruct),
+      );
     }
 
     action.addOp(new CalcImplicitH([atomId]).perform(restruct));
@@ -107,12 +153,9 @@ export function fromAtomsAttrs(
     }
     // when a heteroatom connects to an aromatic ring it's necessary to add a ImplicitHCount
     // property to this atom to specify the number of hydrogens on it.
-    const atom = restruct.molecule.atoms.get(atomId);
-    assert(atom != null);
-
     if (Atom.isInAromatizedRing(restruct.molecule, atomId)) {
       action.addOp(
-        new AtomAttr(atomId, 'implicitHCount', atom.implicitH).perform(
+        new AtomAttribute(atomId, 'implicitHCount', atom.implicitH).perform(
           restruct,
         ),
       );
@@ -122,187 +165,107 @@ export function fromAtomsAttrs(
   return action;
 }
 
-export function fromStereoAtomAttrs(restruct, aid, attrs, withReverse) {
-  const action = new Action();
-  const atom = restruct.molecule.atoms.get(aid);
-  if (atom) {
-    const frid = atom.fragment;
+export { fromStereoAtomAttributes as fromStereoAtomAttrs } from './bondStereo';
 
-    if ('stereoParity' in attrs) {
-      action.addOp(
-        new AtomAttr(aid, 'stereoParity', attrs.stereoParity).perform(restruct),
-      );
-    }
-    if ('stereoLabel' in attrs) {
-      action.addOp(
-        new AtomAttr(aid, 'stereoLabel', attrs.stereoLabel).perform(restruct),
-      );
-      if (attrs.stereoLabel === null) {
-        action.addOp(new FragmentDeleteStereoAtom(frid, aid).perform(restruct));
-      } else {
-        action.addOp(new FragmentAddStereoAtom(frid, aid).perform(restruct));
-      }
-    }
-    if (withReverse) action.operations.reverse();
-  }
-
-  return action;
-}
-
-export function fromAtomsFragmentAttr(restruct, aids, newfrid) {
+export function fromAtomsFragmentAttribute(
+  restruct: ReStruct,
+  aids: number[] | Pile<number>,
+  newfrid: number,
+) {
   const action = new Action();
 
   aids.forEach((aid) => {
     const atom = restruct.molecule.atoms.get(aid);
+    assert(atom !== undefined, `Atom ${aid} was not found`);
+    const sgroup = restruct.molecule.getGroupFromAtomId(aid);
     const oldfrid = atom.fragment;
-    action.addOp(new AtomAttr(aid, 'fragment', newfrid));
 
-    if (atom.stereoLabel !== null) {
-      action.addOp(new FragmentAddStereoAtom(newfrid, aid));
-      action.addOp(new FragmentDeleteStereoAtom(oldfrid, aid));
+    if (sgroup instanceof MonomerMicromolecule) {
+      return;
     }
+
+    action.addOp(new AtomAttribute(aid, 'fragment', newfrid));
+
+    if (atom.stereoLabel === null) {
+      return;
+    }
+
+    action.addOp(new FragmentAddStereoAtom(newfrid, aid));
+    action.addOp(new FragmentDeleteStereoAtom(oldfrid, aid));
   });
 
   return action.perform(restruct);
 }
 
-/**
- * @param restruct { ReStruct }
- * @param srcId { number }
- * @param dstId { number }
- * @return { Action }
- */
-export function fromAtomMerge(restruct, srcId, dstId) {
-  if (srcId === dstId) return new Action();
-
-  const fragAction = new Action();
-  mergeFragmentsIfNeeded(fragAction, restruct, srcId, dstId);
-
-  const action = new Action();
-
-  const atomNeighbors = restruct.molecule.atomGetNeighbors(srcId);
-  atomNeighbors.forEach((nei) => {
-    const bond = restruct.molecule.bonds.get(nei.bid);
-
-    if (dstId === bond.begin || dstId === bond.end) {
-      // src & dst have one nei
-      action.addOp(new BondDelete(nei.bid));
-      return;
-    }
-
-    const begin = bond.begin === nei.aid ? nei.aid : dstId;
-    const end = bond.begin === nei.aid ? dstId : nei.aid;
-
-    const mergeBondId = restruct.molecule.findBondId(begin, end);
-
-    if (mergeBondId === null) {
-      action.addOp(new BondAdd(begin, end, bond));
-    } else {
-      // replace old bond with new bond
-      const attrs = Bond.getAttrHash(bond);
-      Object.keys(attrs).forEach((key) => {
-        action.addOp(new BondAttr(mergeBondId, key, attrs[key]));
-      });
-    }
-
-    action.addOp(new BondDelete(nei.bid));
-  });
-
-  const attrs = Atom.getAttrHash(restruct.molecule.atoms.get(srcId));
-
-  if (atomGetDegree(restruct, srcId) === 1 && attrs.label === '*') {
-    attrs.label = 'C';
-  }
-
-  Object.keys(attrs).forEach((key) => {
-    if (key !== 'stereoLabel' && key !== 'stereoParity') {
-      action.addOp(new AtomAttr(dstId, key, attrs[key]));
-    }
-  });
-
-  const sgChanged = removeAtomFromSgroupIfNeeded(action, restruct, srcId);
-
-  if (sgChanged) removeSgroupIfNeeded(action, restruct, [srcId]);
-
-  const sgroups = atomGetSGroups(restruct, srcId);
-  sgroups.forEach((sgroupId: number) => {
-    const sgroup = restruct.sgroups.get(sgroupId).item;
-    for (let i = 0; i < sgroup.attachmentPoints.length; ++i) {
-      if (sgroup.attachmentPoints[i].atomId === srcId) {
-        action.addOp(
-          new SGroupAttachmentPointRemove(
-            sgroupId,
-            new SGroupAttachmentPoint(srcId, undefined, undefined),
-          ),
-        );
-        return;
-      }
-    }
-  });
-
-  action.addOp(new AtomDelete(srcId));
-  const dstAtomNeighbors = restruct.molecule.atomGetNeighbors(dstId);
-  const bond = restruct.molecule.bonds.get(
-    dstAtomNeighbors[0]?.bid || atomNeighbors[0]?.bid,
-  );
-
-  return action
-    .perform(restruct)
-    .mergeWith(fragAction)
-    .mergeWith(fromBondStereoUpdate(restruct, bond));
-}
-
-export function mergeFragmentsIfNeeded(action, restruct, srcId, dstId) {
-  const frid = atomGetAttr(restruct, srcId, 'fragment') as number;
-  const frid2 = atomGetAttr(restruct, dstId, 'fragment');
-  if (frid2 === frid || typeof frid !== 'number' || typeof frid2 !== 'number') {
-    return frid;
-  }
+export function mergeFragmentsIfNeeded(
+  action: Action,
+  restruct: ReStruct,
+  sourceId: number,
+  destinationId: number,
+) {
+  const frid = atomGetAttribute(restruct, sourceId, 'fragment');
+  const frid2 = atomGetAttribute(restruct, destinationId, 'fragment');
+  assert(isNumber(frid), `Fragment of atom ${sourceId} was not found`);
 
   const struct = restruct.molecule;
 
-  const rgid = RGroup.findRGroupByFragment(struct.rgroups, frid2);
-  if (!(typeof rgid === 'undefined')) {
-    action
-      .mergeWith(fromRGroupFragment(restruct, null, frid2))
-      .mergeWith(fromUpdateIfThen(restruct, 0, rgid));
+  if (frid2 !== frid && isNumber(frid2) && struct.frags.has(frid2)) {
+    const rgid = RGroup.findRGroupByFragment(struct.rgroups, frid2);
+    if (rgid !== undefined) {
+      action
+        .mergeWith(fromRGroupFragment(restruct, null, frid2))
+        .mergeWith(fromUpdateIfThen(restruct, 0, rgid));
+    }
+
+    const fridAtoms = struct.getFragmentIds(frid);
+
+    const atomsToNewFrag: number[] = [];
+    struct.atoms.forEach((atom, aid) => {
+      if (atom.fragment === frid2) atomsToNewFrag.push(aid);
+    });
+    const moveAtomsAction = fromAtomsFragmentAttribute(
+      restruct,
+      atomsToNewFrag,
+      frid,
+    );
+
+    mergeSgroups(action, restruct, fridAtoms, destinationId);
+    action.addOp(new FragmentDelete(frid2).perform(restruct));
+    action.mergeWith(moveAtomsAction);
   }
-
-  const fridAtoms = struct.getFragmentIds(frid);
-
-  const atomsToNewFrag: Array<any> = [];
-  struct.atoms.forEach((atom, aid) => {
-    if (atom.fragment === frid2) atomsToNewFrag.push(aid);
-  });
-  const moveAtomsAction = fromAtomsFragmentAttr(restruct, atomsToNewFrag, frid);
-
-  mergeSgroups(action, restruct, fridAtoms, dstId);
-  action.addOp(new FragmentDelete(frid2).perform(restruct));
-  action.mergeWith(moveAtomsAction);
 
   return frid;
 }
 
-export function mergeSgroups(action, restruct, srcAtoms, dstAtom) {
-  const sgroups = atomGetSGroups(restruct, dstAtom);
+export function mergeSgroups(
+  action: Action,
+  restruct: ReStruct,
+  sourceAtoms: number[] | Pile<number>,
+  destinationAtom: number,
+) {
+  const sgroups = atomGetSGroups(restruct, destinationAtom);
 
   sgroups.forEach((sid) => {
     const sgroup = restruct.molecule.sgroups.get(sid);
+    assert(sgroup !== undefined, `S-group ${sid} was not found`);
+    // A missing context matches none of the not-expanded ones, so it must not
+    // skip the s-group here
+    const context = sgroup.data.context ?? '';
     const notExpandedContexts = ['Atom', 'Bond', 'Group'];
-    if (
-      sgroup.type === 'DAT' &&
-      notExpandedContexts.includes(sgroup.data.context)
-    ) {
+    if (sgroup.type === 'DAT' && notExpandedContexts.includes(context)) {
       return;
     }
-    const atomsToSgroup: any = without(sgroup.atoms, srcAtoms);
+    // `without` operates on arrays only. A Pile reaching here yields no atoms,
+    // which is the existing behaviour of the fragment merge path.
+    const sourceAtomList = Array.isArray(sourceAtoms) ? sourceAtoms : [];
+    const atomsToSgroup = without(sgroup.atoms, sourceAtomList);
     atomsToSgroup.forEach((aid) =>
       action.addOp(new SGroupAtomAdd(sid, aid).perform(restruct)),
     );
   });
 }
 
-export function checkAtomValence(restruct, atomId) {
+export function checkAtomValence(restruct: ReStruct, atomId: number) {
   const action = new Action();
 
   if (!restruct.atoms.has(atomId)) return action;

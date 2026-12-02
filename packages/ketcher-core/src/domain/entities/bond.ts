@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,15 +16,15 @@
 
 import { Atom } from './atom';
 import { Pile } from './pile';
-import { Struct } from './struct';
+import type { Struct } from './struct';
 import { Vec2 } from './vec2';
-
-enum CIP {
-  E = 'E',
-  Z = 'Z',
-  M = 'M',
-  P = 'P',
-}
+import {
+  type initiallySelectedType,
+  BaseMicromoleculeEntity,
+} from 'domain/entities/BaseMicromoleculeEntity';
+import type { SGroup } from 'domain/entities/sgroup';
+import type { BondCIP } from 'domain/entities/types';
+import { HAPTIC_BOND_TYPE } from 'domain/constants/bonds';
 
 export interface BondAttributes {
   reactingCenterStatus?: number | null;
@@ -35,12 +35,25 @@ export interface BondAttributes {
   type: number;
   end: number;
   begin: number;
-  cip?: CIP | null;
+  cip?: BondCIP | null;
   isPreview?: boolean;
+  initiallySelected?: initiallySelectedType;
+  beginSuperatomAttachmentPointNumber?: number;
+  endSuperatomAttachmentPointNumber?: number;
+  beginSgroup?: SGroup;
+  endSgroup?: SGroup;
+  len?: number;
+  sb?: number;
+  sa?: number;
+  angle?: number;
+  hb1?: number;
+  hb2?: number;
 }
 
-export class Bond {
-  static PATTERN = {
+export type StructAtomsAndBondsAccess = Pick<Struct, 'atoms' | 'bonds'>;
+export type StructBondEndpointAccess = Pick<Struct, 'getBondEndpoint'>;
+export class Bond extends BaseMicromoleculeEntity {
+  static readonly PATTERN = {
     TYPE: {
       SINGLE: 1,
       DOUBLE: 2,
@@ -52,6 +65,7 @@ export class Bond {
       ANY: 8,
       DATIVE: 9,
       HYDROGEN: 10,
+      HAPTIC: HAPTIC_BOND_TYPE,
     },
 
     STEREO: {
@@ -79,7 +93,7 @@ export class Bond {
     },
   };
 
-  static attrlist = {
+  static readonly attrlist = {
     type: Bond.PATTERN.TYPE.SINGLE,
     stereo: Bond.PATTERN.STEREO.NONE,
     topology: Bond.PATTERN.TOPOLOGY.EITHER,
@@ -88,68 +102,25 @@ export class Bond {
     customQuery: null,
   };
 
-  begin: number;
-  end: number;
-  readonly type: number;
-  readonly xxx: string;
-  readonly stereo: number;
-  readonly topology: number | null;
-  readonly reactingCenterStatus: number | null;
-  customQuery: string | null;
-  len: number;
-  sb: number;
-  sa: number;
-  cip?: CIP | null;
-  hb1?: number;
-  hb2?: number;
-  angle: number;
-  center: Vec2;
-  isPreview: boolean;
-
-  constructor(attributes: BondAttributes) {
-    this.begin = attributes.begin;
-    this.end = attributes.end;
-    this.type = attributes.type;
-    this.xxx = attributes.xxx || '';
-    this.stereo = Bond.PATTERN.STEREO.NONE;
-    this.topology = Bond.PATTERN.TOPOLOGY.EITHER;
-    this.customQuery = null;
-    this.reactingCenterStatus = 0;
-    this.cip = attributes.cip ?? null;
-    this.len = 0;
-    this.sb = 0;
-    this.sa = 0;
-    this.angle = 0;
-    this.isPreview = false;
-
-    if (attributes.stereo) this.stereo = attributes.stereo;
-    if (attributes.topology) this.topology = attributes.topology;
-    if (attributes.customQuery) {
-      this.customQuery = attributes.customQuery;
-      this.type = Bond.PATTERN.TYPE.ANY;
-      this.reactingCenterStatus = null;
-      this.topology = null;
-    }
-
-    if (attributes.reactingCenterStatus) {
-      this.reactingCenterStatus = attributes.reactingCenterStatus;
-    }
-
-    this.center = new Vec2();
-  }
-
-  static getAttrHash(bond: Bond) {
-    const attrs = {};
-    for (const attr in Bond.attrlist) {
-      if (bond[attr] || attr === 'stereo') {
-        attrs[attr] = bond[attr];
+  static getAttrHash(
+    bond: Bond,
+  ): Partial<Pick<BondAttributes, keyof typeof Bond.attrlist>> {
+    const attributes: Partial<
+      Pick<BondAttributes, keyof typeof Bond.attrlist>
+    > = {};
+    for (const attribute in this.attrlist) {
+      const key = attribute as keyof typeof Bond.attrlist;
+      const value = bond[key];
+      if (key === 'stereo' || value) {
+        attributes[key] = value as never;
       }
     }
-    return attrs;
+    return attributes;
   }
 
   static getBondNeighbourIds(struct: Struct, bondId: number) {
-    const bond = struct.bonds.get(bondId)!;
+    const bond = struct.bonds.get(bondId);
+    if (!bond) return { beginBondIds: [], endBondIds: [] };
     const { begin, end } = bond;
     const beginBondIds = Atom.getConnectedBondIds(struct, begin).filter(
       (id) => id !== bondId,
@@ -198,7 +169,7 @@ export class Bond {
   ): number | null {
     const { DOUBLE, SINGLE } = this.PATTERN.TYPE;
     const { isFusingToSingleBond, isFusingToDoubleBond } =
-      Bond.getFusingConditions(bond, bondBegin, bondEnd);
+      this.getFusingConditions(bond, bondBegin, bondEnd);
 
     if (isFusingToDoubleBond) {
       return DOUBLE;
@@ -219,7 +190,7 @@ export class Bond {
       isFusingToDoubleBond,
       isFusingDoubleSingleSingle,
       isAllSingle,
-    } = Bond.getFusingConditions(bond, bondBegin, bondEnd);
+    } = this.getFusingConditions(bond, bondBegin, bondEnd);
 
     if (isFusingToDoubleBond) {
       return DOUBLE;
@@ -242,7 +213,7 @@ export class Bond {
       isFusingToSingleBond,
       isFusingToDoubleBond,
       isFusingDoubleSingleSingle,
-    } = Bond.getFusingConditions(bond, bondBegin, bondEnd);
+    } = this.getFusingConditions(bond, bondBegin, bondEnd);
 
     if (isFusingToSingleBond || isFusingToDoubleBond) {
       return [3];
@@ -255,9 +226,9 @@ export class Bond {
     return [1, 3];
   }
 
-  static attrGetDefault(attr: string) {
-    if (attr in Bond.attrlist) {
-      return Bond.attrlist[attr];
+  static attrGetDefault(attribute: string) {
+    if (Object.hasOwn(this.attrlist, attribute)) {
+      return this.attrlist[attribute];
     }
   }
 
@@ -281,31 +252,146 @@ export class Bond {
     return !!this.reactingCenterStatus;
   }
 
-  getCenter(struct: any): Vec2 {
-    const p1 = struct.atoms.get(this.begin).pp;
-    const p2 = struct.atoms.get(this.end).pp;
-    return Vec2.lc2(p1, 0.5, p2, 0.5);
+  getCenter(struct: StructBondEndpointAccess): Vec2 {
+    const p1 = struct.getBondEndpoint(this.begin)?.pp;
+    const p2 = struct.getBondEndpoint(this.end)?.pp;
+    return !p1 || !p2 ? new Vec2() : Vec2.lc2(p1, 0.5, p2, 0.5);
   }
 
-  getDir(struct: any): Vec2 {
-    const p1 = struct.atoms.get(this.begin)!.pp;
-    const p2 = struct.atoms.get(this.end)!.pp;
-    return p2.sub(p1).normalized();
+  getDir(struct: StructBondEndpointAccess): Vec2 {
+    const p1 = struct.getBondEndpoint(this.begin)?.pp;
+    const p2 = struct.getBondEndpoint(this.end)?.pp;
+    return !p1 || !p2 ? new Vec2() : p2.sub(p1).normalized();
   }
 
   clone(aidMap?: Map<number, number> | null): Bond {
     const cp = new Bond(this);
     if (aidMap) {
-      cp.begin = aidMap.get(cp.begin)!;
-      cp.end = aidMap.get(cp.end)!;
+      const newBegin = aidMap.get(cp.begin);
+      const newEnd = aidMap.get(cp.end);
+      if (newBegin !== undefined) cp.begin = newBegin;
+      if (newEnd !== undefined) cp.end = newEnd;
     }
     return cp;
   }
 
   getAttachedSGroups(struct: Struct) {
     const sGroupsWithBeginAtom =
-      struct.atoms.get(this.begin)?.sgs || new Pile();
-    const sGroupsWithEndAtom = struct.atoms.get(this.end)?.sgs || new Pile();
+      struct.atoms.get(this.begin)?.sgs ?? new Pile();
+    const sGroupsWithEndAtom = struct.atoms.get(this.end)?.sgs ?? new Pile();
     return sGroupsWithBeginAtom?.intersection(sGroupsWithEndAtom);
+  }
+
+  isExternalBondBetweenMonomers(struct: Struct) {
+    if (!struct.isBondFromMacromolecule(this)) {
+      return false;
+    }
+
+    const sGroup1 = struct.getGroupFromAtomId(this.begin);
+    const sGroup2 = struct.getGroupFromAtomId(this.end);
+
+    return !sGroup1 || !sGroup2 ? false : sGroup1 !== sGroup2;
+  }
+
+  public static isBondToHiddenLeavingGroup(
+    struct: Struct,
+    bond: Bond,
+    shouldIncludeAtomsInCollapsedSgroups = false,
+  ) {
+    const beginSuperatomAttachmentPoint =
+      Atom.getSuperAtomAttachmentPointByLeavingGroup(struct, bond.begin);
+    const endSuperatomAttachmentPoint =
+      Atom.getSuperAtomAttachmentPointByLeavingGroup(struct, bond.end);
+
+    return (
+      (beginSuperatomAttachmentPoint &&
+        Atom.isHiddenLeavingGroupAtom(
+          struct,
+          bond.begin,
+          false,
+          shouldIncludeAtomsInCollapsedSgroups,
+        ) &&
+        bond.end === beginSuperatomAttachmentPoint.atomId) ||
+      (endSuperatomAttachmentPoint &&
+        Atom.isHiddenLeavingGroupAtom(
+          struct,
+          bond.end,
+          false,
+          shouldIncludeAtomsInCollapsedSgroups,
+        ) &&
+        bond.begin === endSuperatomAttachmentPoint.atomId)
+    );
+  }
+
+  public static isBondToExpandedMonomer(struct: Struct, bond: Bond) {
+    return [...struct.sgroups.values()].some((sgroup) => {
+      return (
+        ((sgroup.atoms.includes(bond.begin) &&
+          !sgroup.atoms.includes(bond.end)) ||
+          (sgroup.atoms.includes(bond.end) &&
+            !sgroup.atoms.includes(bond.begin))) &&
+        sgroup.isExpanded() &&
+        sgroup.isMonomer
+      );
+    });
+  }
+
+  begin: number;
+  end: number;
+  readonly type: number;
+  readonly xxx: string;
+  stereo: number;
+  readonly topology: number | null;
+  readonly reactingCenterStatus: number | null;
+  customQuery: string | null;
+  len: number;
+  sb: number;
+  sa: number;
+  cip?: BondCIP | null;
+  hb1?: number;
+  hb2?: number;
+  angle: number;
+  center: Vec2;
+  isPreview: boolean;
+  beginSuperatomAttachmentPointNumber?: number;
+  endSuperatomAttachmentPointNumber?: number;
+  beginSgroup?: SGroup;
+  endSgroup?: SGroup;
+
+  constructor(attributes: BondAttributes) {
+    super(attributes.initiallySelected);
+    this.begin = attributes.begin;
+    this.end = attributes.end;
+    this.type = attributes.type;
+    this.xxx = attributes.xxx ?? '';
+    this.stereo = Bond.PATTERN.STEREO.NONE;
+    this.topology = Bond.PATTERN.TOPOLOGY.EITHER;
+    this.customQuery = null;
+    this.reactingCenterStatus = 0;
+    this.cip = attributes.cip ?? null;
+    this.len = 0;
+    this.sb = 0;
+    this.sa = 0;
+    this.angle = 0;
+    this.isPreview = false;
+    this.beginSuperatomAttachmentPointNumber =
+      attributes.beginSuperatomAttachmentPointNumber;
+    this.endSuperatomAttachmentPointNumber =
+      attributes.endSuperatomAttachmentPointNumber;
+
+    if (attributes.stereo) this.stereo = attributes.stereo;
+    if (attributes.topology) this.topology = attributes.topology;
+    if (attributes.customQuery) {
+      this.customQuery = attributes.customQuery;
+      this.type = Bond.PATTERN.TYPE.ANY;
+      this.reactingCenterStatus = null;
+      this.topology = null;
+    }
+
+    if (attributes.reactingCenterStatus) {
+      this.reactingCenterStatus = attributes.reactingCenterStatus;
+    }
+
+    this.center = new Vec2();
   }
 }

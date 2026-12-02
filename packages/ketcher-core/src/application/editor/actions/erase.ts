@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,36 +16,71 @@
 
 import {
   AtomDelete,
+  AttachmentGroupDelete,
+  AttachmentGroupAttribute,
   BondDelete,
   CalcImplicitH,
+  ImageDelete,
+  MultitailArrowDelete,
   RGroupAttachmentPointRemove,
   RxnArrowDelete,
   RxnPlusDelete,
+  SGroupAtomRemove,
   SimpleObjectDelete,
   TextDelete,
 } from '../operations';
-import { RGroup } from 'domain/entities';
+import { RGroup } from 'domain/entities/rgroup';
 import { removeAtomFromSgroupIfNeeded, removeSgroupIfNeeded } from './sgroup';
 
 import { Action } from './action';
-import assert from 'assert';
-import { atomGetDegree, formatSelection } from './utils';
-import { fromBondStereoUpdate } from '../actions/bond';
+import { assert } from 'utilities';
+import { atomGetDegree, formatSelection } from './utilities';
+import { removeAttachmentPointFromSuperatom } from '../actions/bond';
+import { fromBondStereoUpdate } from './bondStereo';
 import { fromFragmentSplit } from './fragment';
 import { fromRGroupAttachmentPointDeletion } from './rgroupAttachmentPoint';
+import type { ReStruct } from 'application/render';
+import { isNumber } from 'lodash';
+import { IMAGE_KEY, MULTITAIL_ARROW_KEY } from 'domain/constants';
 
 export function fromOneAtomDeletion(restruct, atomId: number) {
   return fromFragmentDeletion(restruct, { atoms: [atomId] });
 }
 
-function fromBondDeletion(restruct, bid: number, skipAtoms: Array<any> = []) {
+function fromBondDeletion(
+  restruct: ReStruct,
+  bid: number,
+  skipAtoms: number[] = [],
+) {
   let action = new Action();
-  const bond: any = restruct.molecule.bonds.get(bid);
-  const atomsToRemove: Array<any> = [];
+
+  if (restruct.sgroups?.size > 0) {
+    restruct.sgroups.forEach((sgroup) => {
+      if (sgroup.item?.type !== 'SUP') {
+        return;
+      }
+
+      const beginAtomConnectedToBond = restruct.bonds.get(bid)?.b.begin;
+      const endAtomConnectedToBond = restruct.bonds.get(bid)?.b.end;
+
+      removeAttachmentPointFromSuperatom(
+        sgroup,
+        beginAtomConnectedToBond,
+        endAtomConnectedToBond,
+        action,
+        restruct,
+      );
+    });
+  }
+
+  const bond = restruct.molecule.bonds.get(bid);
+  assert(bond != undefined);
+  const atomsToRemove: number[] = [];
 
   action.addOp(new BondDelete(bid));
 
   if (
+    restruct.molecule.atoms.has(bond.begin) &&
     !skipAtoms.includes(bond.begin) &&
     atomGetDegree(restruct, bond.begin) === 0
   ) {
@@ -57,6 +92,7 @@ function fromBondDeletion(restruct, bid: number, skipAtoms: Array<any> = []) {
   }
 
   if (
+    restruct.molecule.atoms.has(bond.end) &&
     !skipAtoms.includes(bond.end) &&
     atomGetDegree(restruct, bond.end) === 0
   ) {
@@ -69,8 +105,15 @@ function fromBondDeletion(restruct, bid: number, skipAtoms: Array<any> = []) {
 
   removeSgroupIfNeeded(action, restruct, atomsToRemove);
   action = action.perform(restruct);
-  action.addOp(new CalcImplicitH([bond.begin, bond.end]).perform(restruct));
-  action.mergeWith(fromBondStereoUpdate(restruct, bond, false));
+  const atomIds = [bond.begin, bond.end].filter((id) =>
+    restruct.molecule.atoms.has(id),
+  );
+  if (atomIds.length > 0) {
+    action.addOp(new CalcImplicitH(atomIds).perform(restruct));
+  }
+  if (atomIds.length === 2) {
+    action.mergeWith(fromBondStereoUpdate(restruct, bond, false));
+  }
 
   action.operations.reverse();
 
@@ -87,19 +130,19 @@ export function fromOneBondDeletion(restruct, id) {
 }
 
 export function fromFragmentDeletion(restruct, rawSelection) {
-  assert(!!rawSelection != null);
+  assert(rawSelection != undefined);
 
   let action = new Action();
   const atomsToRemove: Array<number> = [];
   const frids: Array<number> = [];
-
+  const struct = restruct.molecule;
   const selection = formatSelection(rawSelection);
 
   selection.sgroups.forEach((sgroupId) => {
     const sgroup = restruct.sgroups.get(sgroupId);
     const sgroupAtoms = sgroup.item.atoms;
 
-    selection.atoms = selection.atoms.concat(sgroupAtoms);
+    selection.atoms = [...selection.atoms, ...sgroupAtoms];
 
     restruct.molecule.bonds.forEach((bond, bondId) => {
       if (
@@ -111,15 +154,63 @@ export function fromFragmentDeletion(restruct, rawSelection) {
     });
   });
 
-  selection.atoms = Array.from(new Set(selection.atoms));
-  selection.bonds = Array.from(new Set(selection.bonds));
+  selection.atoms = [...new Set(selection.atoms)];
+  selection.bonds = [...new Set(selection.bonds)];
+
+  struct.attachmentGroups.forEach((attachmentGroup, id) => {
+    const remainingAtomIds = attachmentGroup.atomIds.filter(
+      (atomId) => !selection.atoms.includes(atomId),
+    );
+    if (remainingAtomIds.length === attachmentGroup.atomIds.length) return;
+
+    if (remainingAtomIds.length < 2) {
+      selection.attachmentGroups.push(id);
+    } else {
+      action.addOp(
+        new AttachmentGroupAttribute(id, 'atomIds', remainingAtomIds),
+      );
+    }
+  });
+  selection.attachmentGroups = [...new Set(selection.attachmentGroups)];
+
+  selection.attachmentGroups.forEach((attachmentGroupId) => {
+    selection.bonds.push(...struct.getConnectedBondIds(attachmentGroupId));
+  });
+  selection.bonds = [...new Set(selection.bonds)];
+
+  selection.atoms.forEach((atomId) => {
+    const sgroup = struct.getGroupFromAtomId(atomId);
+    if (!sgroup?.isSuperatomWithoutLabel) {
+      return;
+    }
+
+    const attachmentPoints = sgroup.getAttachmentPoints();
+    attachmentPoints.forEach((attachmentPoint) => {
+      if (
+        attachmentPoint.atomId !== atomId ||
+        !isNumber(attachmentPoint.leaveAtomId) ||
+        selection.atoms.includes(attachmentPoint.leaveAtomId)
+      ) {
+        return;
+      }
+
+      action.addOp(
+        new SGroupAtomRemove(sgroup.id, attachmentPoint.leaveAtomId),
+      );
+      action.addOp(new AtomDelete(attachmentPoint.leaveAtomId));
+    });
+  });
 
   selection.atoms.forEach((aid) => {
     restruct.molecule.atomGetNeighbors(aid).forEach((nei) => {
-      if (selection.bonds.indexOf(nei.bid) === -1) {
-        selection.bonds = selection.bonds.concat([nei.bid]);
+      if (!selection.bonds.includes(nei.bid)) {
+        selection.bonds = [...selection.bonds, nei.bid];
       }
     });
+  });
+
+  selection.attachmentGroups.forEach((id) => {
+    action.addOp(new AttachmentGroupDelete(id));
   });
 
   const actionRemoveBonds = new Action();
@@ -169,6 +260,14 @@ export function fromFragmentDeletion(restruct, rawSelection) {
     action.addOp(new TextDelete(id));
   });
 
+  selection[IMAGE_KEY].forEach((id) => {
+    action.addOp(new ImageDelete(id));
+  });
+
+  selection[MULTITAIL_ARROW_KEY].forEach((id) => {
+    action.addOp(new MultitailArrowDelete(id));
+  });
+
   const actionToDeleteRGroupAttachmentPoints = new Action();
   selection.rgroupAttachmentPoints.forEach((id) => {
     if (!removedRGroupAttachmentPoints.includes(id)) {
@@ -183,9 +282,15 @@ export function fromFragmentDeletion(restruct, rawSelection) {
     .mergeWith(actionRemoveBonds)
     .mergeWith(actionToDeleteRGroupAttachmentPoints);
 
-  const rgForRemove: Array<number> = frids.map(
-    (frid) => RGroup.findRGroupByFragment(restruct.molecule.rgroups, frid)!,
-  );
+  const rgForRemove = frids.reduce<Array<number>>((acc, frid) => {
+    const rgid = RGroup.findRGroupByFragment(restruct.molecule.rgroups, frid);
+
+    if (isNumber(rgid)) {
+      acc.push(rgid);
+    }
+
+    return acc;
+  }, []);
 
   while (frids.length > 0) {
     action = fromFragmentSplit(restruct, frids.pop(), rgForRemove).mergeWith(

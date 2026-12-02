@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,10 +23,11 @@ import {
   Action,
   fromTemplateOnCanvas,
   fromMultipleMove,
+  CoordinateTransformation,
 } from 'ketcher-core';
-import Editor from '../Editor';
+import type Editor from '../Editor';
 import { MODES } from 'src/constants';
-import { getAngleFromEvent, getBondFlipSign } from './template';
+import { getAngleFromEvent, getBondFlipSign } from './template.helpers';
 
 const PREVIEW_DELAY = 300;
 type ClosestItemType = { map: string; id: number; dist: number };
@@ -47,6 +48,12 @@ class TemplatePreview {
   private floatingPreview: {
     atoms: number[];
     bonds: number[];
+    rxnArrows: number[];
+    rxnPluses: number[];
+    texts: number[];
+    images: number[];
+    simpleObjects: number[];
+    multitailArrows: number[];
   } | null;
 
   private position: Vec2;
@@ -82,24 +89,25 @@ class TemplatePreview {
     this.hideFloatingPreview();
   }
 
-  private getPreviewTarget() {
+  private getPreviewTarget(event: PointerEvent) {
     const ci: ClosestItemType | null = this.editor.findItem(event, [
       'atoms',
       'bonds',
     ]);
 
-    if (ci && this.restruct.molecule[ci.map].get(ci.id)?.isPreview === false) {
-      return ci;
-    } else {
-      return null;
-    }
+    return ci && this.restruct.molecule[ci.map].get(ci.id)?.isPreview === false
+      ? ci
+      : null;
   }
 
   movePreview(event: PointerEvent) {
-    this.position = this.editor.render.page2obj(event);
+    this.position = CoordinateTransformation.pageToModel(
+      event,
+      this.editor.render,
+    );
 
     const struct = this.editor.struct();
-    const previewTarget = this.getPreviewTarget();
+    const previewTarget = this.getPreviewTarget(event);
     const isMouseAwayFromAtomsAndBonds = !previewTarget;
     const isPreviewTargetChanged =
       previewTarget && this.lastPreviewId !== getUniqueCiId(previewTarget);
@@ -124,12 +132,12 @@ class TemplatePreview {
         this.showConnectedPreview(event, previewTarget);
       }, PREVIEW_DELAY);
     } else if (shouldHidePreview) {
-      if (!this.floatingPreview) {
+      if (this.floatingPreview) {
+        this.moveFloatingPreview();
+      } else {
         this.showFloatingPreview(this.position);
         this.previousPosition = this.position;
         this.editor.render.update(false, null);
-      } else {
-        this.moveFloatingPreview();
       }
     }
   }
@@ -137,12 +145,30 @@ class TemplatePreview {
   private moveFloatingPreview() {
     const dist = this.position.sub(this.previousPosition);
     this.previousPosition = this.position;
-    fromMultipleMove(this.restruct, this.floatingPreview, dist);
+    fromMultipleMove(
+      this.restruct,
+      {
+        ...this.floatingPreview,
+        enhancedFlags: this.getFloatingPreviewFragmentIds(),
+      },
+      dist,
+    );
     this.editor.render.update(false, null);
   }
 
+  private getFloatingPreviewFragmentIds(): number[] {
+    const fragmentIds = new Set<number>();
+    this.floatingPreview?.atoms.forEach((atomId) => {
+      const atom = this.struct.atoms.get(atomId);
+      if (atom) {
+        fragmentIds.add(atom.fragment);
+      }
+    });
+    return [...fragmentIds];
+  }
+
   private showFloatingPreview(position: Vec2) {
-    [this.floatingPreviewAction, this.floatingPreview] = fromTemplateOnCanvas(
+    [this.floatingPreviewAction, , this.floatingPreview] = fromTemplateOnCanvas(
       this.restruct,
       this.template,
       position,
@@ -152,24 +178,14 @@ class TemplatePreview {
   }
 
   private hideFloatingPreview() {
-    if (this.floatingPreviewAction) {
-      const action = this.floatingPreviewAction.perform(this.restruct);
-      this.editor.update(action, true);
-      this.floatingPreviewAction = null;
-      this.floatingPreview = null;
+    if (!this.floatingPreviewAction) {
+      return;
     }
-  }
 
-  private hideConnectedPreview() {
-    if (this.connectedPreviewAction) {
-      this.connectedPreviewAction.perform(this.restruct);
-      this.connectedPreviewAction = null;
-      this.editor.render.update();
-    }
-    if (this.connectedPreviewTimeout) {
-      clearTimeout(this.connectedPreviewTimeout);
-      this.connectedPreviewTimeout = null;
-    }
+    const action = this.floatingPreviewAction.perform(this.restruct);
+    this.editor.update(action, true);
+    this.floatingPreviewAction = null;
+    this.floatingPreview = null;
   }
 
   private showConnectedPreview(event: MouseEvent, ci: ClosestItemType) {
@@ -184,7 +200,7 @@ class TemplatePreview {
       const sign2 = this.template.sign;
       const shouldFlip = sign1 * sign2 > 0;
 
-      const promise = fromTemplateOnBondAction(
+      let [action, pasteItems] = fromTemplateOnBondAction(
         this.restruct,
         this.template,
         ci.id,
@@ -192,17 +208,12 @@ class TemplatePreview {
         shouldFlip,
         true,
         true,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ) as Promise<any>;
+      );
 
-      promise.then(([action, pasteItems]) => {
-        if (!this.isModeFunctionalGroup) {
-          const mergeItems = getItemsToFuse(this.editor, pasteItems);
-          action = fromItemsFuse(this.restruct, mergeItems).mergeWith(action);
-          this.editor.update(action, true);
-          this.connectedPreviewAction = action;
-        }
-      });
+      const mergeItems = getItemsToFuse(this.editor, pasteItems);
+      action = fromItemsFuse(this.restruct, mergeItems).mergeWith(action);
+      this.editor.update(action, true);
+      this.connectedPreviewAction = action;
     } else if (ci.map === 'atoms') {
       const angle = getAngleFromEvent(event, ci, this.restruct);
 
@@ -223,6 +234,20 @@ class TemplatePreview {
       this.editor.update(action, true);
       this.connectedPreviewAction = action;
     }
+  }
+
+  public hideConnectedPreview() {
+    if (this.connectedPreviewAction) {
+      this.connectedPreviewAction.perform(this.restruct);
+      this.connectedPreviewAction = null;
+      this.editor.render.update();
+    }
+    if (!this.connectedPreviewTimeout) {
+      return;
+    }
+
+    clearTimeout(this.connectedPreviewTimeout);
+    this.connectedPreviewTimeout = null;
   }
 }
 

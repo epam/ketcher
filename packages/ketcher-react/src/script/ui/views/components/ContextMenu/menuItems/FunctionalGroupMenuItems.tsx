@@ -1,37 +1,45 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 import { Item } from 'react-contexify';
+import { useTranslation } from 'react-i18next';
 import useFunctionalGroupEoc from '../hooks/useFunctionalGroupEoc';
 import useFunctionalGroupRemove from '../hooks/useFunctionalGroupRemove';
-import { MenuItemsProps } from '../contextMenu.types';
+import type {
+  FunctionalGroupsContextMenuProps,
+  MenuItemsProps,
+} from '../contextMenu.types';
 
-const FunctionalGroupMenuItems: FC<MenuItemsProps> = (props) => {
-  const [
-    handleExpandOrContract,
-    ExpandOrContractHidden,
-    ExpandOrContractDisabled,
-  ] = useFunctionalGroupEoc();
+const FunctionalGroupMenuItems: FC<
+  MenuItemsProps<FunctionalGroupsContextMenuProps>
+> = (props) => {
+  const { t } = useTranslation(['components', 'dialogs']);
+  const [handleExpandOrContract, ExpandOrContractHidden] =
+    useFunctionalGroupEoc();
   const handleRemove = useFunctionalGroupRemove();
 
   return (
     <>
       <Item
         {...props}
-        disabled={(params) => ExpandOrContractDisabled(params)}
+        data-testid="Expand Abbreviation-option"
         hidden={(params) => ExpandOrContractHidden(params, true)}
         onClick={(params) => handleExpandOrContract(params, true)}
       >
-        Expand Abbreviation
+        {t('components:contextMenu.expandAbbreviation')}
       </Item>
       <Item
         {...props}
-        disabled={(params) => ExpandOrContractDisabled(params)}
+        data-testid="Contract Abbreviation-option"
         hidden={(params) => ExpandOrContractHidden(params, false)}
         onClick={(params) => handleExpandOrContract(params, false)}
       >
-        Contract Abbreviation
+        {t('components:contextMenu.contractAbbreviation')}
       </Item>
-      <Item {...props} onClick={handleRemove}>
-        Remove Abbreviation
+      <Item
+        {...props}
+        data-testid="Remove Abbreviation-option"
+        onClick={handleRemove}
+      >
+        {t('dialogs:toolbox.removeFG.removeAbbreviation')}
       </Item>
     </>
   );

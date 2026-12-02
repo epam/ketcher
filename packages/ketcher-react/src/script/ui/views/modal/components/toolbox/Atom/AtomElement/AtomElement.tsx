@@ -1,28 +1,48 @@
 import Select from '../../../../../../component/form/Select';
-import { Field, FieldWithModal } from 'src/script/ui/component/form/form/form';
+import {
+  Field,
+  FieldWithModal,
+} from '../../../../../../component/form/form/form';
 import { atom as atomSchema } from '../../../../../../data/schema/struct-schema';
 import { getSelectOptionsFromSchema } from 'src/script/ui/utils';
 import ElementNumber from '../ElementNumber/ElementNumber';
-import { openDialog } from 'src/script/ui/state/modal';
+import { openDialog } from '../../../../../../state/modal';
 import { useDispatch } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import classes from './../Atom.module.less';
-import { BaseProps } from '../../../../modal.types';
+import type { BaseProps } from '../../../../modal.types';
+import type { AtomType } from 'ketcher-core';
 import { capitalize } from 'lodash';
 const atomProps = atomSchema.properties;
 
 type ChangeFunction = (value: string) => void;
 
-const AtomElement = ({ formState }: BaseProps) => {
+export type AtomFormResult = {
+  atomType: AtomType;
+  atomList: string;
+  notList: boolean;
+  pseudo: string;
+  label: string;
+};
+
+const AtomElement = ({
+  formState,
+}: Pick<BaseProps<AtomFormResult>, 'formState'>) => {
   const { atomType, atomList, notList, pseudo, label } = formState.result;
   const dispatch = useDispatch();
+  const { t } = useTranslation();
 
   const openNestedDialog = (
     modalName: 'period-table' | 'extended-table',
     props: object,
     onChange: ChangeFunction,
   ) => {
-    openDialog(dispatch, modalName, { ...props, isNestedModal: true }).then(
-      (el) => {
+    void openDialog(dispatch, modalName, {
+      ...props,
+      isNestedModal: true,
+    }).then(
+      (result) => {
+        const el = result as { values?: string[]; label: string };
         onChange(el.values?.join(',') || el.label);
       },
       () => null, // onCancel handler
@@ -57,11 +77,12 @@ const AtomElement = ({ formState }: BaseProps) => {
               'period-table',
               {
                 type: notList ? 'not-list' : 'list',
-                values: atomList !== '' ? atomList.split(',') : [],
+                values: atomList === '' ? [] : atomList.split(','),
               },
               onChange,
             )
           }
+          data-testid="atomList-input"
           disabled
         />
         <Field name="notList" labelPos="before" className={classes.checkbox} />
@@ -80,6 +101,7 @@ const AtomElement = ({ formState }: BaseProps) => {
             onChange,
           )
         }
+        data-testid="pseudo-input"
       />
     ),
   };
@@ -88,7 +110,8 @@ const AtomElement = ({ formState }: BaseProps) => {
       <Field
         name="atomType"
         component={Select}
-        options={getSelectOptionsFromSchema(atomProps.atomType)}
+        options={getSelectOptionsFromSchema(atomProps.atomType, t)}
+        data-testid="atom"
       />
       {AtomFields[atomType]}
     </>

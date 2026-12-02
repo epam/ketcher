@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,7 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { CommonState } from './common.types';
+import type { CommonState } from './common.types';
 
 const initialState: CommonState = {
   cursorPosition: {
@@ -41,20 +41,16 @@ function commonReducer(
   state: CommonState = initialState,
   action: CommonAction,
 ): CommonState {
-  switch (action.type) {
-    case COMMON_ACTIONS.COMMON_UPDATE_CURSOR_POSITION: {
-      return {
-        ...state,
-        cursorPosition: {
-          x: action.data.x,
-          y: action.data.y,
-        },
-      };
-    }
-
-    default:
-      return state;
+  if (action.type === COMMON_ACTIONS.COMMON_UPDATE_CURSOR_POSITION) {
+    return {
+      ...state,
+      cursorPosition: {
+        x: action.data.x,
+        y: action.data.y,
+      },
+    };
   }
+  return state;
 }
 
 export default commonReducer;

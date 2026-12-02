@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -13,38 +13,40 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ***************************************************************************/
-import { BaseTool } from 'application/editor/tools/Tool';
-import { Peptide } from 'domain/entities/Peptide';
-import { Chem } from 'domain/entities/Chem';
-import { Sugar } from 'domain/entities/Sugar';
-import { Phosphate } from 'domain/entities/Phosphate';
-import { RNABase } from 'domain/entities/RNABase';
-import { Vec2 } from 'domain/entities';
-import { CoreEditor, EditorHistory } from 'application/editor';
-import { BaseMonomerRenderer } from 'application/render/renderers';
-import { MonomerItemType } from 'domain/types';
+import type { BaseTool } from 'application/editor/tools/Tool';
+import { type BaseMonomer, AmbiguousMonomer, Vec2 } from 'domain/entities';
+import type { CoreEditor } from 'application/editor/Editor';
+import { EditorHistory } from 'application/editor/internal';
+import {
+  type BaseMonomerRenderer,
+  AmbiguousMonomerRenderer,
+} from 'application/render/renderers';
+import type { MonomerOrAmbiguousType } from 'domain/types';
 import { monomerFactory } from '../operations/monomer/monomerFactory';
-import assert from 'assert';
+import { assert } from 'utilities';
 import { Coordinates } from '../shared/coordinates';
+import { isAmbiguousMonomerLibraryItem } from 'domain/helpers/monomers';
 
 class MonomerTool implements BaseTool {
-  private monomerPreview:
-    | Peptide
-    | Chem
-    | Sugar
-    | RNABase
-    | Phosphate
-    | undefined;
+  private monomerPreview: BaseMonomer | AmbiguousMonomer | undefined;
 
-  private monomerPreviewRenderer: BaseMonomerRenderer | undefined;
-  readonly MONOMER_PREVIEW_SCALE_FACTOR = 0.4;
-  readonly MONOMER_PREVIEW_OFFSET_X = 45;
-  readonly MONOMER_PREVIEW_OFFSET_Y = 45;
+  private monomerPreviewRenderer:
+    BaseMonomerRenderer | AmbiguousMonomerRenderer | undefined;
+
+  private readonly monomer: MonomerOrAmbiguousType;
+
+  readonly MONOMER_PREVIEW_SCALE_FACTOR = 0.8;
+  readonly MONOMER_PREVIEW_OFFSET_X = 30;
+  readonly MONOMER_PREVIEW_OFFSET_Y = 30;
   history: EditorHistory;
-  constructor(private editor: CoreEditor, private monomer: MonomerItemType) {
-    this.editor = editor;
+
+  constructor(
+    private readonly editor: CoreEditor,
+    ...arguments_: unknown[]
+  ) {
+    const [monomer] = arguments_ as [MonomerOrAmbiguousType];
     this.monomer = monomer;
-    this.history = new EditorHistory(this.editor);
+    this.history = EditorHistory.getInstance(this.editor);
   }
 
   mousedown() {
@@ -55,15 +57,23 @@ class MonomerTool implements BaseTool {
         this.editor.lastCursorPositionOfCanvas.y,
       ),
     );
-    const modelChanges = this.editor.drawingEntitiesManager.addMonomer(
-      this.monomer,
-      // We convert monomer coordinates from pixels to angstroms
-      // because the model layer (like BaseMonomer) should not work with pixels
-      position,
-    );
+    const modelChanges = isAmbiguousMonomerLibraryItem(this.monomer)
+      ? this.editor.drawingEntitiesManager.addAmbiguousMonomer(
+          this.monomer,
+          position,
+        )
+      : this.editor.drawingEntitiesManager.addMonomer(
+          this.monomer,
+          // We convert monomer coordinates from pixels to angstroms
+          // because the model layer (like BaseMonomer) should not work with pixels
+          position,
+        );
 
     this.history.update(modelChanges);
     this.editor.renderersContainer.update(modelChanges);
+    this.editor.calculateAndStoreNextAutochainPosition(
+      modelChanges.operations[0].monomer as BaseMonomer,
+    );
   }
 
   mousemove() {
@@ -82,7 +92,18 @@ class MonomerTool implements BaseTool {
   }
 
   public mouseover() {
-    if (!this.monomerPreview) {
+    if (this.monomerPreview) {
+      return;
+    }
+
+    if (isAmbiguousMonomerLibraryItem(this.monomer)) {
+      const variantMonomer = new AmbiguousMonomer(this.monomer);
+      this.monomerPreview = variantMonomer;
+      this.monomerPreviewRenderer = new AmbiguousMonomerRenderer(
+        variantMonomer,
+        this.MONOMER_PREVIEW_SCALE_FACTOR,
+      );
+    } else {
       const [Monomer, MonomerRenderer] = monomerFactory(this.monomer);
 
       this.monomerPreview = new Monomer(this.monomer);
@@ -91,8 +112,9 @@ class MonomerTool implements BaseTool {
         this.MONOMER_PREVIEW_SCALE_FACTOR,
         false,
       );
-      this.monomerPreviewRenderer?.show(this.editor.theme);
     }
+
+    this.monomerPreviewRenderer?.show(this.editor.theme);
   }
 
   hidePreview() {

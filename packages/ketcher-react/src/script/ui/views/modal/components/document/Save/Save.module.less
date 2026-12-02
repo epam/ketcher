@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,7 +17,6 @@
 @import '../../../../../../../style/variables.less';
 @import '../../../../../../../style/mixins.less';
 
-// stylelint-disable selector-pseudo-class-no-unknown
 // stylelint-disable no-descending-specificity
 
 .dialog {
@@ -31,16 +30,15 @@
     form {
       display: flex;
       flex-direction: row;
-      justify-content: space-between;
-      align-content: center;
+      place-content: center space-between;
       font-size: 12px;
-      margin: 12px 12px 10px 12px;
+      margin: 12px 12px 10px;
 
       & > label {
         display: flex;
         flex-direction: column;
         width: calc(1 / 2 * 100% - 6px);
-        text-align: left;
+        text-align: start;
 
         // TODO: check and update global styles for text inputs
         input {
@@ -52,22 +50,22 @@
         }
 
         > span {
-          margin-right: 8px;
+          margin-inline-end: 8px;
         }
       }
     }
 
     .tabs {
       outline: none;
-      padding-left: 12px;
-    
+      padding-inline-start: 12px;
+
       &[tabindex='0'] {
         a:nth-child(2) {
           color: @error-color;
         }
       }
     }
-    
+
     .warnings {
       max-height: 50px;
       flex-shrink: 0;
@@ -76,27 +74,56 @@
       overflow-x: auto;
       box-sizing: border-box;
       background-color: @color-primary-light;
-    
+
       .scrollbar();
-    
+
       .warningsContainer {
         display: flex;
         padding-bottom: 12px;
-    
+
         .warningsArr {
           color: @color-text-primary;
           white-space: pre-line;
-          word-break: break-word;
+          overflow-wrap: anywhere;
           font-size: 12px;
           line-height: 14px;
         }
       }
     }
-    
+
     .previewBackground {
       background-color: @color-primary-light;
+      position: relative;
+
+      button {
+        opacity: 0;
+        position: absolute;
+        inset-inline-end: 12px;
+        top: 12px;
+        border-radius: 4px;
+        padding: 2px;
+        width: 28px;
+        height: 28px;
+
+      &:not(:active) {
+        background-color: @color-background-primary;
+        color: @color-text-primary;
+      }
+      }
+
+      &:hover button {
+        opacity: 1;
+      }
+
+      &:focus-within button {
+        opacity: 0;
+      }
+
+      &:focus-within button:hover {
+        opacity: 1;
+      }
     }
-    
+
     .previewArea {
       padding: 12px;
       display: block;
@@ -115,9 +142,9 @@
       box-shadow: none;
       border: none;
       border-radius: 0;
-    
+
       .scrollbar();
-    
+
       &:hover,
       &:active,
       &:focus {
@@ -126,7 +153,7 @@
         border: none;
       }
     }
-    
+
     .loadingCirclesContainer {
       display: flex;
       flex-direction: column;
@@ -136,7 +163,7 @@
       width: 100%;
       margin-top: 20%;
     }
-    
+
     .imageContainer {
       display: flex;
       flex-direction: column;
@@ -145,7 +172,7 @@
       height: 220px;
       border-top: 1px solid @color-grey-3;
       border-bottom: 1px solid @color-grey-3;
-    
+
       img {
         background-color: @color-background-primary;
         max-height: 220px;
@@ -169,8 +196,8 @@
   }
 
   .saveTmpl {
-    word-wrap: normal;
-    margin-right: auto;
+    overflow-wrap: normal;
+    margin-inline-end: auto;
     padding: 2px 8px;
   }
 }

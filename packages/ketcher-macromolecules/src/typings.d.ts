@@ -1,0 +1,111 @@
+// <reference types="react-scripts" />
+
+declare module '*.module.less' {
+  const classes: { [key: string]: string };
+  export default classes;
+}
+
+declare module '*.less';
+
+declare namespace JSX {
+  type Element = React.ReactElement;
+}
+
+declare namespace NodeJS {
+  export interface ProcessEnv {
+    VERSION: string;
+    BUILD_DATE: string;
+    BUILD_NUMBER: string;
+  }
+}
+
+interface ImportMetaEnv {
+  readonly VERSION?: string;
+  readonly BUILD_DATE?: string;
+  readonly BUILD_NUMBER?: string;
+  readonly HELP_LINK?: string;
+  readonly NODE_ENV?: string;
+  readonly INDIGO_VERSION?: string;
+  readonly INDIGO_MACHINE?: string;
+  readonly KETCHER_MULTI_LANGUAGE_BUILD?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
+declare module '*.svg' {
+  import * as React from 'react';
+
+  export const ReactComponent: React.FunctionComponent<
+    React.SVGProps<SVGSVGElement> & { title?: string }
+  >;
+
+  const src: ReactComponent;
+  export default src;
+}
+
+declare global {
+  interface Element {
+    __data__?: BaseRenderer;
+  }
+
+  interface EventTarget {
+    __data__?: BaseRenderer;
+  }
+}
+
+interface EventTarget {
+  __data__?: BaseRenderer;
+}
+
+interface Document {
+  mozFullScreenElement?: Element;
+  msFullscreenElement?: Element;
+  webkitFullscreenElement?: Element;
+  msExitFullscreen?: () => void;
+  mozCancelFullScreen?: () => void;
+  webkitExitFullscreen?: () => void;
+}
+
+interface Window {
+  isPolymerEditorTurnedOn: boolean;
+  ketcher?: {
+    settingsService?: import('ketcher-core').ISettingsService;
+  };
+  _ketcher_isChainLengthRulerDisabled?: boolean;
+}
+
+interface HTMLElement {
+  msRequestFullscreen?: () => void;
+  mozRequestFullScreen?: () => void;
+  webkitRequestFullscreen?: () => void;
+}
+
+/**
+ * Test helpers registered on `globalThis` by `src/setupTests.tsx`.
+ */
+declare var withThemeProvider: typeof testHelpers.withThemeProvider;
+
+/**
+ * Wraps a component in a Redux store provider
+ */
+declare var withStoreProvider: typeof testHelpers.withStoreProvider;
+
+/**
+ * Wraps component in Redux store and Emotion/Mui theme providers
+ */
+declare var withThemeAndStoreProvider: typeof testHelpers.withThemeAndStoreProvider;
+
+declare namespace testHelpers {
+  import type { RootState } from './state';
+  function withThemeProvider(arg: JSX.Element): React.Element;
+  function withStoreProvider(
+    arg: JSX.Element,
+    initialState?: RootState,
+  ): React.Element;
+  function withThemeAndStoreProvider(
+    arg: JSX.Element,
+    initialState?: RootState,
+  ): React.Element;
+}

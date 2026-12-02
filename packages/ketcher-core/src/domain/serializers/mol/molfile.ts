@@ -1,11 +1,11 @@
-/****************************************************************************
+﻿/****************************************************************************
  * Copyright 2021 EPAM Systems
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,29 +14,47 @@
  * limitations under the License.
  ***************************************************************************/
 
-import {
-  StereoFlag,
-  Struct,
-  SGroupAttachmentPoint,
-  SGroup,
-} from 'domain/entities';
+import { StereoFlag } from 'domain/entities/fragment';
+import type { Struct } from 'domain/entities/struct';
+import type { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
+import { SGroup } from 'domain/entities/sgroup';
+import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 
 import { Elements } from 'domain/constants';
 import common from './common';
+import type { Mapping } from './mol.types';
 import utils from './utils';
-import { KetcherLogger } from 'utilities';
+import { assert, KetcherLogger } from 'utilities';
+import { geometricCenter, getAtomPositions } from 'domain/entities/geometry';
 
 const END_V2000 = '2D 1   1.00000     0.00000     0';
-
-type Mapping = {
-  [key in number]: number;
-};
+const NO_PARENT_SGROUP_ID = -1;
 type NumberTuple = [number, number];
 
 interface ParseCTFileProps {
   molfileLines: string[];
   shouldReactionRelayout?: boolean;
   ignoreChiralFlag?: boolean;
+}
+
+function isErrorWithNumericId(error: unknown): error is { id: number } {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  const { id } = error as { id?: unknown };
+
+  return typeof id === 'number';
+}
+
+function isErrorWithMessage(error: unknown): error is { message: string } {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  const { message } = error as { message?: unknown };
+
+  return typeof message === 'string';
 }
 
 export class Molfile {
@@ -55,57 +73,69 @@ export class Molfile {
     this.bondMapping = {};
   }
 
-  parseCTFile(props: ParseCTFileProps) {
+  parseCTFile(props: ParseCTFileProps): Struct {
     const { molfileLines, shouldReactionRelayout, ignoreChiralFlag } = props;
-    let ret;
-    if (molfileLines[0].search('\\$RXN') === 0) {
-      ret = common.parseRxn(
-        molfileLines,
-        shouldReactionRelayout,
-        ignoreChiralFlag,
-      );
-    } else {
-      ret = common.parseMol(molfileLines, ignoreChiralFlag);
-    }
-    ret.initHalfBonds();
-    ret.initNeighbors();
-    ret.bindSGroupsToFunctionalGroups();
-    ret.markFragments();
+    let returnValue: Struct;
+    returnValue =
+      molfileLines[0].search(String.raw`\$RXN`) === 0
+        ? common.parseRxn(
+            molfileLines,
+            shouldReactionRelayout,
+            ignoreChiralFlag,
+          )
+        : common.parseMol(molfileLines, ignoreChiralFlag);
+    returnValue.initHalfBonds();
+    returnValue.initNeighbors();
+    returnValue.bindSGroupsToFunctionalGroups();
+    returnValue.markFragments();
 
-    return ret;
+    return returnValue;
   }
 
-  prepareSGroups(skipErrors: boolean, preserveIndigoDesc?: boolean) {
+  prepareSGroups(
+    shouldSkipErrors: boolean,
+    shouldPreserveIndigoDesc?: boolean,
+  ) {
     const mol = this.molecule;
-    const toRemove: any[] = [];
+    if (!mol) return;
+
+    const toRemove: number[] = [];
     let errors = 0;
 
-    this.molecule?.sGroupForest
+    mol.sGroupForest
       .getSGroupsBFS()
       .reverse()
       .forEach((id) => {
-        const sgroup = mol!.sgroups.get(id)!;
-        let errorIgnore = false;
+        const sgroup = mol.sgroups.get(id);
+        if (!sgroup) return;
+        let shouldIgnoreError = false;
 
         try {
           common.prepareForSaving[sgroup.type](sgroup, mol);
-        } catch (e: any) {
-          KetcherLogger.error('molfile.ts::Molfile::prepareSGroups', e);
-          if (!skipErrors || typeof e.id !== 'number') {
-            throw new Error(`Error: ${e.message}`);
+        } catch (error: unknown) {
+          KetcherLogger.error('molfile.ts::Molfile::prepareSGroups', error);
+          if (!shouldSkipErrors || !isErrorWithNumericId(error)) {
+            throw new Error(
+              `Error: ${
+                isErrorWithMessage(error) ? error.message : String(error)
+              }`,
+              { cause: error },
+            );
           }
-          errorIgnore = true;
+          shouldIgnoreError = true;
         }
-        /* eslint-disable no-mixed-operators */
+
         if (
-          errorIgnore ||
-          (!preserveIndigoDesc &&
-            /^INDIGO_.+_DESC$/i.test(sgroup.data.fieldName))
+          !shouldIgnoreError &&
+          (shouldPreserveIndigoDesc ||
+            !/^INDIGO_.+_DESC$/i.test(sgroup.data.fieldName))
         ) {
-          errors += +errorIgnore;
-          toRemove.push(sgroup.id);
+          return;
         }
-      }, this);
+
+        errors += +shouldIgnoreError;
+        toRemove.push(sgroup.id);
+      });
 
     if (errors) {
       throw new Error(
@@ -115,14 +145,17 @@ export class Molfile {
       );
     }
 
-    for (let i = 0; i < toRemove.length; ++i) {
-      mol?.sGroupDelete(toRemove[i]);
+    for (const sgroupId of toRemove) {
+      mol?.sGroupDelete(sgroupId);
     }
   }
 
-  getCTab(molecule: Struct, rgroups?: Map<any, any>) {
-    /* saver */
+  getCTab(molecule: Struct, rgroups?: Struct['rgroups']) {
+    /*
+    saver
+    */
     this.molecule = molecule.clone();
+    this.centerMonomerMicromoleculeAtoms();
     this.prepareSGroups(false, false);
     this.molfile = '';
     this.writeCTab2000(rgroups);
@@ -131,13 +164,13 @@ export class Molfile {
 
   saveMolecule(
     molecule: Struct,
-    skipSGroupErrors: boolean,
-    norgroups?: boolean,
-    preserveIndigoDesc?: boolean,
-    ignoreChiralFlag?: boolean,
+    shouldSkipSGroupErrors: boolean,
+    shouldOmitRGroups?: boolean,
+    shouldPreserveIndigoDesc?: boolean,
   ) {
-    // eslint-disable-line max-statements
-    /* saver */
+    /*
+    saver
+    */
     this.reaction = molecule.hasRxnArrow();
     this.molfile = '' + molecule.name;
     if (this.reaction) {
@@ -150,7 +183,7 @@ export class Molfile {
 
       const reactants = components.reactants;
       const products = components.products;
-      const all = reactants.concat(products);
+      const all = [...reactants, ...products];
       this.molfile =
         '$RXN\n' +
         molecule.name +
@@ -159,9 +192,9 @@ export class Molfile {
         utils.paddedNum(products.length, 3) +
         utils.paddedNum(0, 3) +
         '\n';
-      for (let i = 0; i < all.length; ++i) {
+      for (const component of all) {
         const saver = new Molfile();
-        const submol = molecule.clone(all[i], null, true);
+        const submol = molecule.clone(component, undefined, true);
         const molfile = saver.saveMolecule(submol, false, true);
         this.molfile += '$MOL\n' + molfile;
       }
@@ -169,7 +202,7 @@ export class Molfile {
     }
 
     if (molecule.rgroups.size > 0) {
-      if (norgroups) {
+      if (shouldOmitRGroups) {
         molecule = molecule.getScaffold();
       } else {
         const scaffold = new Molfile().getCTab(
@@ -197,17 +230,20 @@ export class Molfile {
     }
 
     this.molecule = molecule.clone();
+    this.centerMonomerMicromoleculeAtoms();
 
-    this.prepareSGroups(skipSGroupErrors, preserveIndigoDesc);
+    this.prepareSGroups(shouldSkipSGroupErrors, shouldPreserveIndigoDesc);
 
     this.writeHeader();
-    this.writeCTab2000(undefined, ignoreChiralFlag);
+    this.writeCTab2000();
 
     return this.molfile;
   }
 
   writeHeader() {
-    /* saver */
+    /*
+    saver
+    */
 
     const date = new Date();
 
@@ -226,22 +262,28 @@ export class Molfile {
     this.writeCR();
   }
 
-  write(str: string) {
-    /* saver */
-    this.molfile += str;
+  write(string_: string) {
+    /*
+    saver
+    */
+    this.molfile += string_;
   }
 
-  writeCR(str?: string) {
-    /* saver */
+  writeCR(string_?: string) {
+    /*
+    saver
+    */
     if (arguments.length === 0) {
-      str = '';
+      string_ = '';
     }
 
-    this.molfile += str + '\n';
+    this.molfile += string_ + '\n';
   }
 
   writeWhiteSpace(length = 0) {
-    /* saver */
+    /*
+    saver
+    */
     if (arguments.length === 0) {
       length = 1;
     }
@@ -249,37 +291,47 @@ export class Molfile {
     this.write(' '.repeat(Math.max(length, 0)));
   }
 
-  writePadded(str: string, width: number) {
-    /* saver */
-    this.write(str);
-    this.writeWhiteSpace(width - str.length);
+  writePadded(string_: string, width: number) {
+    /*
+    saver
+    */
+    this.write(string_);
+    this.writeWhiteSpace(width - string_.length);
   }
 
   writePaddedNumber(number: number, width: number) {
-    /* saver */
-    const str = (number - 0).toString();
+    /*
+    saver
+    */
+    const string_ = (number - 0).toString();
 
-    this.writeWhiteSpace(width - str.length);
-    this.write(str);
+    this.writeWhiteSpace(width - string_.length);
+    this.write(string_);
   }
 
   writePaddedFloat(number: string | number, width: number, precision: number) {
-    /* saver */
+    /*
+    saver
+    */
     this.write(utils.paddedNum(number, width, precision));
   }
 
-  writeCTab2000Header(ignoreChiralFlag) {
-    /* saver */
-    this.writePaddedNumber(this.molecule!.atoms.size, 3);
-    this.writePaddedNumber(this.molecule!.bonds.size, 3);
+  writeCTab2000Header() {
+    /*
+    saver
+    */
+    const molecule = this.molecule;
+    assert(molecule !== null, 'molecule is not defined');
+    this.writePaddedNumber(molecule.atoms.size, 3);
+    this.writePaddedNumber(molecule.bonds.size, 3);
 
     this.writePaddedNumber(0, 3);
     this.writePaddedNumber(0, 3);
-    const isAbsFlag = Array.from(this.molecule!.frags.values()).some((fr) =>
+    const isAbsFlag = [...molecule.frags.values()].some((fr) =>
       fr ? fr.enhancedStereoFlag === StereoFlag.Abs : false,
     );
 
-    this.writePaddedNumber(isAbsFlag || ignoreChiralFlag ? 1 : 0, 3);
+    this.writePaddedNumber(isAbsFlag ? 1 : 0, 3);
     this.writePaddedNumber(0, 3);
     this.writePaddedNumber(0, 3);
     this.writePaddedNumber(0, 3);
@@ -289,10 +341,14 @@ export class Molfile {
     this.writeCR(' V2000');
   }
 
-  writeCTab2000(rgroups?: Map<any, any>, ignoreChiralFlag?: boolean) {
-    // eslint-disable-line max-statements
-    /* saver */
-    this.writeCTab2000Header(ignoreChiralFlag);
+  writeCTab2000(rgroups?: Struct['rgroups']) {
+    /*
+    saver
+    */
+    const molecule = this.molecule;
+    if (!molecule) return;
+
+    this.writeCTab2000Header();
 
     this.mapping = {};
     let i = 1;
@@ -302,9 +358,9 @@ export class Molfile {
       id: number;
       value: string;
     }[] = [];
-    this.molecule!.atoms.forEach((atom, id) => {
+    molecule.atoms.forEach((atom, id) => {
       let label = atom.label;
-      if (atom.atomList != null) {
+      if (atom.atomList != undefined) {
         label = 'L';
         atomsIds.push(id);
       } else if (atom.pseudo) {
@@ -316,7 +372,7 @@ export class Molfile {
         atomsProps.push({ id, value: atom.alias });
       } else if (
         !Elements.get(atom.label) &&
-        ['A', 'Q', 'X', '*', 'R#'].indexOf(atom.label) === -1
+        !['A', 'Q', 'X', '*', 'R#'].includes(atom.label)
       ) {
         // search in generics?
         label = 'C';
@@ -326,14 +382,14 @@ export class Molfile {
       this.writeAtom(atom, label);
 
       this.mapping[id] = i++;
-    }, this);
+    });
 
     this.bondMapping = {};
     i = 1;
-    this.molecule!.bonds.forEach((bond, id) => {
+    molecule.bonds.forEach((bond, id) => {
       this.bondMapping[id] = i++;
       this.writeBond(bond);
-    }, this);
+    });
 
     while (atomsProps.length > 0) {
       this.writeAtomProps(atomsProps[0]);
@@ -350,7 +406,7 @@ export class Molfile {
     const unsaturatedList: NumberTuple[] = [];
     const substcountList: NumberTuple[] = [];
 
-    this.molecule!.atoms.forEach((atom, id) => {
+    molecule.atoms.forEach((atom, id) => {
       if (atom.charge !== 0 && atom.charge !== null) {
         chargeList.push([id, atom.charge]);
       }
@@ -360,15 +416,15 @@ export class Molfile {
       if (atom.radical !== 0) {
         radicalList.push([id, atom.radical]);
       }
-      if (atom.rglabel != null && atom.label === 'R#') {
+      if (atom.rglabel != undefined && atom.label === 'R#') {
         // TODO need to force rglabel=null when label is not 'R#'
         for (let rgi = 0; rgi < 32; rgi++) {
-          if ((atom.rglabel as any) & (1 << rgi)) {
+          if (atom.rglabel & (1 << rgi)) {
             rglabelList.push([id, rgi + 1]);
           }
         }
       }
-      if (atom.attachmentPoints != null) {
+      if (atom.attachmentPoints != undefined) {
         aplabelList.push([id, atom.attachmentPoints]);
       }
       if (atom.ringBondCount !== 0) {
@@ -384,18 +440,20 @@ export class Molfile {
 
     if (rgroups) {
       rgroups.forEach((rg, rgid) => {
-        if (rg.resth || rg.ifthen > 0 || rg.range.length > 0) {
-          const line =
-            '  1 ' +
-            utils.paddedNum(rgid, 3) +
-            ' ' +
-            utils.paddedNum(rg.ifthen, 3) +
-            ' ' +
-            utils.paddedNum(rg.resth ? 1 : 0, 3) +
-            '   ' +
-            rg.range;
-          rglogicList.push(line);
+        if (!rg.resth && rg.ifthen <= 0 && rg.range.length === 0) {
+          return;
         }
+
+        const line =
+          '  1 ' +
+          utils.paddedNum(rgid, 3) +
+          ' ' +
+          utils.paddedNum(rg.ifthen, 3) +
+          ' ' +
+          utils.paddedNum(rg.resth ? 1 : 0, 3) +
+          '   ' +
+          rg.range;
+        rglogicList.push(line);
       });
     }
 
@@ -403,8 +461,8 @@ export class Molfile {
     this.writeAtomPropList('M  ISO', isotopeList);
     this.writeAtomPropList('M  RAD', radicalList);
     this.writeAtomPropList('M  RGP', rglabelList);
-    for (let j = 0; j < rglogicList.length; ++j) {
-      this.write('M  LOG' + rglogicList[j] + '\n');
+    for (const logic of rglogicList) {
+      this.write('M  LOG' + logic + '\n');
     }
 
     this.writeAtomPropList('M  APO', aplabelList);
@@ -413,9 +471,10 @@ export class Molfile {
     this.writeAtomPropList('M  UNS', unsaturatedList);
 
     if (atomsIds.length > 0) {
-      for (let j = 0; j < atomsIds.length; ++j) {
-        const atomId = atomsIds[j];
-        const atomList = this.molecule!.atoms.get(atomId)!.atomList!;
+      for (const atomId of atomsIds) {
+        const atom = molecule.atoms.get(atomId);
+        const atomList = atom?.atomList;
+        if (!atomList) continue;
         this.write('M  ALS');
         this.writePaddedNumber(atomId + 1, 4);
         this.writePaddedNumber(atomList.ids.length, 3);
@@ -423,27 +482,31 @@ export class Molfile {
         this.write(atomList.notList ? 'T' : 'F');
 
         const labelList = atomList.labelList();
-        for (let k = 0; k < labelList.length; ++k) {
+        for (const label of labelList) {
           this.writeWhiteSpace();
-          this.writePadded(labelList[k], 3);
+          this.writePadded(label, 3);
         }
         this.writeWhiteSpace();
         this.writeCR();
       }
     }
 
-    const sgmap = {};
+    const sgmap: Record<number, number> = {};
     let cnt = 1;
-    const sgmapback = {};
-    const sgorder = this.molecule!.sGroupForest.getSGroupsBFS();
+    const sgmapback: Record<number, number> = {};
+    const sgorder = molecule.sGroupForest.getSGroupsBFS();
     sgorder.forEach((id) => {
       sgmapback[cnt] = id;
       sgmap[id] = cnt++;
     });
-    for (let sGroupIdInCTab = 1; sGroupIdInCTab < cnt; ++sGroupIdInCTab) {
+    for (const sGroupIdInCTab of Array.from(
+      { length: cnt - 1 },
+      (_, index) => index + 1,
+    )) {
       // each group on its own
       const id = sgmapback[sGroupIdInCTab];
-      const sgroup = this.molecule!.sgroups.get(id)!;
+      const sgroup = molecule.sgroups.get(id);
+      if (!sgroup) continue;
       if (SGroup.isQuerySGroup(sgroup)) {
         console.warn('Query group does not support in mol format');
         continue;
@@ -456,7 +519,15 @@ export class Molfile {
       this.writePadded(sgroup.type, 3);
       this.writeCR();
 
-      // TODO: write subtype, M SST
+      if (sgroup.type === 'COP' && sgroup.data.subtype) {
+        this.write('M  SST');
+        this.writePaddedNumber(1, 3);
+        this.writeWhiteSpace(1);
+        this.writePaddedNumber(sGroupIdInCTab, 3);
+        this.writeWhiteSpace(1);
+        this.writePadded(sgroup.data.subtype.toUpperCase(), 3);
+        this.writeCR();
+      }
 
       this.write('M  SLB');
       this.writePaddedNumber(1, 3);
@@ -466,7 +537,8 @@ export class Molfile {
       this.writePaddedNumber(sGroupIdInCTab, 3);
       this.writeCR();
 
-      const parentId = this.molecule!.sGroupForest.parent.get(id)!;
+      const parentId =
+        molecule.sGroupForest.parent.get(id) ?? NO_PARENT_SGROUP_ID;
       if (parentId >= 0) {
         this.write('M  SPL');
         this.writePaddedNumber(1, 3);
@@ -478,7 +550,7 @@ export class Molfile {
       }
 
       // connectivity
-      if (sgroup.type === 'SRU' && sgroup.data.connectivity) {
+      if (['SRU', 'COP'].includes(sgroup.type) && sgroup.data.connectivity) {
         const connectivity = ` ${sGroupIdInCTab.toString().padStart(3)} ${(
           sgroup.data.connectivity || ''
         ).padEnd(3)}`;
@@ -503,7 +575,7 @@ export class Molfile {
       this.writeCR(
         common.saveToMolfile[sgroup.type](
           sgroup,
-          this.molecule,
+          molecule,
           sgmap,
           this.mapping,
           this.bondMapping,
@@ -517,12 +589,12 @@ export class Molfile {
     // TODO: write M  LOG
 
     const expandedGroups: number[] = [];
-    this.molecule!.sgroups.forEach((sg) => {
+    molecule.sgroups.forEach((sg) => {
       if (sg.isExpanded() && !SGroup.isQuerySGroup(sg))
         expandedGroups.push(sg.id + 1);
     });
 
-    if (expandedGroups.length) {
+    if (expandedGroups.length > 0) {
       const expandedGroupsLine = `M  SDS EXP  ${
         expandedGroups.length
       }   ${expandedGroups.join('   ')}`;
@@ -530,6 +602,33 @@ export class Molfile {
     }
 
     this.writeCR('M  END');
+  }
+
+  private centerMonomerMicromoleculeAtoms() {
+    if (!this.molecule) {
+      return;
+    }
+    const mol = this.molecule;
+    mol.sgroups.forEach((sgroup) => {
+      if (!(sgroup instanceof MonomerMicromolecule) || !sgroup.pp) {
+        return;
+      }
+
+      const positions = getAtomPositions(sgroup.atoms, mol.atoms);
+      if (positions.length === 0) {
+        return;
+      }
+
+      const offset = sgroup.pp.sub(geometricCenter(positions));
+      if (offset.x === 0 && offset.y === 0) {
+        return;
+      }
+
+      sgroup.atoms.forEach((atomId: number) => {
+        const atom = mol.atoms.get(atomId);
+        if (atom) atom.pp = atom.pp.add(offset);
+      });
+    });
   }
 
   private writeAtom(atom, atomLabel: string) {
@@ -542,12 +641,12 @@ export class Molfile {
     this.writePaddedNumber(0, 3);
     this.writePaddedNumber(0, 3);
 
-    if (typeof atom.hCount === 'undefined') {
+    if (atom.hCount === undefined) {
       atom.hCount = 0;
     }
     this.writePaddedNumber(atom.hCount, 3);
 
-    if (typeof atom.stereoCare === 'undefined') {
+    if (atom.stereoCare === undefined) {
       atom.stereoCare = 0;
     }
     this.writePaddedNumber(atom.stereoCare, 3);
@@ -566,17 +665,17 @@ export class Molfile {
     this.writePaddedNumber(0, 3);
     this.writePaddedNumber(0, 3);
 
-    if (typeof atom.aam === 'undefined') {
+    if (atom.aam === undefined) {
       atom.aam = 0;
     }
     this.writePaddedNumber(atom.aam, 3);
 
-    if (typeof atom.invRet === 'undefined') {
+    if (atom.invRet === undefined) {
       atom.invRet = 0;
     }
     this.writePaddedNumber(atom.invRet, 3);
 
-    if (typeof atom.exactChangeFlag === 'undefined') {
+    if (atom.exactChangeFlag === undefined) {
       atom.exactChangeFlag = 0;
     }
     this.writePaddedNumber(atom.exactChangeFlag, 3);
@@ -589,19 +688,19 @@ export class Molfile {
     this.writePaddedNumber(this.mapping[bond.end], 3);
     this.writePaddedNumber(bond.type, 3);
 
-    if (typeof bond.stereo === 'undefined') {
+    if (bond.stereo === undefined) {
       bond.stereo = 0;
     }
     this.writePaddedNumber(bond.stereo, 3);
 
     this.writePadded(bond.xxx, 3);
 
-    if (typeof bond.topology === 'undefined') {
+    if (bond.topology === undefined) {
       bond.topology = 0;
     }
     this.writePaddedNumber(bond.topology, 3);
 
-    if (typeof bond.reactingCenterStatus === 'undefined') {
+    if (bond.reactingCenterStatus === undefined) {
       bond.reactingCenterStatus = 0;
     }
     this.writePaddedNumber(bond.reactingCenterStatus, 3);
@@ -616,7 +715,7 @@ export class Molfile {
     this.writeCR(props.value);
   }
 
-  private writeAtomPropList(propId: string, values: NumberTuple[]) {
+  private writeAtomPropList(propertyId: string, values: NumberTuple[]) {
     while (values.length > 0) {
       const part: NumberTuple[] = [];
 
@@ -625,7 +724,7 @@ export class Molfile {
         values.splice(0, 1);
       }
 
-      this.write(propId);
+      this.write(propertyId);
       this.writePaddedNumber(part.length, 3);
 
       part.forEach((value) => {

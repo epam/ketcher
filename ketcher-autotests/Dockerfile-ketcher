@@ -1,0 +1,5 @@
+FROM node:24-trixie-slim
+
+RUN apt-get update -y && apt-get install -y git
+
+WORKDIR /ketcher

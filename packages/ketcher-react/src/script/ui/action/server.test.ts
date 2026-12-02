@@ -1,26 +1,26 @@
+import { vi } from 'vitest';
 import config from './server';
 
 // server.ts builds some thunks at import time, so the transform the mock
 // returns has to exist before the test body runs
-jest.mock('../state/server', () => {
-  const transform = jest.fn();
+const { mockToggleExplicitHydrogens } = vi.hoisted(() => ({
+  mockToggleExplicitHydrogens: vi.fn(),
+}));
 
-  return {
-    hasOnlyBondsSelected:
-      jest.requireActual('../state/server').hasOnlyBondsSelected,
-    serverTransform: jest.fn(() => transform),
-    transform,
-  };
-});
-
-const { transform: mockToggleExplicitHydrogens } = jest.requireMock<{
-  transform: jest.Mock;
-}>('../state/server');
+vi.mock('../state/server', async (importOriginal) => ({
+  hasOnlyBondsSelected: (
+    await importOriginal<typeof import('../state/server')>()
+  ).hasOnlyBondsSelected,
+  serverTransform: vi.fn(() => mockToggleExplicitHydrogens),
+}));
 
 const runExplicitHydrogensAction = (selection: object | null) => {
-  const dispatch = jest.fn();
+  const dispatch = vi.fn();
   // A stand-in for the store: the action only reads the editor selection
-  const getState = () => ({ editor: { selection: () => selection } }) as never;
+  const getState = () =>
+    Object.assign(Object.create(null), {
+      editor: { selection: () => selection },
+    });
 
   const { action } = config['explicit-hydrogens'];
 

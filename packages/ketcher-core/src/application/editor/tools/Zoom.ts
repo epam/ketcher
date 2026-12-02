@@ -72,7 +72,7 @@ export class ZoomTool implements BaseTool {
   MIN_LENGTH = 40;
   RADIUS = 2;
   MARGIN = 5;
-  HORIZONTAL_DIST_TO_EDGE = 16;
+  HORIZONTAL_DIST_TO_EDGE = 4;
   VERTICAL_DIST_TO_EDGE = 4;
   WIDTH = 4;
   MINZOOMSCALE = 0.2;

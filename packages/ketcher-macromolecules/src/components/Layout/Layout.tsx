@@ -113,7 +113,10 @@ const Row = styled.div(({ theme }) => ({
   height: '100%',
   width: '100%',
   position: 'relative',
-  paddingBottom: 0,
+  // The same 12px gap as between the canvas and the monomer library, so the
+  // canvas ends above the bottom of the window and nothing is drawn under the
+  // horizontal scrollbar (#7238).
+  paddingBottom: '12px',
   backgroundColor: theme.ketcher.color.background.canvas,
   display: 'flex',
   justifyContent: 'space-between',

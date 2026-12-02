@@ -44,7 +44,7 @@ export const SUPERATOM_CLASS_TEXT = {
 };
 
 const isSuperatomClass = (value?: string | null): value is SUPERATOM_CLASS =>
-  typeof value === 'string' && value in SUPERATOM_CLASS_TEXT;
+  typeof value === 'string' && Object.hasOwn(SUPERATOM_CLASS_TEXT, value);
 
 export class SGroupBracketParams {
   readonly c: Vec2;
@@ -197,8 +197,8 @@ export class SGroup {
   //      and should only accept valid attributes for each S-group type.
   //      The attributes should be accessed via these methods only and not directly through this.data.
   // stub
-  getAttr(attr: string): unknown {
-    return this.data[attr];
+  getAttr(attribute: string): unknown {
+    return this.data[attribute];
   }
 
   setFunctionalGroup(functionalGroup: FunctionalGroup) {
@@ -207,23 +207,23 @@ export class SGroup {
 
   // TODO: should be group-specific
   getAttrs(): Record<string, unknown> {
-    const attrs: Record<string, unknown> = {};
-    Object.keys(this.data).forEach((attr) => {
-      attrs[attr] = this.data[attr];
+    const attributes: Record<string, unknown> = {};
+    Object.keys(this.data).forEach((attribute) => {
+      attributes[attribute] = this.data[attribute];
     });
-    return attrs;
+    return attributes;
   }
 
   // stub
-  setAttr(attr: string, value: unknown): unknown {
-    const oldValue = this.data[attr];
-    this.data[attr] = value;
+  setAttr(attribute: string, value: unknown): unknown {
+    const oldValue = this.data[attribute];
+    this.data[attribute] = value;
     return oldValue;
   }
 
   // stub
-  checkAttr(attr: string, value: unknown): boolean {
-    return this.data[attr] === value;
+  checkAttr(attribute: string, value: unknown): boolean {
+    return this.data[attribute] === value;
   }
 
   updateOffset(offset: Vec2): void {
@@ -233,11 +233,7 @@ export class SGroup {
 
   isExpanded(): boolean {
     // flag ".data.expanded" exists only for the SuperAtom
-    if (SGroup.isSuperAtom(this)) {
-      return Boolean(this.data.expanded);
-    } else {
-      return true;
-    }
+    return SGroup.isSuperAtom(this) ? Boolean(this.data.expanded) : true;
   }
 
   isContracted(): boolean {
@@ -257,14 +253,14 @@ export class SGroup {
         assert(atom, `SGroup.calculatePP: atom ${aid} is not found`);
         const pos = new Vec2(atom.pp);
 
-        const ext = new Vec2(0.05 * 3, 0.05 * 3);
-        const bba = new Box2Abs(pos, pos).extend(ext, ext);
+        const extension = new Vec2(0.05 * 3, 0.05 * 3);
+        const bba = new Box2Abs(pos, pos).extend(extension, extension);
         contentBoxes.push(bba);
       });
 
-      const contentBB = contentBoxes.reduce<Box2Abs | null>(
+      const contentBB = contentBoxes.reduce<Box2Abs | undefined>(
         (contentBounds, bba) => {
-          let bbb: Box2Abs | null = null;
+          let bbb: Box2Abs | undefined;
           [bba.p0.x, bba.p1.x].forEach((x) => {
             [bba.p0.y, bba.p1.y].forEach((y) => {
               const v = new Vec2(x, y);
@@ -274,7 +270,7 @@ export class SGroup {
           assert(bbb, 'SGroup.calculatePP: failed to build atom bounding box');
           return contentBounds ? Box2Abs.union(contentBounds, bbb) : bbb;
         },
-        null,
+        undefined,
       );
 
       assert(contentBB, 'SGroup.calculatePP: content bounding box is required');
@@ -358,12 +354,12 @@ export class SGroup {
   }
 
   /**
-   * Connection point - is not! the same as Attachment point.
-   * Connection point is a fact for the sgroup - is the atom that has connected bond to an external atom.
-   * So it doesn't matter how it happens (connection atom).
-   * When we talk about "Attachment point" it is a hypothetical, suitable place to connect to sgroup.
-   * But there are cases when sgroup doesn't have attachment points but have connection (read from external file)
-   */
+  Connection point - is not! the same as Attachment point.
+  Connection point is a fact for the sgroup - is the atom that has connected bond to an external atom.
+  So it doesn't matter how it happens (connection atom).
+  When we talk about "Attachment point" it is a hypothetical, suitable place to connect to sgroup.
+  But there are cases when sgroup doesn't have attachment points but have connection (read from external file)
+  */
   private getConnectionPointsCount(struct: Struct): number {
     const connectionAtoms = new Set<number>();
     for (const atomId of this.atoms) {
@@ -383,24 +379,24 @@ export class SGroup {
   }
 
   /**
-   * Why only one?
-   * Currently other parts of application don't support several attachment points for sgroup.
-   * So to support it - it's required to refactor almost every peace of code with sgroups.
-   *
-   *
-   * Why return 'undefined' without fallback?
-   * If sgroup doesn't have attachment points it can't be attached, (salt and solvents for example).
-   */
+  Why only one?
+  Currently other parts of application don't support several attachment points for sgroup.
+  So to support it - it's required to refactor almost every peace of code with sgroups.
+
+
+  Why return 'undefined' without fallback?
+  If sgroup doesn't have attachment points it can't be attached, (salt and solvents for example).
+  */
   getAttachmentAtomId(): number | undefined {
     return this.attachmentPoints[0]?.atomId;
   }
 
   /**
-   * WHY? atomId drives which atom renders the sgroup label; position is the visual
-   * center used for movement, hit-testing and rendering. Keeping them separate lets
-   * the label always float at the geometric center of all atoms regardless of which
-   * atom happens to be the attachment point.
-   */
+  WHY? atomId drives which atom renders the sgroup label; position is the visual
+  center used for movement, hit-testing and rendering. Keeping them separate lets
+  the label always float at the geometric center of all atoms regardless of which
+  atom happens to be the attachment point.
+  */
   getContractedPosition(struct: Struct): {
     atomId: number;
     position: Vec2;
@@ -446,16 +442,15 @@ export class SGroup {
     }
 
     const superatomClass = this.data.class;
-    if (isSuperatomClass(superatomClass)) {
-      return SUPERATOM_CLASS_TEXT[superatomClass];
-    }
-
-    return '';
+    return isSuperatomClass(superatomClass)
+      ? SUPERATOM_CLASS_TEXT[superatomClass]
+      : '';
   }
 
   static getOffset(sgroup: SGroup): null | Vec2 {
-    if (!sgroup?.pp || !sgroup.bracketBox) return null;
-    return Vec2.diff(sgroup.pp, sgroup.bracketBox.p1);
+    return !sgroup?.pp || !sgroup.bracketBox
+      ? null
+      : Vec2.diff(sgroup.pp, sgroup.bracketBox.p1);
   }
 
   static isSaltOrSolvent(moleculeName: string): boolean {
@@ -526,11 +521,11 @@ export class SGroup {
       cp.data[field] = sgroup.data[field];
     });
 
-    cp.atoms = sgroup.atoms.map((elem) => {
-      const remappedAtomId = aidMap.get(elem);
+    cp.atoms = sgroup.atoms.map((element) => {
+      const remappedAtomId = aidMap.get(element);
       assert(
         remappedAtomId !== undefined,
-        `SGroup.clone: missing remapped atom id for ${elem}`,
+        `SGroup.clone: missing remapped atom id for ${element}`,
       );
       return remappedAtomId;
     });
@@ -568,7 +563,7 @@ export class SGroup {
     const crossBonds: { [key: number]: Array<number> } = {};
     mol.bonds.forEach((bond, bid: number) => {
       if (parentAtomSet.has(bond.begin) && !parentAtomSet.has(bond.end)) {
-        if (!crossBonds[bond.begin]) {
+        if (!Object.hasOwn(crossBonds, bond.begin)) {
           crossBonds[bond.begin] = [];
         }
         crossBonds[bond.begin].push(bid);
@@ -576,7 +571,7 @@ export class SGroup {
         parentAtomSet.has(bond.end) &&
         !parentAtomSet.has(bond.begin)
       ) {
-        if (!crossBonds[bond.end]) {
+        if (!Object.hasOwn(crossBonds, bond.end)) {
           crossBonds[bond.end] = [];
         }
         crossBonds[bond.end].push(bid);
@@ -599,10 +594,7 @@ export class SGroup {
     let braketBox: Box2Abs | null = null;
     const contentBoxes: Box2Abs[] = [];
     const getAtom = (aid: number): RenderableSGroupAtom | undefined => {
-      if (remol && render) {
-        return remol.atoms.get(aid);
-      }
-      return mol.atoms.get(aid);
+      return remol && render ? remol.atoms.get(aid) : mol.atoms.get(aid);
     };
 
     sGroup.bracketDirection = new Vec2(1, 0);
@@ -611,9 +603,9 @@ export class SGroup {
       const atom = getAtom(aid);
       if (!atom) return;
 
-      let structBoundingBox: Box2Abs | null = null;
+      let structBoundingBox: Box2Abs | undefined;
       if (render && 'getVBoxObj' in atom && atom.getVBoxObj) {
-        structBoundingBox = atom.getVBoxObj(render);
+        structBoundingBox = atom.getVBoxObj(render) ?? undefined;
       } else if (atom.pp) {
         const position = new Vec2(atom.pp);
         structBoundingBox = new Box2Abs(position, position);
@@ -629,7 +621,7 @@ export class SGroup {
     const currentRender = render ?? globalThis.ketcher?.editor?.render;
     assert(currentRender, 'SGroup.bracketPos: render instance is required');
     let attachmentPointsVBox =
-      currentRender?.ctab.getRGroupAttachmentPointsVBoxByAtomIds(atoms) ?? null;
+      currentRender?.ctab.getRGroupAttachmentPointsVBoxByAtomIds(atoms);
     attachmentPointsVBox = attachmentPointsVBox
       ? attachmentPointsVBox.extend(BORDER_EXT, BORDER_EXT)
       : attachmentPointsVBox;
@@ -795,7 +787,7 @@ export class SGroup {
 
     let xAtom1 = -1;
     let xAtom2 = -1;
-    let crossBond: Bond | null = null;
+    let crossBond: Bond | undefined;
     if (xBonds.length === 2) {
       const bond1 = mol.bonds.get(xBonds[0]);
       assert(
@@ -834,7 +826,7 @@ export class SGroup {
         newBond.end = amap[newBond.end];
         mol.bonds.add(newBond);
       });
-      if (crossBond !== null) {
+      if (crossBond !== undefined) {
         const newCrossBond = crossBond.clone();
         newCrossBond.begin = tailAtom;
         newCrossBond.end = amap[xAtom1];
@@ -906,10 +898,7 @@ export class SGroup {
   }
 
   static isSuperAtom(sGroup?: SGroup): boolean {
-    if (!sGroup) {
-      return false;
-    }
-    return sGroup?.type === this.TYPES.SUP;
+    return !sGroup ? false : sGroup?.type === this.TYPES.SUP;
   }
 
   static isDataSGroup(sGroup: SGroup): boolean {

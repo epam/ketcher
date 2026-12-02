@@ -35,10 +35,9 @@ export class RNABase extends BaseMonomer {
   }
 
   public getValidTargetPoint() {
-    if (this.potentialSecondAttachmentPointForBond) {
-      return this.potentialSecondAttachmentPointForBond;
-    }
-    return this.firstFreeAttachmentPoint;
+    return this.potentialSecondAttachmentPointForBond
+      ? this.potentialSecondAttachmentPointForBond
+      : this.firstFreeAttachmentPoint;
   }
 
   public get SubChainConstructor() {

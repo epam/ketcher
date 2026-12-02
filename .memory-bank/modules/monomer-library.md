@@ -10,14 +10,15 @@ Load, cache, validate, merge, and serve monomer templates and RNA presets so use
 
 ## Loading, caching & merging
 
-- **Bundled default data:** A large KET-format JSON ships with the core package and contains all default monomer templates, ambiguous templates, and RNA preset (monomer-group) templates. It is loaded when the macromolecules editor is instantiated.
+- **Default data as a lazily loaded chunk:** A large KET-format JSON contains all default monomer templates, ambiguous templates, and RNA preset (monomer-group) templates. It is loaded through a dynamic import, so the bundler splits it into its own code-split chunk rather than inlining it into the main bundle. It is not loaded in the editor's constructor. `ketcher-react`'s `Editor.tsx` starts the load once the browser is idle after the macromolecules editor is created (on the next task where `requestIdleCallback` is unavailable), so the chunk stays off the initial page load and is usually ready before the first switch to macromolecules mode. Any reader that runs earlier awaits the load itself: entering macromolecules mode, or any path that reads the library while still in molecules mode (KET serialization through the public API, a remote struct-service conversion, the monomer-edit dialogs, or the Monomer Creation Wizard, which opens only once the library load has settled). With `disableMacromoleculesEditor`, no macromolecules editor exists, so no preload runs. `ensureDefaultMonomersLibraryLoaded` is idempotent, so the load happens at most once per editor, and the module cache keeps it to one fetch per page.
 - **Parse pipeline:** The raw KET library is parsed by the KET serializer, which iterates the template list and converts each entry into its runtime form — plain monomer templates become monomer items, and ambiguous templates become ambiguous monomer definitions.
 - **Persistent cache (survives editor re-instantiation):** The parsed library and its source JSON are cached at module scope so the (large) default library is parsed only once per page rather than once per editor instance. When the cache is present it is reused directly ("load once" behavior); otherwise the library is parsed, any stored user updates are replayed on top, and the cache is populated.
 - **Custom libraries:**
   - **Merge/upsert path** — validates disallowed modification types and HELM/BILN/IDT alias rules, detects alias collisions, then upserts (matching monomers are replaced in place preserving their id, new ones are appended) and merges RNA preset group templates. An update event is dispatched, and an error is raised if any items had to be skipped.
   - **Initialize from Ketcher** — an optional `replace` mode clears the existing library first, then converts the incoming data to KET and merges it.
   - Updates can be persisted to localStorage (replayed on next load) when the corresponding setting is enabled.
-- **Into the UI:** On startup the UI is seeded with the current library and default presets, and it subscribes to library-update events to stay in sync.
+- **Reverting an edited default monomer:** The first full parse of the bundled default library, before any stored edits are replayed, is also kept as a pristine snapshot alongside the persistent cache, never mutated afterward. A monomer is "edited" when its current parsed content differs from its snapshot entry — derived by comparison on demand rather than tracked separately, so a monomer with no snapshot entry (one with no bundled counterpart) is never considered edited. Reverting overwrites just that one entry in the live library and parsed-JSON structures with a clone of the snapshot, then removes the monomer's persisted edit(s) from localStorage — nothing else in the library is touched, and no new storage entry is written for the revert itself.
+- **Into the UI:** Because the default library now arrives asynchronously, the UI can render before it is present. It subscribes to library-update events and is seeded with the current library and default presets once the load resolves.
 
 ## Data model
 
@@ -49,5 +50,6 @@ The panel lives in the macromolecules package and is composed of:
 ## Assumptions & constraints
 
 - The persistent cache means the (large) default library is parsed once per page, not per editor instance.
+- The pristine default-library snapshot used for reverting shares the persistent cache's lifetime (captured once per page); it does not refresh if a host app replaces the library after startup.
 - Custom-library upserts have **no rollback**: valid items commit even if others are skipped.
 - Preset components created in monomer creation wizard are marked `hidden` so they don't appear as standalone monomers in search.

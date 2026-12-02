@@ -275,7 +275,7 @@ const getChunkName = (id) => {
     }
 
     if (normalizedId.includes('/packages/ketcher-react/')) {
-      if (normalizedId.endsWith('/src/templates/library.sdf')) {
+      if (normalizedId.endsWith('/src/templates/library.ket.json')) {
         return 'ketcher-react-templates';
       }
 

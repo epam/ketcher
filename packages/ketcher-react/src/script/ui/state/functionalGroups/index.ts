@@ -16,13 +16,9 @@
 
 import type { AnyAction } from 'redux';
 import { appUpdate } from '../options/actions';
-import {
-  type SdfItem,
-  type Struct,
-  FunctionalGroupsProvider,
-  SdfSerializer,
-} from 'ketcher-core';
-import templatesRawData from '../../../../templates/fg.sdf';
+import { type SdfItem, FunctionalGroupsProvider } from 'ketcher-core';
+import functionalGroupsLibrary from '../../../../templates/fg.ket.json';
+import { deserializeKetLibrary } from '../../../../templates/ketLibrary';
 import { memoizedDebounce } from '../../utils';
 import {
   type InfoPanelData,
@@ -86,13 +82,8 @@ export const highlightFG = memoizedDebounce(
 export function initFGTemplates() {
   return async (dispatch) => {
     const provider = FunctionalGroupsProvider.getInstance();
-    const sdfSerializer = new SdfSerializer();
-    const templates = sdfSerializer.deserialize(templatesRawData);
-    const functionalGroups = templates.reduce(
-      (acc: Struct[], { struct }) => [...acc, struct],
-      [],
-    );
-    provider.setFunctionalGroupsList(functionalGroups);
+    const templates = deserializeKetLibrary(functionalGroupsLibrary);
+    provider.setFunctionalGroupsList(templates.map(({ struct }) => struct));
     dispatch(initFGroups(templates));
     dispatch(appUpdate({ functionalGroups: true }));
   };

@@ -18,12 +18,11 @@ import type { AnyAction } from 'redux';
 import { appUpdate } from '../options/actions';
 import {
   type SdfItem,
-  type Struct,
   SaltsAndSolventsProvider,
   FunctionalGroupsProvider,
-  SdfSerializer,
 } from 'ketcher-core';
-import templatesRawData from '../../../../templates/salts-and-solvents.sdf';
+import saltsAndSolventsLibrary from '../../../../templates/salts-and-solvents.ket.json';
+import { deserializeKetLibrary } from '../../../../templates/ketLibrary';
 import { MODES } from 'src/constants';
 
 export interface SaltsAndSolventsState {
@@ -50,16 +49,11 @@ export function initSaltsAndSolventsTemplates() {
   return async (dispatch) => {
     const saltsAndSolventsProvider = SaltsAndSolventsProvider.getInstance();
     const functionalGroupsProvider = FunctionalGroupsProvider.getInstance();
-    const sdfSerializer = new SdfSerializer();
-    const templates = sdfSerializer.deserialize(templatesRawData);
-    const saltsAndSolvents = templates.reduce(
-      (acc: Struct[], { struct, props }) => {
-        struct.abbreviation = String(props.abbreviation);
-        acc.push(struct);
-        return acc;
-      },
-      [],
-    );
+    const templates = deserializeKetLibrary(saltsAndSolventsLibrary);
+    const saltsAndSolvents = templates.map(({ struct, props }) => {
+      struct.abbreviation = String(props.abbreviation);
+      return struct;
+    });
     saltsAndSolventsProvider.setSaltsAndSolventsList(saltsAndSolvents);
     functionalGroupsProvider.addToFunctionalGroupsList(saltsAndSolvents);
     dispatch(initSaltsAndSolvents(templates));

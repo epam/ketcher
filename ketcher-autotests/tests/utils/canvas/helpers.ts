@@ -278,7 +278,7 @@ async function pressClipboardShortcut(
     const element = document.activeElement;
     return (
       element instanceof HTMLElement &&
-      !element.hasAttribute('data-cliparea') &&
+      element.dataset.cliparea === undefined &&
       (element instanceof HTMLTextAreaElement ||
         (element instanceof HTMLInputElement &&
           !['button', 'submit', 'reset'].includes(element.type)) ||

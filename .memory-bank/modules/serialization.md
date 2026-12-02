@@ -28,7 +28,7 @@ The **central** serializer — the only one that handles **both** micro `Struct`
 
 ### MOL
 
-A mol serializer on ketcher side handles **only V2000**. `FormatterFactory` never selects it: user-facing MOL, V2000 and V3000, is read and written by Indigo. It remains only for a debug action.
+A mol serializer on ketcher side handles **only V2000**. `FormatterFactory` never selects it: user-facing MOL, V2000 and V3000, is read and written by Indigo. Nothing in the application calls it.
 
 ### SDF
 
@@ -63,4 +63,4 @@ A provider abstraction exposes a mode (`standalone` or `remote`) and a factory t
 
 - KET is the interchange format between the model and Indigo for all non-KET formats.
 - Coordinate systems differ between browser and chemistry conventions; the KET serializer flips the Y-axis.
-- **`FormatterFactory` routes only KET to a local formatter** ([invariants.md#a7](../invariants.md)); every other format case — MOL V2000 and V3000, SDF, RXN, SMILES/SMARTS, InChI, CML, CDX/CDXML, FASTA, HELM, IDT, BILN, AxoLabs — resolves to the server formatter (Indigo). The local `MolSerializer` and `SdfSerializer` are never selected by `FormatterFactory`; apart from a debug action that uses `MolSerializer`, nothing in the application calls them. A user-facing import bug in a non-local format belongs in Indigo or in how Ketcher consumes Indigo's KET/error result — not in a new client-side parser, and not in `MolSerializer` or `SdfSerializer`.
+- **`FormatterFactory` routes only KET to a local formatter** ([invariants.md#a7](../invariants.md)); every other format case — MOL V2000 and V3000, SDF, RXN, SMILES/SMARTS, InChI, CML, CDX/CDXML, FASTA, HELM, IDT, BILN, AxoLabs — resolves to the server formatter (Indigo). The local `MolSerializer` and `SdfSerializer` are never selected by `FormatterFactory`; nothing in the application calls them. A user-facing import bug in a non-local format belongs in Indigo or in how Ketcher consumes Indigo's KET/error result — not in a new client-side parser, and not in `MolSerializer` or `SdfSerializer`.

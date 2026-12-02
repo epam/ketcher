@@ -1,6 +1,7 @@
 import autoprefixer from 'autoprefixer';
 import babel from '@rollup/plugin-babel';
 import { execSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import cleanup from 'rollup-plugin-cleanup';
 import commonjs from '@rollup/plugin-commonjs';
 import copy from 'rollup-plugin-copy';
@@ -35,6 +36,40 @@ loadEnv({
 const svgrPlugin = svgr.default ?? svgr;
 const babelPlugin = babel.default ?? babel;
 const nodeResolvePlugin = nodeResolve.default ?? nodeResolve;
+
+// rollup-plugin-postcss resolves `less` relative to its own location, which
+// picks up the hoisted less@4 at the repo root. less@4 returns the source map
+// as the string "null" when sourceMap is enabled, and the plugin crashes on it.
+// Load the less version declared by this package instead (resolved from this
+// file's directory, so it gets packages/ketcher-react/node_modules/less).
+const requireFromPackage = createRequire(import.meta.url);
+const less = requireFromPackage('less');
+
+const lessLoader = {
+  name: 'less',
+  test: /\.less$/,
+  process({ code }) {
+    return (async () => {
+      const output = await less.render(code, {
+        filename: this.id,
+        sourceMap: this.sourceMap ? {} : undefined,
+      });
+
+      if (output.imports) {
+        output.imports.forEach((dep) => this.dependencies.add(dep));
+      }
+
+      const map = output.map ? JSON.parse(output.map) : undefined;
+      if (map?.sources) {
+        map.sources = map.sources.map((source) =>
+          path.relative(process.cwd(), source),
+        );
+      }
+
+      return { code: output.css, map };
+    })();
+  },
+};
 
 const mode = {
   PRODUCTION: 'production',
@@ -107,6 +142,7 @@ const config = {
       minimize: isProduction,
       sourceMap: true,
       include: [includePattern, '../ketcher-macromolecules/dist/index.css'],
+      loaders: [lessLoader],
     }),
     svgrPlugin({ include: includePattern }),
     peerDepsExternal({ includeDependencies: true }),

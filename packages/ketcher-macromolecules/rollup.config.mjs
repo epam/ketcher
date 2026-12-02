@@ -38,6 +38,38 @@ const nodeResolvePlugin = nodeResolve.default ?? nodeResolve;
 
 const asPlugin = (plugin) => plugin;
 
+// rollup-plugin-postcss resolves `less` relative to its own location, which
+// picks up the hoisted less@4 at the repo root. less@4 returns the source map
+// as the string "null" when sourceMap is enabled, and the plugin crashes on it.
+// Use the less version declared by this package instead.
+const less = require('less');
+
+const lessLoader = {
+  name: 'less',
+  test: /\.less$/,
+  process({ code }) {
+    return (async () => {
+      const output = await less.render(code, {
+        filename: this.id,
+        sourceMap: this.sourceMap ? {} : undefined,
+      });
+
+      if (output.imports) {
+        output.imports.forEach((dep) => this.dependencies.add(dep));
+      }
+
+      const map = output.map ? JSON.parse(output.map) : undefined;
+      if (map?.sources) {
+        map.sources = map.sources.map((source) =>
+          path.relative(process.cwd(), source),
+        );
+      }
+
+      return { code: output.css, map };
+    })();
+  },
+};
+
 const mode = {
   PRODUCTION: 'production',
   DEVELOPMENT: 'development',
@@ -95,6 +127,7 @@ const config = {
       minimize: isProduction,
       sourceMap: true,
       include: includePattern,
+      loaders: [lessLoader],
     }),
     asPlugin(svgrPlugin({ include: includePattern })),
     peerDepsExternal({ includeDependencies: true }),

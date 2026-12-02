@@ -256,7 +256,7 @@ class TemplateTool implements Tool {
 
     this.dragCtx = {
       xy0: CoordinateTransformation.pageToModel(event, this.editor.render),
-      item: target,
+      item: startItem ?? this.editor.findItem(event, this.findItems),
       sign1: 0,
       sign2: 0,
     };

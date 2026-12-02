@@ -3,6 +3,7 @@ import { withThemeAndStoreProvider } from 'src/testUtils/storeProviders';
 
 import {
   Entities,
+  LabeledNodesWithPositionInSequence,
   MonomerItemType,
   MonomerOrAmbiguousType,
   STRAND_TYPE,
@@ -20,6 +21,7 @@ import {
   setActivePreset,
   setActiveRnaBuilderItem,
   setActivePresetMonomerGroup,
+  setSequenceSelection,
   setIsEditMode,
   startPresetDuplication,
   RnaBuilderPresetsItem,
@@ -534,9 +536,19 @@ describe('RNA Builder successful update selection', () => {
   it.each([false, true])(
     'preserves canvas selection and clears form state (confirmation: %s)',
     (confirm) => {
-      const modify = jest.fn();
-      const leaveBuilder = jest.fn();
-      const leaveEdit = jest.fn();
+      const modify = vi.fn();
+      const leaveBuilder = vi.fn();
+      const leaveEdit = vi.fn();
+      const sequenceSelection: LabeledNodesWithPositionInSequence[] =
+        Array.from({ length: confirm ? 2 : 1 }, (_, index) => ({
+          type: Entities.Nucleotide,
+          baseLabel: 'C',
+          sugarLabel: 'R',
+          phosphateLabel: 'P',
+          nodeIndexOverall: index,
+          strandType: STRAND_TYPE.SENSE,
+          hasR1Connection: index > 0,
+        }));
       const store = configureAppStore({
         editor: {
           editor: {
@@ -557,25 +569,14 @@ describe('RNA Builder successful update selection', () => {
           presetsDefault: [],
           presetsCustom: [],
           sequenceSelectionName: confirm ? '2 nucleotides' : '1 nucleotide',
-          sequenceSelection: Array.from(
-            { length: confirm ? 2 : 1 },
-            (_, index) => ({
-              type: Entities.Nucleotide,
-              baseLabel: 'C',
-              sugarLabel: 'R',
-              phosphateLabel: 'P',
-              nodeIndexOverall: index,
-              strandType: STRAND_TYPE.SENSE,
-              hasR1Connection: index > 0,
-            }),
-          ),
+          sequenceSelection,
         },
       });
       const tree = (modal = false) => (
         <ThemeProvider theme={testTheme}>
           <StoreProvider store={store}>
             {modal ? (
-              <UpdateSequenceInRNABuilder isModalOpen onClose={jest.fn()} />
+              <UpdateSequenceInRNABuilder isModalOpen onClose={vi.fn()} />
             ) : (
               <RnaEditorExpanded isEditMode onDuplicate={EmptyFunction} />
             )}
@@ -589,6 +590,12 @@ describe('RNA Builder successful update selection', () => {
             groupName: MonomerGroups.BASES,
             groupItem: { label: 'G' } as MonomerOrAmbiguousType,
           }),
+        );
+        // The monomer picker also updates the sequence selection in the store.
+        store.dispatch(
+          setSequenceSelection(
+            sequenceSelection.map((node) => ({ ...node, baseLabel: 'G' })),
+          ),
         );
       });
       fireEvent.click(screen.getByTestId('save-btn'));

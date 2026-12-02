@@ -17,12 +17,12 @@ import {
   createRenderersManager,
 } from '../../../helpers/dom';
 
-global.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+global.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
-SVGElement.prototype.getBBox = jest
+SVGElement.prototype.getBBox = vi
   .fn()
   .mockReturnValue({ x: 0, y: 0, width: 12, height: 12 });
 
@@ -31,7 +31,7 @@ describe('RNA Builder resulting nucleotide selection', () => {
   let mode: SequenceMode;
   let canvas: SVGSVGElement;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     for (const dimension of ['width', 'height']) {
       Object.defineProperty(canvas, dimension, {
@@ -54,6 +54,7 @@ describe('RNA Builder resulting nucleotide selection', () => {
         },
       }),
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
     editor.selectTool(ToolName.selectRectangle);
     // The application responds to this event by replacing the selection tool.
     editor.events.selectSelectionTool.add(() =>
@@ -216,11 +217,8 @@ describe('RNA Builder resulting nucleotide selection', () => {
   });
 
   it('keeps the default refresh selection-clearing behavior', () => {
-    const initialize = jest.spyOn(mode, 'initialize');
-    const selectTool = jest.spyOn(
-      editor.events.selectSelectionTool,
-      'dispatch',
-    );
+    const initialize = vi.spyOn(mode, 'initialize');
+    const selectTool = vi.spyOn(editor.events.selectSelectionTool, 'dispatch');
     new ReinitializeModeOperation().execute(editor.renderersContainer);
     expect(initialize).toHaveBeenCalledWith(false, undefined, true, false);
     expect(selectTool).toHaveBeenCalled();

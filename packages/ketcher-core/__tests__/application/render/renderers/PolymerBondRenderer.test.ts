@@ -16,6 +16,7 @@ import {
   createPolymerEditorCanvas,
   createRenderersManager,
 } from '../../../helpers/dom';
+import { SideChainConnectionBondRendererUtility } from 'application/render/renderers/PolymerBondRenderer/SideChainConnectionBondRendererUtility';
 import { getFinishedPolymerBond } from '../../../mock-data';
 
 type FlexModeOrSnakeModePolymerBondRenderer =
@@ -323,5 +324,33 @@ describe('Polymer Bond Renderer', () => {
     );
 
     expect(path).toMatch(/^M ([^,]+),[^ ]+ L \1,[^ ]+ H /);
+  });
+
+  it('keeps a vertical side-chain bond in its lane when the bend reverses', () => {
+    createPolymerEditorCanvas();
+    const bond = getFinishedPolymerBond(10, 10, 10, 100);
+    const connection = new Connection(null, 90, true, bond, 0, 0);
+    const cell = new Cell(null, [connection], 0, 0);
+    const route = {
+      cell,
+      connection,
+      horizontal: true,
+      turnPoint: 100,
+      turnPointIsUsed: true,
+    };
+
+    const bendFromRight =
+      SideChainConnectionBondRendererUtility.calculatePathPartAndTurnPoint({
+        ...route,
+        direction: 180,
+      });
+    const bendFromLeft =
+      SideChainConnectionBondRendererUtility.calculatePathPartAndTurnPoint({
+        ...route,
+        direction: 0,
+      });
+
+    expect(bendFromRight.pathPart).toMatch(/^H 105 q .* -5,5 /);
+    expect(bendFromLeft.pathPart).toMatch(/^H 95 q .* 5,5 /);
   });
 });

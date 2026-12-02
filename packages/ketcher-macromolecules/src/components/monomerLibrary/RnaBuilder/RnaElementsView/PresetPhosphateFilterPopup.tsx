@@ -82,7 +82,10 @@ export const PresetPhosphateFilterPopup: React.FC<Props> = ({ onClose }) => {
   }, [onClose]);
 
   const toggle = (key: keyof PresetPhosphateFilter) => () => {
-    setDraftFilter((previous) => ({ ...previous, [key]: !previous[key] }));
+    setDraftFilter((previous) => {
+      const selected = previous[key];
+      return { ...previous, [key]: !selected };
+    });
   };
 
   const handleResetAll = () => {

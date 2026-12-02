@@ -172,9 +172,9 @@ function indigoCall<TData extends object, TResult>(
       ...(data as unknown as Record<string, unknown>),
     };
     body.options = {
-      ...((body.options as Record<string, unknown>) ?? {}),
-      ...(defaultOptions ?? {}),
-      ...(options ?? {}),
+      ...(body.options as Record<string, unknown>),
+      ...defaultOptions,
+      ...options,
     };
     return request<TResult>(
       method,

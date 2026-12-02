@@ -22,6 +22,7 @@ import {
 import { Bond, type BondAttributes } from 'domain/entities/bond';
 import { Elements, CUSTOM_QUERY_MAX_LENGTH } from 'domain/constants';
 import { ifDef } from 'utilities';
+import type { KetRgLabelNode } from '../types';
 
 function assertCustomQueryLength(customQuery: string, context: string): void {
   if (customQuery.length > CUSTOM_QUERY_MAX_LENGTH) {
@@ -29,6 +30,33 @@ function assertCustomQueryLength(customQuery: string, context: string): void {
       `${context} custom query exceeds the maximum allowed length of ${CUSTOM_QUERY_MAX_LENGTH} characters (got ${customQuery.length})`,
     );
   }
+}
+
+export function toRlabel(values: number[]): number {
+  let res = 0;
+  values.forEach((val) => {
+    const rgi = val - 1;
+    res |= 1 << rgi;
+  });
+  return res;
+}
+
+export function rglabelToStruct(source: KetRgLabelNode): Atom {
+  const params: AtomAttributes = { label: 'R#' };
+  const [x = 0, y = 0, z = 0] = source.location ?? [0, 0, 0];
+  ifDef(params, 'pp', {
+    x,
+    y: -y,
+    z,
+  });
+  ifDef(params, 'attachmentPoints', source.attachmentPoints);
+  const rglabel = toRlabel(
+    (source.$refs ?? []).map((el) => parseInt(el.slice(3), 10)),
+  );
+  ifDef(params, 'rglabel', rglabel);
+  const newAtom = new Atom(params);
+  newAtom.setInitiallySelected(source.selected);
+  return newAtom;
 }
 
 export function atomToStruct(source) {

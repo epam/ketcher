@@ -55,7 +55,7 @@ The shared foundation that both UI packages build on. It owns the entire domain 
 | `ketcher-core/src/application/ketcherBuilder.ts`  | Builder for constructing Ketcher instances                              |
 | `ketcher-core/src/application/ketcherProvider.ts` | Registry: at most one Ketcher instance per ketcherId                    |
 | `ketcher-core/src/domain/entities/`               | Struct, Atom, Bond, BaseMonomer, PolymerBond, DrawingEntitiesManager, … |
-| `ketcher-core/src/domain/serializers/`            | KET, MOL, SDF serializers                                               |
+| `ketcher-core/src/domain/serializers/`            | KET serializer                                                          |
 | `ketcher-core/src/domain/services/`               | StructService interface, StructServiceProvider                          |
 | `ketcher-core/src/domain/constants/`              | Elements, monomers, layout constants                                    |
 | `ketcher-core/src/domain/helpers/`                | Pure helpers (monomers, rna, attachmentPoints, …)                       |

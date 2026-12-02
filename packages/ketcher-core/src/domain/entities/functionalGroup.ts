@@ -33,9 +33,7 @@ const isSaltOrSolvent = (moleculeName: string): boolean => {
 };
 
 const getSGroupBonds = (molecule: Struct, sgroup: SGroup): number[] => {
-  const atoms = sgroup.allAtoms
-    ? [...molecule.atoms.keys()]
-    : (sgroup.atoms as number[]);
+  const atoms = sgroup.allAtoms ? [...molecule.atoms.keys()] : sgroup.atoms;
   const bonds: number[] = [];
 
   molecule.bonds.forEach((bond, bid) => {
@@ -240,10 +238,12 @@ export class FunctionalGroup {
       }
     } else {
       functionalGroups.forEach((fg) => {
-        if (fg.relatedSGroupId === sgroup) {
-          isFunctionalGroup = true;
-          isExpanded = fg.isExpanded;
+        if (fg.relatedSGroupId !== sgroup) {
+          return;
         }
+
+        isFunctionalGroup = true;
+        isExpanded = fg.isExpanded;
       });
     }
     return !isExpanded && isFunctionalGroup;

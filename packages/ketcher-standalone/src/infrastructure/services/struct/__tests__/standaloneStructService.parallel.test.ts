@@ -18,33 +18,34 @@ import IndigoService from '../standaloneStructService';
 import { Command, OutputMessage } from '../indigoWorker.types';
 import { ChemicalMimeType } from 'ketcher-core';
 import { getIndigoWorker } from '_indigo-worker-import-alias_';
+import { vi } from 'vitest';
 
-// Mock the build-time aliases that Rollup resolves at compile time
-jest.mock('_indigo-worker-import-alias_', () => ({
-  getIndigoWorker: jest.fn(),
+// Mock the worker alias resolved at build time
+vi.mock('_indigo-worker-import-alias_', () => ({
+  getIndigoWorker: vi.fn(),
 }));
 
-jest.mock('_indigo-ketcher-import-alias_', () =>
-  jest.fn(() => Promise.resolve({})),
-);
+vi.mock('paper', () => ({ default: {} }));
 
 // Mock ketcher-core functions that are called
-jest.mock('ketcher-core', () => {
-  const actual = jest.requireActual('ketcher-core');
+vi.mock('ketcher-core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('ketcher-core')>();
   return {
     ...actual,
-    provideEditorInstance: jest.fn(() => ({
+    provideEditorInstance: vi.fn(() => ({
       monomersLibraryParsedJson: {},
+      ensureDefaultMonomersLibraryLoaded: vi.fn(),
     })),
-    pickStandardServerOptions: jest.fn(() => ({})),
-    getLabelRenderModeForIndigo: jest.fn(() => undefined),
+    pickStandardServerOptions: vi.fn(() => ({})),
+    getLabelRenderModeForIndigo: vi.fn(() => undefined),
   };
 });
 
 const mockWorker = {
-  postMessage: jest.fn(),
-  onmessage: jest.fn(),
-  terminate: jest.fn(),
+  postMessage: vi.fn(),
+  onmessage: null as
+    ((event: MessageEvent<OutputMessage<string>>) => void) | null,
+  terminate: vi.fn(),
 };
 
 describe('StandaloneStructService parallel requests (issue #2485)', () => {
@@ -52,16 +53,16 @@ describe('StandaloneStructService parallel requests (issue #2485)', () => {
   let messageHandler: (e: MessageEvent<OutputMessage<string>>) => void;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     // Configure the mocked getIndigoWorker to return our mock worker
-    (getIndigoWorker as jest.Mock).mockReturnValue(mockWorker);
+    vi.mocked(getIndigoWorker).mockReturnValue(mockWorker as unknown as Worker);
 
     service = new IndigoService({});
     service.addKetcherId('test-ketcher-id');
 
     // Capture the message handler registered by the service
-    messageHandler = mockWorker.onmessage;
+    messageHandler = mockWorker.onmessage!;
   });
 
   afterEach(() => {
@@ -134,6 +135,8 @@ describe('StandaloneStructService parallel requests (issue #2485)', () => {
         output_format: ChemicalMimeType.Mol,
         input_format: ChemicalMimeType.Mol,
       });
+
+      await Promise.resolve();
 
       // Simulate worker responses
       messageHandler({

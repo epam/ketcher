@@ -7,14 +7,17 @@ import {
   KetSerializer,
   MacromoleculesConverter,
   Peptide,
-  resetEditorInstance,
-  setEditorInstance,
   Struct,
   Vec2,
-  type CoreEditor,
 } from 'ketcher-core';
 import { Subscription } from 'subscription';
 import Editor from './Editor';
+
+// Monomer creation needs a macromolecules editor to exist; its content is not used
+vi.mock('ketcher-core', async () => ({
+  ...(await vi.importActual('ketcher-core')),
+  provideEditorInstance: () => ({}),
+}));
 
 // A chain of four carbons, optionally wrapped in S-groups
 const chainWithSGroups = (sgroups: Array<Record<string, unknown>> = []) =>
@@ -45,7 +48,7 @@ const dataSGroup = {
 };
 
 const createEditor = (struct: Struct, selectedAtoms: number[]) => {
-  const editor = Object.create(Editor.prototype) as Editor;
+  const editor: Editor = Object.create(Editor.prototype);
   Object.assign(editor, {
     render: {
       ctab: { molecule: struct },
@@ -79,12 +82,10 @@ const isMonomerCreationEnabled = (editor: Editor): boolean =>
 describe('Monomer creation from a selection with S-groups (#7637)', () => {
   beforeEach(() => {
     vi.spyOn(globalThis, 'dispatchEvent').mockImplementation(() => true);
-    setEditorInstance({} as unknown as CoreEditor);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    resetEditorInstance();
   });
 
   it.each([

@@ -68,7 +68,8 @@ function rowPartition(elements: Element[]): Row[] {
   return elements.reduce((result: Row[], item: Element) => {
     const row = result[item.period - 1];
     if (row) {
-      if (beforeSpan[item.label]) row.push(beforeSpan[item.label]);
+      if (Object.hasOwn(beforeSpan, item.label))
+        row.push(beforeSpan[item.label]);
       row.push(item);
     } else {
       result.push([item]);
@@ -89,10 +90,6 @@ interface ElementsTableProps {
 }
 
 class ElementsTable extends Component<ElementsTableProps> {
-  shouldComponentUpdate(nextProps: ElementsTableProps): boolean {
-    return nextProps.value !== this.props.value;
-  }
-
   getAtomClassNames = (item: Element): string[] => {
     const { selected } = this.props;
 
@@ -112,6 +109,10 @@ class ElementsTable extends Component<ElementsTableProps> {
       return styles[className as keyof typeof styles];
     });
   };
+
+  shouldComponentUpdate(nextProps: ElementsTableProps): boolean {
+    return nextProps.value !== this.props.value;
+  }
 
   render(): JSX.Element {
     const { currentEvents, onAtomSelect, onDoubleClick } = this.props;

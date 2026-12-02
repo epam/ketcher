@@ -1,28 +1,28 @@
+import { vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
   Atom,
   Bond,
   bondChangingAction,
-  fromBondsAttrs,
-  ketcherProvider,
+  fromBondsAttributes,
   Struct,
   Vec2,
 } from 'ketcher-core';
 import useBondTypeChange from './useBondTypeChange';
 
-jest.mock('src/hooks', () => ({
+vi.mock('src/hooks', () => ({
   useAppContext: () => ({ ketcherId: 'test-ketcher-id' }),
 }));
 
-jest.mock('ketcher-core', () => {
-  const actual = jest.requireActual('ketcher-core');
+// The editor the hook works on; each test fills it through setUpEditor
+let editor: unknown;
 
-  return {
-    ...actual,
-    bondChangingAction: jest.fn(() => 'bond-changing-action'),
-    fromBondsAttrs: jest.fn(() => 'bonds-attrs-action'),
-  };
-});
+vi.mock('ketcher-core', async () => ({
+  ...(await vi.importActual('ketcher-core')),
+  ketcherProvider: { getKetcher: () => ({ editor }) },
+  bondChangingAction: vi.fn(() => 'bond-changing-action'),
+  fromBondsAttributes: vi.fn(() => 'bonds-attrs-action'),
+}));
 
 const { TYPE, STEREO } = Bond.PATTERN;
 
@@ -39,10 +39,8 @@ function setUpEditor(bonds: Array<{ type: number; stereo: number }>) {
   const restruct = {
     bonds: new Map(bondIds.map((id) => [id, { b: struct.bonds.get(id) }])),
   };
-  const update = jest.fn();
-  jest.spyOn(ketcherProvider, 'getKetcher').mockReturnValue({
-    editor: { struct: () => struct, render: { ctab: restruct }, update },
-  } as never);
+  const update = vi.fn();
+  editor = { struct: () => struct, render: { ctab: restruct }, update };
 
   return { bondIds, restruct, update };
 }
@@ -55,17 +53,15 @@ function chooseBondType(toolName: string, bondIds: number[]) {
     handler({
       id: toolName,
       props: { id: 'bond-context-menu', bondIds },
-      // react-contexify types the trigger as MouseEvent & TouchEvent &
-      // KeyboardEvent, which no real event satisfies; the handler ignores it
-      triggerEvent: new MouseEvent('contextmenu') as never,
+      triggerEvent: new MouseEvent('contextmenu'),
     });
   });
 }
 
 describe('useBondTypeChange', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
-    jest.clearAllMocks();
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it('sets a double bond to single instead of advancing it (#10377)', () => {
@@ -76,7 +72,7 @@ describe('useBondTypeChange', () => {
     chooseBondType('bond-single', bondIds);
 
     expect(bondChangingAction).not.toHaveBeenCalled();
-    expect(fromBondsAttrs).toHaveBeenCalledWith(
+    expect(fromBondsAttributes).toHaveBeenCalledWith(
       restruct,
       bondIds,
       expect.objectContaining({ type: TYPE.SINGLE, stereo: STEREO.NONE }),
@@ -92,7 +88,7 @@ describe('useBondTypeChange', () => {
     chooseBondType('bond-single', bondIds);
 
     expect(bondChangingAction).not.toHaveBeenCalled();
-    expect(fromBondsAttrs).toHaveBeenCalledWith(
+    expect(fromBondsAttributes).toHaveBeenCalledWith(
       restruct,
       bondIds,
       expect.objectContaining({ type: TYPE.SINGLE }),
@@ -124,7 +120,7 @@ describe('useBondTypeChange', () => {
     chooseBondType('bond-single', bondIds);
 
     expect(bondChangingAction).not.toHaveBeenCalled();
-    expect(fromBondsAttrs).toHaveBeenCalledWith(
+    expect(fromBondsAttributes).toHaveBeenCalledWith(
       restruct,
       bondIds,
       expect.objectContaining({ type: TYPE.SINGLE }),

@@ -56,7 +56,7 @@ import { isNumber } from 'lodash';
 import { getAttachmentPointStereoBond } from 'domain/helpers/getAttachmentPointStereoBond';
 import {
   findAttachmentPointForBond,
-  getOppositeAttachmentPointStereoBond,
+  getOppositeStereoForBondEnds,
 } from 'domain/helpers/monomerAttachmentPointStereo';
 
 const fromMonomerBondFlipWithNewStereo = (
@@ -332,22 +332,23 @@ function fromMonomerSGroupExpansionLayout(
         // Neither attachment point is marked, but a chiral phosphate marks only
         // one of the two attachment points it keeps on the same atom, so the
         // other bond is drawn with the opposite wedge.
-        const currentMonomerOppositeStereo =
-          getOppositeAttachmentPointStereoBond(sGroup, currentMonomerAP);
-        const otherMonomerOppositeStereo = getOppositeAttachmentPointStereoBond(
-          otherSGroup,
-          otherMonomerAP,
+        const oppositeStereo = getOppositeStereoForBondEnds(
+          {
+            sGroup,
+            attachmentPoint: currentMonomerAP,
+            atomId: atomInsideCurrentMonomer,
+          },
+          {
+            sGroup: otherSGroup,
+            attachmentPoint: otherMonomerAP,
+            atomId: atomOutsideCurrentMonomer,
+          },
         );
 
-        if (currentMonomerOppositeStereo !== null) {
+        if (oppositeStereo) {
           setStereoWithNarrowEndAtAtom(
-            atomInsideCurrentMonomer,
-            currentMonomerOppositeStereo,
-          );
-        } else if (otherMonomerOppositeStereo !== null) {
-          setStereoWithNarrowEndAtAtom(
-            atomOutsideCurrentMonomer,
-            otherMonomerOppositeStereo,
+            oppositeStereo.atomId,
+            oppositeStereo.stereo,
           );
         }
       }

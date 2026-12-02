@@ -49,7 +49,7 @@ import {
 import { getAttachmentPointStereoBond } from 'domain/helpers/getAttachmentPointStereoBond';
 import {
   findAttachmentPointForBond,
-  getOppositeAttachmentPointStereoBond,
+  getOppositeStereoForBondEnds,
 } from 'domain/helpers/monomerAttachmentPointStereo';
 import { isAllowedNonAttachmentGroupHapticBondMetal } from 'domain/helpers/hapticBond';
 
@@ -2025,26 +2025,23 @@ export class Struct {
             // Neither attachment point is marked, but a chiral phosphate marks
             // only one of the two attachment points it keeps on the same atom,
             // so the other bond is drawn with the opposite wedge.
-            const firstMonomerOppositeStereo =
-              getOppositeAttachmentPointStereoBond(
-                firstMonomer,
-                firstMonomerAttachmentPointInConnection,
-              );
-            const secondMonomerOppositeStereo =
-              getOppositeAttachmentPointStereoBond(
-                secondMonomer,
-                secondMonomerAttachmentPointInConnection,
-              );
+            const oppositeStereo = getOppositeStereoForBondEnds(
+              {
+                sGroup: firstMonomer,
+                attachmentPoint: firstMonomerAttachmentPointInConnection,
+                atomId: firstMonomerAtom,
+              },
+              {
+                sGroup: secondMonomer,
+                attachmentPoint: secondMonomerAttachmentPointInConnection,
+                atomId: secondMonomerAtom,
+              },
+            );
 
-            if (firstMonomerOppositeStereo !== null) {
+            if (oppositeStereo) {
               setStereoWithNarrowEndAtAtom(
-                firstMonomerAtom,
-                firstMonomerOppositeStereo,
-              );
-            } else if (secondMonomerOppositeStereo !== null) {
-              setStereoWithNarrowEndAtAtom(
-                secondMonomerAtom,
-                secondMonomerOppositeStereo,
+                oppositeStereo.atomId,
+                oppositeStereo.stereo,
               );
             }
           }

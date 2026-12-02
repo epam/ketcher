@@ -78,3 +78,33 @@ export function getOppositeAttachmentPointStereoBond(
 
   return null;
 }
+
+type BondEndAttachmentPoint = {
+  sGroup: SGroup;
+  attachmentPoint: SGroupAttachmentPoint;
+  atomId: number;
+};
+
+/**
+ * Chooses the wedge for a bond between two monomers when neither of its
+ * attachment points has a stereo bond of its own: the first end whose monomer
+ * marks the other attachment point on the same atom gets the opposite wedge,
+ * with its narrow end at that end's atom. Returns null when neither end does.
+ */
+export function getOppositeStereoForBondEnds(
+  firstEnd: BondEndAttachmentPoint,
+  secondEnd: BondEndAttachmentPoint,
+): { atomId: number; stereo: number } | null {
+  for (const { sGroup, attachmentPoint, atomId } of [firstEnd, secondEnd]) {
+    const stereo = getOppositeAttachmentPointStereoBond(
+      sGroup,
+      attachmentPoint,
+    );
+
+    if (stereo !== null) {
+      return { atomId, stereo };
+    }
+  }
+
+  return null;
+}

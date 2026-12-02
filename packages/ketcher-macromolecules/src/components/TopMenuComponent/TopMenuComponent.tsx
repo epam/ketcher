@@ -80,24 +80,26 @@ export function TopMenuComponent() {
     const selectEntitiesHandler = (selectedEntities: BaseMonomer[]) => {
       setSelectedEntities(selectedEntities);
       if (
-        selectedEntities.length > 0 &&
-        !isAntisenseCreationDisabled(selectedEntities)
+        selectedEntities.length === 0 ||
+        isAntisenseCreationDisabled(selectedEntities)
       ) {
-        setShouldOpenByMenuItemClick(false);
-        if (
-          !hasUnsplitNucleotide(selectedEntities) &&
-          hasOnlyDeoxyriboseSugars(selectedEntities)
-        ) {
-          setAntisenseActiveOption('antisenseDnaStrand');
-        } else if (
-          !hasUnsplitNucleotide(selectedEntities) &&
-          hasOnlyRiboseSugars(selectedEntities)
-        ) {
-          setAntisenseActiveOption('antisenseRnaStrand');
-        } else {
-          setAntisenseActiveOption('antisenseStrand');
-          setShouldOpenByMenuItemClick(true);
-        }
+        return;
+      }
+
+      setShouldOpenByMenuItemClick(false);
+      if (
+        !hasUnsplitNucleotide(selectedEntities) &&
+        hasOnlyDeoxyriboseSugars(selectedEntities)
+      ) {
+        setAntisenseActiveOption('antisenseDnaStrand');
+      } else if (
+        !hasUnsplitNucleotide(selectedEntities) &&
+        hasOnlyRiboseSugars(selectedEntities)
+      ) {
+        setAntisenseActiveOption('antisenseRnaStrand');
+      } else {
+        setAntisenseActiveOption('antisenseStrand');
+        setShouldOpenByMenuItemClick(true);
       }
     };
 
@@ -116,7 +118,10 @@ export function TopMenuComponent() {
   });
 
   const menuItemChanged = (name) => {
-    if (modalComponentList[name]) {
+    const modal = Object.hasOwn(modalComponentList, name)
+      ? modalComponentList[name]
+      : undefined;
+    if (modal) {
       dispatch(openModal(name));
       return;
     }

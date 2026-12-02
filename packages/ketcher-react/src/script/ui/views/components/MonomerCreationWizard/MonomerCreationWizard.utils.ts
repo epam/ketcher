@@ -1,7 +1,7 @@
 import {
   AttachmentPointName,
   type BaseMonomer,
-  getMonomerTemplateRefFromMonomerItem,
+  getMonomerTemplateReferenceFromMonomerItem,
   type MonomerCreationInitialValues,
   type MonomerItemType,
   KetMonomerClass,
@@ -9,6 +9,10 @@ import {
   type MonomerMicromolecule,
   Vec2,
 } from 'ketcher-core';
+import type {
+  AssignedAttachmentPointsByMonomerType,
+  WizardState,
+} from './MonomerCreationWizard.types';
 import {
   getMonomerPropertyVisibility,
   isNaturalAnalogueRequired,
@@ -133,10 +137,10 @@ const addDefaultRnaPresetAttachmentPoints = (
 };
 
 /**
- * Collects the attachment points a monomer must keep to stay eligible for
- * every RNA preset that references it. Returns undefined when the monomer is
- * not a preset component (sugar/base/phosphate) or takes part in no preset.
- */
+Collects the attachment points a monomer must keep to stay eligible for
+every RNA preset that references it. Returns undefined when the monomer is
+not a preset component (sugar/base/phosphate) or takes part in no preset.
+*/
 const getPresetRequirements = (
   monomerType: KetMonomerClass,
   monomerTemplateRef: string,
@@ -227,7 +231,7 @@ export const getLibraryEditInitialValues = (
   const initialValues = getInitialValues(libraryItem, false);
   const presetRequirements = getPresetRequirements(
     initialValues.type,
-    getMonomerTemplateRefFromMonomerItem(libraryItem),
+    getMonomerTemplateReferenceFromMonomerItem(libraryItem),
     monomersLibraryParsedJson,
   );
 
@@ -247,7 +251,7 @@ export const getEditAllInstancesInitialValues = (
   const initialValues = getInitialValues(monomer, true);
   const presetRequirements = getPresetRequirements(
     initialValues.type,
-    getMonomerTemplateRefFromMonomerItem(monomer.monomerItem),
+    getMonomerTemplateReferenceFromMonomerItem(monomer.monomerItem),
     monomersLibraryParsedJson,
   );
 
@@ -259,11 +263,11 @@ export const getEditAllInstancesInitialValues = (
 };
 
 /**
- * Returns true when the given `MonomerMicromolecule` sgroup represents the
- * same monomer type and symbol as `primaryMonomer`.
- *
- * Use this to scope "edit all instances" to the sgroups the user selected.
- */
+Returns true when the given `MonomerMicromolecule` sgroup represents the
+same monomer type and symbol as `primaryMonomer`.
+
+Use this to scope "edit all instances" to the sgroups the user selected.
+*/
 export const isSameMonomerType = (
   sgroup: MonomerMicromolecule,
   primaryMonomer: BaseMonomer,
@@ -277,4 +281,52 @@ export const isSameMonomerType = (
     props.MonomerClass === primaryMonomer.monomerItem.props.MonomerClass &&
     symbol === primarySymbol
   );
+};
+
+/**
+ * Maps assigned attachment points to the corresponding monomer wizard states.
+ * For RNA presets, it splits the points among the components based on structure.
+ * For regular monomers, it assigns all points to the single wizard state.
+ */
+export const buildAssignedAttachmentPointsMap = (
+  monomersToSave: WizardState[],
+  assignedAttachmentPoints: Map<AttachmentPointName, [number, number]>,
+  isRnaPresetType: boolean,
+): AssignedAttachmentPointsByMonomerType => {
+  const assignedAttachmentPointsByMonomer: AssignedAttachmentPointsByMonomerType =
+    new Map();
+
+  if (isRnaPresetType) {
+    monomersToSave.forEach((componentWizardState) => {
+      const assignedAttachmentPointsForComponent = new Map<
+        AttachmentPointName,
+        [number, number]
+      >();
+
+      assignedAttachmentPoints.forEach(
+        ([attachmentAtomId, leavingGroupAtomId], attachmentPointName) => {
+          if (
+            componentWizardState.structure?.atoms?.includes(attachmentAtomId)
+          ) {
+            assignedAttachmentPointsForComponent.set(attachmentPointName, [
+              attachmentAtomId,
+              leavingGroupAtomId,
+            ]);
+          }
+        },
+      );
+
+      assignedAttachmentPointsByMonomer.set(
+        componentWizardState,
+        assignedAttachmentPointsForComponent,
+      );
+    });
+  } else if (monomersToSave.length > 0) {
+    assignedAttachmentPointsByMonomer.set(
+      monomersToSave[0],
+      new Map(assignedAttachmentPoints),
+    );
+  }
+
+  return assignedAttachmentPointsByMonomer;
 };

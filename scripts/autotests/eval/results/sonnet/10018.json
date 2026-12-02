@@ -8,7 +8,9 @@
     "costUsd": 0.38685369999999997,
     "durationMs": 91414,
     "turns": 31,
-    "models": ["claude-sonnet-5-5"],
+    "models": [
+      "claude-sonnet-5-5"
+    ],
     "testDataReport": ""
   },
   "files": [
@@ -70,7 +72,9 @@
         "title": "Attachment points editing drop-down logic in the monomer creation wizard > Case 1 - If the current LGA is H or OH, only H and OH are in the drop-down, in that order",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).toHaveText(expected) failed"],
+        "errors": [
+          "Error: expect(locator).toHaveText(expected) failed"
+        ],
         "outcome": "failed"
       },
       {
@@ -84,7 +88,9 @@
         "title": "Attachment points editing drop-down logic in the monomer creation wizard > Case 3 - Selecting a new atom from the drop-down replaces the LGA without changing its position",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(received).toBeLessThanOrEqual(expected)"],
+        "errors": [
+          "Error: expect(received).toBeLessThanOrEqual(expected)"
+        ],
         "outcome": "failed"
       },
       {

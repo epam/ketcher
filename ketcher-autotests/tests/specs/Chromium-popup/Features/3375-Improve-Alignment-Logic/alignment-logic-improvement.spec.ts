@@ -33,7 +33,9 @@ async function getBasesInChainOrder(base: Monomer, expectedCount: number) {
   const bases = getMonomerLocator(page, base);
   await expect(bases).toHaveCount(expectedCount);
   const monomerIds = await bases.evaluateAll((elements) =>
-    elements.map((element) => Number(element.getAttribute('data-monomerid'))),
+    elements.map((element) =>
+      Number((element as SVGElement).dataset.monomerid ?? null),
+    ),
   );
   return monomerIds
     .sort((a, b) => a - b)

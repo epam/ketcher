@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -46,6 +46,10 @@ type SubMenuProps = {
   subMenuId?: string;
 };
 
+type MenuItemElement = React.ReactElement<
+  React.ComponentProps<typeof MenuItem>
+>;
+
 const SubMenu = ({
   children,
   vertical = false,
@@ -71,37 +75,24 @@ const SubMenu = ({
   const selectedMenuGroupItem = useAppSelector(
     selectSelectedMenuGroupItem(subMenuId),
   );
-  const lastActiveOption = subMenuId ? selectedMenuGroupItem : null;
+  const lastActiveOption = subMenuId ? selectedMenuGroupItem : undefined;
   const editor = useAppSelector(selectEditor);
 
-  // Typing and the "+" button start a sequence without a click the
-  // ClickAwayListener could see (the button stops the click's propagation).
-  // Keys are caught in the capture phase, as the editor's own document
-  // handler stops their propagation in Sequence mode. Only typed characters
-  // count, so keyboard shortcuts leave the dropdown open
+  // Starting a sequence (typing or the "+" button) and other canvas edits
+  // happen without a click the ClickAwayListener could see, so the dropdown
+  // closes on the editor's own events instead
   useEffect(() => {
     if (!open) {
       return;
     }
 
     const close = () => setOpen(false);
-    const closeOnTyping = (event: KeyboardEvent) => {
-      const isTyping =
-        event.key.length === 1 &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey;
-
-      if (isTyping) {
-        close();
-      }
-    };
-    document.addEventListener('keydown', closeOnTyping, true);
     editor?.events.startNewSequence.add(close);
+    editor?.events.modelChange.add(close);
 
     return () => {
-      document.removeEventListener('keydown', closeOnTyping, true);
       editor?.events.startNewSequence.remove(close);
+      editor?.events.modelChange.remove(close);
     };
   }, [open, editor]);
 
@@ -116,11 +107,9 @@ const SubMenu = ({
     }
   };
 
-  const subComponents = React.Children.map(
-    children as JSX.Element[],
-    (child) => {
-      return child.type === MenuItem ? child : null;
-    },
+  const subComponents = React.Children.toArray(children).filter(
+    (child): child is MenuItemElement =>
+      React.isValidElement(child) && child.type === MenuItem,
   );
 
   const options = subComponents

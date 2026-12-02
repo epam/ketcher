@@ -1,3 +1,6 @@
+import { vi } from 'vitest';
+import { withThemeAndStoreProvider } from 'src/testUtils/storeProviders';
+
 /****************************************************************************
  * Copyright 2021 EPAM Systems
  *
@@ -5,7 +8,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +31,7 @@ import { Menu, MenuContext } from 'components/menu';
 import { configureAppStore } from 'state';
 import { defaultTheme } from 'theming/defaultTheme';
 
-const mockClickHandler = jest.fn();
+const mockClickHandler = vi.fn();
 const MOCK_NAME = 'select-lasso';
 
 const mockValue = {
@@ -103,11 +106,12 @@ describe('Test SubMenu component', () => {
     expect(collapse).toHaveStyle(`z-index: ${customOverlayZIndex}`);
   });
 
-  describe('closes the opened dropdown when a sequence is started (#4412)', () => {
+  describe('closes the opened dropdown on canvas actions (#4412)', () => {
     const renderOpenedSubMenu = () => {
       const startNewSequence = new Subscription();
+      const modelChange = new Subscription();
       const store = configureAppStore({
-        editor: { editor: { events: { startNewSequence } } },
+        editor: { editor: { events: { startNewSequence, modelChange } } },
       });
 
       render(
@@ -118,35 +122,21 @@ describe('Test SubMenu component', () => {
       fireEvent.click(screen.getByTestId('dropdown-expand'));
       expect(screen.getByTestId('multi-tool-dropdown')).toBeInTheDocument();
 
-      return { startNewSequence };
+      return { startNewSequence, modelChange };
     };
 
-    it('on typing', async () => {
-      renderOpenedSubMenu();
+    it('on a canvas change, such as typing or editing a sequence', async () => {
+      const { modelChange } = renderOpenedSubMenu();
 
-      fireEvent.keyDown(document, { key: 'A' });
+      act(() => {
+        modelChange.dispatch();
+      });
 
       await waitFor(() =>
         expect(
           screen.queryByTestId('multi-tool-dropdown'),
         ).not.toBeInTheDocument(),
       );
-    });
-
-    it('but not on keyboard shortcuts or bare modifier keys', async () => {
-      renderOpenedSubMenu();
-
-      fireEvent.keyDown(document, { key: 'b', ctrlKey: true });
-      fireEvent.keyDown(document, { key: 'z', metaKey: true });
-      fireEvent.keyDown(document, { key: 'Shift', shiftKey: true });
-
-      await expect(
-        waitFor(() =>
-          expect(
-            screen.queryByTestId('multi-tool-dropdown'),
-          ).not.toBeInTheDocument(),
-        ),
-      ).rejects.toThrow();
     });
 
     it('on the "Start new sequence" action', async () => {

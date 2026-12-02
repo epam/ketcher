@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,7 +38,6 @@ import {
 import {
   LibraryNameType,
   FAVORITE_ITEMS_UNIQUE_KEYS,
-  NoNaturalAnalogueGroupTitle,
   NoNaturalAnalogueGroupCode,
   DNA_TEMPLATE_NAME_PART,
   RNA_TEMPLATE_NAME_PART,
@@ -78,7 +77,7 @@ type MonomerMatchData = {
   isAminoAcid: boolean;
 };
 
-const matchesAminoAcidThreeLetterCode = (
+const isAminoAcidThreeLetterCodeMatch = (
   oneLetterCode: string | undefined,
   isAminoAcid: boolean,
   searchFilter: string,
@@ -194,7 +193,10 @@ export const librarySlice: Slice = createSlice({
         FAVORITE_ITEMS_UNIQUE_KEYS,
       ) ?? []) as string[];
 
-      if (state.favorites[key]) {
+      const favorite = Object.hasOwn(state.favorites, key)
+        ? state.favorites[key]
+        : undefined;
+      if (favorite) {
         delete state.favorites[key];
         localStorageWrapper.setItem(
           FAVORITE_ITEMS_UNIQUE_KEYS,
@@ -290,10 +292,20 @@ export const selectAmbiguousMonomersInCategory = (
   let groupedAmbiguousMonomerLibraryItems: GroupedAmbiguousMonomerLibraryItemType[] =
     [];
 
+  const ambiguousGroupKeyByName: Partial<Record<MonomerGroups, string>> = {
+    [MonomerGroups.SUGARS]: 'macromolecules:library.ambiguousGroup.sugars',
+    [MonomerGroups.PHOSPHATES]:
+      'macromolecules:library.ambiguousGroup.phosphates',
+    [MonomerGroups.PEPTIDES]:
+      'macromolecules:library.ambiguousGroup.aminoAcids',
+    [MonomerGroups.NUCLEOTIDES]:
+      'macromolecules:library.ambiguousGroup.nucleotides',
+  };
+
   if (libraryGroupName === MonomerGroups.BASES) {
     groupedAmbiguousMonomerLibraryItems = [
       {
-        groupTitle: 'Ambiguous Bases',
+        groupTitle: 'macromolecules:library.ambiguousGroup.bases',
         groupItems: ambiguousMonomerLibraryItems.filter((libraryItem) => {
           return (
             isAmbiguousMonomerLibraryItem(libraryItem) &&
@@ -310,7 +322,7 @@ export const selectAmbiguousMonomersInCategory = (
         }),
       },
       {
-        groupTitle: 'Ambiguous DNA Bases',
+        groupTitle: 'macromolecules:library.ambiguousGroup.dnaBases',
         groupItems: ambiguousMonomerLibraryItems.filter((libraryItem) => {
           return (
             isAmbiguousMonomerLibraryItem(libraryItem) &&
@@ -321,7 +333,7 @@ export const selectAmbiguousMonomersInCategory = (
         }),
       },
       {
-        groupTitle: 'Ambiguous RNA Bases',
+        groupTitle: 'macromolecules:library.ambiguousGroup.rnaBases',
         groupItems: ambiguousMonomerLibraryItems.filter((libraryItem) => {
           return (
             isAmbiguousMonomerLibraryItem(libraryItem) &&
@@ -334,7 +346,9 @@ export const selectAmbiguousMonomersInCategory = (
     ];
   } else {
     groupedAmbiguousMonomerLibraryItems.push({
-      groupTitle: `Ambiguous ${libraryGroupName}`,
+      groupTitle:
+        ambiguousGroupKeyByName[libraryGroupName] ??
+        'macromolecules:library.ambiguousGroup.chem',
       groupItems: ambiguousMonomerLibraryItems,
     });
   }
@@ -399,7 +413,7 @@ export const selectFilteredMonomers = createSelector(
   (state): Array<MonomerOrAmbiguousType & { favorite: boolean }> => {
     const { searchFilter, monomers, favorites } = state;
     const normalizedSearchFilter = searchFilter.toLowerCase();
-    const shortNameOnly = isShortNameOnlySearch(normalizedSearchFilter);
+    const isShortNameOnly = isShortNameOnlySearch(normalizedSearchFilter);
     const checkMonomerMatch = (
       searchFilter: string,
       {
@@ -447,25 +461,25 @@ export const selectFilteredMonomers = createSelector(
         if (parts.length === 3 && parts[1] !== '') {
           const textBetweenSlashes = parts[1];
 
-          const matchesIdtBase =
+          const isIdtBaseMatch =
             idtBase?.length === textBetweenSlashes.length &&
-            Array.from(idtBase).every(
+            [...idtBase].every(
               (char, index) => char === textBetweenSlashes[index],
             );
 
-          const matchesIdtModifications = idtModifications
+          const hasIdtModificationMatch = idtModifications
             ? idtModifications
                 .split(' ')
                 .some(
                   (mod) =>
                     mod.length === textBetweenSlashes.length &&
-                    Array.from(mod).every(
+                    [...mod].every(
                       (char, index) => char === textBetweenSlashes[index],
                     ),
                 )
             : false;
 
-          return matchesIdtBase || matchesIdtModifications;
+          return isIdtBaseMatch || hasIdtModificationMatch;
         }
 
         const searchBeforeSlash = parts[0];
@@ -496,14 +510,14 @@ export const selectFilteredMonomers = createSelector(
           const modificationAlias =
             idtAliases?.modifications?.[modificationKey]?.toLowerCase();
           const aliasWithoutIndicator = searchFilter.slice(2);
-          const matchesBase = aliasWithoutIndicator
+          const isBaseMatch = aliasWithoutIndicator
             ? Boolean(idtBase?.startsWith(aliasWithoutIndicator))
             : Boolean(modificationAlias);
-          const matchesModification = modificationAlias
+          const isModificationMatch = modificationAlias
             ? modificationAlias.includes(searchFilter)
             : false;
 
-          return matchesBase || matchesModification;
+          return isBaseMatch || isModificationMatch;
         }
 
         if (searchFilter.endsWith('/') && searchFilter.length > 1) {
@@ -515,10 +529,10 @@ export const selectFilteredMonomers = createSelector(
           );
         }
 
-        const matchesIdtBase =
+        const isIdtBaseMatch =
           idtBase?.startsWith(searchAfterSlash) &&
           idtBase?.endsWith(searchBeforeSlash);
-        const matchesIdtModifications = idtModifications
+        const hasIdtModificationMatch = idtModifications
           ? idtModifications
               .split(' ')
               .some(
@@ -528,45 +542,45 @@ export const selectFilteredMonomers = createSelector(
               )
           : false;
 
-        return matchesIdtBase || matchesIdtModifications;
+        return isIdtBaseMatch || hasIdtModificationMatch;
       }
 
-      const matchesIdtBase = idtBase ? idtBase.includes(searchFilter) : false;
-      const matchesIdtModifications = idtModifications
+      const isIdtBaseMatch = idtBase ? idtBase.includes(searchFilter) : false;
+      const hasIdtModificationMatch = idtModifications
         ? idtModifications.includes(searchFilter)
         : false;
 
-      const matchesHelmAlias = helmAliasLower
+      const isHelmAliasMatch = helmAliasLower
         ? helmAliasLower.includes(searchFilter)
         : false;
-      const matchesBilnAlias = bilnAliasLower
+      const isBilnAliasMatch = bilnAliasLower
         ? bilnAliasLower.includes(searchFilter)
         : false;
-      const matchesAxoLabsAlias = axoLabsAliasLower
+      const isAxoLabsAliasMatch = axoLabsAliasLower
         ? axoLabsAliasLower.includes(searchFilter)
         : false;
-      const matchesModificationTypes = modificationTypesLower
+      const hasModificationTypeMatch = modificationTypesLower
         ? modificationTypesLower.includes(searchFilter)
         : false;
 
-      const matchesThreeLetterCode = matchesAminoAcidThreeLetterCode(
+      const isThreeLetterCodeMatch = isAminoAcidThreeLetterCodeMatch(
         oneLetterCode,
         isAminoAcid,
         searchFilter,
       );
 
-      const cond =
+      const isMonomerMatch =
         monomerName.includes(searchFilter) ||
         monomerNameFull.includes(searchFilter) ||
-        matchesIdtBase ||
-        matchesIdtModifications ||
-        matchesHelmAlias ||
-        matchesBilnAlias ||
-        matchesAxoLabsAlias ||
-        matchesModificationTypes ||
-        matchesThreeLetterCode;
+        isIdtBaseMatch ||
+        hasIdtModificationMatch ||
+        isHelmAliasMatch ||
+        isBilnAliasMatch ||
+        isAxoLabsAliasMatch ||
+        hasModificationTypeMatch ||
+        isThreeLetterCodeMatch;
 
-      return cond;
+      return isMonomerMatch;
     };
 
     return monomers
@@ -575,7 +589,7 @@ export const selectFilteredMonomers = createSelector(
         if (!item.isAmbiguous && (item as MonomerItemType).props?.hidden) {
           return false;
         }
-        if (shortNameOnly) {
+        if (isShortNameOnly) {
           return item.label.toLowerCase().includes(normalizedSearchFilter);
         }
         if (item.isAmbiguous) {
@@ -654,9 +668,13 @@ export const selectFilteredMonomers = createSelector(
         }
       })
       .map((item: MonomerOrAmbiguousType) => {
+        const key = getMonomerUniqueKey(item);
+        const favorite = Object.hasOwn(favorites, key)
+          ? favorites[key]
+          : undefined;
         return {
           ...item,
-          favorite: !!favorites[getMonomerUniqueKey(item)],
+          favorite: Boolean(favorite),
         };
       });
   },
@@ -673,7 +691,7 @@ export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
       const code =
         monomerItem.props.MonomerNaturalAnalogCode ||
         NoNaturalAnalogueGroupCode;
-      if (!result[code]) {
+      if (!Object.hasOwn(result, code)) {
         result[code] = [];
       }
       result[code].push({
@@ -682,7 +700,7 @@ export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
       });
       return result;
     },
-    {},
+    Object.create(null),
   );
 
   const sortedPreparedData = Object.entries(preparedData).reduce(
@@ -699,7 +717,7 @@ export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
       result[code] = sortedMonomers;
       return result;
     },
-    {},
+    Object.create(null),
   );
 
   // generate list of monomer groups
@@ -709,10 +727,7 @@ export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
 
   return sortedGroupCodes.reduce((result, code) => {
     const group: Group = {
-      groupTitle:
-        code === NoNaturalAnalogueGroupCode
-          ? NoNaturalAnalogueGroupTitle
-          : code,
+      groupTitle: code,
       groupItems: [],
     };
     sortedPreparedData[code].forEach((item: MonomerItemType) => {
@@ -721,7 +736,7 @@ export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
         props: { ...item.props },
       });
     });
-    if (group.groupItems.length) {
+    if (group.groupItems.length > 0) {
       result.push(group);
     }
     return result;

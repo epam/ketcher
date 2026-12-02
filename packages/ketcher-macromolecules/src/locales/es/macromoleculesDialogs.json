@@ -74,6 +74,16 @@
       "deleteAllHydrogenBondsConfirm": "Eliminar todos los enlaces de hidrógeno provocará la separación de dos cadenas. ¿Deseas continuar?",
       "nucleotidesCount": "{count} nucleótidos",
       "elementsCount": "{count} elementos"
+    },
+    "monomerLibrary": {
+      "revertOnCanvasTitle": "Monómero presente en el lienzo",
+      "revertOnCanvasMessage": "Revertir el monómero en la biblioteca no cambiará las instancias del monómero presentes en el lienzo. ¿Deseas continuar?",
+      "revertInPresetTitle": "El monómero participa en un preajuste",
+      "revertInPresetMessage": "Revertir este monómero cambiará los preajustes de la biblioteca en los que participa. ¿Deseas continuar?",
+      "revertOnCanvasAndInPresetTitle": "Monómero presente en el lienzo y que participa en un preajuste",
+      "revertOnCanvasAndInPresetMessage": "Revertir el monómero no cambiará sus instancias presentes en el lienzo, pero cambiará todos los preajustes de la biblioteca en los que participa. ¿Deseas continuar?",
+      "revertBlockedByPresetErrorTitle": "El monómero participa en un preajuste",
+      "revertBlockedByPresetErrorMessage": "No se permite revertir porque el monómero predeterminado de la biblioteca no puede participar en los mismos preajustes, ya que carece de los puntos de unión necesarios."
     }
   },
   "settings": {
@@ -104,7 +114,13 @@
     "openFromFile": "Abrir desde archivo",
     "openFromImage": "Abrir desde imagen",
     "orDragFileHere": "o arrastra el archivo aquí",
-    "imageRecognitionUnavailable": "El servicio de reconocimiento de imágenes no está disponible"
+    "imageRecognitionUnavailable": "El servicio de reconocimiento de imágenes no está disponible",
+    "formats": {
+      "sequence": "Secuencia",
+      "peptide": "Péptido",
+      "oneLetterCode": "Código de 1 letra",
+      "threeLetterCode": "Código de 3 letras"
+    }
   },
   "save": {
     "title": "Guardar estructura",
@@ -115,7 +131,12 @@
     "helmSmilesExportNotice": "La molécula se exportará usando SMILES en línea y, al cargarla, aparecerá como un monómero CHEM",
     "helmAliasExportNotice": "Algunos monómeros no tienen alias en la biblioteca principal de HELM; se exportan usando los alias de Ketcher.",
     "sequenceTypeRecognitionError": "Error al reconocer el tipo de secuencia (ARN, ADN o péptido)",
-    "fastaBranchedStructureError": "No se admite la exportación de estructuras ramificadas a FASTA."
+    "fastaBranchedStructureError": "No se admite la exportación de estructuras ramificadas a FASTA.",
+    "formats": {
+      "sequence1Letter": "Secuencia (código de 1 letra)",
+      "sequence3Letter": "Secuencia (código de 3 letras)",
+      "svgDocument": "Documento SVG"
+    }
   },
   "updateSequence": {
     "title": "Actualizar secuencia",

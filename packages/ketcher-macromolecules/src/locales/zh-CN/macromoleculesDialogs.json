@@ -74,6 +74,16 @@
       "deleteAllHydrogenBondsConfirm": "删除所有氢键将导致两条链分离。是否继续？",
       "nucleotidesCount": "{count} 个核苷酸",
       "elementsCount": "{count} 个元素"
+    },
+    "monomerLibrary": {
+      "revertOnCanvasTitle": "单体存在于画布上",
+      "revertOnCanvasMessage": "在库中还原该单体不会更改画布上该单体的实例。是否继续？",
+      "revertInPresetTitle": "该单体参与了某个预设",
+      "revertInPresetMessage": "还原该单体将更改它所参与的库预设。是否继续？",
+      "revertOnCanvasAndInPresetTitle": "单体存在于画布上并参与了某个预设",
+      "revertOnCanvasAndInPresetMessage": "还原该单体不会更改画布上该单体的实例，但会更改它所参与的所有库预设。是否继续？",
+      "revertBlockedByPresetErrorTitle": "该单体参与了某个预设",
+      "revertBlockedByPresetErrorMessage": "无法还原，因为库中的默认单体缺少所需的连接点，无法参与相同的预设。"
     }
   },
   "settings": {
@@ -104,7 +114,13 @@
     "openFromFile": "从文件打开",
     "openFromImage": "从图片打开",
     "orDragFileHere": "或将文件拖到此处",
-    "imageRecognitionUnavailable": "图像识别服务不可用"
+    "imageRecognitionUnavailable": "图像识别服务不可用",
+    "formats": {
+      "sequence": "Sequence",
+      "peptide": "Peptide",
+      "oneLetterCode": "1-letter code",
+      "threeLetterCode": "3-letter code"
+    }
   },
   "save": {
     "title": "保存结构",
@@ -115,7 +131,12 @@
     "helmSmilesExportNotice": "该分子将使用内联 SMILES 导出，加载后将显示为 CHEM 单体",
     "helmAliasExportNotice": "部分单体在 HELM 核心库中没有别名 - 它们将使用 Ketcher 别名导出。",
     "sequenceTypeRecognitionError": "序列类型识别时出错（RNA、DNA 或多肽）",
-    "fastaBranchedStructureError": "不支持将分支结构导出为 FASTA。"
+    "fastaBranchedStructureError": "不支持将分支结构导出为 FASTA。",
+    "formats": {
+      "sequence1Letter": "Sequence (1-letter code)",
+      "sequence3Letter": "Sequence (3-letter code)",
+      "svgDocument": "SVG Document"
+    }
   },
   "updateSequence": {
     "title": "更新序列",

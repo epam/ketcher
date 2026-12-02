@@ -9,6 +9,7 @@ import type { D3SvgElementSelection } from 'application/render/types';
 import { assert } from 'utilities';
 import type { BaseMonomer, Vec2 } from 'domain/entities';
 import type { Cell } from 'domain/entities/canvas-matrix/Cell';
+import type { CanvasMatrix } from 'domain/entities/canvas-matrix/CanvasMatrix';
 import {
   type Connection,
   type ConnectionDirectionInDegrees,
@@ -50,10 +51,6 @@ const RNA_SENSE_CHAIN_VERTICAL_LINE_LENGTH = 210;
 // TODO?: Can it be moved to `SideChainConnectionBondRendererUtility`?
 const SIDE_CONNECTION_BODY_ELEMENT_CLASS = 'polymer-bond-body';
 
-// TODO: Need to split the class by three:
-//  - `SnakeModeBackboneBondRenderer` (black “snake” line)
-//  - `SnakeModeSideChainBondRenderer` (blue “snake” line)
-//  - `SnakeModeRNABaseAndSugarBondRenderer` (black straight line)
 // Requirement #3532: an R1-R1 connection between the first monomers of two
 // backbone chains is drawn on the left of these monomers. A monomer whose R1 is
 // taken by this bond has no previous monomer, so both start their chains.
@@ -68,6 +65,47 @@ function isR1R1ConnectionOfChainStartsInSameColumn(
   );
 }
 
+// Lanes of the left-side R1-R1 connections, computed once per layout matrix:
+// every such bond needs them, and the matrix is rebuilt on each layout change
+const leftSideConnectionLanes = new WeakMap<
+  CanvasMatrix,
+  Map<PolymerBond, number>
+>();
+
+function getLeftSideConnectionLanes(
+  matrix: CanvasMatrix,
+): Map<PolymerBond, number> {
+  const cachedLanes = leftSideConnectionLanes.get(matrix);
+  if (cachedLanes) {
+    return cachedLanes;
+  }
+
+  const leftSideConnections = [...matrix.polymerBondToCells].filter(
+    ([polymerBond, cells]) =>
+      isR1R1ConnectionOfChainStartsInSameColumn(polymerBond, cells),
+  );
+  const lanes = SideChainConnectionBondRendererUtility.assignLanes(
+    leftSideConnections.map(([, cells]) => {
+      const rows = cells.map((cell) => cell.y);
+
+      return { start: Math.min(...rows), end: Math.max(...rows) };
+    }),
+  );
+  const lanesByBond = new Map(
+    leftSideConnections.map(([polymerBond], index) => [
+      polymerBond,
+      lanes[index],
+    ]),
+  );
+  leftSideConnectionLanes.set(matrix, lanesByBond);
+
+  return lanesByBond;
+}
+
+// TODO: Need to split the class by three:
+//  - `SnakeModeBackboneBondRenderer` (black “snake” line)
+//  - `SnakeModeSideChainBondRenderer` (blue “snake” line)
+//  - `SnakeModeRNABaseAndSugarBondRenderer` (black straight line)
 export class SnakeModePolymerBondRenderer extends BaseRenderer {
   private readonly editorEvents: typeof editorEvents;
   private isSnakeBond = false; // `SnakeModeBackboneBondRenderer` or `SnakeModeRNABaseAndSugarBondRenderer`.
@@ -532,23 +570,10 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
 
   private getLeftSideConnectionLane(): number {
     const matrix = provideEditorInstance().drawingEntitiesManager.canvasMatrix;
-    const leftSideConnections = [
-      ...(matrix?.polymerBondToCells ?? new Map<PolymerBond, Cell[]>()),
-    ].filter(([polymerBond, cells]) =>
-      isR1R1ConnectionOfChainStartsInSameColumn(polymerBond, cells),
-    );
-    const lanes = SideChainConnectionBondRendererUtility.assignLanes(
-      leftSideConnections.map(([, cells]) => {
-        const rows = cells.map((cell) => cell.y);
 
-        return { start: Math.min(...rows), end: Math.max(...rows) };
-      }),
-    );
-    const index = leftSideConnections.findIndex(
-      ([polymerBond]) => polymerBond === this.polymerBond,
-    );
-
-    return index === -1 ? 0 : lanes[index];
+    return matrix
+      ? (getLeftSideConnectionLanes(matrix).get(this.polymerBond) ?? 0)
+      : 0;
   }
 
   private getMonomerWidth(): number {

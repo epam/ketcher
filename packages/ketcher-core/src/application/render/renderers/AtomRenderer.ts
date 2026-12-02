@@ -23,7 +23,7 @@ import {
   SELECTION_COLOR,
   SELECTION_HOVERED_COLOR,
 } from 'application/render/renderers/constants';
-import { isGenericAtom } from 'domain/helpers';
+import { getRGroupAtomLabel, isGenericAtom } from 'domain/helpers';
 
 // Extra clearance in canvas units that keeps labels away from the atom bbox.
 const LABEL_CLEARANCE_OFFSET = 5;
@@ -306,9 +306,16 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   public get labelText() {
-    return this.atom.properties.atomList
-      ? this.atom.properties.atomList.label()
-      : (this.atom.properties.alias ?? this.atom.label);
+    if (this.atom.properties.atomList) {
+      return this.atom.properties.atomList.label();
+    }
+    if (this.atom.properties.alias) {
+      return this.atom.properties.alias;
+    }
+    if (this.atom.properties.rglabel) {
+      return getRGroupAtomLabel(this.atom.properties.rglabel);
+    }
+    return this.atom.label;
   }
 
   /**

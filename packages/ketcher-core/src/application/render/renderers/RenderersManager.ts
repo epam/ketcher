@@ -51,6 +51,10 @@ import type { Loop } from '../view-model/Loop';
 import type { DeepPartial } from 'types';
 import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import { SGroupRenderer } from 'application/render/renderers/SGroupRenderer';
+import type { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
+import { RGroupRenderer } from 'application/render/renderers/RGroupRenderer';
+import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
+import { RGroupAttachmentPointRenderer } from 'application/render/renderers/RGroupAttachmentPointRenderer';
 
 type FlexModeOrSnakeModePolymerBondRenderer =
   FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
@@ -74,6 +78,13 @@ export class RenderersManager {
   public bonds = new Map<number, BondRenderer>();
 
   public sgroups = new Map<number, SGroupRenderer>();
+
+  public rgroups = new Map<number, RGroupRenderer>();
+
+  public rgroupAttachmentPoints = new Map<
+    number,
+    RGroupAttachmentPointRenderer
+  >();
 
   constructor({ theme }: { theme: ThemeType }) {
     this.theme = theme;
@@ -512,6 +523,74 @@ export class RenderersManager {
       sgroupRenderer.show();
       sgroupRenderer.applyExpandedStateToStructure(this.atoms, this.bonds);
       sgroupRenderer.moveLabelsToFront();
+    });
+  }
+
+  public addRGroup(rgroupDrawingEntity: RGroupDrawingEntity) {
+    if (rgroupDrawingEntity.renderer) {
+      rgroupDrawingEntity.renderer.remove();
+    }
+
+    const rgroupRenderer = new RGroupRenderer(rgroupDrawingEntity);
+
+    this.rgroups.set(rgroupDrawingEntity.id, rgroupRenderer);
+    rgroupRenderer.show();
+  }
+
+  public deleteRGroup(rgroupDrawingEntity: RGroupDrawingEntity) {
+    this.rgroups.delete(rgroupDrawingEntity.id);
+    rgroupDrawingEntity.renderer?.remove();
+  }
+
+  /**
+   * R-group-definition and R-group-attachment-point overlays are
+   * hover-only: their position is recomputed from their member/attached
+   * atoms' current positions, so they must be fully redrawn (not moved)
+   * whenever those atoms change - mirroring `rerenderSGroups`.
+   */
+  public rerenderRGroups() {
+    this.rgroups.forEach((rgroupRenderer) => {
+      rgroupRenderer.remove();
+      rgroupRenderer.show();
+    });
+    this.rerenderRGroupAttachmentPoints();
+  }
+
+  public addRGroupAttachmentPoint(
+    rgroupAttachmentPointDrawingEntity: RGroupAttachmentPointDrawingEntity,
+  ) {
+    if (rgroupAttachmentPointDrawingEntity.renderer) {
+      rgroupAttachmentPointDrawingEntity.renderer.remove();
+    }
+
+    const rgroupAttachmentPointRenderer = new RGroupAttachmentPointRenderer(
+      rgroupAttachmentPointDrawingEntity,
+    );
+
+    this.rgroupAttachmentPoints.set(
+      rgroupAttachmentPointDrawingEntity.id,
+      rgroupAttachmentPointRenderer,
+    );
+    rgroupAttachmentPointRenderer.show();
+  }
+
+  public deleteRGroupAttachmentPoint(
+    rgroupAttachmentPointDrawingEntity: RGroupAttachmentPointDrawingEntity,
+  ) {
+    this.rgroupAttachmentPoints.delete(rgroupAttachmentPointDrawingEntity.id);
+    rgroupAttachmentPointDrawingEntity.renderer?.remove();
+  }
+
+  /**
+   * R-group attachment point overlays are hover-only: their position is
+   * entirely derived from their attached atom's current position/geometry,
+   * so they must be fully redrawn (not moved) whenever atoms change -
+   * mirroring `rerenderRGroups`.
+   */
+  public rerenderRGroupAttachmentPoints() {
+    this.rgroupAttachmentPoints.forEach((rgroupAttachmentPointRenderer) => {
+      rgroupAttachmentPointRenderer.remove();
+      rgroupAttachmentPointRenderer.show();
     });
   }
 

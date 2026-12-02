@@ -72,6 +72,34 @@ describe('AtomRenderer.labelText', () => {
       'Q',
     );
   });
+
+  it('returns the R-group label for a single-R-group placeholder atom', () => {
+    expect(
+      callGetter(
+        'labelText',
+        mockAtom('R#' as GenericAtomLabel, { rglabel: 1 }),
+      ),
+    ).toBe('R1');
+  });
+
+  it('returns the concatenated R-group label for a multi-R-group placeholder atom', () => {
+    // bit 0 (R1) and bit 3 (R4) set: 1 | 8 = 9
+    expect(
+      callGetter(
+        'labelText',
+        mockAtom('R#' as GenericAtomLabel, { rglabel: 9 }),
+      ),
+    ).toBe('R1R4');
+  });
+
+  it('prefers alias over rglabel', () => {
+    expect(
+      callGetter(
+        'labelText',
+        mockAtom('R#' as GenericAtomLabel, { rglabel: 1, alias: 'MyAlias' }),
+      ),
+    ).toBe('MyAlias');
+  });
 });
 
 describe('AtomRenderer.isGenericLabel', () => {

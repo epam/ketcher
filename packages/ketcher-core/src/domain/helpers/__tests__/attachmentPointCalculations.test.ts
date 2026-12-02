@@ -1,4 +1,14 @@
-import { isSingleRGroupAttachmentPoint } from '../attachmentPointCalculations';
+import {
+  getAttachmentPointLabel,
+  isSingleRGroupAttachmentPoint,
+} from '../attachmentPointCalculations';
+import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
+import { Vec2 } from 'domain/entities/vec2';
+import type { Atom } from 'domain/entities/CoreAtom';
+
+function mockAtom(x: number, y: number): Atom {
+  return { position: new Vec2(x, y) } as Atom;
+}
 
 // Helper function to convert R-group numbers to binary representation
 function toRlabel(values: number[]): number {
@@ -95,5 +105,23 @@ describe('isSingleRGroupAttachmentPoint', () => {
       expect(isSingleRGroupAttachmentPoint(-1)).toBe(false);
       expect(isSingleRGroupAttachmentPoint(-3)).toBe(false);
     });
+  });
+});
+
+describe('getAttachmentPointLabel (monomer attachment points) is unaffected by R-group attachment point numbering (task 4.7 regression)', () => {
+  it('always numbers a monomer attachment point unconditionally, regardless of whether a secondary R-group attachment point exists on the canvas', () => {
+    const drawingEntitiesManager = new DrawingEntitiesManager();
+    drawingEntitiesManager.addRGroupAttachmentPoint(
+      mockAtom(0, 0),
+      'secondary',
+    );
+
+    // getAttachmentPointLabel (monomer connection points, e.g. the labels
+    // domain/AttachmentPoint.ts / BaseMonomerRenderer.ts render) takes no
+    // canvas-wide state at all - unlike the new R-group AP numbering rule
+    // (isRGroupAttachmentPointNumberingRequired), it is not conditional on
+    // whether any secondary R-group attachment point exists.
+    expect(getAttachmentPointLabel(1)).toBe('R1');
+    expect(getAttachmentPointLabel(2)).toBe('R2');
   });
 });

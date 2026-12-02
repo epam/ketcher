@@ -288,6 +288,7 @@ The system SHALL group monomers with no defined natural analogue under `X` in th
 - Bond preview and _Edit Attachment Points…_ are unavailable for hydrogen bonds.
 - Across modes: molecules drawn in one mode are **visible but not editable** in the other; monomers appear as full abbreviations (not shapes/letters) in molecules mode until expanded.
 - Some polymer properties are computed only for natural analogues and/or double-stranded sequences.
+- A monomer can have at most 8 attachment points (R1–R8). Macromolecules mode refuses to load a file whose monomer has more, with an error, although such a file is still valid KET.
 
 ## Related
 

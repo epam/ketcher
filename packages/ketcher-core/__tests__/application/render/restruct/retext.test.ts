@@ -155,6 +155,27 @@ describe('rendering imported multiline styled text', () => {
     expect(rendered.map(({ y }) => y)).toEqual([0, 15, 30]);
   });
 
+  it('preserves legacy positioning when a later paragraph has a larger font', () => {
+    const { rendered } = renderParts(
+      [{ text: 'small', font: { size: 10 } }],
+      [
+        { parts: [{ text: 'large', font: { size: 32 } }] },
+        { parts: [{ text: 'small again', font: { size: 10 } }] },
+      ],
+    );
+
+    expect(rendered.map(({ y }) => y)).toEqual([0, 10, 42]);
+  });
+
+  it('prevents overlap between paragraphs when text contains an embedded line break', () => {
+    const { rendered } = renderParts(
+      [{ text: 'first\nsecond', font: { size: 10 } }],
+      [{ parts: [{ text: 'large', font: { size: 32 } }] }],
+    );
+
+    expect(rendered[2].y - 16).toBeGreaterThanOrEqual(rendered[1].y + 5);
+  });
+
   it('does not overlap when the next line has a larger font', () => {
     const { rendered } = renderParts([
       { text: 'small\n', font: { size: 10 } },

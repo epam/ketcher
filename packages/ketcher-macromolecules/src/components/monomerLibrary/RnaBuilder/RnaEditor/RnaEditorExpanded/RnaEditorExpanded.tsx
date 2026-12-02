@@ -358,14 +358,9 @@ export const RnaEditorExpanded = ({
       editor?.events.selectMonomer.dispatch(selectedRNAPartMonomer);
     }
 
-    if (newPreset[monomerGroupToPresetGroup[selectedGroup]]) {
-      dispatch(
-        setActiveMonomerKey(
-          getMonomerUniqueKey(
-            newPreset[monomerGroupToPresetGroup[selectedGroup]],
-          ),
-        ),
-      );
+    const activeMonomer = selectCurrentMonomerGroup(newPreset, selectedGroup);
+    if (activeMonomer) {
+      dispatch(setActiveMonomerKey(getMonomerUniqueKey(activeMonomer)));
     }
 
     dispatch(setActiveRnaBuilderItem(selectedGroup));
@@ -406,14 +401,16 @@ export const RnaEditorExpanded = ({
   };
 
   const onChangeName = (event: ChangeEvent<HTMLInputElement>) => {
-    if (isEditMode) {
-      const newPresetName = event.target.value;
-      setNewPreset({
-        ...newPreset,
-        name: newPresetName.trim(),
-        editedName: true,
-      });
+    if (!isEditMode) {
+      return;
     }
+
+    const newPresetName = event.target.value;
+    setNewPreset({
+      ...newPreset,
+      name: newPresetName.trim(),
+      editedName: true,
+    });
   };
 
   const setPhosphatePosition = (position?: RnaPhosphatePosition) => {
@@ -538,7 +535,7 @@ export const RnaEditorExpanded = ({
             </button>
           </span>
         </Tooltip>
-        {isTriggerDisabled || shouldShowPhosphatePositionTooltip ? null : (
+        {isTriggerDisabled || shouldShowPhosphatePositionTooltip ? undefined : (
           <div className={styles.phosphatePositionSelector}>
             {renderPhosphatePositionOption('left', !is5PrimeAvailable)}
             {renderPhosphatePositionOption('right', !is3PrimeAvailable)}
@@ -810,7 +807,7 @@ export const RnaEditorExpanded = ({
             >
               {isPhosphateGroup
                 ? renderPhosphatePositionSelector(phosphatePosition)
-                : null}
+                : undefined}
             </GroupBlock>
           );
         })}

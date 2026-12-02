@@ -34,9 +34,6 @@ export class SGroupDrawingEntity extends DrawingEntity {
   }
 
   public get center(): Vec2 {
-    // Non-attached data fields move independently of their atoms, so their
-    // center is the label position. The renderer initializes a missing pp
-    // before the field can be selected or moved.
     if (this.isSelectableDataSGroup && this.sgroup.pp) {
       return this.sgroup.pp;
     }

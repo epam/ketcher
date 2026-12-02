@@ -269,10 +269,10 @@ function categorizeMolecules(
 ): CategorizedMolecules {
   const bbReact: BoundingBox[] = [];
   const bbAgent: BoundingBox[] = [];
-  const bbProduction: BoundingBox[] = [];
+  const bbProduct: BoundingBox[] = [];
   const molReact: Struct[] = [];
   const molAgent: Struct[] = [];
-  const molProduction: Struct[] = [];
+  const molProduct: Struct[] = [];
 
   for (let j = 0; j < mols.length; ++j) {
     const mol = mols[j];
@@ -288,8 +288,8 @@ function categorizeMolecules(
       bbAgent.push(bb);
       molAgent.push(mol);
     } else if (fragmentType === FragmentType.Product) {
-      bbProduction.push(bb);
-      molProduction.push(mol);
+      bbProduct.push(bb);
+      molProduct.push(mol);
     }
 
     mol.atoms.forEach((atom: Atom) => {
@@ -300,10 +300,10 @@ function categorizeMolecules(
   return {
     bbReact,
     bbAgent,
-    bbProd: bbProduction,
+    bbProd: bbProduct,
     molReact,
     molAgent,
-    molProd: molProduction,
+    molProd: molProduct,
   };
 }
 
@@ -347,8 +347,8 @@ Layout reaction fragments (reactants, agents, products)
 @param bbReact - Reactant bounding boxes
 @param molAgent - Agent molecules
 @param bbAgent - Agent bounding boxes
-@param molProduction - Product molecules
-@param bbProduction - Product bounding boxes
+@param molProduct - Product molecules
+@param bbProduct - Product bounding boxes
 */
 function layoutReactionFragments(
   returnValue: Struct,
@@ -356,8 +356,8 @@ function layoutReactionFragments(
   bbReact: BoundingBox[],
   molAgent: Struct[],
   bbAgent: BoundingBox[],
-  molProduction: Struct[],
-  bbProduction: BoundingBox[],
+  molProduct: Struct[],
+  bbProduct: BoundingBox[],
 ): void {
   let xorig = 0;
   for (let j = 0; j < molReact.length; ++j) {
@@ -369,10 +369,9 @@ function layoutReactionFragments(
   }
   xorig += 2;
 
-  for (let j = 0; j < molProduction.length; ++j) {
+  for (let j = 0; j < molProduct.length; ++j) {
     xorig +=
-      shiftMol(returnValue, molProduction[j], bbProduction[j], xorig, false) +
-      2;
+      shiftMol(returnValue, molProduct[j], bbProduct[j], xorig, false) + 2;
   }
 }
 
@@ -381,17 +380,17 @@ Merge molecules without layout
 @param returnValue - Result structure to merge into
 @param molReact - Reactant molecules
 @param molAgent - Agent molecules
-@param molProduction - Product molecules
+@param molProduct - Product molecules
 */
 function mergeWithoutLayout(
   returnValue: Struct,
   molReact: Struct[],
   molAgent: Struct[],
-  molProduction: Struct[],
+  molProduct: Struct[],
 ): void {
   for (const mol of molReact) mol.mergeInto(returnValue);
   for (const mol of molAgent) mol.mergeInto(returnValue);
-  for (const mol of molProduction) mol.mergeInto(returnValue);
+  for (const mol of molProduct) mol.mergeInto(returnValue);
 }
 
 /**
@@ -514,10 +513,10 @@ function rxnMerge(
   const {
     bbReact,
     bbAgent,
-    bbProd: bbProduction,
+    bbProd: bbProduct,
     molReact,
     molAgent,
-    molProd: molProduction,
+    molProd: molProduct,
   } = categorizeMolecules(mols, nReactants, nProducts);
 
   if (shouldReactionRelayout) {
@@ -527,20 +526,20 @@ function rxnMerge(
       bbReact,
       molAgent,
       bbAgent,
-      molProduction,
-      bbProduction,
+      molProduct,
+      bbProduct,
     );
   } else {
-    mergeWithoutLayout(returnValue, molReact, molAgent, molProduction);
+    mergeWithoutLayout(returnValue, molReact, molAgent, molProduct);
   }
 
   addPlusSigns(returnValue, bbReact);
-  addPlusSigns(returnValue, bbProduction);
+  addPlusSigns(returnValue, bbProduct);
 
   const bbReactAll = aggregateBoundingBoxes(bbReact);
-  const bbProductionAll = aggregateBoundingBoxes(bbProduction);
+  const bbProductAll = aggregateBoundingBoxes(bbProduct);
 
-  const arrow = createReactionArrow(bbReactAll, bbProductionAll);
+  const arrow = createReactionArrow(bbReactAll, bbProductAll);
   returnValue.addRxnArrow(arrow);
 
   returnValue.isReaction = true;

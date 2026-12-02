@@ -67,6 +67,7 @@ export enum EditorType {
 }
 
 export interface Editor {
+  centerViewportAccordingToStruct(): unknown;
   isDitrty: () => boolean;
   setOrigin: () => void;
   struct: (

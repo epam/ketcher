@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,6 +30,7 @@ import { CustomButtons } from './CustomButtons';
 import { getExpandedToolbarWidth } from './getExpandedToolbarWidth';
 import { ketcherProvider } from 'ketcher-core';
 import { cloneElement, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { CustomButton } from '../../../../builders/ketcher/CustomButtons';
 
 type VoidFunction = () => void;
@@ -73,9 +74,9 @@ export interface PanelProps {
   customButtons: Array<CustomButton>;
 }
 
-// The toolbar spans the app container whose width the CSS container queries
-// are resolved against, so the container is the panel plus its padding.
-const PANEL_HORIZONTAL_PADDING = 22;
+// The app container, whose width the CSS container queries are resolved
+// against, is the panel plus the margin App.module.less gives the top toolbar.
+const APP_TOP_TOOLBAR_HORIZONTAL_MARGIN = 12;
 
 const ControlsPanel = styled('div')`
   display: flex;
@@ -84,8 +85,9 @@ const ControlsPanel = styled('div')`
   justify-content: space-between;
   gap: 0px;
   height: 36px;
-  padding: 0px ${PANEL_HORIZONTAL_PADDING}px;
+  padding: 0px;
   background-color: #ffffff;
+  border-radius: 4px;
   box-shadow: 0px 2px 5px rgba(103, 104, 132, 0.15);
 
   .group {
@@ -96,24 +98,6 @@ const ControlsPanel = styled('div')`
 
   & * {
     box-sizing: border-box;
-  }
-
-  @media only screen {
-    @container (min-width: 1024px) {
-      height: 40px;
-      gap: 0px;
-      padding-bottom: 0;
-      .group {
-        gap: 4px;
-      }
-    }
-  }
-
-  @media only screen {
-    @container (min-width: 1920px) {
-      height: 64px;
-      gap: 12px;
-    }
   }
 `;
 
@@ -162,6 +146,7 @@ export const TopToolbar = ({
   customButtons,
 }: PanelProps) => {
   const { ref: resizeRef, width = 50 } = useResizeObserver<HTMLDivElement>();
+  const { t } = useTranslation('toolbar');
   const { ketcherId } = useAppContext();
   const ketcher = useMemo(
     () => ketcherProvider.getKetcher(ketcherId),
@@ -176,7 +161,7 @@ export const TopToolbar = ({
   const isCollapsed =
     width <
     getExpandedToolbarWidth({
-      containerWidth: width + 2 * PANEL_HORIZONTAL_PADDING,
+      containerWidth: width + 2 * APP_TOP_TOOLBAR_HORIZONTAL_MARGIN,
       hiddenButtons,
       customButtonsCount: customButtons.length,
       hasModeSwitcher: Boolean(togglerComponent),
@@ -195,7 +180,7 @@ export const TopToolbar = ({
     >
       <BtnsWpapper>
         <TopToolbarIconButton
-          title="Clear Canvas"
+          title={t('menu.clear')}
           onClick={onClear}
           iconName="clear"
           shortcut={shortcuts.clear}
@@ -210,6 +195,7 @@ export const TopToolbar = ({
           hiddenButtons={hiddenButtons}
           disabledButtons={disabledButtons}
         />
+        <Divider />
         <ClipboardControls
           onCopy={onCopy}
           onCopyMol={onCopyMol}

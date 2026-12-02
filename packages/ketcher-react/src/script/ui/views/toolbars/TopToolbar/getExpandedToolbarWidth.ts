@@ -41,18 +41,17 @@ const TOP_TOOLBAR_ICON_BUTTONS = [
 ];
 
 // The sizes below mirror the styles they have to agree with:
-// TopToolbarIconButton (28/32/40 px at the 1024/1920 px container queries),
+// TopToolbarIconButton (28 px with a 2 px margin on each side),
 // ModeControl (icon only below 900 px, with its label from there on),
 // Divider (1 px rule plus 6 px margins) and ZoomControls.
-const ICON_BUTTON_WIDTH = { narrow: 28, medium: 32, wide: 40 };
-const MEDIUM_CONTAINER_WIDTH = 1024;
-const WIDE_CONTAINER_WIDTH = 1920;
+const ICON_BUTTON_WIDTH = 32;
 const MODE_SWITCHER_WIDTH = { icon: 28, labelled: 162 };
 const MODE_SWITCHER_LABEL_CONTAINER_WIDTH = 900;
 const DIVIDER_WIDTH = 13;
 const ZOOM_CONTROLS_WIDTH = 64;
-// UndoRedo draws a divider on each side of itself, TopToolbar one before the zoom.
-const FIXED_DIVIDERS_COUNT = 3;
+// TopToolbar draws a divider after the file controls and one before the zoom,
+// UndoRedo one on each side of itself.
+const FIXED_DIVIDERS_COUNT = 4;
 
 type ExpandedToolbarWidthParams = {
   /** Width of the app container the CSS container queries are resolved against */
@@ -60,16 +59,6 @@ type ExpandedToolbarWidthParams = {
   hiddenButtons: string[];
   customButtonsCount: number;
   hasModeSwitcher: boolean;
-};
-
-const getIconButtonWidth = (containerWidth: number) => {
-  if (containerWidth >= WIDE_CONTAINER_WIDTH) {
-    return ICON_BUTTON_WIDTH.wide;
-  }
-
-  return containerWidth >= MEDIUM_CONTAINER_WIDTH
-    ? ICON_BUTTON_WIDTH.medium
-    : ICON_BUTTON_WIDTH.narrow;
 };
 
 /**
@@ -82,7 +71,6 @@ export function getExpandedToolbarWidth({
   customButtonsCount,
   hasModeSwitcher,
 }: ExpandedToolbarWidthParams) {
-  const iconButtonWidth = getIconButtonWidth(containerWidth);
   const visibleIconButtonsCount = TOP_TOOLBAR_ICON_BUTTONS.filter(
     (name) => !hiddenButtons.includes(name),
   ).length;
@@ -97,7 +85,7 @@ export function getExpandedToolbarWidth({
   const customButtonsDividerWidth = customButtonsCount > 0 ? DIVIDER_WIDTH : 0;
 
   return (
-    (visibleIconButtonsCount + customButtonsCount) * iconButtonWidth +
+    (visibleIconButtonsCount + customButtonsCount) * ICON_BUTTON_WIDTH +
     FIXED_DIVIDERS_COUNT * DIVIDER_WIDTH +
     modeSwitcherWidth +
     zoomControlsWidth +

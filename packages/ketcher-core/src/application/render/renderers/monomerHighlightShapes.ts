@@ -1,16 +1,16 @@
 /**
- * SVG path primitives used to describe a monomer's replacement-highlight
- * silhouette.
- *
- * Each monomer renderer owns the path that best matches its body:
- *   – hexagon for peptides
- *   – pentagon for unsplit nucleotides
- *   – rectangle for sugars/CHEM
- *   – diamond for RNA bases
- *   – circle for phosphates
- * `ReplacementHighlightView` collects those paths, adds capsule paths for
- * internal bonds, and combines everything with Paper.js boolean union.
- */
+SVG path primitives used to describe a monomer's replacement-highlight
+silhouette.
+
+Each monomer renderer owns the path that best matches its body:
+  – hexagon for peptides
+  – pentagon for unsplit nucleotides
+  – rectangle for sugars/CHEM
+  – diamond for RNA bases
+  – circle for phosphates
+`ReplacementHighlightView` collects those paths, adds capsule paths for
+internal bonds, and combines everything with Paper.js boolean union.
+*/
 
 export type Point = { x: number; y: number };
 export type HighlightPathData = string;
@@ -56,7 +56,7 @@ const PENTAGON_SIDE_DY_RATIO = -4.815 / 42;
 // Flat-bottom corner |x| from center: 11.706 / 42 ≈ 0.2787
 const PENTAGON_FLAT_DX_RATIO = 11.706 / 42;
 // Flat-bottom corner y from center: 15.0 / 42 ≈ 0.3571
-const PENTAGON_FLAT_DY_RATIO = 15.0 / 42;
+const PENTAGON_FLAT_DY_RATIO = 15 / 42;
 
 const formatCoordinate = (value: number): string => {
   const roundedValue = Number(value.toFixed(2));
@@ -173,16 +173,16 @@ export const createCircleHighlightPath = (
 };
 
 /**
- * Expands a convex polygon outward by `offset` pixels using edge-normal
- * offsetting: each edge is shifted perpendicularly outward by `offset`, then
- * new vertices are placed at the intersection of adjacent shifted edges.
- *
- * This produces a geometrically accurate offset shape regardless of the angle
- * between adjacent edges (unlike simple radial scaling).
- *
- * Assumes CCW winding with the SVG y-axis pointing down (i.e. the "outward"
- * normal of an edge from A→B is (+dy, −dx) / len).
- */
+Expands a convex polygon outward by `offset` pixels using edge-normal
+offsetting: each edge is shifted perpendicularly outward by `offset`, then
+new vertices are placed at the intersection of adjacent shifted edges.
+
+This produces a geometrically accurate offset shape regardless of the angle
+between adjacent edges (unlike simple radial scaling).
+
+Assumes CCW winding with the SVG y-axis pointing down (i.e. the "outward"
+normal of an edge from A→B is (+dy, −dx) / len).
+*/
 const expandPolygon = (points: Point[], offset: number): Point[] => {
   const n = points.length;
 
@@ -191,10 +191,10 @@ const expandPolygon = (points: Point[], offset: number): Point[] => {
     const next = points[(index + 1) % n];
     const dx = next.x - point.x;
     const dy = next.y - point.y;
-    const len = Math.hypot(dx, dy);
+    const length_ = Math.hypot(dx, dy);
     // Outward normal for CW polygon in SVG (y-down): (+dy, -dx) / len
-    const nx = dy / len;
-    const ny = -dx / len;
+    const nx = dy / length_;
+    const ny = -dx / length_;
 
     return {
       x1: point.x + offset * nx,
@@ -206,35 +206,35 @@ const expandPolygon = (points: Point[], offset: number): Point[] => {
 
   // New vertices = intersections of consecutive shifted edges.
   return shiftedEdges.map((edge, index) => {
-    const prev = shiftedEdges[(index - 1 + n) % n];
+    const previous = shiftedEdges[(index - 1 + n) % n];
     const denom =
-      (prev.x1 - prev.x2) * (edge.y1 - edge.y2) -
-      (prev.y1 - prev.y2) * (edge.x1 - edge.x2);
+      (previous.x1 - previous.x2) * (edge.y1 - edge.y2) -
+      (previous.y1 - previous.y2) * (edge.x1 - edge.x2);
 
     if (Math.abs(denom) < 1e-10) {
-      return { x: (prev.x2 + edge.x1) / 2, y: (prev.y2 + edge.y1) / 2 };
+      return { x: (previous.x2 + edge.x1) / 2, y: (previous.y2 + edge.y1) / 2 };
     }
 
     const t =
-      ((prev.x1 - edge.x1) * (edge.y1 - edge.y2) -
-        (prev.y1 - edge.y1) * (edge.x1 - edge.x2)) /
+      ((previous.x1 - edge.x1) * (edge.y1 - edge.y2) -
+        (previous.y1 - edge.y1) * (edge.x1 - edge.x2)) /
       denom;
 
     return {
-      x: prev.x1 + t * (prev.x2 - prev.x1),
-      y: prev.y1 + t * (prev.y2 - prev.y1),
+      x: previous.x1 + t * (previous.x2 - previous.x1),
+      y: previous.y1 + t * (previous.y2 - previous.y1),
     };
   });
 };
 
 /**
- * Flat-top hexagon path matching the Peptide monomer body shape.
- *
- * Six vertices: two horizontal tips (left/right) and four flat-edge corners
- * (top-left, top-right, bottom-right, bottom-left). `HEXAGON_INNER_X_RATIO`
- * encodes how far the flat corners indent from the left/right extremes, taken
- * directly from the peptide SVG symbol (see constant definition above).
- */
+Flat-top hexagon path matching the Peptide monomer body shape.
+
+Six vertices: two horizontal tips (left/right) and four flat-edge corners
+(top-left, top-right, bottom-right, bottom-left). `HEXAGON_INNER_X_RATIO`
+encodes how far the flat corners indent from the left/right extremes, taken
+directly from the peptide SVG symbol (see constant definition above).
+*/
 export const createHexagonHighlightPath = (
   center: Point,
   width: number,
@@ -264,12 +264,12 @@ export const createHexagonHighlightPath = (
 };
 
 /**
- * Pentagon path matching the UnsplitNucleotide monomer body shape: a flat
- * bottom edge with two upper angled sides converging at a single top tip.
- *
- * All shape ratios are module-level constants derived from the nucleotide SVG
- * symbol (see PENTAGON_* constant definitions above).
- */
+Pentagon path matching the UnsplitNucleotide monomer body shape: a flat
+bottom edge with two upper angled sides converging at a single top tip.
+
+All shape ratios are module-level constants derived from the nucleotide SVG
+symbol (see PENTAGON_* constant definitions above).
+*/
 export const createNucleotideHighlightPath = (
   center: Point,
   width: number,
@@ -325,7 +325,9 @@ export const createDiamondHighlightPath = (
   );
 };
 
-/** A capsule path used to bridge two monomers along an internal polymer bond. */
+/**
+A capsule path used to bridge two monomers along an internal polymer bond.
+*/
 export const createSegmentHighlightPath = (
   start: Point,
   end: Point,

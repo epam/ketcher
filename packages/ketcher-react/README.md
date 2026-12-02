@@ -18,6 +18,7 @@ The ketcher-react package contains only the functionality necessary to define co
 
 - **React**: 18.2.0 or higher (React 19 is also supported)
 - **Node.js**: 24.20.0 or higher
+- **Browser runtime**: a modern evergreen browser runtime. `ketcher-react` does not auto-load legacy polyfills; if you intentionally target older environments, provide your own transpilation/polyfills for ES runtime features (for example `Promise`, `Object.assign`, `requestAnimationFrame`, async/generators) and browser APIs such as `fetch`, `URLSearchParams`, `IntersectionObserver`, and `Element.closest`.
 
 ### Install
 
@@ -193,7 +194,7 @@ const MyComponent = () => {
 ```
 
 You can find the latest version of Miew-React [here](https://github.com/epam/miew/tree/master/packages/miew-react).
-The last checked version is [0.12.0](https://www.npmjs.com/package/miew-react).
+The last checked version is [0.13.0](https://www.npmjs.com/package/miew-react).
 
 ## Troubleshooting
 

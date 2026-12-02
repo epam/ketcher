@@ -1667,10 +1667,7 @@ function getOnlyQueryAttributesCustomQuery(atom: Atom) {
 
 function addTooltip(node: SVGElement, text: string) {
   const tooltip = text.split(/(?<=[;,])/).join(' ');
-  (node.firstChild as SVGElement).setAttribute(
-    'data-tooltip',
-    utility.escapeHtml(tooltip),
-  );
+  (node.firstChild as SVGElement).dataset.tooltip = utility.escapeHtml(tooltip);
 }
 
 // Below 100% zoom, browsers round text metrics to whole screen pixels, which

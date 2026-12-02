@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { fromMultipleMove } from 'application/editor/actions/fragment';
 import type { ReStruct } from 'application/render';
 import { Atom, SGroup, Struct, Vec2 } from 'domain/entities';
@@ -28,10 +29,10 @@ const createSGroupStruct = (expanded: boolean) => {
       return atom ? { a: atom } : undefined;
     },
     render: { options: {} },
-    markAtom: jest.fn(),
-    markAttachmentGroup: jest.fn(),
-    markBond: jest.fn(),
-    markItem: jest.fn(),
+    markAtom: vi.fn(),
+    markAttachmentGroup: vi.fn(),
+    markBond: vi.fn(),
+    markItem: vi.fn(),
   } as unknown as ReStruct;
 
   return {

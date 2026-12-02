@@ -131,7 +131,7 @@ export class PolymerBondSequenceRenderer extends BaseSequenceRenderer {
     if (this.polymerBond.selected) {
       this.selectionElement?.remove();
       this.selectionElement = this.rootElement
-        ?.insert('path', ':first-child')
+        .insert('path', ':first-child')
         .attr('stroke', SELECTION_COLOR)
         .attr('stroke-width', '6')
         .attr('fill', 'none');

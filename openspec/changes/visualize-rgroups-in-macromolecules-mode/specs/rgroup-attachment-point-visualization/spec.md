@@ -34,3 +34,14 @@ The system SHALL let the user hover an R-group attachment point to see it highli
 #### Scenario: Attachment point follows its moved atom
 - **WHEN** the user selects and drags the atom an R-group attachment point is attached to
 - **THEN** the attachment point marker moves with it, remaining correctly positioned relative to the atom
+
+### Requirement: Clicking an R-group attachment point marker selects and moves its attached atom
+The system SHALL let the user click an R-group attachment point marker to select the atom it is attached to, and SHALL let the user then drag that selection to move the atom, without introducing a separate, independently selectable entity for the attachment point.
+
+#### Scenario: Click the marker to select the attached atom
+- **WHEN** the user clicks an R-group attachment point marker on the macro canvas
+- **THEN** the atom it is attached to becomes selected
+
+#### Scenario: Drag the selection to move the attached atom
+- **WHEN** the user drags the selection resulting from clicking an R-group attachment point marker
+- **THEN** the attached atom moves, and the attachment point marker stays correctly positioned relative to it

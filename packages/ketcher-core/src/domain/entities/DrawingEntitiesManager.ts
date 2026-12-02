@@ -3114,6 +3114,57 @@ export class DrawingEntitiesManager {
     return { command, drawingEntities };
   }
 
+  // Clicking the macro overlay for an R-group definition's brackets selects
+  // its member atoms instead of the (non-selectable) RGroupDrawingEntity
+  // itself - the atoms are already independently selectable/movable, and
+  // RGroupRenderer already recomputes the bracket from their positions on
+  // every render, so selecting them achieves "select and move the R-group"
+  // without a new composite-entity selection/move path.
+  private getAllSelectedEntitiesForRGroup(
+    rgroupDrawingEntity: RGroupDrawingEntity,
+    selectedDrawingEntities?: DrawingEntity[],
+  ) {
+    const command = new Command();
+    const drawingEntities: DrawingEntity[] = [];
+
+    rgroupDrawingEntity.memberAtoms.forEach((atom) => {
+      if (
+        drawingEntities.includes(atom) ||
+        selectedDrawingEntities?.includes(atom)
+      ) {
+        return;
+      }
+
+      atom.turnOnSelection();
+      drawingEntities.push(atom);
+      command.addOperation(new DrawingEntitySelectOperation(atom));
+    });
+
+    return { command, drawingEntities };
+  }
+
+  // Same reasoning as getAllSelectedEntitiesForRGroup, for the single atom
+  // an R-group attachment-point marker is attached to.
+  private getAllSelectedEntitiesForRGroupAttachmentPoint(
+    rgroupAttachmentPointDrawingEntity: RGroupAttachmentPointDrawingEntity,
+    selectedDrawingEntities?: DrawingEntity[],
+  ) {
+    const command = new Command();
+    const drawingEntities: DrawingEntity[] = [];
+    const atom = rgroupAttachmentPointDrawingEntity.atom;
+
+    if (
+      !drawingEntities.includes(atom) &&
+      !selectedDrawingEntities?.includes(atom)
+    ) {
+      atom.turnOnSelection();
+      drawingEntities.push(atom);
+      command.addOperation(new DrawingEntitySelectOperation(atom));
+    }
+
+    return { command, drawingEntities };
+  }
+
   public getAllSelectedEntitiesForSingleEntity(
     drawingEntity: DrawingEntity,
     shouldSelectConnectedBonds = true,
@@ -3121,6 +3172,20 @@ export class DrawingEntitiesManager {
   ) {
     if (drawingEntity instanceof SGroupDrawingEntity) {
       return this.getAllSelectedEntitiesForSGroup(
+        drawingEntity,
+        selectedDrawingEntities,
+      );
+    }
+
+    if (drawingEntity instanceof RGroupDrawingEntity) {
+      return this.getAllSelectedEntitiesForRGroup(
+        drawingEntity,
+        selectedDrawingEntities,
+      );
+    }
+
+    if (drawingEntity instanceof RGroupAttachmentPointDrawingEntity) {
+      return this.getAllSelectedEntitiesForRGroupAttachmentPoint(
         drawingEntity,
         selectedDrawingEntities,
       );

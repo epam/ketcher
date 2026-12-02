@@ -21,8 +21,8 @@ function isIdtString(s: string): boolean {
   // Phosphorothioate nucleotide sequence: A, C, G, T, U joined by *
   const idtBaseSeq = /^[ACGTUacgtu](\*[ACGTUacgtu])+$/;
   // IDT modification token: /3Name/, /5Name/, /iName/, /rName/
-  const idtModToken = /\/[35ir][A-Za-z0-9][A-Za-z0-9-]*\/?/;
-  return idtBaseSeq.test(s) || idtModToken.test(s);
+  const idtModificationToken = /\/[35ir][A-Za-z0-9][A-Za-z0-9-]*\/?/;
+  return idtBaseSeq.test(s) || idtModificationToken.test(s);
 }
 
 // A molfile without a version line ends with `M  END` (or `$END MOL`), at the
@@ -72,7 +72,7 @@ function identifyMdlFormat(struct: string): SupportedFormat | undefined {
 }
 
 function isBase64Cdx(struct: string): boolean {
-  const clearStr = struct
+  const clearString = struct
     .split(/\s+/)
     .join('')
     .replaceAll(String.raw`\r`, '')
@@ -82,9 +82,9 @@ function isBase64Cdx(struct: string): boolean {
   const cdxHeader = 'VjCD0100';
 
   return (
-    clearStr.length % 4 === 0 &&
-    base64StringPattern.test(clearStr) &&
-    globalThis.atob(clearStr).startsWith(cdxHeader)
+    clearString.length % 4 === 0 &&
+    base64StringPattern.test(clearString) &&
+    globalThis.atob(clearString).startsWith(cdxHeader)
   );
 }
 
@@ -144,9 +144,7 @@ export function identifyStructFormat(
   const isSequence = /^[a-zA-Z\s]*$/.test(sanitizedString);
   const isThreeLetter = /^(?:(?:[A-Z][a-z]{2})\s?)+$/.test(sanitizedString);
 
-  if (!isThreeLetter && isSequence) {
-    return SupportedFormat.sequence;
-  }
-
-  return SupportedFormat.unknown;
+  return !isThreeLetter && isSequence
+    ? SupportedFormat.sequence
+    : SupportedFormat.unknown;
 }

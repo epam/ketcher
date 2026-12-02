@@ -2,6 +2,31 @@ import { identifyStructFormat } from 'application/formatters/identifyStructForma
 import { SupportedFormat } from 'application/formatters/structFormatter.types';
 
 describe('identifyStructFormat', () => {
+  describe('CDX format detection', () => {
+    it('recognizes base64 with literal escaped and actual line endings', () => {
+      const base64 = btoa('VjCD0100payload');
+
+      expect(
+        identifyStructFormat(
+          `${base64.slice(0, 4)}${String.raw`\r\n`}${base64.slice(4)}`,
+        ),
+      ).toBe(SupportedFormat.cdx);
+      expect(
+        identifyStructFormat(`${base64.slice(0, 4)}\r\n${base64.slice(4)}`),
+      ).toBe(SupportedFormat.cdx);
+    });
+
+    it('does not remove other literal escape sequences', () => {
+      const base64 = btoa('VjCD0100payload');
+
+      expect(
+        identifyStructFormat(
+          `${base64.slice(0, 4)}${String.raw`\t`}${base64.slice(4)}`,
+        ),
+      ).not.toBe(SupportedFormat.cdx);
+    });
+  });
+
   describe('IDT format detection', () => {
     it('recognizes phosphorothioate base sequence', () => {
       expect(

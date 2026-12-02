@@ -29,6 +29,25 @@ export const IndigoFunctionsToolbar = (page: Page) => {
     ThreeDViewerButton: page.getByTestId('3D Viewer button'),
   };
 
+  // When the top toolbar does not fit the editor (the popup does not), it
+  // keeps Aromatize and folds the other buttons into a dropdown next to it
+  const collapsedButtonsDropdownTriangle = locators.aromatizeButton.locator(
+    'xpath=following-sibling::*[@data-testid="copy-button-dropdown-triangle"]',
+  );
+
+  async function expandCollapsedButtons() {
+    if (await collapsedButtonsDropdownTriangle.isVisible()) {
+      await collapsedButtonsDropdownTriangle.click();
+    }
+  }
+
+  async function clickButton(button: Locator) {
+    if (button !== locators.aromatizeButton) {
+      await expandCollapsedButtons();
+    }
+    await button.click();
+  }
+
   async function waitForIndigoToLoad() {
     await expect(locators.aromatizeButton).toBeVisible({ timeout: 10000 });
     await expect(locators.aromatizeButton).toBeEnabled({ timeout: 10000 });
@@ -37,11 +56,13 @@ export const IndigoFunctionsToolbar = (page: Page) => {
   return {
     ...locators,
 
+    expandCollapsedButtons,
+
     async aromatize() {
       await waitForIndigoToLoad();
       await waitForSpinnerFinishedWork(
         page,
-        async () => await locators.aromatizeButton.click(),
+        async () => await clickButton(locators.aromatizeButton),
       );
     },
 
@@ -49,7 +70,7 @@ export const IndigoFunctionsToolbar = (page: Page) => {
       await waitForIndigoToLoad();
       await waitForSpinnerFinishedWork(
         page,
-        async () => await locators.dearomatizeButton.click(),
+        async () => await clickButton(locators.dearomatizeButton),
       );
     },
 
@@ -57,7 +78,7 @@ export const IndigoFunctionsToolbar = (page: Page) => {
       await waitForIndigoToLoad();
       await waitForSpinnerFinishedWork(
         page,
-        async () => await locators.layoutButton.click(),
+        async () => await clickButton(locators.layoutButton),
       );
     },
 
@@ -65,7 +86,7 @@ export const IndigoFunctionsToolbar = (page: Page) => {
       await waitForIndigoToLoad();
       await waitForSpinnerFinishedWork(
         page,
-        async () => await locators.cleanUpButton.click(),
+        async () => await clickButton(locators.cleanUpButton),
       );
     },
 
@@ -73,21 +94,21 @@ export const IndigoFunctionsToolbar = (page: Page) => {
       await waitForIndigoToLoad();
       await waitForSpinnerFinishedWork(
         page,
-        async () => await locators.calculateCIPButton.click(),
+        async () => await clickButton(locators.calculateCIPButton),
       );
     },
 
     async checkStructure() {
       await waitForSpinnerFinishedWork(
         page,
-        async () => await locators.checkStructureButton.click(),
+        async () => await clickButton(locators.checkStructureButton),
       );
     },
 
     async calculatedValues() {
       await waitForSpinnerFinishedWork(
         page,
-        async () => await locators.calculatedValuesButton.click(),
+        async () => await clickButton(locators.calculatedValuesButton),
       );
     },
 
@@ -95,7 +116,8 @@ export const IndigoFunctionsToolbar = (page: Page) => {
       await waitForIndigoToLoad();
       await waitForSpinnerFinishedWork(
         page,
-        async () => await locators.addRemoveExplicitHydrogensButton.click(),
+        async () =>
+          await clickButton(locators.addRemoveExplicitHydrogensButton),
       );
     },
 
@@ -104,7 +126,7 @@ export const IndigoFunctionsToolbar = (page: Page) => {
     }: { waitForApplyButtonIsEnabled?: boolean } = {}) {
       await waitForSpinnerFinishedWork(
         page,
-        async () => await locators.ThreeDViewerButton.click(),
+        async () => await clickButton(locators.ThreeDViewerButton),
       );
       if (waitForApplyButtonIsEnabled) {
         await expect(MiewDialog(page).applyButton).toBeEnabled();

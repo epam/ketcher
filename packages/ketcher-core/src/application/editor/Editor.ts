@@ -1474,18 +1474,10 @@ export class CoreEditor {
     document.addEventListener('keydown', this.hotKeyEventHandler);
   }
 
-  private getSequenceMonomers(sequenceItemRenderer: BaseSequenceItemRenderer) {
-    const { senseNode, antisenseNode } = sequenceItemRenderer.twoStrandedNode;
-
-    return [senseNode?.monomer, antisenseNode?.monomer].filter(
-      (monomer) => monomer !== undefined,
-    );
-  }
-
   private isSequenceItemSelected(
     sequenceItemRenderer: BaseSequenceItemRenderer,
   ) {
-    return this.getSequenceMonomers(sequenceItemRenderer).some(
+    return sequenceItemRenderer.twoStrandedMonomers.some(
       (monomer) => monomer.selected,
     );
   }
@@ -1499,7 +1491,7 @@ export class CoreEditor {
     );
     modelChanges.merge(
       this.drawingEntitiesManager.getAllSelectedEntitiesForEntities(
-        this.getSequenceMonomers(sequenceItemRenderer),
+        sequenceItemRenderer.twoStrandedMonomers,
       ).command,
     );
     this.renderersContainer.update(modelChanges);

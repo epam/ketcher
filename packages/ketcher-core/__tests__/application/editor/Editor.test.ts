@@ -1860,18 +1860,19 @@ describe('CoreEditor', () => {
     });
 
     describe('right-click on a sequence item (#4446)', () => {
-      const svgElementWithBBox = SVGElement.prototype as SVGElement & {
-        getBBox?: () => DOMRect;
-      };
+      const svgElementWithBBox: SVGElement & { getBBox?: () => DOMRect } =
+        SVGElement.prototype;
       let initialGetBBox: (() => DOMRect) | undefined;
       let firstMonomer: BaseMonomer;
       let secondMonomer: BaseMonomer;
-      let rightClickSequenceHandler: jest.Mock;
+      let rightClickSequenceHandler: Mock;
 
       const rightClick = (monomer: BaseMonomer) => {
-        const sequenceItemElement = document.createElement('div');
-        (sequenceItemElement as unknown as { __data__: unknown }).__data__ =
-          monomer.renderer;
+        // The context menu handler reads the renderer from D3's __data__
+        const sequenceItemElement = Object.assign(
+          document.createElement('div'),
+          { __data__: monomer.renderer },
+        );
         rootElement.appendChild(sequenceItemElement);
         sequenceItemElement.dispatchEvent(
           new MouseEvent('contextmenu', {
@@ -1891,8 +1892,7 @@ describe('CoreEditor', () => {
       beforeEach(() => {
         // editor defaults to sequence-layout-mode (DEFAULT_LAYOUT_MODE)
         initialGetBBox = svgElementWithBBox.getBBox;
-        svgElementWithBBox.getBBox = () =>
-          ({ x: 0, y: 0, width: 0, height: 0 }) as DOMRect;
+        svgElementWithBBox.getBBox = () => new DOMRect(0, 0, 0, 0);
 
         editor.renderersContainer.update(
           editor.drawingEntitiesManager.addMonomer(
@@ -1914,7 +1914,7 @@ describe('CoreEditor', () => {
           ChainsCollection.fromMonomers([firstMonomer, secondMonomer]),
         );
 
-        rightClickSequenceHandler = jest.fn();
+        rightClickSequenceHandler = vi.fn();
         editor.events.rightClickSequence.add(rightClickSequenceHandler);
       });
 
@@ -1932,7 +1932,7 @@ describe('CoreEditor', () => {
           editor.drawingEntitiesManager.selectDrawingEntity(firstMonomer),
         );
 
-        const selectEntitiesHandler = jest.fn();
+        const selectEntitiesHandler = vi.fn();
         editor.events.selectEntities.add(selectEntitiesHandler);
 
         rightClick(secondMonomer);
@@ -1954,7 +1954,7 @@ describe('CoreEditor', () => {
             secondMonomer,
           ]),
         );
-        const selectEntitiesHandler = jest.fn();
+        const selectEntitiesHandler = vi.fn();
         editor.events.selectEntities.add(selectEntitiesHandler);
 
         rightClick(secondMonomer);

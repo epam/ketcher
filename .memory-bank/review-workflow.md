@@ -85,7 +85,7 @@ The `Run Claude Review` label starts `claude-review.yml`, which runs the review 
 
 Rounds are manual. The hub removes the label when the run ends, so a new round needs the label again, and that round comments only on what the earlier rounds did not. A later round reviews only the new commits. It reviews the whole pull request again when the branch was force-pushed or the base branch was merged into it, because then the new commits are no longer the pull request's alone. After three rounds the hub posts the round-limit comment and runs no model.
 
-Both roles run on `claude-opus-5-5`. The finder model runs the lens passes; the verifier model runs the verifier, the duplicates and the linked-issue runs. The `REVIEW_FINDER_MODEL` and `REVIEW_VERIFIER_MODEL` repository variables change a role's model without a pull request, and `REVIEW_STRONG_MODEL` changes the model the `Claude Review: Opus` label sets.
+Both roles run on `claude-sonnet-5-5`, and the `Claude Review: Opus` label runs them on `claude-opus-5-5`. The finder model runs the lens passes; the verifier model runs the verifier, the duplicates and the linked-issue runs. The `REVIEW_FINDER_MODEL` and `REVIEW_VERIFIER_MODEL` repository variables change a role's model without a pull request, and `REVIEW_STRONG_MODEL` changes the model the `Claude Review: Opus` label sets.
 
 `/review-pr` is the same review by hand, for local and agent runs. It shares the panel script, the lens files and the role prompts with the hub, and it posts nothing without approval.
 

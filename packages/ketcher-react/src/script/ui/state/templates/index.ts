@@ -170,7 +170,7 @@ function updateLocalStore(lib) {
     .filter((item) => item.props.group === 'User Templates')
     .map((item) => ({
       struct: ketSerializer.serialize(item.struct),
-      props: { ...(omit(['group'], item.props) || {}) },
+      props: { ...omit(['group'], item.props) },
     }));
 
   storage.setItem('ketcher-tmpls', userLib);
@@ -204,7 +204,7 @@ const attachActions = new Set([
 ]);
 
 function templatesReducer(state = initTmplsState, action) {
-  if (tmplActions.has(action.type)) return { ...state, ...(action.data || {}) };
+  if (tmplActions.has(action.type)) return { ...state, ...action.data };
 
   if (
     action.type === 'MODAL_OPEN' &&
@@ -215,7 +215,7 @@ function templatesReducer(state = initTmplsState, action) {
   }
 
   if (attachActions.has(action.type)) {
-    const attach = { ...state.attach, ...(action.data || {}) };
+    const attach = { ...state.attach, ...action.data };
     return { ...state, attach };
   }
 

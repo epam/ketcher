@@ -1,9 +1,10 @@
 import { createPortal } from 'react-dom';
-import { type ItemParams } from 'react-contexify';
+import { contextMenu, type ItemParams } from 'react-contexify';
+import { useTranslation } from 'react-i18next';
 import { type MonomerItemType } from 'ketcher-core';
 import { KETCHER_MACROMOLECULES_ROOT_NODE_SELECTOR } from 'ketcher-react';
 import { useAppDispatch, useAppSelector } from 'hooks';
-import { selectEditor } from 'state/common';
+import { selectEditor, setContextMenuActive } from 'state/common';
 import { deletePreset, selectRnaBuilderSlice } from 'state/rna-builder';
 import { ContextMenu } from 'components/contextMenu/ContextMenu';
 import { CONTEXT_MENU_ID } from 'components/contextMenu/types';
@@ -11,11 +12,14 @@ import {
   deleteMonomerWithPresets,
   getDeleteConfirmation,
   getReferencingCustomPresets,
+  getRevertBlockedByPresetError,
+  getRevertConfirmation,
 } from './MonomerLibraryContextMenu.utils';
 
 type LibraryMenuProps = { libraryItem?: MonomerItemType };
 
 export const MonomerLibraryContextMenu = () => {
+  const { t } = useTranslation('macromoleculesDialogs');
   const editor = useAppSelector(selectEditor);
   const dispatch = useAppDispatch();
   const { presetsCustom } = useAppSelector(selectRnaBuilderSlice);
@@ -32,6 +36,11 @@ export const MonomerLibraryContextMenu = () => {
   const isDeleteHidden = ({ props }: { props?: object }) => {
     const item = (props as LibraryMenuProps | undefined)?.libraryItem;
     return !item || !editor || !editor.isUserMadeMonomer(item);
+  };
+
+  const isRevertToDefaultHidden = ({ props }: { props?: object }) => {
+    const item = (props as LibraryMenuProps | undefined)?.libraryItem;
+    return !item || !editor || !editor.isEditedDefaultMonomer(item);
   };
 
   const handleMenuChange = ({ id, props }: ItemParams<LibraryMenuProps>) => {
@@ -75,6 +84,37 @@ export const MonomerLibraryContextMenu = () => {
       } else {
         deleteMonomer();
       }
+    } else if (id === 'reverttodefault') {
+      const hasReferencingPresets =
+        editor.getReferencingPresets(libraryItem).length > 0;
+
+      if (
+        hasReferencingPresets &&
+        !editor.canDefaultMonomerSatisfyPresets(libraryItem)
+      ) {
+        editor.events.openErrorModal.dispatch(getRevertBlockedByPresetError(t));
+        return;
+      }
+
+      const revertMonomer = () => {
+        editor.revertMonomerToDefault(libraryItem);
+        contextMenu.hideAll();
+        dispatch(setContextMenuActive(false));
+      };
+      const confirmation = getRevertConfirmation(
+        editor.isMonomerPlacedOnCanvas(libraryItem),
+        hasReferencingPresets,
+        t,
+      );
+
+      if (confirmation) {
+        editor.events.openConfirmationDialog.dispatch({
+          ...confirmation,
+          onConfirm: revertMonomer,
+        });
+      } else {
+        revertMonomer();
+      }
     }
   };
 
@@ -88,6 +128,11 @@ export const MonomerLibraryContextMenu = () => {
               name: 'duplicateandedit',
               title: 'Duplicate and Edit',
               disabled: editingDisabled,
+            },
+            {
+              name: 'reverttodefault',
+              title: 'Revert to Default...',
+              hidden: isRevertToDefaultHidden,
             },
             {
               name: 'delete',

@@ -1547,7 +1547,7 @@ class Editor implements KetcherEditor {
     await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
 
     if (
-      !window.isPolymerEditorTurnedOn &&
+      !globalThis.isPolymerEditorTurnedOn &&
       this.isMonomerCreationWizardEnabled
     ) {
       this.openMonomerCreationWizard();

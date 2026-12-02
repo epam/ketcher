@@ -2,10 +2,10 @@ import { type Mock } from 'vitest';
 import { RemoteStructService } from '../remoteStructService';
 
 describe('RemoteStructService', () => {
-  const originalFetch = global.fetch;
+  const originalFetch = globalThis.fetch;
 
   afterEach(() => {
-    global.fetch = originalFetch;
+    globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
   });
 
@@ -40,7 +40,7 @@ describe('RemoteStructService', () => {
   test('recognize() polls imago/uploads using the raw id without replacing port with placeholder', async () => {
     const calls: string[] = [];
 
-    global.fetch = vi.fn((input: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
       const url = typeof input === 'string' ? input : input.toString();
       calls.push(url);
 

@@ -33,12 +33,12 @@ function assertCustomQueryLength(customQuery: string, context: string): void {
 }
 
 export function toRlabel(values: number[]): number {
-  let res = 0;
-  values.forEach((val) => {
-    const rgi = val - 1;
-    res |= 1 << rgi;
+  let result = 0;
+  values.forEach((value) => {
+    const rgi = value - 1;
+    result |= 1 << rgi;
   });
-  return res;
+  return result;
 }
 
 export function rglabelToStruct(source: KetRgLabelNode): Atom {
@@ -51,7 +51,7 @@ export function rglabelToStruct(source: KetRgLabelNode): Atom {
   });
   ifDef(params, 'attachmentPoints', source.attachmentPoints);
   const rglabel = toRlabel(
-    (source.$refs ?? []).map((el) => parseInt(el.slice(3), 10)),
+    (source.$refs ?? []).map((element) => parseInt(element.slice(3), 10)),
   );
   ifDef(params, 'rglabel', rglabel);
   const newAtom = new Atom(params);
@@ -73,7 +73,7 @@ export function atomToStruct(source) {
   if (source.type === 'atom-list') {
     params.label = 'L#';
     const ids = source.elements
-      .map((el) => Elements.get(el)?.number)
+      .map((element) => Elements.get(element)?.number)
       .filter(Boolean) as number[];
     ifDef(params, 'atomList', {
       ids,

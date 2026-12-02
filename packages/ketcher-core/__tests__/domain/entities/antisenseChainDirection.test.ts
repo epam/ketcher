@@ -744,7 +744,7 @@ describe('antisense chain direction', () => {
 
     const antisenseFirstPhosphate = getAntisenseChainStartPhosphate(editor);
     const chem = editor.drawingEntitiesManager.createMonomer(
-      chemItem as MonomerItemType,
+      chemItem,
       new Vec2(-2, 3),
     );
 

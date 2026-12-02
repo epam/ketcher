@@ -25,7 +25,7 @@ MVC layering: `Struct` (model) → a render-structure view-model → Raphael pap
 
 The render object owns the paper, viewBox, zoom, and connection table. There are wrappers for every entity type — atoms, bonds, S-groups (brackets/labels), reaction arrows and pluses, fragments, R-groups and their attachment points, data S-group data, enhanced flags, loops, simple objects, text, images, and multi-tail arrows — all sharing a common base wrapper.
 
-Text paragraphs may contain line breaks inside styled fragments. The text wrapper lays out each visual line separately, retaining the styles of its fragments and tracking each line for selection bounds. Text containing such line breaks starts at the model's top-edge position and avoids overlap between adjacent rows; other text retains the legacy anchor and paragraph spacing used by existing documents and editor-created labels.
+Text paragraphs may contain line breaks inside styled fragments. The text wrapper lays out each visual line separately, retaining the styles of its fragments and tracking each line for selection bounds. Text containing such line breaks starts at the model's top-edge position; other text retains the legacy first-line anchor. Adjacent rows are shifted only when their bounds would otherwise overlap, including rows in separate paragraphs.
 
 ### The render-structure update cycle
 

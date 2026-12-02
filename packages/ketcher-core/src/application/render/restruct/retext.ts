@@ -269,7 +269,7 @@ class ReText extends ReObject {
           ({ p0, p1 } = this.getRelBox([row]));
         }
         const overlap =
-          !hasEmbeddedLineBreak || previousRowBottom === undefined
+          previousRowBottom === undefined
             ? 0
             : Math.max(0, previousRowBottom - p0.y);
         if (overlap > 0) {

@@ -155,8 +155,8 @@ describe('rendering imported multiline styled text', () => {
     expect(rendered.map(({ y }) => y)).toEqual([0, 15, 30]);
   });
 
-  it('preserves legacy positioning when a later paragraph has a larger font', () => {
-    const { rendered } = renderParts(
+  it('does not overlap paragraphs when a later paragraph has a larger font', () => {
+    const { retext } = renderParts(
       [{ text: 'small', font: { size: 10 } }],
       [
         { parts: [{ text: 'large', font: { size: 32 } }] },
@@ -164,7 +164,20 @@ describe('rendering imported multiline styled text', () => {
       ],
     );
 
-    expect(rendered.map(({ y }) => y)).toEqual([0, 10, 42]);
+    const boxes = retext.paths.map((row) => retext.getRelBox([row]));
+    expect(boxes[1].p0.y).toBeGreaterThanOrEqual(boxes[0].p1.y);
+    expect(boxes[2].p0.y).toBeGreaterThanOrEqual(boxes[1].p1.y);
+  });
+
+  it('preserves an empty paragraph between differently sized text', () => {
+    const { retext } = renderParts(
+      [{ text: 'first', font: { size: 32 } }],
+      [{ parts: [] }, { parts: [{ text: 'last', font: { size: 32 } }] }],
+    );
+
+    const boxes = retext.paths.map((row) => retext.getRelBox([row]));
+    expect(boxes[1].p0.y).toBeGreaterThanOrEqual(boxes[0].p1.y);
+    expect(boxes[2].p0.y).toBeGreaterThanOrEqual(boxes[1].p1.y);
   });
 
   it('prevents overlap between paragraphs when text contains an embedded line break', () => {

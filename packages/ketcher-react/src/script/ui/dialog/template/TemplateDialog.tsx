@@ -42,7 +42,8 @@ import AccordionDetails from '@mui/material/AccordionDetails';
 import { Dialog } from '../../views/components';
 import Input from '../../component/form/Input/Input';
 import { SaveButton } from '../../component/view/savebutton';
-import { SdfSerializer, KetcherLogger, type RenderOptions } from 'ketcher-core';
+import { KetcherLogger, type RenderOptions } from 'ketcher-core';
+import { getTemplateLibrarySdf } from './templateLibrarySdf';
 import classes from './template-lib.module.less';
 import accordionClasses from '../../../../components/Accordion/Accordion.module.less';
 import { createSelector } from 'reselect';
@@ -58,6 +59,7 @@ import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import useSaltsAndSolvents from './useSaltsAndSolvets';
 import { Icon } from 'components';
+import { useAppContext } from '../../../../hooks';
 import clsx from 'clsx';
 
 const MemoizedTemplateTable = memo(TemplateTable);
@@ -214,6 +216,7 @@ export const TemplateDialog: FC<Props> = (props) => {
 
   const dispatch = useDispatch();
   const { t } = useTranslation('dialogs');
+  const { ketcherId } = useAppContext();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [expandedAccordions, setExpandedAccordions] = useState<string[]>([
@@ -255,14 +258,13 @@ export const TemplateDialog: FC<Props> = (props) => {
   };
 
   const getData = useCallback(() => {
-    const sdfSerializer = new SdfSerializer();
     const serializerMapper = {
       [TemplateTabs.TemplateLibrary]: templateLib,
       [TemplateTabs.FunctionalGroupLibrary]: functionalGroups,
       [TemplateTabs.SaltsAndSolvents]: saltsAndSolvents,
     };
-    return sdfSerializer.serialize(serializerMapper[activeTab]);
-  }, [activeTab, templateLib, functionalGroups, saltsAndSolvents]);
+    return getTemplateLibrarySdf(ketcherId, serializerMapper[activeTab]);
+  }, [activeTab, ketcherId, templateLib, functionalGroups, saltsAndSolvents]);
 
   const onSaveError = useCallback(
     (err: unknown) => {

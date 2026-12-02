@@ -421,6 +421,7 @@ describe('setExpandMonomerSGroup', () => {
     const sgroupId = struct.sgroups.add(sgroup);
     sgroup.id = sgroupId;
     sgroup.data.expanded = false;
+    sgroup.pp = new Vec2(0, 0);
 
     const attachmentAtomId = struct.atoms.add(
       new Atom({ label: 'C', pp: new Vec2(0, 0) }),

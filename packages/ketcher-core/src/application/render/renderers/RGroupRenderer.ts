@@ -46,7 +46,6 @@ interface BracketParams {
  * is shown, rather than being an independently selectable/movable entity.
  */
 export class RGroupRenderer extends BaseRenderer {
-  private labelElements: D3SvgElementSelection<SVGElement, void>[] = [];
   private bracketBox?: Box2Abs;
 
   constructor(public rgroupDrawingEntity: RGroupDrawingEntity) {
@@ -233,6 +232,10 @@ export class RGroupRenderer extends BaseRenderer {
       .attr('stroke-width', 1);
   }
 
+  // Matches micro mode's `ReRGroup.draw`: the "Rn=" label sits dead center of
+  // the bracket height (vertical offset 0), and each logic-text line stacks
+  // below it, offset by half the label's height plus that line's own
+  // position in the stack.
   private appendLabels(bracketBox: Box2Abs): void {
     const leftCenter = Scale.modelToCanvas(
       new Vec2(bracketBox.p0.x, 0.5 * (bracketBox.p0.y + bracketBox.p1.y)),
@@ -267,10 +270,13 @@ export class RGroupRenderer extends BaseRenderer {
     attributes?: Record<string, string>,
     fontSizeRatio = 1,
   ): void {
-    const textElement = this.canvas
-      .append('text')
+    const textElement = this.rootElement
+      ?.append('text')
       .attr('x', position.x)
       .attr('y', position.y)
+      // `y` is the vertical center we computed above, not a baseline - this
+      // keeps the glyph centered on it instead of sitting below it.
+      .attr('dominant-baseline', 'middle')
       .attr(
         'font-size',
         Math.ceil(
@@ -285,21 +291,9 @@ export class RGroupRenderer extends BaseRenderer {
 
     if (attributes) {
       Object.entries(attributes).forEach(([attribute, value]) => {
-        textElement.attr(attribute, value);
+        textElement?.attr(attribute, value);
       });
     }
-
-    this.labelElements.push(
-      textElement as never as D3SvgElementSelection<SVGElement, void>,
-    );
-  }
-
-  public remove(): void {
-    super.remove();
-    this.labelElements.forEach((labelElement) => {
-      labelElement.remove();
-    });
-    this.labelElements = [];
   }
 
   public drawSelection(): void {

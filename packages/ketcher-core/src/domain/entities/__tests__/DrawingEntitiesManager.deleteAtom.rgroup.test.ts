@@ -1,5 +1,4 @@
 import { DrawingEntitiesManager } from '../DrawingEntitiesManager';
-import { RGroup } from '../rgroup';
 import { Atom } from '../CoreAtom';
 import { Vec2 } from '../vec2';
 import type { BaseMonomer } from '../BaseMonomer';
@@ -49,10 +48,7 @@ describe('DrawingEntitiesManager.deleteAtom detaches R-group references', () => 
     const drawingEntitiesManager = new DrawingEntitiesManager();
     const memberAtom = mockAtom(0, 0);
     const otherMemberAtom = mockAtom(2, 0);
-    drawingEntitiesManager.addRGroup(1, new RGroup(), [
-      memberAtom,
-      otherMemberAtom,
-    ]);
+    drawingEntitiesManager.addRGroup(1, {}, [memberAtom, otherMemberAtom]);
     const [rgroupDrawingEntity] = [...drawingEntitiesManager.rgroups.values()];
 
     const command = drawingEntitiesManager.deleteDrawingEntity(
@@ -67,7 +63,7 @@ describe('DrawingEntitiesManager.deleteAtom detaches R-group references', () => 
   it('restores the removed member atom on undo', () => {
     const drawingEntitiesManager = new DrawingEntitiesManager();
     const memberAtom = mockAtom(0, 0);
-    drawingEntitiesManager.addRGroup(1, new RGroup(), [memberAtom]);
+    drawingEntitiesManager.addRGroup(1, {}, [memberAtom]);
     const [rgroupDrawingEntity] = [...drawingEntitiesManager.rgroups.values()];
 
     const command = drawingEntitiesManager.deleteDrawingEntity(
@@ -98,8 +94,8 @@ describe('DrawingEntitiesManager.deleteAtom detaches R-group references', () => 
     const drawingEntitiesManager = new DrawingEntitiesManager();
     const deletedAtom = mockAtom(0, 0);
     const unrelatedAtom = mockAtom(5, 5);
-    drawingEntitiesManager.addRGroup(1, new RGroup(), [deletedAtom]);
-    drawingEntitiesManager.addRGroup(2, new RGroup(), [unrelatedAtom]);
+    drawingEntitiesManager.addRGroup(1, {}, [deletedAtom]);
+    drawingEntitiesManager.addRGroup(2, {}, [unrelatedAtom]);
     drawingEntitiesManager.addRGroupAttachmentPoint(unrelatedAtom, 'primary');
 
     const command = drawingEntitiesManager.deleteDrawingEntity(

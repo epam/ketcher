@@ -976,7 +976,11 @@ export class MacromoleculesConverter {
       }
 
       command.merge(
-        drawingEntitiesManager.addRGroup(rgroupNumber, rgroup, memberAtoms),
+        drawingEntitiesManager.addRGroup(
+          rgroupNumber,
+          rgroup.getAttrs(),
+          memberAtoms,
+        ),
       );
     });
 

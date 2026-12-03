@@ -62,23 +62,23 @@ describe('MacromoleculesConverter R-group atom conversion', () => {
     // counted - the bracket surrounds the *definition* fragments, matching
     // micro mode's ReRGroup, not the placeholder atom's own fragment.
     const r1 = byNumber.get(1);
-    expect(r1?.rgroup.range).toBe('1');
-    expect(r1?.rgroup.resth).toBe(false);
-    expect(r1?.rgroup.ifthen).toBe(0);
+    expect(r1?.range).toBe('1');
+    expect(r1?.hasRestHydrogen).toBe(false);
+    expect(r1?.ifthen).toBe(0);
     expect(r1?.memberAtoms).toHaveLength(9);
 
     // R2: range=">0", ifthen=3 (an "IF...THEN R3" logic condition); its
     // definition fragments ($RGP 2: a 4-atom + a 1-atom structure) total 5
     // atoms.
     const r2 = byNumber.get(2);
-    expect(r2?.rgroup.range).toBe('>0');
-    expect(r2?.rgroup.ifthen).toBe(3);
+    expect(r2?.range).toBe('>0');
+    expect(r2?.ifthen).toBe(3);
     expect(r2?.memberAtoms).toHaveLength(5);
 
     // R3: resth=true; its definition fragments ($RGP 3: a 6-atom + a 5-atom
     // + a 3-atom structure) total 14 atoms.
     const r3 = byNumber.get(3);
-    expect(r3?.rgroup.resth).toBe(true);
+    expect(r3?.hasRestHydrogen).toBe(true);
     expect(r3?.memberAtoms).toHaveLength(14);
   });
 
@@ -124,8 +124,8 @@ describe('MacromoleculesConverter R-group atom conversion', () => {
     expect(r1After).toBe(r1Before);
     expect(r1After?.memberAtoms).toHaveLength(r1MemberCountBefore! * 2);
     // The pasted definition's attributes overwrote the existing ones.
-    expect(r1After?.rgroup.range).toBe('1,2');
-    expect(r1After?.rgroup.resth).toBe(true);
+    expect(r1After?.range).toBe('1,2');
+    expect(r1After?.hasRestHydrogen).toBe(true);
   });
 
   it('creates one R-group-attachment-point entity per micro RGroupAttachmentPoint, with primary and secondary types preserved', () => {

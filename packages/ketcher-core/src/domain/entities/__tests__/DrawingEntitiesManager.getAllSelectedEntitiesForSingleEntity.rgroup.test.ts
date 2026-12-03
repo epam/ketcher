@@ -1,7 +1,6 @@
 import { DrawingEntitiesManager } from '../DrawingEntitiesManager';
 import { RGroupDrawingEntity } from '../RGroupDrawingEntity';
 import { RGroupAttachmentPointDrawingEntity } from '../RGroupAttachmentPointDrawingEntity';
-import { RGroup } from '../rgroup';
 import { Vec2 } from '../vec2';
 import type { Atom } from '../CoreAtom';
 
@@ -21,7 +20,7 @@ describe('DrawingEntitiesManager.getAllSelectedEntitiesForSingleEntity (R-group 
     const drawingEntitiesManager = new DrawingEntitiesManager();
     const firstAtom = mockAtom(0, 0);
     const secondAtom = mockAtom(2, 0);
-    const rgroupDrawingEntity = new RGroupDrawingEntity(1, new RGroup(), [
+    const rgroupDrawingEntity = new RGroupDrawingEntity(1, {}, [
       firstAtom,
       secondAtom,
     ]);
@@ -41,7 +40,7 @@ describe('DrawingEntitiesManager.getAllSelectedEntitiesForSingleEntity (R-group 
     const drawingEntitiesManager = new DrawingEntitiesManager();
     const firstAtom = mockAtom(0, 0);
     const secondAtom = mockAtom(2, 0);
-    const rgroupDrawingEntity = new RGroupDrawingEntity(1, new RGroup(), [
+    const rgroupDrawingEntity = new RGroupDrawingEntity(1, {}, [
       firstAtom,
       secondAtom,
     ]);

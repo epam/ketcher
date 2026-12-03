@@ -1,7 +1,6 @@
 import { type Mock } from 'vitest';
 import { DrawingEntitiesManager } from '../DrawingEntitiesManager';
 import { Vec2 } from '../vec2';
-import { RGroup } from '../rgroup';
 import { Atom } from '../CoreAtom';
 import type { BaseMonomer } from '../BaseMonomer';
 import { AtomLabel } from 'domain/constants';
@@ -53,7 +52,7 @@ describe('DrawingEntitiesManager.clearCanvas removes R-group renderers', () => {
     (provideEditorInstance as Mock).mockReturnValue({ renderersContainer });
 
     const drawingEntitiesManager = new DrawingEntitiesManager();
-    drawingEntitiesManager.addRGroup(1, new RGroup(), [mockAtom(0, 0)]);
+    drawingEntitiesManager.addRGroup(1, {}, [mockAtom(0, 0)]);
     drawingEntitiesManager.addRGroupAttachmentPoint(mockAtom(1, 1), 'primary');
 
     const [rgroupDrawingEntity] = [...drawingEntitiesManager.rgroups.values()];
@@ -78,7 +77,7 @@ describe('DrawingEntitiesManager.deleteAllEntities removes R-group renderers', (
     (provideEditorInstance as Mock).mockReturnValue({ renderersContainer });
 
     const drawingEntitiesManager = new DrawingEntitiesManager();
-    drawingEntitiesManager.addRGroup(1, new RGroup(), [mockAtom(0, 0)]);
+    drawingEntitiesManager.addRGroup(1, {}, [mockAtom(0, 0)]);
     drawingEntitiesManager.addRGroupAttachmentPoint(mockAtom(1, 1), 'primary');
 
     expect(drawingEntitiesManager.rgroups.size).toBe(1);

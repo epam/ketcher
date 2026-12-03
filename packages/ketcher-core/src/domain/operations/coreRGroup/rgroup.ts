@@ -83,7 +83,7 @@ export class RGroupMergeOperation implements Operation {
     ) => void,
   ) {
     this.previousMemberAtoms = [...rgroupDrawingEntity.memberAtoms];
-    this.previousAttributes = rgroupDrawingEntity.rgroup.getAttrs();
+    this.previousAttributes = rgroupDrawingEntity.getAttributes();
     this.setRGroupStateChangeModel(
       rgroupDrawingEntity,
       [...this.previousMemberAtoms, ...addedMemberAtoms],

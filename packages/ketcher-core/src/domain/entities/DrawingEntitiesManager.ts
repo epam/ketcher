@@ -155,7 +155,7 @@ import {
   RGroupMemberAtomRemoveOperation,
   RGroupMergeOperation,
 } from 'domain/operations/coreRGroup/rgroup';
-import type { RGroup, RGroupAttributes } from 'domain/entities/rgroup';
+import type { RGroupAttributes } from 'domain/entities/rgroup';
 import { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
 import {
   RGroupAttachmentPointAddOperation,
@@ -2677,7 +2677,7 @@ export class DrawingEntitiesManager {
 
       const rgroupAddCommand = targetDrawingEntitiesManager.addRGroup(
         rgroupDrawingEntity.rgroupNumber,
-        rgroupDrawingEntity.rgroup,
+        rgroupDrawingEntity.getAttributes(),
         newMemberAtoms,
       );
       const addedRGroup = rgroupAddCommand.operations[0]?.rgroupDrawingEntity;
@@ -3681,7 +3681,7 @@ export class DrawingEntitiesManager {
 
   private addRGroupChangeModel(
     rgroupNumber: number,
-    rgroup: RGroup,
+    attributes: RGroupAttributes,
     memberAtoms: Atom[],
     existingRGroupDrawingEntity?: RGroupDrawingEntity,
   ) {
@@ -3696,7 +3696,7 @@ export class DrawingEntitiesManager {
 
     const rgroupDrawingEntity = new RGroupDrawingEntity(
       rgroupNumber,
-      rgroup,
+      attributes,
       memberAtoms,
     );
 
@@ -3719,8 +3719,8 @@ export class DrawingEntitiesManager {
   ) {
     rgroupDrawingEntity.memberAtoms = memberAtoms;
     rgroupDrawingEntity.hasRestHydrogen = attributes.resth ?? false;
-    rgroupDrawingEntity.rgroup.range = attributes.range ?? '';
-    rgroupDrawingEntity.rgroup.ifthen = attributes.ifthen ?? 0;
+    rgroupDrawingEntity.range = attributes.range ?? '';
+    rgroupDrawingEntity.ifthen = attributes.ifthen ?? 0;
   }
 
   private setRGroupMemberAtomsChangeModel(
@@ -3767,7 +3767,11 @@ export class DrawingEntitiesManager {
     );
   }
 
-  public addRGroup(rgroupNumber: number, rgroup: RGroup, memberAtoms: Atom[]) {
+  public addRGroup(
+    rgroupNumber: number,
+    attributes: RGroupAttributes,
+    memberAtoms: Atom[],
+  ) {
     const command = new Command();
     const existingRGroupDrawingEntity =
       this.findRGroupDrawingEntityByNumber(rgroupNumber);
@@ -3781,7 +3785,7 @@ export class DrawingEntitiesManager {
         new RGroupMergeOperation(
           existingRGroupDrawingEntity,
           memberAtoms,
-          rgroup.getAttrs(),
+          attributes,
           this.setRGroupStateChangeModel.bind(this),
         ),
       );
@@ -3793,7 +3797,7 @@ export class DrawingEntitiesManager {
       (rgroupDrawingEntity?: RGroupDrawingEntity) =>
         this.addRGroupChangeModel(
           rgroupNumber,
-          rgroup,
+          attributes,
           memberAtoms,
           rgroupDrawingEntity,
         ),
@@ -3821,7 +3825,7 @@ export class DrawingEntitiesManager {
         (rgroupToRestore: RGroupDrawingEntity) =>
           this.addRGroupChangeModel(
             rgroupToRestore.rgroupNumber,
-            rgroupToRestore.rgroup,
+            rgroupToRestore.getAttributes(),
             rgroupToRestore.memberAtoms,
             rgroupToRestore,
           ),

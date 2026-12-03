@@ -55,10 +55,6 @@ export class RGroupRenderer extends BaseRenderer {
     this.rgroupDrawingEntity.setRenderer(this);
   }
 
-  private get rgroup() {
-    return this.rgroupDrawingEntity.rgroup;
-  }
-
   private get rgroupNumber() {
     return this.rgroupDrawingEntity.rgroupNumber;
   }
@@ -250,7 +246,10 @@ export class RGroupRenderer extends BaseRenderer {
       { 'text-anchor': 'end' },
     );
 
-    const logicText = getRGroupLogicText(this.rgroupNumber, this.rgroup);
+    const logicText = getRGroupLogicText(
+      this.rgroupNumber,
+      this.rgroupDrawingEntity.getAttributes(),
+    );
     const logicLines = logicText.split('\n');
 
     logicLines.forEach((line, index) => {

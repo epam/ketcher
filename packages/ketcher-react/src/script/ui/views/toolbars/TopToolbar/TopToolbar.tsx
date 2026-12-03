@@ -76,10 +76,11 @@ export interface PanelProps {
 // Toolbar width needed with all Indigo buttons shown and the mode switcher
 // reduced to its icon: 829px, measured after the toolbar unification (#12741).
 // Below this width the Indigo buttons collapse into one dropdown. This must
-// stay below the ModeControl label threshold (min-width: 990px on the app
+// stay below the ModeControl label threshold (MODE_LABEL_MIN_CONTAINER_WIDTH in
+// ModeControl.tsx, applied to the app
 // container, i.e. a toolbar of 966px, which fits the 963px needed with the
 // label), so the label hides first and Indigo collapses second. Update both
-// when buttons are added to or removed from the toolbar.
+// when buttons are added to or removed from the toolbar or the threshold moves.
 const collapseLimit = 830;
 const CUSTOM_BUTTON_ADDITIONAL_WIDTH = 40;
 

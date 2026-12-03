@@ -338,34 +338,39 @@ export abstract class BaseMode {
     if (!useClipboardAPI) {
       event?.preventDefault();
     }
-    try {
-      const clipboardData = useClipboardAPI
-        ? await navigator.clipboard.read()
-        : legacyPaste(event?.clipboardData, [PLAIN_TEXT_MIME_TYPE]);
-      if (signal.aborted) {
-        return;
-      }
-      await this.pasteFromClipboard(clipboardData, signal);
-      if (!signal.aborted) {
-        notifyPasteCompleted();
-        if (isCanvasEmptyBeforePaste && this.modeName !== 'flex-layout-mode') {
-          editor.zoomToStructuresIfNeeded();
+    void (async () => {
+      try {
+        const clipboardData = useClipboardAPI
+          ? await navigator.clipboard.read()
+          : legacyPaste(event?.clipboardData, [PLAIN_TEXT_MIME_TYPE]);
+        if (signal.aborted) {
+          return;
+        }
+        await this.pasteFromClipboard(clipboardData, signal);
+        if (!signal.aborted) {
+          notifyPasteCompleted();
+          if (
+            isCanvasEmptyBeforePaste &&
+            this.modeName !== 'flex-layout-mode'
+          ) {
+            editor.zoomToStructuresIfNeeded();
+          }
+        }
+      } catch (error) {
+        if (signal.aborted) {
+          return;
+        }
+        KetcherLogger.error('BaseMode.ts::onPaste', error);
+        editor.events.openErrorModal.dispatch({
+          errorTitle: 'Error Message',
+          errorMessage: normalizeError(error).message,
+        });
+      } finally {
+        if (this.pasteController === controller) {
+          this.pasteController = undefined;
         }
       }
-    } catch (error) {
-      if (signal.aborted) {
-        return;
-      }
-      KetcherLogger.error('BaseMode.ts::onPaste', error);
-      editor.events.openErrorModal.dispatch({
-        errorTitle: 'Error Message',
-        errorMessage: normalizeError(error).message,
-      });
-    } finally {
-      if (this.pasteController === controller) {
-        this.pasteController = undefined;
-      }
-    }
+    })();
   }
 
   async isPasteContentValid(pastedString: string): Promise<boolean> {

@@ -25,7 +25,7 @@ describe('paste lifecycle across editor transitions', () => {
   beforeEach(() => {
     Object.defineProperty(SVGElement.prototype, 'getBBox', {
       configurable: true,
-      value: jest.fn(() => ({ x: 0, y: 0, width: 100, height: 40 })),
+      value: vi.fn(() => ({ x: 0, y: 0, width: 100, height: 40 })),
     });
     canvas = createPolymerEditorCanvas();
     editor = new CoreEditor({
@@ -43,7 +43,7 @@ describe('paste lifecycle across editor transitions', () => {
   afterEach(() => {
     editor.destroy();
     canvas.remove();
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     if (originalGetBBox) {
       SVGElement.prototype.getBBox = originalGetBBox;
     } else {
@@ -93,7 +93,7 @@ describe('paste lifecycle across editor transitions', () => {
   });
 
   it('aborts clipboard work when the selection tool is selected by Escape', () => {
-    const cancelPaste = jest.spyOn(editor.mode, 'cancelPaste');
+    const cancelPaste = vi.spyOn(editor.mode, 'cancelPaste');
 
     editor.events.selectSelectionTool.dispatch();
 
@@ -156,7 +156,7 @@ describe('paste lifecycle across editor transitions', () => {
       showPreview(false, monomerCount);
       const history = EditorHistory.getInstance(editor);
       const pointer = history.historyPointer;
-      const showRotation = jest.spyOn(
+      const showRotation = vi.spyOn(
         editor.transientDrawingView,
         'showRotation',
       );

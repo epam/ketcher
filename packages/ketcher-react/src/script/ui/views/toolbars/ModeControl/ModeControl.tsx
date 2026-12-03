@@ -19,6 +19,11 @@ import styled from '@emotion/styled';
 import { useTranslation } from 'react-i18next';
 import { Button, Popover } from '@mui/material';
 import { Icon } from 'components';
+
+// Container width (px) from which the mode switcher shows its text label.
+// TopToolbar's collapseLimit must stay below the matching toolbar width.
+export const MODE_LABEL_MIN_CONTAINER_WIDTH = 990;
+
 interface IStyledIconProps {
   expanded?: boolean;
   hidden?: boolean;
@@ -34,7 +39,7 @@ const ElementAndDropdown = styled('div')`
   justifycontent: flex-end;
 
   @media only screen {
-    @container (min-width: 990px) {
+    @container (min-width: ${MODE_LABEL_MIN_CONTAINER_WIDTH}px) {
       width: 162px;
       padding: 6px 3px;
     }
@@ -66,7 +71,7 @@ const StyledIcon = styled(Icon)<IStyledIconProps>`
 const StyledIconForMacromoleculesToggler = styled(StyledIcon)<IStyledIconProps>`
   display: none;
   @media only screen {
-    @container (min-width: 990px) {
+    @container (min-width: ${MODE_LABEL_MIN_CONTAINER_WIDTH}px) {
       display: flex;
     }
   }
@@ -87,7 +92,7 @@ const CornerIcon = styled(Icon)`
   bottom: 0;
   fill: @main-color;
   @media only screen {
-    @container (min-width: 990px) {
+    @container (min-width: ${MODE_LABEL_MIN_CONTAINER_WIDTH}px) {
       display: none;
     }
   }
@@ -100,7 +105,7 @@ const ModeLabel = styled('span')`
   text-align: left;
   flex-grow: 1;
   @media only screen {
-    @container (min-width: 990px) {
+    @container (min-width: ${MODE_LABEL_MIN_CONTAINER_WIDTH}px) {
       display: inline;
     }
   }

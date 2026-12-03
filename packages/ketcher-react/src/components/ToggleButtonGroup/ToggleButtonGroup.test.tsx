@@ -63,7 +63,7 @@ describe('ButtonGroup', () => {
 
     buttons.forEach(({ value }) => {
       const buttonElement = screen.getByText(
-        value !== '3' ? `Label ${value}` : noneLabel,
+        value === '3' ? noneLabel : `Label ${value}`,
       );
       fireEvent.click(buttonElement);
       expect(onClickMock).toHaveBeenCalledWith(value);

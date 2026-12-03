@@ -115,7 +115,7 @@ export function atomGetAttribute(
   name: AtomAttributeName,
 ) {
   const atom = restruct.molecule.atoms.get(aid);
-  return !atom ? null : atom[name];
+  return atom ? atom[name] : null;
 }
 
 export function atomGetDegree(restruct: ReStruct, aid: number): number {

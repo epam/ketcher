@@ -139,7 +139,7 @@ To draw/edit bonds you can:
 
 - Click an arrow on the _Bond tool_ <img src=images/15_bond_icon.png width = "35"/> in the _Tool palette_ to open the drop-down list with the following bond types;
 
-<img src=images/Bond-types-3.22..png width = "250"/>
+<img src=images/Bond-types-3.22..png width = "150"/>
 
 - Select a bond type from the drop down list and click inside the drawing area; a bond of the selected type will be drawn;
 - Click on an atom in the molecule; a bond of the selected type will be added to the atom at the angle of 120 degrees;
@@ -155,7 +155,20 @@ To draw/edit bonds you can:
 
 ### Haptic bonds
 
+Haptic bonds can be drawn between two atoms (η¹) as long as one of them is a transition metal, lanthanoid, or an actinoid. Or between mentioned metals and an **attachment group**.
 
+An **attachment group** is created by selecting the atom that should belong it in and choosing the option form the context menu:
+
+<img src=images/Haptic-bonds-3.22..png width = "200"/>
+
+The **attachment group** is visible on canvas until the user draws a haptic bond by picking the _Haptic bond tool_:
+
+<img src=images/Haptic-bonds-2-3.22..png width = "150"/>
+<img src=images/Haptic-bonds-3-3.22..png width = "150"/>
+
+They can also be removed using the context menu:
+
+<img src=images/Haptic-bonds-4-3.22..png width = "250"/>
 
 ## Drawing R-Groups
 
@@ -389,14 +402,14 @@ Rules of using templates:
 
 The _Custom Templates_ button <img src = images/43_custom_templates_icon.png width = "35" /> allows to view the list of templates available; both built-in and createdby user:
 
-<img src=images/Structure-Library-3.0..png  width = "520" />
+<img src=images/Structure-Library-3.0..png  width = "400" />
 
 To create a user template:
 - Draw a structure;
 - Click the _Save as..._ button;
 - Click the _Save to Templates_ button. _Template edit_ form will be displayed:
 
-<img src=images/Save-To-Templates-3.0..png  width = "440" />
+<img src=images/Save-To-Templates-3.0..png  width = "400" />
 
 - Enter a name and define the attachment atom and bond by clicking on the structure preview. Click on _Save_ button to save the template;
 - Saved template will be available in _User Templates_ subsection at the bottom of the _Template Library_ tab.
@@ -807,7 +820,7 @@ Covalent bonds can be **eddited** by choosing _Edit Attachment Points..._ from t
 
 Hydrogen bonds can only be **created** between monomer centers as they do not require attachment points. 
 
-<img src=images/H-Bond-3.22..gif width = "150"/>
+<img src=images/H-Bond-3.22..gif width = "600"/>
 
 Bond preview and _Edit Attachment Points..._ dialog are not available for hydrogen bonds.
 

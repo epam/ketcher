@@ -1421,16 +1421,7 @@ function bondHaptic(
   isSnapping: boolean,
   color = '#000',
 ) {
-  const a = halfBond1.p;
-  const b = halfBond2.p;
-  return paper
-    .path(makeStroke(a, b))
-    .attr(options.lineattr)
-    .attr({
-      fill: color,
-      stroke: color,
-    })
-    .attr(isSnapping ? options.bondSnappingStyle : {});
+  return bondSingle(paper, halfBond1, halfBond2, options, isSnapping, color);
 }
 
 function drawArrowSymbol(
@@ -1667,11 +1658,13 @@ function aromaticBondPaths(
 
 function recenterText(path: Element, relativeBox: RelativeBox) {
   // TODO: find a better way
-  if (Raphael.vml) {
-    const gap = relativeBox.height * 0.16;
-    path.translateAbs(0, gap);
-    relativeBox.y += gap;
+  if (!Raphael.vml) {
+    return;
   }
+
+  const gap = relativeBox.height * 0.16;
+  path.translateAbs(0, gap);
+  relativeBox.y += gap;
 }
 
 function rgroupAttachmentPoint(

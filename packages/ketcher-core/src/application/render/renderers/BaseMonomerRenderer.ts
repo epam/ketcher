@@ -413,9 +413,11 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
       ) as never as D3SvgElementSelection<SVGGElement, void>;
 
     this.monomer.listOfAttachmentPoints.forEach((attachmentPoint) => {
+      const bond = this.monomer.attachmentPointsToBonds[attachmentPoint];
       rootElement.attr(
         `data-${attachmentPoint}`,
-        !!this.monomer.attachmentPointsToBonds[attachmentPoint],
+        Object.hasOwn(this.monomer.attachmentPointsToBonds, attachmentPoint) &&
+          !!bond,
       );
     });
     return rootElement;
@@ -444,7 +446,10 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
     );
     const monomerUniqueKey = this.monomer.label + monomerClass;
 
-    if (!labelPositions[monomerUniqueKey]) {
+    if (
+      !Object.hasOwn(labelPositions, monomerUniqueKey) ||
+      labelPositions[monomerUniqueKey] === undefined
+    ) {
       const textBBox = (textElement.node() as SVGTextElement).getBBox();
       labelPositions[monomerUniqueKey] = {
         x: this.width / 2 - textBBox.width / 2,
@@ -655,25 +660,27 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
 
   protected drawModification() {
     const config = this.modificationConfig;
-    if (config && this.monomer.isModification) {
-      const DARK_COLOR = '#333333';
-      const LIGHT_COLOR = 'white';
-      let fillColor: string | undefined;
+    if (!config || !this.monomer.isModification) {
+      return;
+    }
 
-      if (config.requiresFill) {
-        const isTextColorDark = this.textColor === DARK_COLOR;
-        fillColor = isTextColorDark ? LIGHT_COLOR : DARK_COLOR;
-      }
+    const DARK_COLOR = '#333333';
+    const LIGHT_COLOR = 'white';
+    let fillColor: string | undefined;
 
-      const useElement = this.rootElement
-        ?.append('use')
-        .attr('xlink:href', config.backgroundId)
-        .attr('pointer-events', 'none')
-        .attr('class', 'modification-background');
+    if (config.requiresFill) {
+      const isTextColorDark = this.textColor === DARK_COLOR;
+      fillColor = isTextColorDark ? LIGHT_COLOR : DARK_COLOR;
+    }
 
-      if (fillColor) {
-        useElement?.attr('fill', fillColor);
-      }
+    const useElement = this.rootElement
+      ?.append('use')
+      .attr('xlink:href', config.backgroundId)
+      .attr('pointer-events', 'none')
+      .attr('class', 'modification-background');
+
+    if (fillColor) {
+      useElement?.attr('fill', fillColor);
     }
   }
 

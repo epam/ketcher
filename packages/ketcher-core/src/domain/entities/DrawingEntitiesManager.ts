@@ -127,7 +127,7 @@ import {
   MultitailArrowAddOperation,
   MultitailArrowDeleteOperation,
 } from 'application/editor/operations/coreRxn/multitailArrow';
-import { getMonomerTemplateRefFromMonomerItem } from 'domain/serializers/ket/helpers';
+import { getMonomerTemplateReferenceFromMonomerItem } from 'domain/serializers/ket/helpers';
 import type { KetFileNode } from 'domain/serializers/serializers.types';
 import { RxnPlus } from 'domain/entities/CoreRxnPlus';
 import {
@@ -582,11 +582,13 @@ export class DrawingEntitiesManager {
     const command = new Command();
 
     this.allEntities.forEach(([, drawingEntity]) => {
-      if (!drawingEntity.selected) {
-        drawingEntity.turnOnSelection();
-        const operation = new DrawingEntitySelectOperation(drawingEntity);
-        command.addOperation(operation);
+      if (drawingEntity.selected) {
+        return;
       }
+
+      drawingEntity.turnOnSelection();
+      const operation = new DrawingEntitySelectOperation(drawingEntity);
+      command.addOperation(operation);
     });
 
     command.merge(this.syncStereoFlagsSelectionWithMonomers());
@@ -643,15 +645,17 @@ export class DrawingEntitiesManager {
   }
 
   private moveChemAtomsPoint(drawingEntity: BaseMonomer, offset?: Vec2) {
-    if (offset && drawingEntity.monomerItem.props.isMicromoleculeFragment) {
-      drawingEntity.monomerItem.struct.atoms.forEach((atom) => {
-        atom.pp.add_(offset);
-      });
-
-      drawingEntity.monomerItem.struct.sgroups.forEach((sgroup) => {
-        sgroup.pp?.add_(offset);
-      });
+    if (!offset || !drawingEntity.monomerItem.props.isMicromoleculeFragment) {
+      return;
     }
+
+    drawingEntity.monomerItem.struct.atoms.forEach((atom) => {
+      atom.pp.add_(offset);
+    });
+
+    drawingEntity.monomerItem.struct.sgroups.forEach((sgroup) => {
+      sgroup.pp?.add_(offset);
+    });
   }
 
   public moveSelectedDrawingEntities(
@@ -760,26 +764,25 @@ export class DrawingEntitiesManager {
         return;
       }
 
-      if (drawingEntity.selected) {
-        const newPosition = drawingEntity.position.rotateAroundOrigin(
-          angleInDegrees,
-          center,
-        );
-        const positionDelta = newPosition.sub(drawingEntity.position);
-
-        command.merge(
-          isPartialRotation
-            ? this.createDrawingEntityMovingCommand(
-                drawingEntity,
-                positionDelta,
-              )
-            : this.createDrawingEntityMovingCommand(
-                drawingEntity,
-                positionDelta,
-                positionDelta,
-              ),
-        );
+      if (!drawingEntity.selected) {
+        return;
       }
+
+      const newPosition = drawingEntity.position.rotateAroundOrigin(
+        angleInDegrees,
+        center,
+      );
+      const positionDelta = newPosition.sub(drawingEntity.position);
+
+      command.merge(
+        isPartialRotation
+          ? this.createDrawingEntityMovingCommand(drawingEntity, positionDelta)
+          : this.createDrawingEntityMovingCommand(
+              drawingEntity,
+              positionDelta,
+              positionDelta,
+            ),
+      );
     });
 
     this.polymerBonds.forEach((drawingEntity) => {
@@ -851,29 +854,29 @@ export class DrawingEntitiesManager {
         return;
       }
 
-      if (drawingEntity.selected) {
-        let newPosition: Vec2;
-
-        newPosition =
-          flipDirection === 'horizontal'
-            ? new Vec2(
-                center.x - (drawingEntity.position.x - center.x),
-                drawingEntity.position.y,
-              )
-            : new Vec2(
-                drawingEntity.position.x,
-                center.y - (drawingEntity.position.y - center.y),
-              );
-
-        const positionDelta = newPosition.sub(drawingEntity.position);
-        command.merge(
-          this.createDrawingEntityMovingCommand(
-            drawingEntity,
-            positionDelta,
-            positionDelta,
-          ),
-        );
+      if (!drawingEntity.selected) {
+        return;
       }
+
+      const newPosition =
+        flipDirection === 'horizontal'
+          ? new Vec2(
+              center.x - (drawingEntity.position.x - center.x),
+              drawingEntity.position.y,
+            )
+          : new Vec2(
+              drawingEntity.position.x,
+              center.y - (drawingEntity.position.y - center.y),
+            );
+
+      const positionDelta = newPosition.sub(drawingEntity.position);
+      command.merge(
+        this.createDrawingEntityMovingCommand(
+          drawingEntity,
+          positionDelta,
+          positionDelta,
+        ),
+      );
     });
 
     this.polymerBonds.forEach((drawingEntity) => {
@@ -936,9 +939,9 @@ export class DrawingEntitiesManager {
 
   public getSelectedEntitiesCenter(): Vec2 | null {
     const bbox = this.getSelectedEntitiesBoundingBox();
-    return !bbox
-      ? null
-      : new Vec2(bbox.left + bbox.width / 2, bbox.top + bbox.height / 2);
+    return bbox
+      ? new Vec2(bbox.left + bbox.width / 2, bbox.top + bbox.height / 2)
+      : null;
   }
 
   public createDrawingEntityMovingCommand(
@@ -1081,12 +1084,14 @@ export class DrawingEntitiesManager {
               !!isPreviousSelected,
               isShiftKeyPressed,
             );
-      if (isValueChanged) {
-        const selectionCommand =
-          this.createDrawingEntitySelectionCommand(drawingEntity);
-
-        command.merge(selectionCommand);
+      if (!isValueChanged) {
+        return;
       }
+
+      const selectionCommand =
+        this.createDrawingEntitySelectionCommand(drawingEntity);
+
+      command.merge(selectionCommand);
     });
 
     // Sync stereo flag selection with monomer selection
@@ -1125,12 +1130,14 @@ export class DrawingEntitiesManager {
               !!isPreviousSelected,
               isShiftKeyPressed,
             );
-      if (isValueChanged) {
-        const selectionCommand =
-          this.createDrawingEntitySelectionCommand(drawingEntity);
-
-        command.merge(selectionCommand);
+      if (!isValueChanged) {
+        return;
       }
+
+      const selectionCommand =
+        this.createDrawingEntitySelectionCommand(drawingEntity);
+
+      command.merge(selectionCommand);
     });
 
     // Sync stereo flag selection with monomer selection
@@ -1156,27 +1163,29 @@ export class DrawingEntitiesManager {
       const shouldBeSelected =
         relatedMonomer.selected || allMonomerAtomsSelected;
 
-      if (stereoFlag.selected !== shouldBeSelected) {
-        if (shouldBeSelected) {
-          stereoFlag.turnOnSelection();
-        } else {
-          stereoFlag.turnOffSelection();
-        }
-        command.merge(this.createDrawingEntitySelectionCommand(stereoFlag));
+      if (stereoFlag.selected === shouldBeSelected) {
+        return;
       }
+
+      if (shouldBeSelected) {
+        stereoFlag.turnOnSelection();
+      } else {
+        stereoFlag.turnOffSelection();
+      }
+      command.merge(this.createDrawingEntitySelectionCommand(stereoFlag));
     });
 
     return command;
   }
 
   private checkBondSelectionForSequenceMode(bond: PolymerBond) {
-    const prevSelectedValue = bond.selected;
+    const previousSelectedValue = bond.selected;
     if (bond.firstMonomer.selected && bond.secondMonomer?.selected) {
       bond.turnOnSelection();
     } else {
       bond.turnOffSelection();
     }
-    return prevSelectedValue !== bond.selected;
+    return previousSelectedValue !== bond.selected;
   }
 
   public startPolymerBondCreationChangeModel(
@@ -1721,47 +1730,51 @@ export class DrawingEntitiesManager {
             );
 
       command.addOperation(monomerAddOperation);
-      if (monomerIndex > 0) {
-        const previousMonomer = monomers[monomerIndex - 1];
-        const connectionTemplate = this.findGroupTemplateConnection(
-          connections || [],
-          previousMonomer.monomerItem,
-          monomer.monomerItem,
-        );
-        let attPointStart;
-        let attPointEnd;
-        if (connectionTemplate) {
-          const isEndpoint1 =
-            connectionTemplate.endpoint1.templateId ===
-            getMonomerTemplateRefFromMonomerItem(previousMonomer.monomerItem);
-          attPointStart = isEndpoint1
-            ? connectionTemplate.endpoint1.attachmentPointId
-            : connectionTemplate.endpoint2.attachmentPointId;
-          attPointEnd = isEndpoint1
-            ? connectionTemplate.endpoint2.attachmentPointId
-            : connectionTemplate.endpoint1.attachmentPointId;
-        } else {
-          attPointStart = previousMonomer.getValidSourcePoint(monomer);
-          attPointEnd = monomer.getValidSourcePoint(previousMonomer);
-        }
-
-        assert(attPointStart);
-        assert(attPointEnd);
-
-        const operation = new PolymerBondFinishCreationOperation(
-          (polymerBond?: PolymerBond) =>
-            this.finishPolymerBondCreationModelChange(
-              previousMonomer,
-              monomer,
-              attPointStart,
-              attPointEnd,
-              MACROMOLECULES_BOND_TYPES.SINGLE,
-              polymerBond,
-            ),
-          this.deletePolymerBondChangeModel.bind(this),
-        );
-        command.addOperation(operation);
+      if (monomerIndex === 0) {
+        return;
       }
+
+      const previousMonomer = monomers[monomerIndex - 1];
+      const connectionTemplate = this.findGroupTemplateConnection(
+        connections || [],
+        previousMonomer.monomerItem,
+        monomer.monomerItem,
+      );
+      let attPointStart;
+      let attPointEnd;
+      if (connectionTemplate) {
+        const isEndpoint1 =
+          connectionTemplate.endpoint1.templateId ===
+          getMonomerTemplateReferenceFromMonomerItem(
+            previousMonomer.monomerItem,
+          );
+        attPointStart = isEndpoint1
+          ? connectionTemplate.endpoint1.attachmentPointId
+          : connectionTemplate.endpoint2.attachmentPointId;
+        attPointEnd = isEndpoint1
+          ? connectionTemplate.endpoint2.attachmentPointId
+          : connectionTemplate.endpoint1.attachmentPointId;
+      } else {
+        attPointStart = previousMonomer.getValidSourcePoint(monomer);
+        attPointEnd = monomer.getValidSourcePoint(previousMonomer);
+      }
+
+      assert(attPointStart);
+      assert(attPointEnd);
+
+      const operation = new PolymerBondFinishCreationOperation(
+        (polymerBond?: PolymerBond) =>
+          this.finishPolymerBondCreationModelChange(
+            previousMonomer,
+            monomer,
+            attPointStart,
+            attPointEnd,
+            MACROMOLECULES_BOND_TYPES.SINGLE,
+            polymerBond,
+          ),
+        this.deletePolymerBondChangeModel.bind(this),
+      );
+      command.addOperation(operation);
     });
 
     return command;
@@ -1777,13 +1790,13 @@ export class DrawingEntitiesManager {
       connections?.find((connection) => {
         return (
           (connection.endpoint1.templateId ===
-            getMonomerTemplateRefFromMonomerItem(monomer1) &&
+            getMonomerTemplateReferenceFromMonomerItem(monomer1) &&
             connection.endpoint2.templateId ===
-              getMonomerTemplateRefFromMonomerItem(monomer2)) ||
+              getMonomerTemplateReferenceFromMonomerItem(monomer2)) ||
           (connection.endpoint2.templateId ===
-            getMonomerTemplateRefFromMonomerItem(monomer1) &&
+            getMonomerTemplateReferenceFromMonomerItem(monomer1) &&
             connection.endpoint1.templateId ===
-              getMonomerTemplateRefFromMonomerItem(monomer2))
+              getMonomerTemplateReferenceFromMonomerItem(monomer2))
         );
       })
     );
@@ -1805,7 +1818,7 @@ export class DrawingEntitiesManager {
     );
     const isFivePrimePhosphate =
       sugarPhosphateConnectionTemplate?.endpoint1.templateId ===
-      getMonomerTemplateRefFromMonomerItem(sugar)
+      getMonomerTemplateReferenceFromMonomerItem(sugar)
         ? sugarPhosphateConnectionTemplate?.endpoint1.attachmentPointId ===
           AttachmentPointName.R1
         : sugarPhosphateConnectionTemplate?.endpoint2.attachmentPointId ===
@@ -1843,48 +1856,52 @@ export class DrawingEntitiesManager {
       const monomer = monomerAddOperation.monomer;
       monomers.push(monomer);
       command.addOperation(monomerAddOperation);
-      if (monomerIndex > 0) {
-        const previousMonomer = monomers[monomerIndex - 1];
-        const connectionTemplate = this.findGroupTemplateConnection(
-          connections || [],
-          previousMonomer.monomerItem,
-          monomer.monomerItem,
-        );
-        // requirements are: use connectionTemplate if exist. If no then Base(R1)-(R3)Sugar(R2)-(R1)Phosphate
-        let attPointStart;
-        let attPointEnd;
-        if (connectionTemplate) {
-          const isEndpoint1 =
-            connectionTemplate.endpoint1.templateId ===
-            getMonomerTemplateRefFromMonomerItem(previousMonomer.monomerItem);
-          attPointStart = isEndpoint1
-            ? connectionTemplate.endpoint1.attachmentPointId
-            : connectionTemplate.endpoint2.attachmentPointId;
-          attPointEnd = isEndpoint1
-            ? connectionTemplate.endpoint2.attachmentPointId
-            : connectionTemplate.endpoint1.attachmentPointId;
-        } else {
-          attPointStart = previousMonomer.getValidSourcePoint(monomer);
-          attPointEnd = monomer.getValidSourcePoint(previousMonomer);
-        }
-
-        assert(attPointStart);
-        assert(attPointEnd);
-
-        const operation = new PolymerBondFinishCreationOperation(
-          (polymerBond?: PolymerBond) =>
-            this.finishPolymerBondCreationModelChange(
-              previousMonomer,
-              monomer,
-              attPointStart,
-              attPointEnd,
-              MACROMOLECULES_BOND_TYPES.SINGLE,
-              polymerBond,
-            ),
-          this.deletePolymerBondChangeModel.bind(this),
-        );
-        command.addOperation(operation);
+      if (monomerIndex === 0) {
+        return;
       }
+
+      const previousMonomer = monomers[monomerIndex - 1];
+      const connectionTemplate = this.findGroupTemplateConnection(
+        connections || [],
+        previousMonomer.monomerItem,
+        monomer.monomerItem,
+      );
+      // requirements are: use connectionTemplate if exist. If no then Base(R1)-(R3)Sugar(R2)-(R1)Phosphate
+      let attPointStart;
+      let attPointEnd;
+      if (connectionTemplate) {
+        const isEndpoint1 =
+          connectionTemplate.endpoint1.templateId ===
+          getMonomerTemplateReferenceFromMonomerItem(
+            previousMonomer.monomerItem,
+          );
+        attPointStart = isEndpoint1
+          ? connectionTemplate.endpoint1.attachmentPointId
+          : connectionTemplate.endpoint2.attachmentPointId;
+        attPointEnd = isEndpoint1
+          ? connectionTemplate.endpoint2.attachmentPointId
+          : connectionTemplate.endpoint1.attachmentPointId;
+      } else {
+        attPointStart = previousMonomer.getValidSourcePoint(monomer);
+        attPointEnd = monomer.getValidSourcePoint(previousMonomer);
+      }
+
+      assert(attPointStart);
+      assert(attPointEnd);
+
+      const operation = new PolymerBondFinishCreationOperation(
+        (polymerBond?: PolymerBond) =>
+          this.finishPolymerBondCreationModelChange(
+            previousMonomer,
+            monomer,
+            attPointStart,
+            attPointEnd,
+            MACROMOLECULES_BOND_TYPES.SINGLE,
+            polymerBond,
+          ),
+        this.deletePolymerBondChangeModel.bind(this),
+      );
+      command.addOperation(operation);
     });
 
     return { command, monomers };
@@ -2585,22 +2602,24 @@ export class DrawingEntitiesManager {
     // Merge stereo flags
     this.stereoFlags.forEach((stereoFlag) => {
       const newMonomer = monomerToNewMonomer.get(stereoFlag.relatedMonomer);
-      if (newMonomer) {
-        const stereoFlagAddCommand = targetDrawingEntitiesManager.addStereoFlag(
-          stereoFlag.position,
-          stereoFlag.flagType,
-          newMonomer,
-        );
-        command.merge(stereoFlagAddCommand);
-
-        const addedStereoFlag = (
-          stereoFlagAddCommand.operations[0] as StereoFlagAddOperation
-        ).stereoFlag;
-        mergedDrawingEntities.stereoFlags.set(
-          addedStereoFlag.id,
-          addedStereoFlag,
-        );
+      if (!newMonomer) {
+        return;
       }
+
+      const stereoFlagAddCommand = targetDrawingEntitiesManager.addStereoFlag(
+        stereoFlag.position,
+        stereoFlag.flagType,
+        newMonomer,
+      );
+      command.merge(stereoFlagAddCommand);
+
+      const addedStereoFlag = (
+        stereoFlagAddCommand.operations[0] as StereoFlagAddOperation
+      ).stereoFlag;
+      mergedDrawingEntities.stereoFlags.set(
+        addedStereoFlag.id,
+        addedStereoFlag,
+      );
     });
 
     return { command, mergedDrawingEntities };
@@ -2890,10 +2909,12 @@ export class DrawingEntitiesManager {
       // Check overlap against ALL monomers, not just the moved ones
       polymerBond.isOverlappedByMonomer =
         this.checkBondForOverlapsByMonomers(polymerBond);
-      if (polymerBond.isOverlappedByMonomer !== previousIsOverlappedByMonomer) {
-        editor.renderersContainer.deletePolymerBond(polymerBond, false, false);
-        editor.renderersContainer.addPolymerBond(polymerBond, false);
+      if (polymerBond.isOverlappedByMonomer === previousIsOverlappedByMonomer) {
+        return;
       }
+
+      editor.renderersContainer.deletePolymerBond(polymerBond, false, false);
+      editor.renderersContainer.addPolymerBond(polymerBond, false);
     });
   }
 
@@ -2906,16 +2927,16 @@ export class DrawingEntitiesManager {
         selectedDrawingEntities: DrawingEntity[],
         drawingEntity: DrawingEntity,
       ) => {
-        const res =
+        const result =
           editor.drawingEntitiesManager.getAllSelectedEntitiesForSingleEntity(
             drawingEntity,
             true,
             selectedDrawingEntities,
           );
-        res.drawingEntities.forEach((entity) =>
+        result.drawingEntities.forEach((entity) =>
           command.addOperation(new DrawingEntitySelectOperation(entity)),
         );
-        return [...selectedDrawingEntities, ...res.drawingEntities];
+        return [...selectedDrawingEntities, ...result.drawingEntities];
       },
       [],
     );
@@ -3004,10 +3025,12 @@ export class DrawingEntitiesManager {
         drawingEntities = nucleotide.monomers;
       }
       drawingEntities.forEach((entity) => {
-        if (!(entity instanceof Sugar)) {
-          entity.turnOnSelection();
-          command.addOperation(new DrawingEntitySelectOperation(entity));
+        if (entity instanceof Sugar) {
+          return;
         }
+
+        entity.turnOnSelection();
+        command.addOperation(new DrawingEntitySelectOperation(entity));
       });
     }
     drawingEntities.forEach((entity) => {
@@ -3015,15 +3038,17 @@ export class DrawingEntitiesManager {
       if (shouldSelectConnectedBonds && monomer.hasBonds) {
         monomer.forEachBond((polymerBond) => {
           if (
-            !selectedDrawingEntities?.includes(polymerBond) &&
-            !drawingEntities.includes(polymerBond) &&
-            polymerBond instanceof PolymerBond &&
-            polymerBond.getAnotherMonomer(monomer)?.selected
+            selectedDrawingEntities?.includes(polymerBond) ||
+            drawingEntities.includes(polymerBond) ||
+            !(polymerBond instanceof PolymerBond) ||
+            !polymerBond.getAnotherMonomer(monomer)?.selected
           ) {
-            drawingEntities.push(polymerBond);
-            polymerBond.turnOnSelection();
-            command.addOperation(new DrawingEntitySelectOperation(polymerBond));
+            return;
           }
+
+          drawingEntities.push(polymerBond);
+          polymerBond.turnOnSelection();
+          command.addOperation(new DrawingEntitySelectOperation(polymerBond));
         });
       }
     });

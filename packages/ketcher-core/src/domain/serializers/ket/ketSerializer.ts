@@ -57,7 +57,7 @@ import { Command } from 'domain/entities/Command';
 import type { CoreEditor } from 'application/editor/Editor';
 import type { EditorSelection } from 'application/editor/editor.types';
 import {
-  type MonomerFactoryFn,
+  type MonomerFactoryFunction,
   createMonomersForVariantMonomer,
   monomerToDrawingEntity,
   templateToMonomerProps,
@@ -225,13 +225,13 @@ function parseNode(node: KetMicromoleculeDefinition, struct: Struct) {
 }
 
 export class KetSerializer implements Serializer<Struct> {
-  private static _monomerFactory: MonomerFactoryFn | undefined;
+  private static _monomerFactory: MonomerFactoryFunction | undefined;
 
-  public static setMonomerFactory(factory: MonomerFactoryFn): void {
+  public static setMonomerFactory(factory: MonomerFactoryFunction): void {
     KetSerializer._monomerFactory = factory;
   }
 
-  private static getMonomerFactory(): MonomerFactoryFn {
+  private static getMonomerFactory(): MonomerFactoryFunction {
     if (!this._monomerFactory) {
       throw new Error(
         'KetSerializer: monomerFactory has not been initialized. Call KetSerializer.setMonomerFactory() before using serializer features that require it.',
@@ -833,7 +833,11 @@ export class KetSerializer implements Serializer<Struct> {
     );
     const templateNameWithPrefix = setMonomerTemplatePrefix(templateId);
 
-    if (fileContent[templateNameWithPrefix]) {
+    const existingTemplate = fileContent[templateNameWithPrefix];
+    if (
+      Object.hasOwn(fileContent, templateNameWithPrefix) &&
+      existingTemplate
+    ) {
       return;
     }
 
@@ -872,7 +876,11 @@ export class KetSerializer implements Serializer<Struct> {
     const templateNameWithPrefix =
       setAmbiguousMonomerTemplatePrefix(templateId);
 
-    if (fileContent[templateNameWithPrefix]) {
+    const existingTemplate = fileContent[templateNameWithPrefix];
+    if (
+      Object.hasOwn(fileContent, templateNameWithPrefix) &&
+      existingTemplate
+    ) {
       return;
     }
 
@@ -1082,24 +1090,28 @@ export class KetSerializer implements Serializer<Struct> {
 
     if (shouldSetSelection) {
       drawingEntitiesManager.atoms.forEach((atom) => {
-        if (atom.selected) {
-          const atomIdMap = monomerToAtomIdMap.get(atom.monomer);
-          const globalAtomId = atomIdMap?.get(atom.atomIdInMicroMode);
+        if (!atom.selected) {
+          return;
+        }
 
-          if (isNumber(globalAtomId)) {
-            moleculesSelection.atoms.push(globalAtomId);
-          }
+        const atomIdMap = monomerToAtomIdMap.get(atom.monomer);
+        const globalAtomId = atomIdMap?.get(atom.atomIdInMicroMode);
+
+        if (isNumber(globalAtomId)) {
+          moleculesSelection.atoms.push(globalAtomId);
         }
       });
 
       drawingEntitiesManager.bonds.forEach((bond) => {
-        if (bond.selected) {
-          const bondIdMap = monomerToBondIdMap.get(bond.firstAtom.monomer);
-          const globalBondId = bondIdMap?.get(bond.bondIdInMicroMode);
+        if (!bond.selected) {
+          return;
+        }
 
-          if (isNumber(globalBondId)) {
-            moleculesSelection.bonds.push(globalBondId);
-          }
+        const bondIdMap = monomerToBondIdMap.get(bond.firstAtom.monomer);
+        const globalBondId = bondIdMap?.get(bond.bondIdInMicroMode);
+
+        if (isNumber(globalBondId)) {
+          moleculesSelection.bonds.push(globalBondId);
         }
       });
     }
@@ -1166,26 +1178,28 @@ export class KetSerializer implements Serializer<Struct> {
       > = new Map();
       attachmentPoints.forEach((attachmentPoint) => {
         if (
-          isNumber(attachmentPoint.leaveAtomId) &&
-          Atom.isHiddenLeavingGroupAtom(
+          !isNumber(attachmentPoint.leaveAtomId) ||
+          !Atom.isHiddenLeavingGroupAtom(
             struct,
             attachmentPoint.leaveAtomId,
             true,
             true,
           )
         ) {
-          const attachmentPointClone = new SGroupAttachmentPoint(
-            attachmentPoint.atomId,
-            undefined,
-            attachmentPoint.attachmentId,
-            attachmentPoint.attachmentPointNumber,
-          );
-          attachmentPointsToReplace.set(attachmentPoint, attachmentPointClone);
-          sgroup.atoms.splice(
-            sgroup.atoms.indexOf(attachmentPoint.leaveAtomId),
-            1,
-          );
+          return;
         }
+
+        const attachmentPointClone = new SGroupAttachmentPoint(
+          attachmentPoint.atomId,
+          undefined,
+          attachmentPoint.attachmentId,
+          attachmentPoint.attachmentPointNumber,
+        );
+        attachmentPointsToReplace.set(attachmentPoint, attachmentPointClone);
+        sgroup.atoms.splice(
+          sgroup.atoms.indexOf(attachmentPoint.leaveAtomId),
+          1,
+        );
       });
       attachmentPointsToReplace.forEach(
         (attachmentPointToAdd, attachmentPointToDelete) => {

@@ -256,10 +256,10 @@ export function fromBondsAttributes(
     let shouldUpdateStereo = false;
 
     Object.keys(Bond.attrlist).forEach((key) => {
-      if (!(key in attributes) && !shouldReset) return;
+      const hasAttribute = Object.hasOwn(attributes, key);
+      if (!hasAttribute && !shouldReset) return;
 
-      const value =
-        key in attributes ? attributes[key] : Bond.attrGetDefault(key);
+      const value = hasAttribute ? attributes[key] : Bond.attrGetDefault(key);
 
       action.addOp(
         new BondAttribute(
@@ -271,10 +271,12 @@ export function fromBondsAttributes(
       if (key === 'type') {
         shouldRecalculateImplicitH = true;
       }
-      if (key === 'stereo' && key in attributes) {
-        shouldRecalculateImplicitH = true;
-        shouldUpdateStereo = true;
+      if (key !== 'stereo' || !hasAttribute) {
+        return;
       }
+
+      shouldRecalculateImplicitH = true;
+      shouldUpdateStereo = true;
     });
 
     if (shouldRecalculateImplicitH) {
@@ -495,18 +497,19 @@ export function removeAttachmentPointFromSuperatom(
   restruct: ReStruct,
 ) {
   (sgroup.item?.atoms as number[]).forEach((atomId) => {
-    if (beginAtomId === atomId || endAtomId === atomId) {
-      const anotherSideAtomId =
-        beginAtomId === atomId ? endAtomId : beginAtomId;
-      action.mergeWith(
-        fromSgroupAttachmentPointRemove(
-          restruct,
-          sgroup.item?.id as number,
-          atomId,
-          anotherSideAtomId,
-          false,
-        ),
-      );
+    if (beginAtomId !== atomId && endAtomId !== atomId) {
+      return;
     }
+
+    const anotherSideAtomId = beginAtomId === atomId ? endAtomId : beginAtomId;
+    action.mergeWith(
+      fromSgroupAttachmentPointRemove(
+        restruct,
+        sgroup.item?.id as number,
+        atomId,
+        anotherSideAtomId,
+        false,
+      ),
+    );
   });
 }

@@ -366,18 +366,12 @@ export class AtomRenderer extends BaseRenderer {
   // Matches micro mode's `isLabelVisible` (reatom.ts): a plain carbon that
   // owns an R-group attachment point is never labeled, regardless of degree -
   // the attachment-point stub itself marks the site, so a "C" label would be
-  // redundant and inconsistent with molecules mode.
+  // redundant and inconsistent with molecules mode. Read directly off the
+  // atom's own back-reference (kept in sync by `DrawingEntitiesManager`,
+  // the same way it maintains `Atom.bonds`) instead of asking the editor to
+  // search the model for it.
   private get hasRGroupAttachmentPoint() {
-    const rgroupAttachmentPoints =
-      provideEditorInstance().drawingEntitiesManager.rgroupAttachmentPoints;
-
-    for (const rgroupAttachmentPoint of rgroupAttachmentPoints.values()) {
-      if (rgroupAttachmentPoint.atom === this.atom) {
-        return true;
-      }
-    }
-
-    return false;
+    return Boolean(this.atom.rgroupAttachmentPoint);
   }
 
   public get isLabelVisible() {

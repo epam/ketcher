@@ -2,7 +2,9 @@ import { type Mock } from 'vitest';
 import { DrawingEntitiesManager } from '../DrawingEntitiesManager';
 import { Vec2 } from '../vec2';
 import { RGroup } from '../rgroup';
-import type { Atom } from '../CoreAtom';
+import { Atom } from '../CoreAtom';
+import type { BaseMonomer } from '../BaseMonomer';
+import { AtomLabel } from 'domain/constants';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
 
 // clearCanvas()/deleteAllEntities() read provideEditorInstance().renderersContainer
@@ -14,7 +16,7 @@ vi.mock('application/editor/editorSingleton', () => ({
 }));
 
 function mockAtom(x: number, y: number): Atom {
-  return { position: new Vec2(x, y) } as Atom;
+  return new Atom(new Vec2(x, y), {} as BaseMonomer, 0, AtomLabel.C);
 }
 
 function mockRenderersContainer() {

@@ -5,9 +5,11 @@ import type { Atom } from 'domain/entities/CoreAtom';
 import { BondType } from 'domain/entities/CoreBond';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
 
-// The renderer's direction/numbering logic reads the singleton's viewModel
-// and drawingEntitiesManager; neither needs a live canvas (same constraint
-// AtomRenderer.test.ts notes for its own `provideEditorInstance` usage).
+// The renderer's direction logic reads the singleton's viewModel; it does
+// not need a live canvas (same constraint AtomRenderer.test.ts notes for its
+// own `provideEditorInstance` usage). The canvas-wide numbering rule is no
+// longer read by the renderer itself - see RenderersManager, which computes
+// it once per render pass and passes it into `show()`.
 vi.mock('application/editor/editorSingleton', () => ({
   provideEditorInstance: vi.fn(),
 }));
@@ -30,14 +32,6 @@ function calculateDirectionVector(atom: Atom) {
       calculateDirectionVector: (this: typeof context) => Vec2;
     }
   ).calculateDirectionVector.call(context);
-}
-
-function isNumberingRequired() {
-  return (
-    RGroupAttachmentPointRenderer.prototype as unknown as {
-      isNumberingRequired: () => boolean;
-    }
-  ).isNumberingRequired.call({});
 }
 
 describe('RGroupAttachmentPointRenderer direction vector', () => {
@@ -104,34 +98,6 @@ describe('RGroupAttachmentPointRenderer direction vector', () => {
 
     expect(direction.x).toBeCloseTo(1);
     expect(direction.y).toBeCloseTo(0, 5);
-  });
-});
-
-describe('RGroupAttachmentPointRenderer numbering rule (task 4.5)', () => {
-  it('requires no number when no secondary attachment point exists on the canvas', () => {
-    (provideEditorInstance as Mock).mockReturnValue({
-      drawingEntitiesManager: {
-        rgroupAttachmentPoints: new Map([
-          [0, { type: 'primary' }],
-          [1, { type: 'primary' }],
-        ]),
-      },
-    });
-
-    expect(isNumberingRequired()).toBe(false);
-  });
-
-  it('requires numbers on every attachment point once a secondary one exists anywhere on the canvas', () => {
-    (provideEditorInstance as Mock).mockReturnValue({
-      drawingEntitiesManager: {
-        rgroupAttachmentPoints: new Map([
-          [0, { type: 'primary' }],
-          [1, { type: 'secondary' }],
-        ]),
-      },
-    });
-
-    expect(isNumberingRequired()).toBe(true);
   });
 });
 

@@ -1,18 +1,18 @@
 import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
 import type { D3SvgElementSelection } from 'application/render/types';
-import {
-  Scale,
-  isRGroupAttachmentPointNumberingRequired,
-} from 'domain/helpers';
+import { Scale } from 'domain/helpers';
 import type { Vec2 } from 'domain/entities/vec2';
 import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
 import { editorEvents } from 'application/editor/editorEvents';
-import { provideEditorInstance } from 'application/editor/editorSingleton';
 import {
   RGROUP_ATTACHMENT_POINT_STEM_LENGTH,
   calculateRGroupAttachmentPointDirection,
 } from 'application/render/renderers/rgroupAttachmentPointGeometry';
 import { getSvgCurveShapeAttachmentPoint } from 'application/render/draw';
+import {
+  HOVER_STROKE,
+  HOVER_STROKE_WIDTH,
+} from 'application/render/renderers/constants';
 
 const STEM_LENGTH = RGROUP_ATTACHMENT_POINT_STEM_LENGTH;
 // Matches micro mode's `lineattr`/`bondThicknessInPx` (draw.ts/options.ts):
@@ -30,8 +30,6 @@ const LABEL_FONT_SIZE_RATIO = 0.9;
 const LABEL_ALONG_RATIO = 0.7;
 const LABEL_PERP_RATIO = 0.17;
 const HOVER_CIRCLE_RADIUS = 10;
-const HOVER_STROKE = '#0097A8';
-const HOVER_STROKE_WIDTH = 1.2;
 
 /**
  * Renders an R-group attachment point (primary/secondary) on the
@@ -60,25 +58,27 @@ export class RGroupAttachmentPointRenderer extends BaseRenderer {
   }
 
   /**
-   * Points away from the atom's existing bonds, using the same
-   * largest-open-sector calculation `AtomRenderer` already uses to place
-   * charge/CIP/stereo labels - a generic, bond-angle-aware direction with no
-   * bonds (direction (1, 0)) and exactly one bond (directly opposite it)
-   * both falling out of the same formula.
+   * Points away from the atom's existing bonds. With no bonds, a fixed
+   * direction (1, 0); with two or more, the bisector of the largest open
+   * sector between neighbors (the same calculation `AtomRenderer` uses to
+   * place charge/CIP/stereo labels). An atom with exactly one bond is a
+   * special case - see `calculateRGroupAttachmentPointDirection` - that
+   * offsets from the bond's angle instead of bisecting, since bisecting a
+   * single bond's "largest open sector" (the full 2π) would always land
+   * directly opposite it.
    */
   private calculateDirectionVector(): Vec2 {
     return calculateRGroupAttachmentPointDirection(this.atom);
   }
 
-  private isNumberingRequired(): boolean {
-    return isRGroupAttachmentPointNumberingRequired(
-      provideEditorInstance().drawingEntitiesManager.rgroupAttachmentPoints.values(),
-      (rgroupAttachmentPointDrawingEntity) =>
-        rgroupAttachmentPointDrawingEntity.type === 'secondary',
-    );
-  }
-
-  public show(): void {
+  /**
+   * `isNumberingRequired` is a canvas-wide rule (whether any secondary
+   * attachment point exists anywhere) - computed once by `RenderersManager`,
+   * which already owns the full `rgroupAttachmentPoints` collection for its
+   * rerender passes, rather than read here by reaching into the editor and
+   * scanning every other attachment point from a single entity's renderer.
+   */
+  public show(isNumberingRequired: boolean): void {
     const directionVector = this.calculateDirectionVector();
     // `Scale.modelToCanvas` scales by `microModeScale` - use the same field
     // for the wave glyph's size so it stays proportional to the stem.
@@ -130,7 +130,7 @@ export class RGroupAttachmentPointRenderer extends BaseRenderer {
       .attr('stroke-linecap', 'round')
       .attr('stroke-linejoin', 'round');
 
-    if (this.isNumberingRequired()) {
+    if (isNumberingRequired) {
       this.appendLabel(startPoint, directionVector, microModeScale);
     }
 

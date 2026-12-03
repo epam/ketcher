@@ -571,7 +571,9 @@ export class RenderersManager {
       rgroupAttachmentPointDrawingEntity.id,
       rgroupAttachmentPointRenderer,
     );
-    rgroupAttachmentPointRenderer.show();
+    rgroupAttachmentPointRenderer.show(
+      this.isRGroupAttachmentPointNumberingRequired(),
+    );
   }
 
   public deleteRGroupAttachmentPoint(
@@ -588,10 +590,21 @@ export class RenderersManager {
    * mirroring `rerenderRGroups`.
    */
   public rerenderRGroupAttachmentPoints() {
+    const isNumberingRequired = this.isRGroupAttachmentPointNumberingRequired();
+
     this.rgroupAttachmentPoints.forEach((rgroupAttachmentPointRenderer) => {
       rgroupAttachmentPointRenderer.remove();
-      rgroupAttachmentPointRenderer.show();
+      rgroupAttachmentPointRenderer.show(isNumberingRequired);
     });
+  }
+
+  // The canvas-wide R-group attachment point numbering rule lives on
+  // `DrawingEntitiesManager` (which owns `rgroupAttachmentPoints`); computed
+  // once per render pass here rather than by each attachment point's own
+  // renderer, which would otherwise need editor/model access just to answer
+  // a question about every other attachment point.
+  private isRGroupAttachmentPointNumberingRequired(): boolean {
+    return provideEditorInstance().drawingEntitiesManager.isRGroupAttachmentPointNumberingRequired();
   }
 
   public addMonomerToAtomBond(bond: MonomerToAtomBond) {

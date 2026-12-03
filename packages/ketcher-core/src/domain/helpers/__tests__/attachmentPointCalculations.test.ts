@@ -4,10 +4,12 @@ import {
 } from '../attachmentPointCalculations';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import { Vec2 } from 'domain/entities/vec2';
-import type { Atom } from 'domain/entities/CoreAtom';
+import { Atom } from 'domain/entities/CoreAtom';
+import type { BaseMonomer } from 'domain/entities/BaseMonomer';
+import { AtomLabel } from 'domain/constants';
 
 function mockAtom(x: number, y: number): Atom {
-  return { position: new Vec2(x, y) } as Atom;
+  return new Atom(new Vec2(x, y), {} as BaseMonomer, 0, AtomLabel.C);
 }
 
 // Helper function to convert R-group numbers to binary representation

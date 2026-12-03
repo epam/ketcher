@@ -50,6 +50,20 @@ export class RGroupDrawingEntity extends DrawingEntity {
     return RGroupDrawingEntity.getCenter(this.memberAtoms);
   }
 
+  // Macro-side alias for the wrapped micro `RGroup.resth` flag ("rest
+  // hydrogen", shown as "(RestH)" in the logic text) - `resth` itself is
+  // kept as-is on `RGroup`/`RGroupAttributes` since it is shared with the
+  // MOL/KET serializers and the micro-mode RGroupLogic UI; this macro-only
+  // accessor just gives the macro code introduced for this feature a more
+  // descriptive name to read/write through.
+  public get hasRestHydrogen(): boolean {
+    return this.rgroup.resth;
+  }
+
+  public set hasRestHydrogen(value: boolean) {
+    this.rgroup.resth = value;
+  }
+
   public setRenderer(renderer: RGroupRenderer): void {
     super.setBaseRenderer(renderer as BaseRenderer);
     this.renderer = renderer;

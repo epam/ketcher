@@ -8,6 +8,10 @@ import type { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
 import { editorEvents } from 'application/editor/editorEvents';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { calculateRGroupAttachmentPointEndpoint } from 'application/render/renderers/rgroupAttachmentPointGeometry';
+import {
+  HOVER_STROKE,
+  HOVER_STROKE_WIDTH,
+} from 'application/render/renderers/constants';
 
 const BORDER_EXT = new Vec2(0.05 * 7, 0.05 * 3);
 const PADDING_VECTOR = new Vec2(0.2, 0.4);
@@ -20,8 +24,6 @@ const LOGIC_LINE_HEIGHT =
   Math.ceil(LABEL_LINE_HEIGHT * LOGIC_TEXT_FONT_SIZE_RATIO) + 2;
 const HOVER_RECT_PADDING = 4;
 const HOVER_RECT_RADIUS = 4;
-const HOVER_STROKE = '#0097A8';
-const HOVER_STROKE_WIDTH = 1.2;
 // Micro mode's `ReRGroup.draw` shifts the "Rn=" label left by 1 lineWidth
 // but the occurrence/RestH/logic text by 6 lineWidths, giving the logic
 // text a visibly larger horizontal gap from the bracket than the label -

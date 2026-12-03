@@ -109,3 +109,54 @@ export class RGroupMergeOperation implements Operation {
     renderersManager.rerenderRGroups();
   }
 }
+
+/**
+ * Removes a single atom from an R-group definition's member atoms - used
+ * when that atom itself is deleted, so the definition's bracket (which
+ * `RGroupRenderer` recomputes from `memberAtoms` on every render) stops
+ * referencing a now-nonexistent atom instead of still including its
+ * position and direction-vector geometry. Membership-only: unlike
+ * `RGroupMergeOperation`, it never touches occurrence/RestH/logic. Lazy,
+ * like the other delete-side operations here (`RGroupDeleteOperation`,
+ * `RGroupAttachmentPointDeleteOperation`) - the change only takes effect
+ * when `execute()` runs, since this operation is always constructed as
+ * part of a larger atom-deletion `Command` the caller executes later
+ * (see `DrawingEntitiesManager.detachAtomFromRGroups`), unlike
+ * `RGroupAddOperation`/`RGroupMergeOperation`, whose callers need the
+ * mutated entity back synchronously.
+ */
+export class RGroupMemberAtomRemoveOperation implements Operation {
+  public priority = 2;
+  private removedAtomIndex = -1;
+
+  constructor(
+    public rgroupDrawingEntity: RGroupDrawingEntity,
+    public readonly atom: Atom,
+    public setRGroupMemberAtomsChangeModel: (
+      rgroupDrawingEntity: RGroupDrawingEntity,
+      memberAtoms: Atom[],
+    ) => void,
+  ) {}
+
+  public execute(renderersManager: RenderersManager) {
+    this.removedAtomIndex = this.rgroupDrawingEntity.memberAtoms.indexOf(
+      this.atom,
+    );
+    this.setRGroupMemberAtomsChangeModel(
+      this.rgroupDrawingEntity,
+      this.rgroupDrawingEntity.memberAtoms.filter(
+        (memberAtom) => memberAtom !== this.atom,
+      ),
+    );
+    renderersManager.rerenderRGroups();
+  }
+
+  public invert(renderersManager: RenderersManager) {
+    const memberAtoms = [...this.rgroupDrawingEntity.memberAtoms];
+    const insertIndex =
+      this.removedAtomIndex === -1 ? memberAtoms.length : this.removedAtomIndex;
+    memberAtoms.splice(insertIndex, 0, this.atom);
+    this.setRGroupMemberAtomsChangeModel(this.rgroupDrawingEntity, memberAtoms);
+    renderersManager.rerenderRGroups();
+  }
+}

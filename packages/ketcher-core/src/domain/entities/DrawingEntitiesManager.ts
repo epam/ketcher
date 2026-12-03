@@ -115,6 +115,7 @@ import {
 import { SugarWithBaseSnakeLayoutNode } from 'domain/entities/snake-layout-model/SugarWithBaseSnakeLayoutNode';
 import { SingleMonomerSnakeLayoutNode } from 'domain/entities/snake-layout-model/SingleMonomerSnakeLayoutNode';
 import { getRnaPartLibraryItem } from 'domain/helpers/rna';
+import { isRGroupAttachmentPointNumberingRequired } from 'domain/helpers/rGroupAttachmentPointNumbering';
 import { assert, KetcherLogger, SettingsManager } from 'utilities';
 import { EmptyMonomer } from 'domain/entities/EmptyMonomer';
 import {
@@ -151,6 +152,7 @@ import { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
 import {
   RGroupAddOperation,
   RGroupDeleteOperation,
+  RGroupMemberAtomRemoveOperation,
   RGroupMergeOperation,
 } from 'domain/operations/coreRGroup/rgroup';
 import type { RGroup, RGroupAttributes } from 'domain/entities/rgroup';
@@ -3114,20 +3116,23 @@ export class DrawingEntitiesManager {
     return { command, drawingEntities };
   }
 
-  // Clicking the macro overlay for an R-group definition's brackets selects
-  // its member atoms instead of the (non-selectable) RGroupDrawingEntity
-  // itself - the atoms are already independently selectable/movable, and
-  // RGroupRenderer already recomputes the bracket from their positions on
-  // every render, so selecting them achieves "select and move the R-group"
-  // without a new composite-entity selection/move path.
-  private getAllSelectedEntitiesForRGroup(
-    rgroupDrawingEntity: RGroupDrawingEntity,
+  // Clicking the macro overlay for an R-group definition's brackets, or for
+  // an R-group attachment-point marker, selects its underlying atom(s)
+  // instead of the (non-selectable) RGroupDrawingEntity /
+  // RGroupAttachmentPointDrawingEntity itself - the atoms are already
+  // independently selectable/movable, and RGroupRenderer /
+  // RGroupAttachmentPointRenderer already recompute their overlay from
+  // those atoms' positions on every render, so selecting them achieves
+  // "select and move the R-group" without a new composite-entity
+  // selection/move path.
+  private getAllSelectedEntitiesForAtoms(
+    atoms: Atom[],
     selectedDrawingEntities?: DrawingEntity[],
   ) {
     const command = new Command();
     const drawingEntities: DrawingEntity[] = [];
 
-    rgroupDrawingEntity.memberAtoms.forEach((atom) => {
+    atoms.forEach((atom) => {
       if (
         drawingEntities.includes(atom) ||
         selectedDrawingEntities?.includes(atom)
@@ -3139,28 +3144,6 @@ export class DrawingEntitiesManager {
       drawingEntities.push(atom);
       command.addOperation(new DrawingEntitySelectOperation(atom));
     });
-
-    return { command, drawingEntities };
-  }
-
-  // Same reasoning as getAllSelectedEntitiesForRGroup, for the single atom
-  // an R-group attachment-point marker is attached to.
-  private getAllSelectedEntitiesForRGroupAttachmentPoint(
-    rgroupAttachmentPointDrawingEntity: RGroupAttachmentPointDrawingEntity,
-    selectedDrawingEntities?: DrawingEntity[],
-  ) {
-    const command = new Command();
-    const drawingEntities: DrawingEntity[] = [];
-    const atom = rgroupAttachmentPointDrawingEntity.atom;
-
-    if (
-      !drawingEntities.includes(atom) &&
-      !selectedDrawingEntities?.includes(atom)
-    ) {
-      atom.turnOnSelection();
-      drawingEntities.push(atom);
-      command.addOperation(new DrawingEntitySelectOperation(atom));
-    }
 
     return { command, drawingEntities };
   }
@@ -3178,15 +3161,15 @@ export class DrawingEntitiesManager {
     }
 
     if (drawingEntity instanceof RGroupDrawingEntity) {
-      return this.getAllSelectedEntitiesForRGroup(
-        drawingEntity,
+      return this.getAllSelectedEntitiesForAtoms(
+        drawingEntity.memberAtoms,
         selectedDrawingEntities,
       );
     }
 
     if (drawingEntity instanceof RGroupAttachmentPointDrawingEntity) {
-      return this.getAllSelectedEntitiesForRGroupAttachmentPoint(
-        drawingEntity,
+      return this.getAllSelectedEntitiesForAtoms(
+        [drawingEntity.atom],
         selectedDrawingEntities,
       );
     }
@@ -3531,6 +3514,8 @@ export class DrawingEntitiesManager {
       });
     }
 
+    this.detachAtomFromRGroups(atom, command);
+
     return command;
   }
 
@@ -3733,9 +3718,53 @@ export class DrawingEntitiesManager {
     attributes: RGroupAttributes,
   ) {
     rgroupDrawingEntity.memberAtoms = memberAtoms;
-    rgroupDrawingEntity.rgroup.resth = attributes.resth ?? false;
+    rgroupDrawingEntity.hasRestHydrogen = attributes.resth ?? false;
     rgroupDrawingEntity.rgroup.range = attributes.range ?? '';
     rgroupDrawingEntity.rgroup.ifthen = attributes.ifthen ?? 0;
+  }
+
+  private setRGroupMemberAtomsChangeModel(
+    rgroupDrawingEntity: RGroupDrawingEntity,
+    memberAtoms: Atom[],
+  ) {
+    rgroupDrawingEntity.memberAtoms = memberAtoms;
+  }
+
+  // Detaches a deleted atom from every R-group definition/attachment-point
+  // overlay that still referenced it, so `RGroupRenderer` /
+  // `RGroupAttachmentPointRenderer` - which recompute their geometry from
+  // `memberAtoms`/`atom` on every render (see `rerenderRGroups`) - stop
+  // reading a nonexistent atom's position instead of redrawing the marker
+  // at its last location or throwing while resolving its bond direction.
+  // Called from `deleteAtom` for every atom deletion, not just ones coming
+  // through R-group-aware editor actions, since any atom with an R-group
+  // attachment point or R-group membership can be erased directly.
+  private detachAtomFromRGroups(atom: Atom, command: Command) {
+    this.rgroups.forEach((rgroupDrawingEntity) => {
+      if (!rgroupDrawingEntity.memberAtoms.includes(atom)) {
+        return;
+      }
+
+      command.addOperation(
+        new RGroupMemberAtomRemoveOperation(
+          rgroupDrawingEntity,
+          atom,
+          this.setRGroupMemberAtomsChangeModel.bind(this),
+        ),
+      );
+    });
+
+    this.rgroupAttachmentPoints.forEach(
+      (rgroupAttachmentPointDrawingEntity) => {
+        if (rgroupAttachmentPointDrawingEntity.atom !== atom) {
+          return;
+        }
+
+        command.merge(
+          this.deleteRGroupAttachmentPoint(rgroupAttachmentPointDrawingEntity),
+        );
+      },
+    );
   }
 
   public addRGroup(rgroupNumber: number, rgroup: RGroup, memberAtoms: Atom[]) {
@@ -3812,6 +3841,7 @@ export class DrawingEntitiesManager {
         existingRGroupAttachmentPointDrawingEntity.id,
         existingRGroupAttachmentPointDrawingEntity,
       );
+      atom.setRGroupAttachmentPoint(existingRGroupAttachmentPointDrawingEntity);
 
       return existingRGroupAttachmentPointDrawingEntity;
     }
@@ -3823,6 +3853,7 @@ export class DrawingEntitiesManager {
       rgroupAttachmentPointDrawingEntity.id,
       rgroupAttachmentPointDrawingEntity,
     );
+    atom.setRGroupAttachmentPoint(rgroupAttachmentPointDrawingEntity);
 
     return rgroupAttachmentPointDrawingEntity;
   }
@@ -3851,6 +3882,7 @@ export class DrawingEntitiesManager {
     rgroupAttachmentPointDrawingEntity: RGroupAttachmentPointDrawingEntity,
   ) {
     this.rgroupAttachmentPoints.delete(rgroupAttachmentPointDrawingEntity.id);
+    rgroupAttachmentPointDrawingEntity.atom.clearRGroupAttachmentPoint();
 
     return rgroupAttachmentPointDrawingEntity;
   }
@@ -3874,6 +3906,14 @@ export class DrawingEntitiesManager {
     );
 
     return command;
+  }
+
+  public isRGroupAttachmentPointNumberingRequired(): boolean {
+    return isRGroupAttachmentPointNumberingRequired(
+      this.rgroupAttachmentPoints.values(),
+      (rgroupAttachmentPointDrawingEntity) =>
+        rgroupAttachmentPointDrawingEntity.type === 'secondary',
+    );
   }
 
   private deleteSGroupChangeModel(sgroupDrawingEntity: SGroupDrawingEntity) {

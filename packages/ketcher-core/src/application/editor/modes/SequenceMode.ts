@@ -176,6 +176,7 @@ export class SequenceMode extends BaseMode {
   private _isEditInRNABuilderMode = false;
   private _isAntisenseEditMode = false;
   private _isSyncEditMode = true;
+  // Only true on the initial editor load, not when switching from another mode.
   private isFirstInit: boolean;
   private selectionStarted = false;
   private selectionStartCaretPosition = -1;
@@ -183,7 +184,6 @@ export class SequenceMode extends BaseMode {
 
   constructor(previousMode?: LayoutMode) {
     super('sequence-layout-mode', previousMode);
-    // Only the initial editor load skips the scroll; a switch from another mode must scroll
     this.isFirstInit =
       previousMode === undefined || previousMode === 'sequence-layout-mode';
   }

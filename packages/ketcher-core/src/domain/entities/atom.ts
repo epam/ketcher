@@ -895,7 +895,7 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
   }
 
   private overrideHydrogenCountIfNeeded(hydrogenCount: number): number {
-    return this.implicitHCount !== null ? this.implicitHCount : hydrogenCount;
+    return this.implicitHCount === null ? hydrogenCount : this.implicitHCount;
   }
 
   private applyValenceResult(

@@ -13,7 +13,7 @@ permissions:
 # The model Claude runs on. Set the AUTOTEST_MODEL repository variable to
 # change it without a code change; the default applies when it is unset.
 env:
-  AUTOTEST_MODEL: ${{ vars.AUTOTEST_MODEL || 'claude-sonnet-5-5' }}
+  AUTOTEST_MODEL: ${{ vars.AUTOTEST_MODEL || 'claude-opus-5-5' }}
 
 jobs:
   implement-autotests:
@@ -218,6 +218,18 @@ jobs:
             echo 'EOF_CASE_PLAN'
           } >> "$GITHUB_OUTPUT"
 
+      # The family alias of the model (claude-opus-5-5 -> opus), for
+      # --fallback-model, so a retired model ID falls back to the current model
+      # of the same family instead of failing the job. The review hub does the
+      # same (familyAlias in scripts/review/runner.mjs). An AUTOTEST_MODEL that
+      # is already an alias, such as `opus`, gets no fallback.
+      - name: Pick the fallback model
+        id: model
+        run: |
+          if [[ "$AUTOTEST_MODEL" =~ ^claude-([a-z]+)-[0-9] ]]; then
+            echo "fallback=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          fi
+
       # The issue text is part of the prompt, so Claude gets only what writing
       # the spec needs: it can read the repository and write files under
       # ketcher-autotests/. Read the issue text, and for a bug ticket the
@@ -229,12 +241,13 @@ jobs:
       # read either: text in the prompt could ask it to copy a token into a
       # file that the next step commits and pushes.
       - name: Implement autotests with Claude
-        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f # v1.0.284
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: |
             --model ${{ env.AUTOTEST_MODEL }}
+            ${{ steps.model.outputs.fallback && format('--fallback-model {0}', steps.model.outputs.fallback) || '' }}
             --allowedTools "Read" "Glob" "Grep" "Edit(ketcher-autotests/**)" "Write(ketcher-autotests/**)"
             --disallowedTools "Bash" "WebFetch" "WebSearch" "Read(./.git/**)" "Read(//proc/**)"
           prompt: |

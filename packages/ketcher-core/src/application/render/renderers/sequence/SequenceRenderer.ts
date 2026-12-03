@@ -292,14 +292,14 @@ export class SequenceRenderer {
 
       // Extract actual Chain objects with type safety
       const currentChain = chain.firstNode?.chain;
-      const nextChainObj = nextChain?.firstNode?.chain;
+      const nextChainObject = nextChain?.firstNode?.chain;
 
       // Check if chains are connected via side-chain bonds
       // If two sequences have at least one sidechain connection, the "plus" button between them should be absent
       const hasSideChainConnection =
         currentChain &&
-        nextChainObj &&
-        this.hasSideChainConnectionBetweenChains(currentChain, nextChainObj);
+        nextChainObject &&
+        this.hasSideChainConnectionBetweenChains(currentChain, nextChainObject);
 
       // Show PLUS button only if there are no side-chain connections between chains
       if (!hasSideChainConnection) {
@@ -698,11 +698,11 @@ export class SequenceRenderer {
   private static get currentChainRow() {
     const currentEdittingNode = this.currentEdittingNode;
 
-    return !currentEdittingNode
-      ? []
-      : (this.nodesGroupedByRows.find((idexRow) =>
+    return currentEdittingNode
+      ? (this.nodesGroupedByRows.find((idexRow) =>
           idexRow.includes(currentEdittingNode),
-        ) ?? []);
+        ) ?? [])
+      : [];
   }
 
   private static get previousRowOfNodes() {
@@ -1037,9 +1037,9 @@ export class SequenceRenderer {
   public static get previousNodeInSameChain() {
     const currentEdittingNode = this.currentEdittingNode;
 
-    return !currentEdittingNode
-      ? undefined
-      : this.getPreviousNodeInSameChain(currentEdittingNode);
+    return currentEdittingNode
+      ? this.getPreviousNodeInSameChain(currentEdittingNode)
+      : undefined;
   }
 
   private static get nextCaretPosition(): number | undefined {

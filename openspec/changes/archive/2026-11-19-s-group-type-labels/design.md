@@ -26,9 +26,9 @@ The abbreviations are appended to the existing locale strings in every language,
 
 A label map turns the stored subtype into its abbreviation (`blo` → `blk`); a blank subtype gives `co`. Changing the stored value to `blk` would break molfile and Indigo round-trips, where the value is `BLO`.
 
-### Decision 3: Lower-case the subtype when reading KET
+### Decision 3: The label lookup ignores case
 
-Done where the data is produced, like the connectivity on the line above, so the label and the dialog see the stored form. Saving still upper-cases it.
+The KET reader keeps the subtype as it is in the file (upper case), and the label map is looked up case-insensitively, so `BLO` from KET draws `blk` like `blo` from a molfile. Lower-casing the value on read was considered and dropped in review: it changes the data the reader produces.
 
 ## Risks / Trade-offs
 

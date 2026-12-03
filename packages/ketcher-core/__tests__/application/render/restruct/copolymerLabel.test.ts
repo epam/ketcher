@@ -13,6 +13,12 @@ describe('getCopolymerLabel (#10457)', () => {
     expect(getCopolymerLabel('alt')).toBe('alt');
   });
 
+  it('labels an upper-case subtype read from KET the same way', () => {
+    expect(getCopolymerLabel('RAN')).toBe('ran');
+    expect(getCopolymerLabel('BLO')).toBe('blk');
+    expect(getCopolymerLabel('ALT')).toBe('alt');
+  });
+
   it('shows an unknown subtype as it is', () => {
     expect(getCopolymerLabel('xyz')).toBe('xyz');
   });

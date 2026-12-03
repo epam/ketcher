@@ -16,11 +16,11 @@ const copolymerKet = (subtype: string) =>
   });
 
 describe('KET copolymer subtype', () => {
-  it('is read in lower case, like the stored values', () => {
+  it('is read as it is in the file', () => {
     const struct = new KetSerializer().deserialize(copolymerKet('BLO'));
     const [sgroup] = [...struct.sgroups.values()];
 
-    expect(sgroup.data.subtype).toBe('blo');
+    expect(sgroup.data.subtype).toBe('BLO');
   });
 
   it('is still written upper case', () => {

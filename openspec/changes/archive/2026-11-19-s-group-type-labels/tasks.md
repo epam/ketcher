@@ -2,7 +2,7 @@
 
 - [x] 1.1 Append the standard labels to the Multiple group, SRU polymer and Copolymer type names, and to the Random, Block and Alternating subtypes, in the `en`, `es` and `zh-CN` locales
 - [x] 1.2 Draw the Copolymer bracket label from the subtype: blank → `co`, `ran` → `ran`, `blo` → `blk`, `alt` → `alt`
-- [x] 1.3 Lower-case the Copolymer subtype when reading KET
+- [x] 1.3 Label an upper-case Copolymer subtype read from KET the same way (case-insensitive lookup)
 
 ## 2. Tests
 

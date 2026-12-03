@@ -40,7 +40,8 @@ import { uniteHoverPaths } from './hoverPath';
 export { paperPathFromSVGElement } from './hoverPath';
 
 // Standard copolymer labels; `blo` is the value stored in files, `blk` the
-// abbreviation shown to users (#10457)
+// abbreviation shown to users (#10457). KET keeps the subtype upper case, so
+// the lookup ignores case.
 const COPOLYMER_SUBTYPE_LABELS: Record<string, string> = {
   ran: 'ran',
   blo: 'blk',
@@ -52,7 +53,7 @@ export function getCopolymerLabel(subtype?: string | null): string {
     return 'co';
   }
 
-  return COPOLYMER_SUBTYPE_LABELS[subtype] ?? subtype;
+  return COPOLYMER_SUBTYPE_LABELS[subtype.toLowerCase()] ?? subtype;
 }
 
 interface SGroupdrawBracketsOptions {

@@ -1,3 +1,4 @@
+import { type Mock } from 'vitest';
 import { AtomRenderer } from '../AtomRenderer';
 import {
   AtomLabel,
@@ -6,6 +7,12 @@ import {
 } from 'domain/constants';
 import { AtomList } from 'domain/entities/atomList';
 import type { Atom } from 'domain/entities/CoreAtom';
+import { provideEditorInstance } from 'application/editor/editorSingleton';
+
+// The singleton needs a live canvas; isLabelVisible only reads its viewModel.
+vi.mock('application/editor/editorSingleton', () => ({
+  provideEditorInstance: vi.fn(),
+}));
 
 /**
  * Helper to call a getter on AtomRenderer without going through the
@@ -100,6 +107,9 @@ describe('AtomRenderer.isLabelVisible', () => {
     const halfEdges = Array.from({ length: neighborCount }, (_, index) => ({
       direction: { x: Math.cos(index), y: Math.sin(index) },
     }));
+    (provideEditorInstance as Mock).mockReturnValue({
+      viewModel: { atomsToHalfEdges: new Map([[atom, halfEdges]]) },
+    });
     const descriptor = Object.getOwnPropertyDescriptor(
       AtomRenderer.prototype,
       'isLabelVisible',

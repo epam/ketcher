@@ -52,7 +52,7 @@ const ATW_EXCLUDED_ENTRYPOINTS = {
 // measured at the time of writing: each declares runtime values that no
 // emitted .js uses, and the list must shrink when they go. Stale entries fail
 // the check.
-const DTS_RUNTIME_CHECKED_PACKAGES = ['ketcher-core'];
+const DTS_RUNTIME_CHECKED_PACKAGES = new Set(['ketcher-core']);
 const DTS_RUNTIME_DECLARATION =
   /^export (?:declare )?(?:const (?!enum )|let |var |function |class |enum |abstract class |namespace |default )/m;
 const DTS_REEXPORT = /^export (\*(?: as \w+)?|\{([^}]*)\}) from /gm;
@@ -94,7 +94,7 @@ function main() {
       log(`Packing ${packageName}...`);
       const tarball = npmPack(pkgDir, packageDir);
 
-      if (DTS_RUNTIME_CHECKED_PACKAGES.includes(packageName)) {
+      if (DTS_RUNTIME_CHECKED_PACKAGES.has(packageName)) {
         log(
           `Checking runtime .d.ts files have .js siblings in ${packageName}...`,
         );

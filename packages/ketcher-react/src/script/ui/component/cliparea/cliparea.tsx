@@ -162,8 +162,15 @@ class ClipArea extends Component<ClipAreaProps> {
           })();
         } else {
           const data = this.props.onLegacyCut();
-          if (data && event.clipboardData) {
-            legacyCopy(event.clipboardData, data);
+          if (data) {
+            if (event.clipboardData) {
+              legacyCopy(event.clipboardData, data);
+            } else {
+              // Synthetic events (toolbar-triggered) carry no clipboardData;
+              // without this fallback the cut would erase the selection
+              // while writing nothing to the clipboard.
+              writePlainTextToClipboard(data);
+            }
           }
           event.preventDefault();
         }
@@ -404,29 +411,15 @@ function handleCopyEvent(
     return;
   }
 
-  if (isSafariBrowser()) {
+  if (event.clipboardData) {
+    // A trusted event (hotkey, execCommand) exposes clipboardData: write
+    // all formats synchronously — strictly better than text-only writeText.
     applyLegacyCopy(event, onLegacyCopy);
-    event.preventDefault();
-    return;
-  }
-
-  if (isSecureClipboardContext() && navigator.clipboard?.writeText) {
-    void (async () => {
-      const data = await onCopy();
-      if (!data) {
-        return;
-      }
-
-      try {
-        await navigator.clipboard.writeText(data['text/plain'] || '');
-      } catch (e) {
-        KetcherLogger.error('cliparea.tsx::copy', e);
-      }
-    })();
   } else {
-    // Keep a synchronous fallback for insecure/legacy environments
-    // where async Clipboard API is unavailable or restricted.
-    applyLegacyCopy(event, onLegacyCopy);
+    // Synthetic events (toolbar-triggered) carry no clipboardData.
+    // Produce the data synchronously and write it through the async
+    // Clipboard API while the user activation is still valid.
+    writePlainTextToClipboard(onLegacyCopy());
   }
 
   event.preventDefault();
@@ -440,6 +433,20 @@ function applyLegacyCopy(
   if (data && event.clipboardData) {
     legacyCopy(event.clipboardData, data);
   }
+}
+
+function writePlainTextToClipboard(
+  data: ClipboardData | null | undefined,
+): void {
+  if (!data || !navigator.clipboard?.writeText) {
+    return;
+  }
+  // Must be called synchronously within the triggering user gesture:
+  // Safari rejects clipboard writes once the transient activation expires.
+  navigator.clipboard
+    .writeText(data['text/plain'] || '')
+    .then(() => notifyCopyCut())
+    .catch((e) => KetcherLogger.error('cliparea.tsx::copy', e));
 }
 
 export function canExecuteClipboardCommand(action: string): boolean {

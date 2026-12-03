@@ -95,17 +95,17 @@ describe('parseAndAddMacromoleculesOnCanvas', () => {
     const drawingEntitiesManager = new DrawingEntitiesManager();
     const existingMonomer = {} as BaseMonomer;
     drawingEntitiesManager.monomers.set(1, existingMonomer);
-    const deleteAllEntities = jest.spyOn(
+    const deleteAllEntities = vi.spyOn(
       drawingEntitiesManager,
       'deleteAllEntities',
     );
     setEditorInstance({
       drawingEntitiesManager,
-      ensureSequenceModeForLongSequence: jest.fn(),
+      ensureSequenceModeForLongSequence: vi.fn(),
     } as unknown as CoreEditor);
     const conversionError = new Error('FASTA conversion failed');
     const structService = {
-      convert: jest.fn().mockRejectedValue(conversionError),
+      convert: vi.fn().mockRejectedValue(conversionError),
     } as unknown as StructService;
 
     await expect(
@@ -127,33 +127,32 @@ describe('parseAndAddMacromoleculesOnCanvas', () => {
       monomers: new Map(
         Array.from({ length: 3001 }, (_, index) => [index, {}]),
       ),
-      mergeInto: jest.fn().mockReturnValue({ command: {} }),
+      mergeInto: vi.fn().mockReturnValue({ command: {} }),
     };
     const mode = {
       modeName: 'sequence-layout-mode',
-      initialize: jest.fn(),
+      initialize: vi.fn(),
     };
     const targetEditor = {
       drawingEntitiesManager: new DrawingEntitiesManager(),
-      ensureSequenceModeForLongSequence: jest.fn().mockReturnValue(true),
+      ensureSequenceModeForLongSequence: vi.fn().mockReturnValue(true),
       isLongSequence: true,
       mode,
-      renderersContainer: { update: jest.fn() },
-      events: { layoutModeChange: { dispatch: jest.fn() } },
+      renderersContainer: { update: vi.fn() },
+      events: { layoutModeChange: { dispatch: vi.fn() } },
     };
     const activeEditor = {
       drawingEntitiesManager: new DrawingEntitiesManager(),
     } as unknown as CoreEditor;
-    jest
-      .spyOn(KetSerializer.prototype, 'deserializeToDrawingEntities')
-      .mockReturnValue({
-        modelChanges: {},
-        drawingEntitiesManager: incomingManager,
-      } as unknown as ReturnType<
-        KetSerializer['deserializeToDrawingEntities']
-      >);
-    jest.spyOn(EditorHistory, 'getInstance').mockReturnValue({
-      update: jest.fn(),
+    vi.spyOn(
+      KetSerializer.prototype,
+      'deserializeToDrawingEntities',
+    ).mockReturnValue({
+      modelChanges: {},
+      drawingEntitiesManager: incomingManager,
+    } as unknown as ReturnType<KetSerializer['deserializeToDrawingEntities']>);
+    vi.spyOn(EditorHistory, 'getInstance').mockReturnValue({
+      update: vi.fn(),
     } as unknown as EditorHistory);
     setEditorInstance(activeEditor);
     const structService = {} as StructService;

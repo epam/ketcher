@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { RenderersManager } from 'application/render/renderers/RenderersManager';
 import type { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
 import { AmbiguousMonomerRenderer } from 'application/render/renderers/AmbiguousMonomerRenderer';
@@ -104,9 +105,9 @@ const createNucleotide = (isAntisense = false) =>
 const mockRenderer = (monomer: BaseMonomer) => {
   const enumerations: Array<number | null> = [];
   const terminalMarkers: boolean[] = [];
-  const redrawAttachmentPoints = jest.fn();
-  const drawSelection = jest.fn();
-  const redrawHover = jest.fn();
+  const redrawAttachmentPoints = vi.fn();
+  const drawSelection = vi.fn();
+  const redrawHover = vi.fn();
 
   monomer.renderer = {
     setEnumeration: (enumeration: number | null) => {
@@ -375,12 +376,12 @@ describe('RenderersManager', () => {
     let canvas: SVGSVGElement;
 
     beforeAll(() => {
-      globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-        observe: jest.fn(),
-        unobserve: jest.fn(),
-        disconnect: jest.fn(),
+      global.ResizeObserver = vi.fn().mockImplementation(() => ({
+        observe: vi.fn(),
+        unobserve: vi.fn(),
+        disconnect: vi.fn(),
       }));
-      SVGElement.prototype.getBBox = jest.fn().mockReturnValue({
+      SVGElement.prototype.getBBox = vi.fn().mockReturnValue({
         x: 0,
         y: 0,
         width: 12,
@@ -650,7 +651,7 @@ describe('batched polymer bond rendering', () => {
 
   afterEach(() => {
     canvas.remove();
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('redraws each unique polymer-bond endpoint once for a batched update', () => {
@@ -665,19 +666,19 @@ describe('batched polymer bond rendering', () => {
       editor.drawingEntitiesManager.monomers.set(monomer.id, monomer),
     );
 
-    jest
-      .spyOn(renderersManager, 'reinitializeViewModel')
-      .mockImplementation(() => {});
-    jest
-      .spyOn(renderersManager, 'runPostRenderMethods')
-      .mockImplementation(() => {});
-    jest
-      .spyOn(FlexModePolymerBondRenderer.prototype, 'show')
-      .mockImplementation(() => {});
-    jest
-      .spyOn(SnakeModePolymerBondRenderer.prototype, 'show')
-      .mockImplementation(() => {});
-    const createPolymerBondRendererSpy = jest.spyOn(
+    vi.spyOn(renderersManager, 'reinitializeViewModel').mockImplementation(
+      () => {},
+    );
+    vi.spyOn(renderersManager, 'runPostRenderMethods').mockImplementation(
+      () => {},
+    );
+    vi.spyOn(FlexModePolymerBondRenderer.prototype, 'show').mockImplementation(
+      () => {},
+    );
+    vi.spyOn(SnakeModePolymerBondRenderer.prototype, 'show').mockImplementation(
+      () => {},
+    );
+    const createPolymerBondRendererSpy = vi.spyOn(
       PolymerBondRendererFactory,
       'createInstance',
     );

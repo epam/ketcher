@@ -51,13 +51,13 @@ const testRenderTheme = {
   },
 };
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+global.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest
+SVGElement.prototype.getBBox = vi
   .fn()
   .mockReturnValue({ x: 0, y: 0, width: 12, height: 12 });
 
@@ -289,7 +289,7 @@ describe('antisense chain direction', () => {
       editor.setMode(new SequenceMode());
       const nucleotide = createNucleotideNode('A', new Vec2(0, 0));
       selectAllMonomers(editor);
-      const scrollSpy = jest
+      const scrollSpy = vi
         .spyOn(editor, 'scrollToTopLeftCorner')
         .mockImplementation(() => undefined);
 
@@ -307,7 +307,7 @@ describe('antisense chain direction', () => {
 
   it('runs an antisense chain in the opposite direction to the sense chain', () => {
     const drawingEntitiesManager = editor.drawingEntitiesManager;
-    const applySnakeLayoutSpy = jest.spyOn(
+    const applySnakeLayoutSpy = vi.spyOn(
       drawingEntitiesManager,
       'applySnakeLayout',
     );
@@ -380,7 +380,7 @@ describe('antisense chain direction', () => {
       throw new Error('Fixture setup failed: antisense chain not found');
     }
 
-    const forEachNodeSpy = jest.spyOn(antisenseChain, 'forEachNode');
+    const forEachNodeSpy = vi.spyOn(antisenseChain, 'forEachNode');
     chainsCollection.rearrange();
 
     expect(forEachNodeSpy.mock.calls.length).toBeLessThanOrEqual(4);
@@ -404,7 +404,7 @@ describe('antisense chain direction', () => {
 
     selectAllMonomers(editor);
 
-    const applySnakeLayoutSpy = jest.spyOn(
+    const applySnakeLayoutSpy = vi.spyOn(
       drawingEntitiesManager,
       'applySnakeLayout',
     );
@@ -423,7 +423,7 @@ describe('antisense chain direction', () => {
       );
     }
 
-    const initializeSpy = jest
+    const initializeSpy = vi
       .spyOn(editor.mode, 'initialize')
       .mockImplementation(() => new Command());
     reinitializeModeOperation.execute(editor.renderersContainer);
@@ -457,9 +457,9 @@ describe('antisense chain direction', () => {
 
     // The chain is still fully connected end to end: walking forward from
     // the untouched chain-start sugar reaches the untouched chain-end sugar.
-    // (Comparing .id rather than the monomer objects themselves: Jest's
-    // diff-printer chokes on BaseMonomer's internal Pool-backed fields when
-    // an object equality assertion fails, obscuring the real failure.)
+    // (Comparing .id rather than the monomer objects themselves: an object
+    // equality failure prints BaseMonomer's Pool-backed internal fields and
+    // buries the real difference in a very long diff.)
     expect(visitedChain[visitedChain.length - 1].id).toBe(
       antisenseNucleotides[0].sugar.id,
     );

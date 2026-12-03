@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import {
   CoreEditor,
   MACROMOLECULES_BOND_TYPES,
@@ -34,13 +35,13 @@ import {
   createRenderersManager,
 } from '../../../../helpers/dom';
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+global.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest.fn().mockReturnValue({
+SVGElement.prototype.getBBox = vi.fn().mockReturnValue({
   x: 0,
   y: 0,
   width: 12,
@@ -125,7 +126,7 @@ describe('SequenceRenderer', () => {
   afterEach(() => {
     SequenceRenderer.clear();
     document.body.innerHTML = '';
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('does not duplicate sequence bond paths when re-rendering via startNewSequence', () => {
@@ -172,9 +173,9 @@ describe('SequenceRenderer', () => {
     );
     const scanSpies = chainsCollection.chains.flatMap((chain) =>
       chain.subChains.flatMap(({ nodes }) => [
-        jest.spyOn(nodes, 'indexOf'),
-        jest.spyOn(nodes, 'includes'),
-        jest.spyOn(nodes, 'slice'),
+        vi.spyOn(nodes, 'indexOf'),
+        vi.spyOn(nodes, 'includes'),
+        vi.spyOn(nodes, 'slice'),
       ]),
     );
     try {
@@ -194,7 +195,7 @@ describe('SequenceRenderer', () => {
     setupCyclicTwoPeptideStructure();
     const [monomer] = [...editor.drawingEntitiesManager.monomers.values()];
     const renderer = monomer.renderer as BaseSequenceItemRenderer;
-    const lengthSpy = jest.spyOn(SequenceViewModel.prototype, 'length', 'get');
+    const lengthSpy = vi.spyOn(SequenceViewModel.prototype, 'length', 'get');
 
     try {
       renderer.show();

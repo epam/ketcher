@@ -3,7 +3,6 @@
 // import { FormatterFactory } from 'application/formatters';
 // import { Ketcher } from 'application/ketcher';
 // import { StructService } from 'domain/services';
-// import { mock } from 'jest-mock-extended';
 import { Ketcher } from 'application/ketcher';
 import type { StructService } from 'domain/services';
 import type { CoreEditor } from 'application/editor/Editor';
@@ -52,7 +51,7 @@ describe.skip('contructor()', () => {
 
 describe('Ketcher.setMolecule', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     resetEditorInstance();
     if (registeredKetcherId) {
       ketcherProvider.removeKetcherInstance(registeredKetcherId);
@@ -62,24 +61,25 @@ describe('Ketcher.setMolecule', () => {
   });
 
   it('preserves the current macromolecule canvas when conversion fails', async () => {
-    const deleteAllEntities = jest.fn();
+    const deleteAllEntities = vi.fn();
     const editor = {
       isSequenceEditInRNABuilderMode: false,
       isMacromoleculesMode: true,
+      ensureDefaultMonomersLibraryLoaded: vi.fn().mockResolvedValue(undefined),
       drawingEntitiesManager: { deleteAllEntities },
-      renderersContainer: { update: jest.fn() },
+      renderersContainer: { update: vi.fn() },
     } as unknown as CoreEditor;
     setEditorInstance(editor);
     const conversionError = new Error('FASTA conversion failed');
     const structService = {
-      convert: jest.fn().mockRejectedValue(conversionError),
+      convert: vi.fn().mockRejectedValue(conversionError),
     } as unknown as StructService;
     const ketcher = new Ketcher(structService, {} as never);
     registeredKetcherId = ketcher.id;
     ketcherProvider.addCoreEditorInstance(ketcher.id, editor);
     globalThis.isPolymerEditorTurnedOn = true;
-    jest.spyOn(EditorHistory, 'getInstance').mockReturnValue({
-      update: jest.fn(),
+    vi.spyOn(EditorHistory, 'getInstance').mockReturnValue({
+      update: vi.fn(),
     } as unknown as EditorHistory);
 
     await ketcher.setMolecule('>sequence\nACGT');
@@ -93,7 +93,7 @@ describe('Ketcher mode APIs', () => {
   const registeredKetcherIds: string[] = [];
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     resetEditorInstance();
     registeredKetcherIds.forEach((id) => {
       ketcherProvider.removeKetcherInstance(id);
@@ -105,12 +105,12 @@ describe('Ketcher mode APIs', () => {
     const createCoreEditor = (isLongSequence: boolean) => ({
       isLongSequence,
       events: {
-        selectMode: { dispatch: jest.fn() },
-        layoutModeChange: { dispatch: jest.fn() },
+        selectMode: { dispatch: vi.fn() },
+        layoutModeChange: { dispatch: vi.fn() },
       },
       modeEvents: {
-        switchToMacromoleculesMode: { dispatch: jest.fn() },
-        switchToMoleculesMode: { dispatch: jest.fn() },
+        switchToMacromoleculesMode: { dispatch: vi.fn() },
+        switchToMoleculesMode: { dispatch: vi.fn() },
       },
     });
     const firstCoreEditor = createCoreEditor(false);

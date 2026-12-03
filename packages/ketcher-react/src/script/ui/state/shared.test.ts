@@ -1,5 +1,6 @@
 import * as ketcherCore from 'ketcher-core';
 import type { CoreEditor } from 'ketcher-core';
+import type { Mock } from 'vitest';
 import {
   getFastaSequenceInputFormat,
   isLongSequenceFasta,
@@ -72,29 +73,29 @@ describe('getFastaSequenceInputFormat', () => {
 
 describe('loading a long FASTA sequence', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
-    jest.useRealTimers();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('preserves the current canvas when FASTA conversion fails', async () => {
     const macromoleculesEditor = {
       isMacromoleculesMode: true,
       isLongSequence: false,
-      zoomToStructuresIfNeeded: jest.fn(),
+      zoomToStructuresIfNeeded: vi.fn(),
     };
-    const deleteCanvas = jest
+    const deleteCanvas = vi
       .spyOn(ketcherCore, 'deleteAllEntitiesOnCanvas')
       .mockImplementation();
-    const parseAndAdd = jest
+    const parseAndAdd = vi
       .spyOn(ketcherCore, 'parseAndAddMacromoleculesOnCanvas')
       .mockRejectedValue(new Error('FASTA conversion failed'));
-    jest
-      .spyOn(ketcherCore.ketcherProvider, 'getCoreEditor')
-      .mockReturnValue(macromoleculesEditor as unknown as CoreEditor);
+    vi.spyOn(ketcherCore.ketcherProvider, 'getCoreEditor').mockReturnValue(
+      macromoleculesEditor as unknown as CoreEditor,
+    );
 
-    const dispatch = jest.fn();
+    const dispatch = vi.fn();
     const getState = () => ({
-      editor: { ketcherId: 'test-editor', errorHandler: jest.fn() },
+      editor: { ketcherId: 'test-editor', errorHandler: vi.fn() },
       server: {},
       options: { getServerSettings: () => ({}) },
     });
@@ -117,31 +118,31 @@ describe('loading a long FASTA sequence', () => {
     const macromoleculesEditor: {
       isMacromoleculesMode?: boolean;
       isLongSequence: boolean;
-      zoomToStructuresIfNeeded: jest.Mock;
+      zoomToStructuresIfNeeded: Mock;
       modeEvents: {
-        switchToMacromoleculesMode: { dispatch: jest.Mock };
+        switchToMacromoleculesMode: { dispatch: Mock };
       };
     } = {
       isLongSequence: false,
-      zoomToStructuresIfNeeded: jest.fn(),
+      zoomToStructuresIfNeeded: vi.fn(),
       modeEvents: {
-        switchToMacromoleculesMode: { dispatch: jest.fn() },
+        switchToMacromoleculesMode: { dispatch: vi.fn() },
       },
     };
-    const parseAndAdd = jest
+    const parseAndAdd = vi
       .spyOn(ketcherCore, 'parseAndAddMacromoleculesOnCanvas')
       .mockResolvedValue();
     macromoleculesEditor.isMacromoleculesMode = true;
-    jest.spyOn(ketcherCore, 'provideEditorInstance').mockImplementation(() => {
+    vi.spyOn(ketcherCore, 'provideEditorInstance').mockImplementation(() => {
       throw new Error('The active editor singleton must not be used');
     });
-    jest
-      .spyOn(ketcherCore.ketcherProvider, 'getCoreEditor')
-      .mockReturnValue(macromoleculesEditor as unknown as CoreEditor);
+    vi.spyOn(ketcherCore.ketcherProvider, 'getCoreEditor').mockReturnValue(
+      macromoleculesEditor as unknown as CoreEditor,
+    );
 
-    const dispatch = jest.fn();
+    const dispatch = vi.fn();
     const getState = () => ({
-      editor: { ketcherId: 'test-editor', errorHandler: jest.fn() },
+      editor: { ketcherId: 'test-editor', errorHandler: vi.fn() },
       server: {},
       options: { getServerSettings: () => ({}) },
     });
@@ -164,13 +165,13 @@ describe('loading a long FASTA sequence', () => {
 
   it('switches the editor registered for the loading Ketcher id', async () => {
     const listeners = new Set<() => void>();
-    const switchToMacromoleculesMode = jest.fn(() => {
+    const switchToMacromoleculesMode = vi.fn(() => {
       listeners.forEach((listener) => listener());
     });
     const macromoleculesEditor = {
       isMacromoleculesMode: false,
       isLongSequence: false,
-      zoomToStructuresIfNeeded: jest.fn(),
+      zoomToStructuresIfNeeded: vi.fn(),
       modeEvents: {
         switchToMacromoleculesMode: { dispatch: switchToMacromoleculesMode },
         macromoleculesModeActivated: {
@@ -179,16 +180,16 @@ describe('loading a long FASTA sequence', () => {
         },
       },
     };
-    const parseAndAdd = jest
+    const parseAndAdd = vi
       .spyOn(ketcherCore, 'parseAndAddMacromoleculesOnCanvas')
       .mockResolvedValue();
-    jest
-      .spyOn(ketcherCore.ketcherProvider, 'getCoreEditor')
-      .mockReturnValue(macromoleculesEditor as unknown as CoreEditor);
+    vi.spyOn(ketcherCore.ketcherProvider, 'getCoreEditor').mockReturnValue(
+      macromoleculesEditor as unknown as CoreEditor,
+    );
 
-    const dispatch = jest.fn();
+    const dispatch = vi.fn();
     const getState = () => ({
-      editor: { ketcherId: 'target-editor', errorHandler: jest.fn() },
+      editor: { ketcherId: 'target-editor', errorHandler: vi.fn() },
       server: {},
       options: { getServerSettings: () => ({}) },
     });
@@ -223,7 +224,7 @@ describe('loading a long FASTA sequence', () => {
     const macromoleculesEditor = {
       isMacromoleculesMode: false,
       isLongSequence: false,
-      zoomToStructuresIfNeeded: jest.fn(),
+      zoomToStructuresIfNeeded: vi.fn(),
       modeEvents: {
         switchToMacromoleculesMode: {
           dispatch: () =>
@@ -232,16 +233,16 @@ describe('loading a long FASTA sequence', () => {
         macromoleculesModeActivated: targetModeActivated,
       },
     };
-    const parseAndAdd = jest
+    const parseAndAdd = vi
       .spyOn(ketcherCore, 'parseAndAddMacromoleculesOnCanvas')
       .mockResolvedValue();
-    jest
-      .spyOn(ketcherCore.ketcherProvider, 'getCoreEditor')
-      .mockReturnValue(macromoleculesEditor as unknown as CoreEditor);
+    vi.spyOn(ketcherCore.ketcherProvider, 'getCoreEditor').mockReturnValue(
+      macromoleculesEditor as unknown as CoreEditor,
+    );
 
-    const dispatch = jest.fn();
+    const dispatch = vi.fn();
     const getState = () => ({
-      editor: { ketcherId: 'target-editor', errorHandler: jest.fn() },
+      editor: { ketcherId: 'target-editor', errorHandler: vi.fn() },
       server: {},
       options: { getServerSettings: () => ({}) },
     });

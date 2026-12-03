@@ -9,5 +9,5 @@ displayed without slashes in the preview (e.g., "3Phos", "5Phos").
 export const removeSlashesFromIdtAlias = (
   alias: string | undefined,
 ): string | undefined => {
-  return !alias ? alias : alias.replace(/^\/+/, '').replace(/\/+$/, '');
+  return alias ? alias.replace(/^\/+/, '').replace(/\/+$/, '') : alias;
 };

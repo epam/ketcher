@@ -898,7 +898,7 @@ export class SGroup {
   }
 
   static isSuperAtom(sGroup?: SGroup): boolean {
-    return !sGroup ? false : sGroup?.type === this.TYPES.SUP;
+    return sGroup ? sGroup?.type === this.TYPES.SUP : false;
   }
 
   static isDataSGroup(sGroup: SGroup): boolean {

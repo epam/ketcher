@@ -940,9 +940,9 @@ export class DrawingEntitiesManager {
 
   public getSelectedEntitiesCenter(): Vec2 | null {
     const bbox = this.getSelectedEntitiesBoundingBox();
-    return !bbox
-      ? null
-      : new Vec2(bbox.left + bbox.width / 2, bbox.top + bbox.height / 2);
+    return bbox
+      ? new Vec2(bbox.left + bbox.width / 2, bbox.top + bbox.height / 2)
+      : null;
   }
 
   public createDrawingEntityMovingCommand(

@@ -102,16 +102,16 @@ export class PolymerBond extends BaseBond {
   }
 
   public get isHorizontal() {
-    return !this.secondMonomer
-      ? false
-      : Math.abs(this.firstMonomer.position.y - this.secondMonomer.position.y) <
-          HalfMonomerSize;
+    return this.secondMonomer
+      ? Math.abs(this.firstMonomer.position.y - this.secondMonomer.position.y) <
+          HalfMonomerSize
+      : false;
   }
 
   public get isVertical() {
-    return !this.secondMonomer
-      ? false
-      : Math.abs(this.firstMonomer.position.x - this.secondMonomer.position.x) <
-          HalfMonomerSize;
+    return this.secondMonomer
+      ? Math.abs(this.firstMonomer.position.x - this.secondMonomer.position.x) <
+          HalfMonomerSize
+      : false;
   }
 }

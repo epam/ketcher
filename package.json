@@ -89,7 +89,8 @@
     "yarn": "YARN IS NO LONGER USED, PLEASE USE NPM\nConversion instructions can be found in DEVNOTES.md"
   },
   "overrides": {
-    "nth-check": "^2.1.1"
+    "nth-check": "^2.1.1",
+    "cross-spawn": "^7.1.0"
   },
   "dependencies": {
     "@playwright/test": "^1.65.0",
@@ -97,8 +98,8 @@
     "minimatch": "^11.0.1",
     "playwright": "^1.65.0",
     "playwright-core": "^1.65.0",
-    "react-router": "^8.3.0",
-    "react-router-dom": "^7.18.2",
+    "react-router": "^8.5.3",
+    "react-router-dom": "^7.18.7",
     "serve-handler": "^6.1.7"
   }
 }

@@ -90,9 +90,9 @@ function hasSelectedNonMonomerStructure(
   if (selection?.bonds?.length) {
     return selection.bonds.some((bondId) => {
       const bond = struct.bonds.get(bondId);
-      return !bond
-        ? false
-        : !monomerAtomIds.has(bond.begin) || !monomerAtomIds.has(bond.end);
+      return bond
+        ? !monomerAtomIds.has(bond.begin) || !monomerAtomIds.has(bond.end)
+        : false;
     });
   }
 
@@ -144,7 +144,7 @@ export const isItemInSelection = ({
 
     default: {
       return (
-        item.map in selection &&
+        Object.hasOwn(selection, item.map) &&
         Array.isArray(selection[item.map]) &&
         selection[item.map].includes(item.id)
       );

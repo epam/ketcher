@@ -62,15 +62,15 @@ describe('connection drawing hit targets', () => {
       screen.getByTestId('monomer-to-atom-hit-area'),
     ];
     // Both renderer modes use data-testid="bond" on the body.
-    polymerElements
-      .slice(0, 2)
-      .forEach((element) => element.setAttribute('data-testid', 'bond'));
+    polymerElements.slice(0, 2).forEach((element) => {
+      element.dataset.testid = 'bond';
+    });
     const polymerPointerEvents = polymerElements.map(
       (element) => getComputedStyle(element).pointerEvents,
     );
 
     expect(getComputedStyle(hitArea).pointerEvents).not.toBe('none');
-    canvas.setAttribute('data-drawing-connection', '');
+    canvas.dataset.drawingConnection = '';
 
     expect(getComputedStyle(bond).pointerEvents).toBe('none');
     expect(getComputedStyle(hitArea).pointerEvents).toBe('none');
@@ -90,7 +90,7 @@ describe('connection drawing hit targets', () => {
     hitArea.replaceWith(replacement);
     expect(getComputedStyle(replacement).pointerEvents).toBe('none');
 
-    canvas.removeAttribute('data-drawing-connection');
+    delete canvas.dataset.drawingConnection;
     expect(getComputedStyle(bond).pointerEvents).not.toBe('none');
     expect(getComputedStyle(replacement).pointerEvents).not.toBe('none');
     expect(

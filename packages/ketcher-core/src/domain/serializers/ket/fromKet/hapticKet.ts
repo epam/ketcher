@@ -156,7 +156,7 @@ export function addAttachmentGroupsToStruct(
           attachmentGroupId === undefined ||
           !atomIds ||
           atomIds.length < 2 ||
-          atomIds.some((atomId) => atomId === undefined)
+          atomIds.includes(undefined)
         ) {
           return;
         }

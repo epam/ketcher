@@ -7,9 +7,9 @@ export const INSTRUCTIONS_DIR = '.github/instructions';
 
 const SEVERITIES = ['blocker', 'major', 'nit'];
 const STATUSES = ['proposed', 'approved', 'active', 'moved-to-lint', 'retired'];
-const EMITTED_STATUSES = ['approved', 'active'];
-const MACHINE_ENFORCERS = ['lint', 'tsc', 'Danger'];
-const PLAIN_ENFORCERS = ['tsc', 'test', 'Danger', 'AI', 'human'];
+const EMITTED_STATUSES = new Set(['approved', 'active']);
+const MACHINE_ENFORCERS = new Set(['lint', 'tsc', 'Danger']);
+const PLAIN_ENFORCERS = new Set(['tsc', 'test', 'Danger', 'AI', 'human']);
 const REQUIRED_FIELDS = [
   'Scope',
   'Severity',
@@ -96,8 +96,8 @@ export function renderInstructions(rules, rulesPath) {
 
 function isEmitted(rule) {
   return (
-    EMITTED_STATUSES.includes(rule.status) &&
-    !MACHINE_ENFORCERS.includes(rule.enforcedBy.kind)
+    EMITTED_STATUSES.has(rule.status) &&
+    !MACHINE_ENFORCERS.has(rule.enforcedBy.kind)
   );
 }
 
@@ -293,7 +293,7 @@ function toRule(block, file, findings) {
     const value = text('Enforced by');
     const lint = LINT_ENFORCER.exec(value);
     if (lint) enforcedBy = { kind: 'lint', rule: lint[1] };
-    else if (PLAIN_ENFORCERS.includes(value)) enforcedBy = { kind: value };
+    else if (PLAIN_ENFORCERS.has(value)) enforcedBy = { kind: value };
     else
       fail(
         'rule-bad-value',

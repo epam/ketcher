@@ -101,7 +101,7 @@ test('each finding gets its own run; only confirmed findings are kept', async ()
   const inputs = [];
   const run = async ({ input }) => {
     inputs.push(input);
-    const answer = answers[inputs.length - 1];
+    const answer = answers.at(inputs.length - 1);
     return { costUsd: 0, durationMs: 1, models: [], ...answer };
   };
   const result = await runVerification({

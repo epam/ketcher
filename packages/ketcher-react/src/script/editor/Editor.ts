@@ -547,7 +547,7 @@ class Editor implements KetcherEditor {
     this.render = new Render(this.render.clientArea, {
       microModeScale: SCALE,
       ...this.render.userOptions,
-      ...(value ?? {}),
+      ...value,
     });
     this.updateToolAfterOptionsChange(wasViewOnlyEnabled);
     this.render.setMolecule(struct);
@@ -917,9 +917,9 @@ class Editor implements KetcherEditor {
   ]);
 
   private static isBondSuitableForAttachmentPoint(bond: Bond) {
-    return bond.type !== Bond.PATTERN.TYPE.SINGLE
-      ? false
-      : this.suitableAttachmentPointStereoTypes.has(bond.stereo);
+    return bond.type === Bond.PATTERN.TYPE.SINGLE
+      ? this.suitableAttachmentPointStereoTypes.has(bond.stereo)
+      : false;
   }
 
   /**
@@ -1004,7 +1004,7 @@ class Editor implements KetcherEditor {
     }
 
     const halfBond = struct.halfBonds.get(neighborHalfBondId);
-    return !halfBond ? null : (struct.bonds.get(halfBond.bid) ?? null);
+    return halfBond ? (struct.bonds.get(halfBond.bid) ?? null) : null;
   }
 
   public get isMonomerCreationWizardEnabled() {
@@ -4185,7 +4185,7 @@ class Editor implements KetcherEditor {
     switch (eventName) {
       case 'change': {
         const subscribeFuncWrapper = (action: unknown) => {
-          customOnChangeHandler(action as unknown, handler);
+          customOnChangeHandler(action, handler);
         };
         subscriber.handler = subscribeFuncWrapper;
         ketcherProvider

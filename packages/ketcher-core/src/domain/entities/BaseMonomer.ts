@@ -521,9 +521,9 @@ export abstract class BaseMonomer extends DrawingEntity {
       .filter((_, sgroup) => sgroup.isSuperatomWithoutLabel)
       ?.get(0);
 
-    return !superatomWithoutLabel
-      ? []
-      : superatomWithoutLabel.getAttachmentPoints();
+    return superatomWithoutLabel
+      ? superatomWithoutLabel.getAttachmentPoints()
+      : [];
   }
 
   public getAttachmentPointDictFromAtoms(): AttachmentPointsToBonds {

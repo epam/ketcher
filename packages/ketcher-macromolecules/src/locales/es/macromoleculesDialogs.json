@@ -74,6 +74,16 @@
       "deleteAllHydrogenBondsConfirm": "Eliminar todos los enlaces de hidrógeno provocará la separación de dos cadenas. ¿Deseas continuar?",
       "nucleotidesCount": "{count} nucleótidos",
       "elementsCount": "{count} elementos"
+    },
+    "monomerLibrary": {
+      "revertOnCanvasTitle": "Monómero presente en el lienzo",
+      "revertOnCanvasMessage": "Revertir el monómero en la biblioteca no cambiará las instancias del monómero presentes en el lienzo. ¿Deseas continuar?",
+      "revertInPresetTitle": "El monómero participa en un preajuste",
+      "revertInPresetMessage": "Revertir este monómero cambiará los preajustes de la biblioteca en los que participa. ¿Deseas continuar?",
+      "revertOnCanvasAndInPresetTitle": "Monómero presente en el lienzo y que participa en un preajuste",
+      "revertOnCanvasAndInPresetMessage": "Revertir el monómero no cambiará sus instancias presentes en el lienzo, pero cambiará todos los preajustes de la biblioteca en los que participa. ¿Deseas continuar?",
+      "revertBlockedByPresetErrorTitle": "El monómero participa en un preajuste",
+      "revertBlockedByPresetErrorMessage": "No se permite revertir porque el monómero predeterminado de la biblioteca no puede participar en los mismos preajustes, ya que carece de los puntos de unión necesarios."
     }
   },
   "settings": {

@@ -155,18 +155,18 @@ To draw/edit bonds you can:
 
 ### Haptic bonds
 
-Haptic bonds can be drawn between two atoms (η¹) as long as one of them is a transition metal, lanthanoid, or an actinoid. Or between mentioned metals and an **attachment group**.
+Haptic bonds can be drawn between two atoms (η¹) as long as one of them is a transition metal, lanthanoid, or an actinoid. They can also be drawn between the mentioned metals and an **attachment group**.
 
-An **attachment group** is created by selecting the atom that should belong it in and choosing the option form the context menu:
+An **attachment group** is created by selecting the atom that should belong to it and choosing the option from the context menu:
 
 <img src=images/Haptic-bonds-3.22..png width = "200"/>
 
-The **attachment group** is visible on canvas until the user draws a haptic bond by picking the _Haptic bond tool_:
+The **attachment group** is visible on canvas until the user draws a haptic bond by picking the _Haptic Bond tool_:
 
-<img src=images/Haptic-bonds-2-3.22..png width = "150"/>
-<img src=images/Haptic-bonds-3-3.22..png width = "150"/>
+<img src=images/Haptic-bonds-2-3.22..png width = "100"/>
+<img src=images/Haptic-bonds-3-3.22..png width = "100"/>
 
-They can also be removed using the context menu:
+An **Attachment group** can also be removed using the context menu:
 
 <img src=images/Haptic-bonds-4-3.22..png width = "250"/>
 

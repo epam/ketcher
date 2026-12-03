@@ -76,15 +76,17 @@ function readPPTXStructures(buffer: ArrayBuffer): string[] {
   const cfb = CFB.read(new Uint8Array(buffer), { type: 'array' });
   const structures: string[] = [];
   cfb.FullPaths.forEach((path) => {
-    if (path.endsWith('.bin')) {
-      const ole = CFB.find(cfb, path);
-      if (!ole) return;
-      const sdf = CFB.find(CFB.parse(ole.content), 'CONTENTS');
-      if (!sdf) return;
-      const base64String = arrayBufferToBase64(sdf.content);
-      if (base64String.startsWith('VmpDRDAxMDAEAw')) {
-        structures.push(base64String);
-      }
+    if (!path.endsWith('.bin')) {
+      return;
+    }
+
+    const ole = CFB.find(cfb, path);
+    if (!ole) return;
+    const sdf = CFB.find(CFB.parse(ole.content), 'CONTENTS');
+    if (!sdf) return;
+    const base64String = arrayBufferToBase64(sdf.content);
+    if (base64String.startsWith('VmpDRDAxMDAEAw')) {
+      structures.push(base64String);
     }
   });
   return structures;
@@ -107,19 +109,22 @@ function throughFileReader(file: FileWithMsClose): Promise<FileContent> {
       const { result } = rd;
       let content: FileContent;
       switch (fileType) {
-        case CDX:
+        case CDX: {
           content = String(result).split(',').at(-1) ?? '';
           break;
-        case PPTX:
+        }
+        case PPTX: {
           content = {
             structures:
               result instanceof ArrayBuffer ? readPPTXStructures(result) : [],
             isPPTX: true,
           };
           break;
-        default:
+        }
+        default: {
           content = typeof result === 'string' ? result : '';
           break;
+        }
       }
       if (file.msClose) file.msClose();
       resolve(content);
@@ -129,15 +134,18 @@ function throughFileReader(file: FileWithMsClose): Promise<FileContent> {
       reject(new Error(`Failed to read file: ${file.name}`));
     };
     switch (fileType) {
-      case CDX:
+      case CDX: {
         rd.readAsDataURL(file);
         break;
-      case PPTX:
+      }
+      case PPTX: {
         rd.readAsArrayBuffer(file);
         break;
-      default:
+      }
+      default: {
         rd.readAsText(file, 'UTF-8');
         break;
+      }
     }
   });
 }

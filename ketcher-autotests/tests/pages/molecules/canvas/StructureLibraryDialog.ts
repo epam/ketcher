@@ -77,6 +77,14 @@ export const StructureLibraryDialog = (page: Page) => {
   const pageObject = {
     ...locators,
 
+    getSaltsAndSolventsItem(item: SaltsAndSolventsTabItems) {
+      return getElement(item);
+    },
+
+    getSaltsAndSolventsPreview(item: SaltsAndSolventsTabItems) {
+      return getElement(item).locator('svg');
+    },
+
     async closeWindow() {
       await locators.closeWindowButton.click();
     },

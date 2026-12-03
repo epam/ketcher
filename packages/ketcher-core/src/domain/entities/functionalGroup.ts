@@ -33,9 +33,7 @@ const isSaltOrSolvent = (moleculeName: string): boolean => {
 };
 
 const getSGroupBonds = (molecule: Struct, sgroup: SGroup): number[] => {
-  const atoms = sgroup.allAtoms
-    ? [...molecule.atoms.keys()]
-    : (sgroup.atoms as number[]);
+  const atoms = sgroup.allAtoms ? [...molecule.atoms.keys()] : sgroup.atoms;
   const bonds: number[] = [];
 
   molecule.bonds.forEach((bond, bid) => {
@@ -100,7 +98,7 @@ export class FunctionalGroup {
     id: number,
   ) {
     const rgroupAttachmentPoint = molecule.rgroupAttachmentPoints.get(id);
-    assert(rgroupAttachmentPoint != null);
+    assert(rgroupAttachmentPoint != undefined);
     const attachedAtom = rgroupAttachmentPoint.atomId;
     return this.atomsInFunctionalGroup(molecule.functionalGroups, attachedAtom);
   }
@@ -221,7 +219,7 @@ export class FunctionalGroup {
     struct: Struct,
   ) {
     const bond = struct.bonds.get(halfBond.bid);
-    assert(bond != null);
+    assert(bond != undefined);
     return this.isBondInContractedFunctionalGroup(
       bond,
       struct.sgroups,
@@ -240,10 +238,12 @@ export class FunctionalGroup {
       }
     } else {
       functionalGroups.forEach((fg) => {
-        if (fg.relatedSGroupId === sgroup) {
-          isFunctionalGroup = true;
-          isExpanded = fg.isExpanded;
+        if (fg.relatedSGroupId !== sgroup) {
+          return;
         }
+
+        isFunctionalGroup = true;
+        isExpanded = fg.isExpanded;
       });
     }
     return !isExpanded && isFunctionalGroup;
@@ -252,7 +252,7 @@ export class FunctionalGroup {
   readonly #sgroup: SGroup;
 
   constructor(sgroup: SGroup) {
-    assert(sgroup != null);
+    assert(sgroup != undefined);
 
     this.#sgroup = sgroup;
     sgroup.setFunctionalGroup(this);

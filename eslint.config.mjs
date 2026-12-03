@@ -21,15 +21,13 @@ import {
 } from './scripts/eslint-invariants-rules.mjs';
 
 const sanitizeGlobals = (source) => {
-  if (!source || typeof source !== 'object') {
-    return {};
-  }
-
-  return Object.fromEntries(
-    Object.entries(source).filter(([name]) =>
-      /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name),
-    ),
-  );
+  return !source || typeof source !== 'object'
+    ? {}
+    : Object.fromEntries(
+        Object.entries(source).filter(([name]) =>
+          /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name),
+        ),
+      );
 };
 
 const defaults = [
@@ -140,6 +138,15 @@ const defaults = [
       'testing-library/no-unnecessary-act': 'off',
       'react-you-might-not-need-an-effect/no-chain-state-updates': 'off',
       'react-you-might-not-need-an-effect/no-event-handler': 'off',
+    },
+  },
+  {
+    files: ['demo/src/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: {
+        KetcherAPI: 'readonly',
+        KetcherFunctions: 'readonly',
+      },
     },
   },
   {

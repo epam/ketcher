@@ -117,33 +117,7 @@ export const IconButton = ({
   </button>
 );
 
-export const Button = ({
-  children,
-  testId,
-  testid,
-  dataTestId,
-  iconName: _iconName,
-  isActive: _isActive,
-  primary: _primary,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  testId?: string;
-  testid?: string;
-  dataTestId?: string;
-  iconName?: string;
-  isActive?: boolean;
-  primary?: boolean;
-}) => (
-  <button
-    type="button"
-    {...props}
-    {...(testId ? { 'data-testid': testId } : {})}
-    {...(testid ? { 'data-testid': testid } : {})}
-    {...(dataTestId ? { 'data-testid': dataTestId } : {})}
-  >
-    {children}
-  </button>
-);
+export const Button = IconButton;
 
 export const Input = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
   <input {...props} />

@@ -38,7 +38,6 @@ import {
 import {
   LibraryNameType,
   FAVORITE_ITEMS_UNIQUE_KEYS,
-  NoNaturalAnalogueGroupTitle,
   NoNaturalAnalogueGroupCode,
   DNA_TEMPLATE_NAME_PART,
   RNA_TEMPLATE_NAME_PART,
@@ -194,7 +193,10 @@ export const librarySlice: Slice = createSlice({
         FAVORITE_ITEMS_UNIQUE_KEYS,
       ) ?? []) as string[];
 
-      if (state.favorites[key]) {
+      const favorite = Object.hasOwn(state.favorites, key)
+        ? state.favorites[key]
+        : undefined;
+      if (favorite) {
         delete state.favorites[key];
         localStorageWrapper.setItem(
           FAVORITE_ITEMS_UNIQUE_KEYS,
@@ -290,10 +292,20 @@ export const selectAmbiguousMonomersInCategory = (
   let groupedAmbiguousMonomerLibraryItems: GroupedAmbiguousMonomerLibraryItemType[] =
     [];
 
+  const ambiguousGroupKeyByName: Partial<Record<MonomerGroups, string>> = {
+    [MonomerGroups.SUGARS]: 'macromolecules:library.ambiguousGroup.sugars',
+    [MonomerGroups.PHOSPHATES]:
+      'macromolecules:library.ambiguousGroup.phosphates',
+    [MonomerGroups.PEPTIDES]:
+      'macromolecules:library.ambiguousGroup.aminoAcids',
+    [MonomerGroups.NUCLEOTIDES]:
+      'macromolecules:library.ambiguousGroup.nucleotides',
+  };
+
   if (libraryGroupName === MonomerGroups.BASES) {
     groupedAmbiguousMonomerLibraryItems = [
       {
-        groupTitle: 'Ambiguous Bases',
+        groupTitle: 'macromolecules:library.ambiguousGroup.bases',
         groupItems: ambiguousMonomerLibraryItems.filter((libraryItem) => {
           return (
             isAmbiguousMonomerLibraryItem(libraryItem) &&
@@ -310,7 +322,7 @@ export const selectAmbiguousMonomersInCategory = (
         }),
       },
       {
-        groupTitle: 'Ambiguous DNA Bases',
+        groupTitle: 'macromolecules:library.ambiguousGroup.dnaBases',
         groupItems: ambiguousMonomerLibraryItems.filter((libraryItem) => {
           return (
             isAmbiguousMonomerLibraryItem(libraryItem) &&
@@ -321,7 +333,7 @@ export const selectAmbiguousMonomersInCategory = (
         }),
       },
       {
-        groupTitle: 'Ambiguous RNA Bases',
+        groupTitle: 'macromolecules:library.ambiguousGroup.rnaBases',
         groupItems: ambiguousMonomerLibraryItems.filter((libraryItem) => {
           return (
             isAmbiguousMonomerLibraryItem(libraryItem) &&
@@ -334,7 +346,9 @@ export const selectAmbiguousMonomersInCategory = (
     ];
   } else {
     groupedAmbiguousMonomerLibraryItems.push({
-      groupTitle: `Ambiguous ${libraryGroupName}`,
+      groupTitle:
+        ambiguousGroupKeyByName[libraryGroupName] ??
+        'macromolecules:library.ambiguousGroup.chem',
       groupItems: ambiguousMonomerLibraryItems,
     });
   }
@@ -654,9 +668,13 @@ export const selectFilteredMonomers = createSelector(
         }
       })
       .map((item: MonomerOrAmbiguousType) => {
+        const key = getMonomerUniqueKey(item);
+        const favorite = Object.hasOwn(favorites, key)
+          ? favorites[key]
+          : undefined;
         return {
           ...item,
-          favorite: !!favorites[getMonomerUniqueKey(item)],
+          favorite: Boolean(favorite),
         };
       });
   },
@@ -673,7 +691,7 @@ export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
       const code =
         monomerItem.props.MonomerNaturalAnalogCode ||
         NoNaturalAnalogueGroupCode;
-      if (!result[code]) {
+      if (!Object.hasOwn(result, code)) {
         result[code] = [];
       }
       result[code].push({
@@ -682,7 +700,7 @@ export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
       });
       return result;
     },
-    {},
+    Object.create(null),
   );
 
   const sortedPreparedData = Object.entries(preparedData).reduce(
@@ -699,7 +717,7 @@ export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
       result[code] = sortedMonomers;
       return result;
     },
-    {},
+    Object.create(null),
   );
 
   // generate list of monomer groups
@@ -709,10 +727,7 @@ export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
 
   return sortedGroupCodes.reduce((result, code) => {
     const group: Group = {
-      groupTitle:
-        code === NoNaturalAnalogueGroupCode
-          ? NoNaturalAnalogueGroupTitle
-          : code,
+      groupTitle: code,
       groupItems: [],
     };
     sortedPreparedData[code].forEach((item: MonomerItemType) => {

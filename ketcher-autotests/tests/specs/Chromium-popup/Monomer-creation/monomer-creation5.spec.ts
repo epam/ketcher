@@ -44,7 +44,6 @@ import { Sugar } from '@tests/pages/constants/monomers/Sugars';
 import { Phosphate } from '@tests/pages/constants/monomers/Phosphates';
 import { Nucleotide } from '@tests/pages/constants/monomers/Nucleotides';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
-import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
 import {
   MicroBondType,
   MicroBondTool,
@@ -1249,11 +1248,6 @@ test(`24. Verify that options/toolbar icons are now enabled for atoms in create 
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
-
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
   expect(
@@ -1288,11 +1282,6 @@ test(`25. Verify that right-click menu Delete option works correct for atoms in 
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
-
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
   await ContextMenu(page, targetAtom).click(MicroAtomOption.Delete);
@@ -1325,11 +1314,6 @@ test(`26. Verify that in create monomer wizard: In the right-click menu, Edit op
   await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
@@ -1383,7 +1367,6 @@ test(`27. Verify that in create monomer wizard: for bonds in the right-click men
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -1465,7 +1448,6 @@ test(`28. Verify that in create monomer wizard: in the right-click menu, Edit op
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -1596,11 +1578,6 @@ test(`31. Verify that in create monomer wizard: it is possible to change atom us
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
-
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
   await RightToolbar(page).periodicTable();
@@ -1634,11 +1611,6 @@ test(`32. Verify that in create monomer wizard: it is possible to change atom us
   await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
@@ -1707,7 +1679,6 @@ test(`34. Verify that in create monomer wizard: it is possible to put molecules 
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 600, 250);
@@ -1844,7 +1815,6 @@ test(`38. Verify that in create monomer wizard: user can add bonds to molecule a
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -1890,7 +1860,6 @@ test(`39. Verify that in create monomer wizard: user can add bonds using Chain t
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -1929,11 +1898,6 @@ test(`40. Verify that in create monomer wizard: user can use Charge plus and Cha
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
-
   const targetAtomBr = getAtomLocator(page, { atomLabel: 'Br' }).first();
   const targetAtomN = getAtomLocator(page, { atomLabel: 'N' }).first();
   await LeftToolbar(page).chargePlus();
@@ -1961,15 +1925,14 @@ test(`41. Verify that in create monomer wizard: user can use Copy, Paste, Cut bu
    *      4. Press Create Monomer button
    *      5. Select all structure and press Cut button
    *      6. Verify that molecule got removed from canvas
-   *      7. Press Paste button and verify that Error message dialog appears
-   *      8. Close Error message dialog and paste molecule using keyboard shortcut
-   *      9. Verify that molecule got pasted on canvas
-   *      10. Select all structure and press Copy button
-   *      11. Select all structure and erase it from canvas
-   *      12. Verify that molecule got removed from canvas
-   *      13. Paste molecule using keyboard shortcut
-   *      14. Verify that molecule got pasted on canvas
-   *      15. Discard created monomer
+   *      7. Paste molecule using keyboard shortcut
+   *      8. Verify that molecule got pasted on canvas
+   *      9. Select all structure and press Copy button
+   *      10. Select all structure and erase it from canvas
+   *      11. Verify that molecule got removed from canvas
+   *      12. Paste molecule using keyboard shortcut
+   *      13. Verify that molecule got pasted on canvas
+   *      14. Discard created monomer
    *
    * Version 3.9
    */
@@ -1979,7 +1942,6 @@ test(`41. Verify that in create monomer wizard: user can use Copy, Paste, Cut bu
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -1994,10 +1956,6 @@ test(`41. Verify that in create monomer wizard: user can use Copy, Paste, Cut bu
   await expect(targetBond).not.toBeVisible();
 
   await MoleculesTopToolbar(page).paste();
-  await expect(ErrorMessageDialog(page).window).toBeVisible();
-  await ErrorMessageDialog(page).close();
-
-  await pasteFromClipboardByKeyboard(page);
   await clickOnCanvas(page, 0, 0, { from: 'canvasCenter' });
 
   await expect(targetAtom).toBeVisible();

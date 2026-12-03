@@ -2409,6 +2409,8 @@ export class DrawingEntitiesManager {
     this.micromoleculesHiddenEntities.rxnArrows = new Pool();
     this.micromoleculesHiddenEntities.rxnPluses = new Pool();
     this.micromoleculesHiddenEntities.multitailArrows = new Pool();
+    // Each fragment struct already carries the attachment points of its atoms.
+    this.micromoleculesHiddenEntities.rgroupAttachmentPoints = new Pool();
   }
 
   public clearMicromoleculesHiddenEntities() {

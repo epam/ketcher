@@ -53,9 +53,15 @@ const createEditor = (struct = new Struct()) => {
   const editor = Object.create(Editor.prototype) as Editor;
   Object.assign(editor, {
     ketcherId: 'wizard-test',
-    render: { ctab: { molecule: struct }, monomerCreationState: null },
+    monomerWizardMacroAtomIds: new Map(),
+    render: {
+      ctab: { molecule: struct, clearVisels: vi.fn() },
+      monomerCreationState: null,
+    },
     event: { monomerWizardStateChange: new Subscription<boolean>() },
     struct: vi.fn((value?: Struct) => value ?? struct),
+    update: vi.fn(),
+    hoverIcon: { create: vi.fn() },
     selection: vi.fn(),
     tool: vi.fn(),
     unsubscribeFromChangeEventInMonomerCreationWizard: vi.fn(),

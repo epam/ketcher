@@ -133,13 +133,14 @@ export const getConnectionAttachmentPointsForRnaPresetComponent = (
 };
 
 /**
-Returns all inter-component connection atom IDs for the RNA preset.
-Each boundary atom is included so both ends of every connection are visible.
+Returns inter-component connection atom IDs. A component uses its own AP names.
+For the full canvas, both ends are included and shared AP names get display keys.
 */
 export const getConnectionAttachmentPointAtomIdsForRnaPreset = (
   wizardState: RnaPresetWizardState,
   struct: Struct,
   phosphatePosition?: PhosphatePosition,
+  componentKey?: RnaPresetComponentKey,
 ): Map<AttachmentPointName, [number, number]> => {
   const result = new Map<AttachmentPointName, [number, number]>();
   const seenAtomIds = new Set<number>();
@@ -152,9 +153,15 @@ export const getConnectionAttachmentPointAtomIdsForRnaPreset = (
   let fallbackIdx = 0;
 
   const addConnectionAtom = (
+    component: RnaPresetComponentKey,
     apName: AttachmentPointName,
     atomIds: [number, number],
   ) => {
+    if (componentKey) {
+      if (componentKey === component) result.set(apName, atomIds);
+      return;
+    }
+
     const [atomId] = atomIds;
     if (seenAtomIds.has(atomId)) {
       return;
@@ -188,8 +195,14 @@ export const getConnectionAttachmentPointAtomIdsForRnaPreset = (
         : bond.end;
       const baseAtomId = baseAtoms.includes(bond.begin) ? bond.begin : bond.end;
 
-      addConnectionAtom(AttachmentPointName.R1, [baseAtomId, sugarAtomId]);
-      addConnectionAtom(AttachmentPointName.R3, [sugarAtomId, baseAtomId]);
+      addConnectionAtom('base', AttachmentPointName.R1, [
+        baseAtomId,
+        sugarAtomId,
+      ]);
+      addConnectionAtom('sugar', AttachmentPointName.R3, [
+        sugarAtomId,
+        baseAtomId,
+      ]);
     }
   }
 
@@ -210,8 +223,11 @@ export const getConnectionAttachmentPointAtomIdsForRnaPreset = (
       const { sugar: sugarApName, phosphate: phosphateApName } =
         getRequiredAttachmentPointsForPhosphatePosition(phosphatePosition);
 
-      addConnectionAtom(sugarApName, [sugarAtomId, phosphateAtomId]);
-      addConnectionAtom(phosphateApName, [phosphateAtomId, sugarAtomId]);
+      addConnectionAtom('sugar', sugarApName, [sugarAtomId, phosphateAtomId]);
+      addConnectionAtom('phosphate', phosphateApName, [
+        phosphateAtomId,
+        sugarAtomId,
+      ]);
     }
   }
 

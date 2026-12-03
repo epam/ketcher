@@ -15,11 +15,14 @@
  ***************************************************************************/
 
 import { KetcherLogger } from './KetcherLogger';
+import { isEqual } from 'lodash';
 import type { LayoutMode } from 'application/editor/modes/types';
 import type { ValenceMode } from 'application/settings/types';
 
 export const KETCHER_SAVED_SETTINGS_KEY = 'ketcher_editor_saved_settings';
 export const KETCHER_SAVED_OPTIONS_KEY = 'ketcher-opts';
+
+const MONOMER_LIBRARY_LOCK = `${KETCHER_SAVED_SETTINGS_KEY}:rna-preset-save`;
 
 export type EditorLineLength = Record<
   Exclude<LayoutMode, 'flex-layout-mode'>,
@@ -68,6 +71,7 @@ export class SettingsManager {
   private static disableCustomQueryValue?: boolean;
   private static persistMonomerLibraryUpdatesValue = true;
   private static valenceModeValue: ValenceMode = 'default';
+  private static appliedMonomerLibraryUpdatesValue?: readonly string[];
 
   static getSettings(): SavedSettings {
     try {
@@ -216,14 +220,50 @@ export class SettingsManager {
     });
   }
 
-  static addMonomerLibraryUpdate(newUpdate: string) {
+  /** The persisted journal last replayed or saved by the page's Core library. */
+  static get appliedMonomerLibraryUpdates(): readonly string[] | undefined {
+    return this.appliedMonomerLibraryUpdatesValue;
+  }
+
+  static set appliedMonomerLibraryUpdates(
+    updates: readonly string[] | undefined,
+  ) {
+    this.appliedMonomerLibraryUpdatesValue = updates?.slice();
+  }
+
+  static async withMonomerLibraryLock<T>(
+    update: () => T | Promise<T>,
+  ): Promise<T> {
+    const locks = globalThis.navigator?.locks;
+    return this.persistMonomerLibraryUpdates && locks
+      ? locks.request(MONOMER_LIBRARY_LOCK, update)
+      : update();
+  }
+
+  static assertMonomerLibraryJournalCurrent(updates?: readonly string[]): void {
+    const appliedUpdates = this.appliedMonomerLibraryUpdates;
+    if (
+      this.persistMonomerLibraryUpdates &&
+      appliedUpdates !== undefined &&
+      !isEqual(updates ?? this.monomerLibraryUpdates, appliedUpdates)
+    ) {
+      throw new Error(
+        'The monomer library has changed in another tab. Reload the editor before making changes.',
+      );
+    }
+  }
+
+  static addMonomerLibraryUpdate(newUpdate: string, onPersisted?: () => void) {
     const updates = this.monomerLibraryUpdates;
     if (updates.includes(newUpdate)) {
       return;
     }
 
+    const isApplied = isEqual(updates, this.appliedMonomerLibraryUpdates);
     updates.push(newUpdate);
     this.monomerLibraryUpdates = updates;
+    if (isApplied) this.appliedMonomerLibraryUpdates = updates;
+    onPersisted?.();
   }
 
   static get persistMonomerLibraryUpdates(): boolean {

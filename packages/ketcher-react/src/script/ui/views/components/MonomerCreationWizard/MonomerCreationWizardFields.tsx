@@ -4,6 +4,7 @@ import { Icon, IconButton } from 'components';
 import {
   type AtomLabel,
   type AttachmentPointName,
+  type RnaPresetComponentKey,
   ketcherProvider,
 } from 'ketcher-core';
 import {
@@ -39,6 +40,7 @@ import { getMonomerPropertyVisibility } from './MonomerCreationWizardFields.util
 import { useTranslation } from 'react-i18next';
 
 interface IMonomerCreationWizardFieldsProps {
+  componentKey?: RnaPresetComponentKey;
   wizardState: WizardState;
   assignedAttachmentPoints: Map<AttachmentPointName, [number, number]>;
   readonlyAttachmentPoints?: Array<{
@@ -70,6 +72,7 @@ const MonomerCreationWizardFields = (
   const editor = ketcher.editor as Editor;
   const {
     wizardState,
+    componentKey,
     assignedAttachmentPoints,
     readonlyAttachmentPoints = [],
     onChangeModificationTypes,
@@ -246,6 +249,7 @@ const MonomerCreationWizardFields = (
           <div className={styles.attachmentPoints}>
             {[...assignedAttachmentPoints.entries()].map(([name, atomPair]) => (
               <AttachmentPoint
+                componentKey={componentKey}
                 name={name}
                 editor={editor}
                 onNameChange={handleAttachmentPointNameChange}

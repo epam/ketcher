@@ -15,6 +15,7 @@ import {
   CREATE_MONOMER_TOOL_NAME,
   getAttachmentPointLabel,
   getAttachmentPointNumberFromLabel,
+  isValidRnaPresetCopyCode,
   isValidBilnAlias,
   isValidHelmAlias,
   KetcherLogger,
@@ -93,11 +94,15 @@ import { buildAssignedAttachmentPointsMap } from './MonomerCreationWizard.utils'
 import { useTranslation } from 'react-i18next';
 import i18n from 'src/i18n/i18n';
 import {
+  autoAssignPropertiesForHiddenMonomer,
+  getDefaultRnaComponentCode,
   getOtherLibraryMonomers,
   hasMonomerFieldCollision,
   isValidMonomerName,
 } from './MonomerCreationWizardFields.utils';
 import { saveLibraryMonomer } from './MonomerCreationWizard.library';
+import { getInitialRnaPresetWizardState } from './MonomerCreationWizard.preset';
+import { prepareRnaPresetSave } from './MonomerCreationWizard.presetSave';
 
 const getInitialWizardState = (
   type = KetMonomerClass.CHEM,
@@ -133,12 +138,20 @@ wizard state.
 type MonomerCreationWizardInitialState = {
   initialValues?: MonomerCreationInitialValues;
   hasDefaultAttachmentPoints?: boolean;
+  isPreset?: boolean;
 };
 
 const getInitialWizardStateForEdit = ({
   initialValues,
   hasDefaultAttachmentPoints,
+  isPreset,
 }: MonomerCreationWizardInitialState): WizardState => {
+  if (isPreset) {
+    return {
+      ...initialWizardState,
+      values: { ...initialWizardState.values, type: 'rnaPreset' },
+    };
+  }
   if (!initialValues) {
     if (!hasDefaultAttachmentPoints) {
       return initialWizardState;
@@ -233,23 +246,6 @@ const initialRnaPresetWizardState: RnaPresetWizardState = {
       phosphate: false,
     },
   },
-};
-
-const getComponentSuffix = (componentType: KetMonomerClass): string => {
-  switch (componentType) {
-    case KetMonomerClass.Base: {
-      return 'B';
-    }
-    case KetMonomerClass.Sugar: {
-      return 'S';
-    }
-    case KetMonomerClass.Phosphate: {
-      return 'P';
-    }
-    default: {
-      return '';
-    }
-  }
 };
 
 const presetTypeLabelKey: Partial<Record<KetMonomerClass, string>> = {
@@ -436,6 +432,16 @@ const rnaPresetWizardReducer = (
     };
   }
 
+  if (action.type === 'SetModificationTypes') {
+    return {
+      ...state,
+      [action.rnaComponentKey]: {
+        ...state[action.rnaComponentKey],
+        modificationTypes: action.modificationTypes,
+      },
+    };
+  }
+
   if (!action.rnaComponentKey) {
     return state;
   }
@@ -484,6 +490,13 @@ const rnaPresetWizardReducer = (
       ...state,
       [rnaComponentKey]: wizardReducer(state[rnaComponentKey], restAction),
     };
+
+    if (
+      restAction.type === 'SetFieldValue' &&
+      restAction.fieldId === 'naturalAnalogue'
+    ) {
+      updatedState[rnaComponentKey].modificationTypes = [];
+    }
 
     // Track manual symbol modifications
     if (
@@ -544,7 +557,10 @@ const rnaPresetWizardReducer = (
             values: {
               ...updatedState.base.values,
               symbol: newPresetCode
-                ? newPresetCode + getComponentSuffix(KetMonomerClass.Base)
+                ? getDefaultRnaComponentCode(
+                    newPresetCode,
+                    KetMonomerClass.Base,
+                  )
                 : '',
             },
           },
@@ -559,7 +575,10 @@ const rnaPresetWizardReducer = (
             values: {
               ...updatedState.sugar.values,
               symbol: newPresetCode
-                ? newPresetCode + getComponentSuffix(KetMonomerClass.Sugar)
+                ? getDefaultRnaComponentCode(
+                    newPresetCode,
+                    KetMonomerClass.Sugar,
+                  )
                 : '',
             },
           },
@@ -574,7 +593,10 @@ const rnaPresetWizardReducer = (
             values: {
               ...updatedState.phosphate.values,
               symbol: newPresetCode
-                ? newPresetCode + getComponentSuffix(KetMonomerClass.Phosphate)
+                ? getDefaultRnaComponentCode(
+                    newPresetCode,
+                    KetMonomerClass.Phosphate,
+                  )
                 : '',
             },
           },
@@ -612,40 +634,15 @@ const hasAllMandatoryPropertiesFilled = (values: WizardValues): boolean => {
   return true;
 };
 
-const autoAssignPropertiesForHiddenMonomer = (
-  values: WizardValues,
-  presetCode: string,
-): WizardValues => {
-  const suffix = getComponentSuffix(values.type as KetMonomerClass);
-  const autoCode = `${presetCode}${suffix}`;
-
-  return {
-    ...values,
-    // Use auto-generated code if symbol is empty or only whitespace
-    symbol: values.symbol?.trim() || autoCode,
-    // Use auto-generated name if name is empty or only whitespace
-    name: values.name?.trim() || autoCode,
-    // For bases, default to 'X' if naturalAnalogue is empty or whitespace
-    // For other types, clear whitespace-only values
-    naturalAnalogue:
-      values.type === KetMonomerClass.Base
-        ? values.naturalAnalogue?.trim() || NO_NATURAL_ANALOGUE
-        : values.naturalAnalogue?.trim() || '',
-  };
-};
-
 const validateInputs = (
+  libraryMonomers: MonomerItemType[],
   values: WizardValues,
   shouldSkipUniquenessChecks = false,
   shouldSkipMandatoryCheck = false,
   originalMonomerItem?: MonomerItemType,
   initialName?: string,
 ) => {
-  const editor = provideEditorInstance();
-  const library = getOtherLibraryMonomers(
-    editor.monomersLibrary,
-    originalMonomerItem,
-  );
+  const library = getOtherLibraryMonomers(libraryMonomers, originalMonomerItem);
   const errors: Partial<Record<WizardFormFieldId, boolean>> = {};
   const notifications = new Map<WizardNotificationId, WizardNotification>();
   const optionalFields = new Set(['aliasHELM', 'aliasBILN', 'name']);
@@ -962,12 +959,15 @@ const MonomerCreationWizardInternal = ({
       initialValues: monomerCreationState.editInstanceInitialValues,
       hasDefaultAttachmentPoints:
         monomerCreationState.hasDefaultAttachmentPoints,
+      isPreset: Boolean(monomerCreationState.presetInitialValues),
     },
     getInitialWizardStateForEdit,
   );
   const [rnaPresetWizardState, rnaPresetWizardStateDispatch] = useReducer(
     rnaPresetWizardReducer,
-    initialRnaPresetWizardState,
+    monomerCreationState,
+    (state) =>
+      getInitialRnaPresetWizardState(state, initialRnaPresetWizardState),
   );
 
   const [attachmentPointEditPopupData, setAttachmentPointEditPopupData] =
@@ -998,7 +998,11 @@ const MonomerCreationWizardInternal = ({
   const [isSaving, setIsSaving] = useState(false);
   const [phosphatePosition, setPhosphatePosition] = useState<
     '3' | '5' | undefined
-  >();
+  >(() => {
+    const position =
+      monomerCreationState.presetInitialValues?.initialValues.phosphatePosition;
+    return position === 'left' ? '5' : position === 'right' ? '3' : undefined;
+  });
   /**
   Stores user-overridden leaving atom labels for connection (readonly)
   attachment points, keyed by "<componentKey>:<apName>" to handle cases
@@ -1006,7 +1010,24 @@ const MonomerCreationWizardInternal = ({
   */
   const [connectionLeavingAtoms, setConnectionLeavingAtoms] = useState<
     Map<string, AtomLabel>
-  >(new Map());
+  >(() => new Map(monomerCreationState.rnaConnectionLeavingAtoms));
+  const presetSaveInputs = JSON.stringify({
+    preset: {
+      name: rnaPresetWizardState.preset.name,
+      properties: rnaPresetWizardState.preset.properties,
+    },
+    components: (['sugar', 'base', 'phosphate'] as const).map((role) => ({
+      values: rnaPresetWizardState[role].values,
+      modificationTypes: rnaPresetWizardState[role].modificationTypes,
+      structure: rnaPresetWizardState[role].structure,
+    })),
+    phosphatePosition,
+    connectionLeavingAtoms: [...connectionLeavingAtoms],
+  });
+  const presetSaveInputsRef = useRef(presetSaveInputs);
+  useLayoutEffect(() => {
+    presetSaveInputsRef.current = presetSaveInputs;
+  }, [presetSaveInputs]);
   const [
     hasActiveRnaPresetAtomValidationErrors,
     setHasActiveRnaPresetAtomValidationErrors,
@@ -1361,7 +1382,7 @@ const MonomerCreationWizardInternal = ({
   const { assignedAttachmentPoints } = monomerCreationState;
 
   const autoPhosphatePosition = useMemo(() => {
-    if (!isRnaPresetType) {
+    if (!isRnaPresetType || monomerCreationState.presetInitialValues) {
       return;
     }
 
@@ -1406,6 +1427,7 @@ const MonomerCreationWizardInternal = ({
     );
   }, [
     isRnaPresetType,
+    monomerCreationState.presetInitialValues,
     assignedAttachmentPoints,
     rnaPresetWizardState.phosphate.structure,
     rnaPresetWizardState.sugar.structure,
@@ -1487,6 +1509,7 @@ const MonomerCreationWizardInternal = ({
     const { values: valuesToSave } = currentWizardState;
     const { errors: inputsErrors, notifications: inputsNotifications } =
       validateInputs(
+        provideEditorInstance().monomersLibrary,
         valuesToSave,
         false,
         false,
@@ -1563,6 +1586,15 @@ const MonomerCreationWizardInternal = ({
   const validateRnaPresetWizard = (
     assignedAttachmentPointsByMonomer: AssignedAttachmentPointsByMonomerType,
   ) => {
+    const coreEditor = provideEditorInstance(ketcherId);
+    if (!coreEditor) {
+      dispatch(
+        showSnackbarNotification(
+          'The RNA preset editor is no longer available.',
+        ),
+      );
+      return false;
+    }
     let canSaveMonomers = true;
     const componentsToValidate: Array<{
       name: Exclude<RnaPresetWizardStateFieldId, 'preset'>;
@@ -1715,12 +1747,27 @@ const MonomerCreationWizardInternal = ({
     // check rna preset code
     const presetCode = rnaPresetWizardState.preset.name?.trim();
     if (presetCode) {
-      // Validate preset code format (only letters, numbers, hyphens, underscores, asterisks)
+      // Newly assigned preset codes must use the allowed characters.
       const presetCodeRegex = /^[a-zA-Z0-9-_*]+$/;
-      if (presetCodeRegex.test(presetCode)) {
+      const presetInitialValues = monomerCreationState.presetInitialValues;
+      const hasUnchangedPresetCode =
+        (presetInitialValues?.mode === 'all' ||
+          presetInitialValues?.mode === 'library') &&
+        presetCode === presetInitialValues.sourcePreset.properties.name;
+      if (
+        hasUnchangedPresetCode ||
+        presetCodeRegex.test(presetCode) ||
+        isValidRnaPresetCopyCode(
+          rnaPresetWizardState.preset.name,
+          presetInitialValues?.mode ?? 'create',
+          presetInitialValues?.sourcePreset?.properties.name,
+        )
+      ) {
         // Validate preset code uniqueness (only if format is valid)
-        const coreEditor = provideEditorInstance();
-        if (coreEditor?.checkIfPresetCodeExists(presetCode)) {
+        if (
+          !monomerCreationState.presetInitialValues &&
+          coreEditor.checkIfPresetCodeExists(presetCode)
+        ) {
           canSaveMonomers = false;
           rnaPresetWizardStateDispatch({
             type: 'SetErrors',
@@ -1802,6 +1849,12 @@ const MonomerCreationWizardInternal = ({
       const wizardState = componentToValidate.wizardState;
       const rnaComponentKey = componentToValidate.name;
 
+      if (
+        monomerCreationState.presetInitialValues &&
+        !wizardState.structure?.atoms?.length
+      )
+        return;
+
       if (!wizardState.structure) {
         KetcherLogger.error('Monomer structure is undefined');
 
@@ -1825,10 +1878,21 @@ const MonomerCreationWizardInternal = ({
       // but still validate format/characters of any user-entered values.
       const hasMandatoryProperties =
         hasAllMandatoryPropertiesFilled(valuesToSave);
+      const initialMonomerItem =
+        monomerCreationState.presetInitialValues?.initialValues[rnaComponentKey]
+          ?.monomerItem;
 
       // Skip uniqueness checks for RNA preset components - they are saved as hidden monomers
       const { errors: inputsErrors, notifications: inputsNotifications } =
-        validateInputs(valuesToSave, true, !hasMandatoryProperties);
+        validateInputs(
+          coreEditor.monomersLibrary,
+          valuesToSave,
+          true,
+          !hasMandatoryProperties,
+          initialMonomerItem,
+          initialMonomerItem?.props.MonomerFullName ??
+            initialMonomerItem?.props.Name,
+        );
       if (Object.keys(inputsErrors).length > 0) {
         canSaveMonomers = false;
         rnaPresetWizardStateDispatch({
@@ -1914,6 +1978,44 @@ const MonomerCreationWizardInternal = ({
     editor.setProblematicAttachmentPoints(new Set());
     editor.setProblematicAtoms(new Set());
     setHasActiveRnaPresetAtomValidationErrors(false);
+
+    if (monomerCreationState.presetInitialValues) {
+      const points: AssignedAttachmentPointsByMonomerType = new Map();
+      getRnaPresetComponentKeysToSave(rnaPresetWizardState).forEach((role) => {
+        points.set(
+          rnaPresetWizardState[role],
+          new Map(monomerCreationState.rnaComponentAttachmentPoints?.get(role)),
+        );
+      });
+      if (!validateRnaPresetWizard(points)) return;
+      try {
+        const prepared = prepareRnaPresetSave(
+          editor,
+          rnaPresetWizardState,
+          points,
+          phosphatePosition,
+          connectionLeavingAtoms,
+        );
+        await finishMonomerCreation(
+          [...prepared.components.values()].map(({ data }) => data),
+          {
+            presetSave: prepared,
+            phosphatePosition,
+            isPresetSaveCurrent: () =>
+              presetSaveInputsRef.current === presetSaveInputs,
+          },
+        );
+      } catch (error) {
+        dispatch(
+          showSnackbarNotification(
+            error instanceof Error
+              ? error.message
+              : 'Unable to save RNA preset.',
+          ),
+        );
+      }
+      return;
+    }
 
     let monomersToSave = isRnaPresetType
       ? getRnaPresetComponentKeysToSave(rnaPresetWizardState).map(
@@ -2158,8 +2260,11 @@ const MonomerCreationWizardInternal = ({
         symbol: valuesToSave.symbol,
         name: valuesToSave.name || valuesToSave.symbol,
         naturalAnalogue: valuesToSave.naturalAnalogue,
-        modificationTypes:
-          modificationTypes.length > 0 ? modificationTypes : undefined,
+        modificationTypes: isRnaPresetType
+          ? monomerToSave.modificationTypes
+          : modificationTypes.length > 0
+            ? modificationTypes
+            : undefined,
         aliasHELM: valuesToSave.aliasHELM,
         aliasBILN: valuesToSave.aliasBILN,
         structure,
@@ -2445,9 +2550,15 @@ used to prefill the form when editing an existing monomer) as a prop and
 seed its initial reducer state synchronously on mount.
 */
 const MonomerCreationWizard = () => {
+  const { ketcherId } = useAppContext();
   const monomerCreationState = useSelector(editorMonomerCreationStateSelector);
 
-  if (!provideEditorInstance() || !monomerCreationState) {
+  if (
+    !monomerCreationState ||
+    !provideEditorInstance(
+      monomerCreationState.presetInitialValues ? ketcherId : undefined,
+    )
+  ) {
     return null;
   }
 

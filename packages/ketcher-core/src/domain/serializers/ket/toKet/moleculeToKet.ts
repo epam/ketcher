@@ -101,15 +101,16 @@ function atomToKet(source: Atom, monomer?: BaseMonomer): KetAtomNode {
   const result: KetAtomNode = {};
 
   if (source.label !== 'L#') {
-    ifDef(
-      result,
-      'label',
-      monomer && source.label === 'R#'
-        ? monomer.monomerItem.props.MonomerCaps?.[
-            getAttachmentPointLabelWithBinaryShift(source.rglabel ?? 0)
-          ]
-        : source.label,
-    );
+    let label: string | undefined = source.label;
+    if (monomer && source.label === 'R#') {
+      const capLabel =
+        monomer.monomerItem.props.MonomerCaps?.[
+          getAttachmentPointLabelWithBinaryShift(source.rglabel ?? 0)
+        ];
+      // Preserve the export of legacy R-group nodes without references.
+      label = capLabel ?? (source.rglabel === 0 ? undefined : source.label);
+    }
+    ifDef(result, 'label', label);
     // reaction
     ifDef(result, 'mapping', source.aam, 0);
   } else if (source.atomList) {

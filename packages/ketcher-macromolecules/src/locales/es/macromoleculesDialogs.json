@@ -52,8 +52,10 @@
     "delete": "Eliminar",
     "modifyAminoAcids": "Modificar aminoácidos",
     "rnaContextMenu": {
-      "duplicateAndEdit": "Duplicar y editar...",
-      "edit": "Editar...",
+      "duplicateAndEdit": "Duplicar y editar en el constructor de ARN...",
+      "edit": "Editar en el constructor de ARN...",
+      "editInWizard": "Editar en el asistente...",
+      "duplicateAndEditInWizard": "Duplicar y editar en el asistente...",
       "deletePreset": "Eliminar preajuste"
     },
     "selectedMonomers": {

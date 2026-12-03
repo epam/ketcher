@@ -24,7 +24,7 @@ import type { Struct } from 'domain/entities/struct';
 import type { AtomAttributes } from 'domain/entities/atom';
 import type { selectionKeys } from './shared/constants';
 import type { PipelineSubscription, Subscription } from 'subscription';
-import type { IRnaPreset } from './tools/Tool';
+import type { IRnaPreset, RnaPhosphatePosition } from './tools/Tool';
 import type {
   MonomerOrAmbiguousType,
   AttachmentPointName,
@@ -39,6 +39,83 @@ export type MonomerCreationWizardRequest = {
   monomer?: BaseMonomer;
   libraryItem?: MonomerItemType;
 };
+
+export type RnaPresetComponentInitialValues = {
+  // Detached component data; AP atom IDs belong to monomerItem.struct.
+  monomerItem: MonomerItemType;
+  assignedAttachmentPoints: ReadonlyMap<
+    AttachmentPointName,
+    readonly [number, number]
+  >;
+};
+
+export type RnaPresetComposition<T> = { sugar: T } & (
+  | {
+      base: T;
+      phosphate?: never;
+      phosphatePosition?: never;
+    }
+  | {
+      base?: T;
+      phosphate: T;
+      phosphatePosition: RnaPhosphatePosition;
+    }
+);
+
+export type RnaPresetWizardSource = {
+  /** Stable library identity, independent of the displayed preset Code. */
+  id: string;
+  properties: Omit<
+    IRnaPreset,
+    'id' | 'base' | 'sugar' | 'phosphate' | 'phosphatePosition' | 'connections'
+  > & { name: string };
+};
+
+export type RnaPresetCanvasTarget =
+  | {
+      editorType: EditorType.Micromolecules;
+      sgroupIds: RnaPresetComposition<number>;
+    }
+  | {
+      editorType: EditorType.Macromolecules;
+      monomerIds: RnaPresetComposition<BaseMonomer['id']>;
+    };
+
+export type RnaPresetCreationWizardRequest = {
+  kind: 'preset';
+  initialValues: RnaPresetComposition<RnaPresetComponentInitialValues>;
+} & (
+  | {
+      origin: 'canvas';
+      mode: 'create';
+      sourcePreset?: never;
+      targets: readonly [RnaPresetCanvasTarget];
+    }
+  | {
+      origin: 'canvas';
+      mode: 'instance';
+      sourcePreset: RnaPresetWizardSource;
+      targets: readonly [RnaPresetCanvasTarget];
+    }
+  | {
+      origin: 'canvas';
+      mode: 'all';
+      sourcePreset: RnaPresetWizardSource;
+      targets: readonly [RnaPresetCanvasTarget, ...RnaPresetCanvasTarget[]];
+    }
+  | {
+      origin: 'library';
+      mode: 'library';
+      sourcePreset: RnaPresetWizardSource;
+      targets: readonly RnaPresetCanvasTarget[];
+    }
+  | {
+      origin: 'library';
+      mode: 'duplicate';
+      sourcePreset: RnaPresetWizardSource;
+      targets: readonly [];
+    }
+);
 
 export type CreateBondViaModalPayload = {
   firstMonomer: BaseMonomer;
@@ -185,8 +262,11 @@ export interface Editor {
   focusCliparea: () => void;
   closeMonomerCreationWizard: () => void;
   openMonomerCreationWizardFromMacro: (
-    request: MonomerCreationWizardRequest,
-    onFinish: (isCanvasSaved: boolean) => void,
+    request: MonomerCreationWizardRequest | RnaPresetCreationWizardRequest,
+    onFinish: (
+      isCanvasSaved: boolean,
+      completePreset?: () => void,
+    ) => void | Promise<void>,
   ) => void;
   ketcherId: string;
   isMonomerCreationWizardActive: boolean;

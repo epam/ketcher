@@ -357,6 +357,7 @@ class StructEditor extends Component<StructEditorProps, StructEditorState> {
       'options',
       'onInit',
       'onSelectionChange',
+      'onMonomerWizardStateChange',
       'onElementEdit',
       'onEnhancedStereoEdit',
       'onQuickEdit',

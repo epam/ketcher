@@ -30,6 +30,23 @@ export * from './shared/coordinates';
 export * from './shared/customEvents';
 export * from './editor.types';
 export * from './Editor';
+export {
+  getRnaPresetCopyCode,
+  isValidRnaPresetCopyCode,
+} from './rnaPresetLibrary';
+export type {
+  RnaPresetLibraryUpdate,
+  RnaPresetLibraryUpdateContext,
+} from './rnaPresetLibrary';
+export {
+  createMicroRnaPresetRecognizer,
+  findExactRnaPreset,
+  getLibraryComposition,
+  hasSameRnaPresetComponent,
+  hasSameRnaPresetComposition,
+  recognizeMicroRnaPreset,
+} from './rnaPresetRecognition';
+export type { RnaPresetRecognition } from './rnaPresetRecognition';
 export * from './editorSingleton';
 export * from './shared/sort';
 export * from './EditorHistory';

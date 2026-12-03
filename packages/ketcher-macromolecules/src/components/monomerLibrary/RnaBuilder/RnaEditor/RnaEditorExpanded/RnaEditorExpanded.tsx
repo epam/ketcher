@@ -66,6 +66,7 @@ import {
   scrollToSelectedPreset,
 } from 'components/monomerLibrary/RnaBuilder/RnaEditor/RnaEditorScroll';
 import { getMonomerUniqueKey } from 'state/library';
+import { getRnaPresetKey } from 'helpers/getPreset';
 import { selectEditor, isRnaBuilderSequenceEditMode } from 'state/common';
 import {
   ChangeEvent,
@@ -321,7 +322,7 @@ export const RnaEditorExpanded = ({
 
   const scrollToActiveItemInLibrary = (selectedGroup, selectedMonomer) => {
     if (selectedGroup === RnaBuilderPresetsItem.Presets) {
-      scrollToSelectedPreset(newPreset?.name);
+      scrollToSelectedPreset(newPreset?.name, newPreset?.id);
       if (newPreset) {
         editor?.events.selectPreset.dispatch(newPreset);
       }
@@ -584,11 +585,17 @@ export const RnaEditorExpanded = ({
     };
 
     const presetWithSameName = presets.find(
-      (preset) => preset.name === presetName,
+      (preset) =>
+        preset.name === presetName &&
+        getRnaPresetKey(preset) !==
+          getRnaPresetKey({
+            id: newPreset.id,
+            name: activePreset.nameInList,
+          }),
     );
     if (
       presetWithSameName &&
-      activePreset.nameInList !== presetWithSameName.name
+      (!newPreset.id || activePreset.nameInList !== presetName)
     ) {
       dispatch(setUniqueNameError(presetName));
       return;
@@ -599,7 +606,7 @@ export const RnaEditorExpanded = ({
       editor?.events.selectPreset.dispatch(presetToSave);
     }
     scheduleLibraryScroll(() => {
-      scrollToSelectedPreset(presetName);
+      scrollToSelectedPreset(presetName, presetToSave.id);
     }, 0);
     resetRnaBuilder(dispatch);
   };

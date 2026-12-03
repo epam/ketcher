@@ -26,6 +26,8 @@ import {
 import { StyledActionButton } from 'components/modal/Delete/styledComponents';
 import styled from '@emotion/styled';
 import { selectEditor } from 'state/common';
+import { openErrorModal } from 'state/modal';
+import { KetTemplateType, SettingsManager } from 'ketcher-core';
 
 export interface Props {
   onClose: () => void;
@@ -53,10 +55,30 @@ const Delete = ({ isModalOpen, onClose }: Props) => {
 
   const deleteHandler = () => {
     onCloseCallback();
-    dispatch(deletePreset(activePresetForContextMenu));
-    dispatch(setIsEditMode(false));
-    dispatch(createNewPreset());
-    editor?.events.selectPreset.dispatch(null);
+    void SettingsManager.withMonomerLibraryLock(() => {
+      const parsedJson = editor?.monomersLibraryParsedJson;
+      if (parsedJson && activePresetForContextMenu.id) {
+        const presetRef = parsedJson.root.templates.find(({ $ref }) => {
+          const template = parsedJson[$ref];
+          return (
+            template?.type === KetTemplateType.MONOMER_GROUP_TEMPLATE &&
+            template.id === activePresetForContextMenu.id
+          );
+        });
+        if (presetRef) {
+          SettingsManager.assertMonomerLibraryJournalCurrent();
+          editor?.removePresetFromLibrary(presetRef.$ref);
+        }
+      }
+      dispatch(deletePreset(activePresetForContextMenu));
+      dispatch(setIsEditMode(false));
+      dispatch(createNewPreset());
+      editor?.events.selectPreset.dispatch(null);
+    }).catch((error: unknown) => {
+      dispatch(
+        openErrorModal(error instanceof Error ? error.message : String(error)),
+      );
+    });
   };
 
   return (

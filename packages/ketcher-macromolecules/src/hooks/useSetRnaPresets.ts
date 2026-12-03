@@ -34,7 +34,12 @@ function useSetRnaPresets() {
         : editor.defaultRnaPresetsLibraryItems
     ).filter((preset) => !preset.hidden);
     const defaultPresets: IRnaPreset[] = [
-      ...getPresets(monomersLibrary, defaultPresetsTemplates, true),
+      ...getPresets(
+        monomersLibrary,
+        defaultPresetsTemplates,
+        true,
+        editor.monomersLibraryParsedJson,
+      ),
     ];
     let customLabeledPresets = getCachedCustomRnaPresets();
     let customPresets: IRnaPreset[] = [];
@@ -43,18 +48,28 @@ function useSetRnaPresets() {
     );
 
     if (customLabeledPresets) {
+      const presetsNames = new Set([
+        ...presetsDefaultNames,
+        ...customLabeledPresets.map((preset) => preset.name),
+      ]);
       // If preset with the same name already exists:
       //   add '_Copy' (again and again) to custom preset, and update in LocalStorage
       for (const customLabeledPreset of customLabeledPresets) {
+        if (
+          customLabeledPreset.id ||
+          !presetsDefaultNames.has(customLabeledPreset.name)
+        )
+          continue;
         let i = 0;
         let presetUniqName = customLabeledPreset.name;
 
-        while (presetsDefaultNames.has(presetUniqName)) {
+        while (presetsNames.has(presetUniqName)) {
           i++;
           presetUniqName = `${customLabeledPreset.name}${'_Copy'.repeat(i)}`;
         }
 
         if (presetUniqName !== customLabeledPreset.name) {
+          presetsNames.add(presetUniqName);
           setCachedCustomRnaPreset({
             ...customLabeledPreset,
             name: presetUniqName,
@@ -64,7 +79,15 @@ function useSetRnaPresets() {
 
       customLabeledPresets =
         getCachedCustomRnaPresets() ?? customLabeledPresets;
-      customPresets = getPresets(monomersLibrary, customLabeledPresets);
+      customPresets = getPresets(
+        monomersLibrary,
+        customLabeledPresets,
+        false,
+        editor.monomersLibraryParsedJson,
+      ).filter(
+        (preset) =>
+          !preset.id || !defaultPresets.some((item) => item.id === preset.id),
+      );
     }
 
     dispatch(loadMonomerLibrary(monomersLibrary));

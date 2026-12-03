@@ -1,4 +1,9 @@
-import type { AttachmentPointName, FunctionalGroup } from 'ketcher-core';
+import type {
+  AttachmentPointName,
+  FunctionalGroup,
+  RnaPresetCreationWizardRequest,
+} from 'ketcher-core';
+import type * as Macromolecules from 'ketcher-macromolecules';
 import type { TriggerEvent, PredicateParams } from 'react-contexify';
 import type { Selection } from '../../../../editor/Editor';
 
@@ -14,8 +19,18 @@ export enum CONTEXT_MENU_ID {
   FOR_ATTACHMENT_POINT_LABEL = 'context-menu-for-attachment-point-label',
 }
 
+export interface RnaPresetMenuState {
+  recognition: NonNullable<
+    ReturnType<typeof Macromolecules.getRnaPresetRecognition>
+  >;
+  getRequest: (
+    mode: 'create' | 'instance' | 'all',
+  ) => RnaPresetCreationWizardRequest | undefined;
+}
+
 interface BaseContextMenuProps {
   id: string;
+  rnaPresetMenu?: RnaPresetMenuState;
 }
 
 interface WithExtraItems {

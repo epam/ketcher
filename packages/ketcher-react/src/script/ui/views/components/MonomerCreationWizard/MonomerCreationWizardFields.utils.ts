@@ -1,9 +1,55 @@
 import {
   isAmbiguousMonomerLibraryItem,
   KetMonomerClass,
+  NO_NATURAL_ANALOGUE,
   type MonomerItemType,
   type MonomerOrAmbiguousType,
 } from 'ketcher-core';
+import type { WizardValues } from './MonomerCreationWizard.types';
+
+export const getComponentSuffix = (componentType: KetMonomerClass): string => {
+  switch (componentType) {
+    case KetMonomerClass.Base:
+      return 'B';
+    case KetMonomerClass.Sugar:
+      return 'S';
+    case KetMonomerClass.Phosphate:
+      return 'P';
+    default:
+      return '';
+  }
+};
+
+export const getDefaultRnaComponentCode = (
+  presetCode: string,
+  componentType: KetMonomerClass,
+) =>
+  presetCode.replace(/[^a-zA-Z0-9_*-]/g, '') +
+  getComponentSuffix(componentType);
+
+export const autoAssignPropertiesForHiddenMonomer = (
+  values: WizardValues,
+  presetCode: string,
+): WizardValues => {
+  const autoCode = getDefaultRnaComponentCode(
+    presetCode,
+    values.type as KetMonomerClass,
+  );
+
+  return {
+    ...values,
+    // Use auto-generated code if symbol is empty or only whitespace
+    symbol: values.symbol?.trim() || autoCode,
+    // Use auto-generated name if name is empty or only whitespace
+    name: values.name?.trim() || autoCode,
+    // For bases, default to 'X' if naturalAnalogue is empty or whitespace
+    // For other types, clear whitespace-only values
+    naturalAnalogue:
+      values.type === KetMonomerClass.Base
+        ? values.naturalAnalogue?.trim() || NO_NATURAL_ANALOGUE
+        : values.naturalAnalogue?.trim() || '',
+  };
+};
 
 export const isNaturalAnalogueRequired = (
   type: KetMonomerClass | 'rnaPreset' | undefined,

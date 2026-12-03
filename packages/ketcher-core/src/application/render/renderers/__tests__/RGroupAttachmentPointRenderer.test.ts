@@ -2,6 +2,7 @@ import { type Mock } from 'vitest';
 import { RGroupAttachmentPointRenderer } from '../RGroupAttachmentPointRenderer';
 import { Vec2 } from 'domain/entities/vec2';
 import type { Atom } from 'domain/entities/CoreAtom';
+import { BondType } from 'domain/entities/CoreBond';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
 
 // The renderer's direction/numbering logic reads the singleton's viewModel
@@ -40,13 +41,18 @@ function isNumberingRequired() {
 }
 
 describe('RGroupAttachmentPointRenderer direction vector', () => {
-  it('points directly opposite a single bonded neighbor', () => {
-    // A single bond has only one half-edge, so the "largest sector" wraps
-    // all the way around (2π) back to that same bond's own angle - see
-    // ViewModel.getLargestSectorFromAtomNeighbours. Bisecting that full
-    // circle from the bond's angle (0) lands exactly opposite it (π).
+  it('offsets 120 degrees from a single bonded neighbor, matching micro mode', () => {
+    // An atom with exactly one bond is a special case ported from micro
+    // mode's `getAttachmentDirectionForOnlyOneBond`: it offsets from that
+    // bond's angle rather than bisecting the "largest open sector", which
+    // for a single bond is the full circle (2π) and would otherwise land
+    // exactly opposite it (π).
+    const atom = mockAtom(0, 0);
+    const halfEdge = { angle: 0, bond: { type: BondType.Single } };
+
     (provideEditorInstance as Mock).mockReturnValue({
       viewModel: {
+        atomsToHalfEdges: new Map([[atom, [halfEdge]]]),
         getLargestSectorFromAtomNeighbours: () => ({
           neighborAngle: 0,
           largestAngle: 2 * Math.PI,
@@ -54,15 +60,39 @@ describe('RGroupAttachmentPointRenderer direction vector', () => {
       },
     });
 
-    const direction = calculateDirectionVector(mockAtom(0, 0));
+    const direction = calculateDirectionVector(atom);
+    const expectedAngle = (2 * Math.PI) / 3;
+
+    expect(direction.x).toBeCloseTo(Math.cos(expectedAngle));
+    expect(direction.y).toBeCloseTo(Math.sin(expectedAngle));
+  });
+
+  it('offsets 180 degrees from a single triple-bonded neighbor', () => {
+    const atom = mockAtom(0, 0);
+    const halfEdge = { angle: 0, bond: { type: BondType.Triple } };
+
+    (provideEditorInstance as Mock).mockReturnValue({
+      viewModel: {
+        atomsToHalfEdges: new Map([[atom, [halfEdge]]]),
+        getLargestSectorFromAtomNeighbours: () => ({
+          neighborAngle: 0,
+          largestAngle: 2 * Math.PI,
+        }),
+      },
+    });
+
+    const direction = calculateDirectionVector(atom);
 
     expect(direction.x).toBeCloseTo(-1);
     expect(direction.y).toBeCloseTo(0, 5);
   });
 
   it('defaults to a fixed direction for an atom with no neighbors', () => {
+    const atom = mockAtom(0, 0);
+
     (provideEditorInstance as Mock).mockReturnValue({
       viewModel: {
+        atomsToHalfEdges: new Map(),
         getLargestSectorFromAtomNeighbours: () => ({
           neighborAngle: 0,
           largestAngle: 0,
@@ -70,7 +100,7 @@ describe('RGroupAttachmentPointRenderer direction vector', () => {
       },
     });
 
-    const direction = calculateDirectionVector(mockAtom(0, 0));
+    const direction = calculateDirectionVector(atom);
 
     expect(direction.x).toBeCloseTo(1);
     expect(direction.y).toBeCloseTo(0, 5);

@@ -12,13 +12,23 @@ import {
   RGROUP_ATTACHMENT_POINT_STEM_LENGTH,
   calculateRGroupAttachmentPointDirection,
 } from 'application/render/renderers/rgroupAttachmentPointGeometry';
+import { getSvgCurveShapeAttachmentPoint } from 'application/render/draw';
 
 const STEM_LENGTH = RGROUP_ATTACHMENT_POINT_STEM_LENGTH;
-const STUB_RADIUS = 2.5;
-const STROKE_COLOR = '#333333';
+// Matches micro mode's `lineattr`/`bondThicknessInPx` (draw.ts/options.ts):
+// black, the same stroke width as a bond.
+const STROKE_COLOR = '#000';
+const STROKE_WIDTH = 2;
 const FONT_FAMILY = 'Arial';
-const FONT_SIZE = 10;
-const LABEL_OFFSET = 10;
+// Matches micro mode's default `fontszInPx` (`1.9 * (microModeScale / 6)`,
+// see options.ts), then `rgroupAttachmentPointLabel`'s `fontszInPx * 0.9`.
+const LABEL_FONT_SIZE_BASE_RATIO = 1.9 / 6;
+const LABEL_FONT_SIZE_RATIO = 0.9;
+// Matches micro mode's `getLabelPositionForAttachmentPoint`: offset from the
+// atom position along the direction vector and its perpendicular, both
+// scaled by `microModeScale` (not the shorter stem length).
+const LABEL_ALONG_RATIO = 0.7;
+const LABEL_PERP_RATIO = 0.17;
 const HOVER_CIRCLE_RADIUS = 10;
 const HOVER_STROKE = '#0097A8';
 const HOVER_STROKE_WIDTH = 1.2;
@@ -70,6 +80,9 @@ export class RGroupAttachmentPointRenderer extends BaseRenderer {
 
   public show(): void {
     const directionVector = this.calculateDirectionVector();
+    // `Scale.modelToCanvas` scales by `microModeScale` - use the same field
+    // for the wave glyph's size so it stays proportional to the stem.
+    const microModeScale = this.editorSettings.microModeScale;
     const startPoint = Scale.modelToCanvas(
       this.atom.position,
       this.editorSettings,
@@ -90,39 +103,61 @@ export class RGroupAttachmentPointRenderer extends BaseRenderer {
         this.type,
       ) as never as D3SvgElementSelection<SVGGElement, void>;
 
+    // Matches micro mode's `draw.rgroupAttachmentPoint`: a straight stem
+    // plus a wavy curve glyph at the end, both in the same stroke style.
     this.rootElement
-      .append('line')
-      .attr('x1', startPoint.x)
-      .attr('y1', startPoint.y)
-      .attr('x2', endPoint.x)
-      .attr('y2', endPoint.y)
+      .append('path')
+      .attr('d', `M${startPoint.x},${startPoint.y}L${endPoint.x},${endPoint.y}`)
+      .attr('fill', 'none')
       .attr('stroke', STROKE_COLOR)
-      .attr('stroke-width', 1);
+      .attr('stroke-width', STROKE_WIDTH)
+      .attr('stroke-linecap', 'round')
+      .attr('stroke-linejoin', 'round');
 
     this.rootElement
-      .append('circle')
-      .attr('cx', endPoint.x)
-      .attr('cy', endPoint.y)
-      .attr('r', STUB_RADIUS)
-      .attr('fill', STROKE_COLOR);
+      .append('path')
+      .attr(
+        'd',
+        getSvgCurveShapeAttachmentPoint(
+          endPoint,
+          directionVector,
+          microModeScale,
+        ),
+      )
+      .attr('fill', 'none')
+      .attr('stroke', STROKE_COLOR)
+      .attr('stroke-width', STROKE_WIDTH)
+      .attr('stroke-linecap', 'round')
+      .attr('stroke-linejoin', 'round');
 
     if (this.isNumberingRequired()) {
-      this.appendLabel(endPoint, directionVector);
+      this.appendLabel(startPoint, directionVector, microModeScale);
     }
 
     this.appendHoverAreaElement();
   }
 
-  private appendLabel(endPoint: Vec2, directionVector: Vec2): void {
-    const labelPosition = endPoint.addScaled(directionVector, LABEL_OFFSET);
+  private appendLabel(
+    atomPositionCanvas: Vec2,
+    directionVector: Vec2,
+    microModeScale: number,
+  ): void {
+    const normal = directionVector.rotateSC(1, 0);
+    const labelPosition = atomPositionCanvas
+      .addScaled(normal, LABEL_PERP_RATIO * microModeScale)
+      .addScaled(directionVector, LABEL_ALONG_RATIO * microModeScale);
+    const fontSize =
+      microModeScale * LABEL_FONT_SIZE_BASE_RATIO * LABEL_FONT_SIZE_RATIO;
 
     this.labelElement = this.canvas
       .append('text')
       .attr('x', labelPosition.x)
       .attr('y', labelPosition.y)
-      .attr('font-size', FONT_SIZE)
+      .attr('font-size', fontSize)
       .attr('font-family', FONT_FAMILY)
+      .attr('fill', STROKE_COLOR)
       .attr('text-anchor', 'middle')
+      .attr('dominant-baseline', 'middle')
       .attr('data-testid', 'r-group-attachment-point-label')
       .text(
         this.type === 'primary' ? '1' : '2',

@@ -90,6 +90,7 @@ describe('RGroupRenderer bracket box leaves room for attachment-point stubs', ()
       viewModel: {
         // No bonds: direction defaults to (1, 0), same as
         // RGroupAttachmentPointRenderer's own no-neighbor case.
+        atomsToHalfEdges: new Map(),
         getLargestSectorFromAtomNeighbours: () => ({
           neighborAngle: 0,
           largestAngle: 0,

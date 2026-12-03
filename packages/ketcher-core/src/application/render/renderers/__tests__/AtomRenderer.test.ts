@@ -171,4 +171,35 @@ describe('AtomRenderer.isLabelVisible', () => {
       true,
     );
   });
+
+  it('hides the label of a terminal carbon that owns an R-group attachment point, matching micro mode', () => {
+    // Micro mode's `isLabelVisible` (reatom.ts) never labels a plain carbon
+    // that owns an R-group attachment point, regardless of degree - the
+    // attachment-point stub itself marks the site.
+    const atom = { ...plainCarbon, hasBadValence: false };
+    const halfEdges = [{ direction: { x: 1, y: 0 } }];
+
+    (provideEditorInstance as Mock).mockReturnValue({
+      viewModel: { atomsToHalfEdges: new Map([[atom, halfEdges]]) },
+      drawingEntitiesManager: {
+        rgroupAttachmentPoints: new Map([[0, { atom }]]),
+      },
+    });
+
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AtomRenderer.prototype,
+      'isLabelVisible',
+    );
+    if (!descriptor?.get) {
+      throw new Error('No getter found for isLabelVisible');
+    }
+
+    expect(
+      descriptor.get.call({
+        atom,
+        isAtomTerminal: true,
+        hasRGroupAttachmentPoint: true,
+      }),
+    ).toBe(false);
+  });
 });

@@ -4317,7 +4317,7 @@ class Editor implements KetcherEditor {
         if (
           res.bonds &&
           res.atoms &&
-          res.bonds.indexOf(bid) < 0 &&
+          !res.bonds.includes(bid) &&
           (struct.attachmentGroups.has(bond.begin)
             ? res.attachmentGroups?.includes(bond.begin)
             : res.atoms.includes(bond.begin)) &&

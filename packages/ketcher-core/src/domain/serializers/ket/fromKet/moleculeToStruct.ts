@@ -14,14 +14,14 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { AttachmentPoints } from 'domain/entities/atom';
 import { SGroup } from 'domain/entities/sgroup';
 import { Struct } from 'domain/entities/struct';
 import { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
-import { RGroupAttachmentPoint } from 'domain/entities/rgroupAttachmentPoint';
 import { ifDef } from 'utilities';
-import { mergeFragmentsToStruct } from './mergeFragmentsToStruct';
-import type { initiallySelectedType } from 'domain/entities/BaseMicromoleculeEntity';
+import {
+  addRGroupAttachmentPointsToStruct,
+  mergeFragmentsToStruct,
+} from './mergeFragmentsToStruct';
 import {
   atomToStruct,
   bondToStruct,
@@ -91,32 +91,6 @@ export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
   struct.bindSGroupsToFunctionalGroups();
 
   return struct;
-}
-
-function addRGroupAttachmentPointsToStruct(
-  struct: Struct,
-  attachedAtomId: number,
-  attachmentPoints: AttachmentPoints | null | undefined,
-  initiallySelected?: initiallySelectedType,
-) {
-  const rgroupAttachmentPoints: RGroupAttachmentPoint[] = [];
-  if (attachmentPoints === AttachmentPoints.FirstSideOnly) {
-    rgroupAttachmentPoints.push(
-      new RGroupAttachmentPoint(attachedAtomId, 'primary', initiallySelected),
-    );
-  } else if (attachmentPoints === AttachmentPoints.SecondSideOnly) {
-    rgroupAttachmentPoints.push(
-      new RGroupAttachmentPoint(attachedAtomId, 'secondary', initiallySelected),
-    );
-  } else if (attachmentPoints === AttachmentPoints.BothSides) {
-    rgroupAttachmentPoints.push(
-      new RGroupAttachmentPoint(attachedAtomId, 'primary', initiallySelected),
-      new RGroupAttachmentPoint(attachedAtomId, 'secondary', initiallySelected),
-    );
-  }
-  rgroupAttachmentPoints.forEach((rgroupAttachmentPoint) => {
-    struct.rgroupAttachmentPoints.add(rgroupAttachmentPoint);
-  });
 }
 
 type KetAttachmentPoint = KetSGroupAttachmentPointNode & {

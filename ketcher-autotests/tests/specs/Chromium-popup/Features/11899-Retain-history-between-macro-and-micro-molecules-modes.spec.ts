@@ -99,8 +99,8 @@ test.describe('Retain history between macro and micro molecules modes', () => {
     await expect(getCanvasByMode(page, 'macromolecules')).toBeVisible();
     await expect(getAtomLocator(page, {})).toHaveCount(6);
 
-    // the switch was the last entry: an extra Redo changes nothing
-    await CommonTopLeftToolbar(page).redo();
+    // the switch was the last entry: nothing is left to redo
+    await expect(CommonTopLeftToolbar(page).redoButton).toBeDisabled();
     await expect(getCanvasByMode(page, 'macromolecules')).toBeVisible();
     await CommonTopLeftToolbar(page).undo();
     await expect(getCanvasByMode(page, 'molecules')).toBeVisible();
@@ -512,7 +512,7 @@ test.describe('Retain history between macro and micro molecules modes', () => {
     await CommonTopLeftToolbar(page).redo();
     await expect(getMonomerLocator(page, Peptide.Tza)).toHaveCount(2);
     // nothing is left to redo
-    await CommonTopLeftToolbar(page).redo();
+    await expect(CommonTopLeftToolbar(page).redoButton).toBeDisabled();
     await expect(getCanvasByMode(page, 'macromolecules')).toBeVisible();
     await expect(getMonomerLocator(page, Peptide.Tza)).toHaveCount(2);
   });

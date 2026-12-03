@@ -917,9 +917,9 @@ class Editor implements KetcherEditor {
   ]);
 
   private static isBondSuitableForAttachmentPoint(bond: Bond) {
-    return bond.type !== Bond.PATTERN.TYPE.SINGLE
-      ? false
-      : this.suitableAttachmentPointStereoTypes.has(bond.stereo);
+    return bond.type === Bond.PATTERN.TYPE.SINGLE
+      ? this.suitableAttachmentPointStereoTypes.has(bond.stereo)
+      : false;
   }
 
   /**
@@ -1004,7 +1004,7 @@ class Editor implements KetcherEditor {
     }
 
     const halfBond = struct.halfBonds.get(neighborHalfBondId);
-    return !halfBond ? null : (struct.bonds.get(halfBond.bid) ?? null);
+    return halfBond ? (struct.bonds.get(halfBond.bid) ?? null) : null;
   }
 
   public get isMonomerCreationWizardEnabled() {
@@ -1032,6 +1032,8 @@ class Editor implements KetcherEditor {
       return false;
     }
 
+    const atomsToProcessSet = new Set(atomsToProcess);
+
     const selectionInvalid = atomsToProcess.some((atomId) => {
       const atom = currentStruct.atoms.get(atomId);
 
@@ -1041,7 +1043,18 @@ class Editor implements KetcherEditor {
 
       const { sgs, attachmentPoints, rglabel, neighbors, label } = atom;
 
-      const isInSGroup = sgs.size > 0;
+      // Other S-groups load into the wizard as plain chemistry, but only
+      // whole ones: saving removes an S-group from every atom it held
+      const isInUnsupportedSGroup = [...sgs].some((sgroupId) => {
+        const sgroup = currentStruct.sgroups.get(sgroupId);
+        return (
+          !sgroup ||
+          sgroup.isMonomer ||
+          sgroup.atoms.some(
+            (sgroupAtomId) => !atomsToProcessSet.has(sgroupAtomId),
+          )
+        );
+      });
       const isAttachmentPoint = attachmentPoints !== null;
       const isNonTerminalRGroupLabel = rglabel !== null && neighbors.length > 1;
       const isTerminalRGroupCandidate =
@@ -1057,7 +1070,7 @@ class Editor implements KetcherEditor {
       const isExtendedTableAtom = genericsList.includes(label);
 
       return (
-        isInSGroup ||
+        isInUnsupportedSGroup ||
         isAttachmentPoint ||
         isNonTerminalRGroupLabel ||
         hasUnsupportedTerminalRGroupBond ||
@@ -1078,7 +1091,6 @@ class Editor implements KetcherEditor {
       return atom?.rglabel !== null && atom?.neighbors.length === 1;
     });
 
-    const atomsToProcessSet = new Set(atomsToProcess);
     const bondsToOutside = currentStruct.bonds.filter((_, bond) => {
       return (
         (atomsToProcessSet.has(bond.begin) &&
@@ -1580,11 +1592,14 @@ class Editor implements KetcherEditor {
     this.originalSelection = selection;
     const selectedStruct = this.structSelected(selection);
 
+    // Only the chemistry of S-groups enters the wizard, so abbreviations
+    // show their atoms (#7637)
+    selectedStruct.functionalGroups.clear();
+    [...selectedStruct.sgroups.keys()].forEach((sgid) => {
+      selectedStruct.sGroupDelete(sgid);
+    });
+
     if (editInstanceInitialValues) {
-      selectedStruct.functionalGroups.clear();
-      [...selectedStruct.sgroups.keys()].forEach((sgid) => {
-        selectedStruct.sGroupDelete(sgid);
-      });
       this.terminalRGroupAtoms = [];
       this.potentialLeavingAtomsForAutoAssignment = [];
       this.potentialLeavingAtomsForManualAssignment = [];
@@ -4302,7 +4317,7 @@ class Editor implements KetcherEditor {
         if (
           res.bonds &&
           res.atoms &&
-          res.bonds.indexOf(bid) < 0 &&
+          !res.bonds.includes(bid) &&
           (struct.attachmentGroups.has(bond.begin)
             ? res.attachmentGroups?.includes(bond.begin)
             : res.atoms.includes(bond.begin)) &&

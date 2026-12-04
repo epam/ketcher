@@ -124,7 +124,9 @@ describe('SequenceRenderer', () => {
       }
       mode.isEditMode = true;
       SequenceRenderer.setCaretPosition(-1);
-      const scroll = vi.spyOn(editor.zoomTool, 'scrollBy').mockImplementation();
+      const scroll = vi
+        .spyOn(editor.zoomTool, 'scrollBy')
+        .mockImplementation(() => {});
       const bounds = vi
         .spyOn(SVGElement.prototype, 'getBoundingClientRect')
         .mockImplementation(function (this: SVGElement) {
@@ -156,7 +158,9 @@ describe('SequenceRenderer', () => {
   ])(
     'keeps the empty sequence caret visible on edit initialization when it is %s',
     (_, caretLeft, caretTop, xOffset, yOffset) => {
-      const scroll = vi.spyOn(editor.zoomTool, 'scrollBy').mockImplementation();
+      const scroll = vi
+        .spyOn(editor.zoomTool, 'scrollBy')
+        .mockImplementation(() => {});
       const bounds = vi
         .spyOn(SVGElement.prototype, 'getBoundingClientRect')
         .mockImplementation(function (this: SVGElement) {

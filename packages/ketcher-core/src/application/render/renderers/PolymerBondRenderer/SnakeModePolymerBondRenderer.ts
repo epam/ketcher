@@ -71,28 +71,8 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     this.calculateIsSnakeBond();
   }
 
-  // TODO: Delete.
-  public get isSnake(): true {
-    return true;
-  }
-
   private get isHydrogenBond() {
     return this.polymerBond instanceof HydrogenBond;
-  }
-
-  public get rootBBox(): DOMRect | undefined {
-    const rootNode = this.rootElement?.node();
-    if (!rootNode) return undefined;
-
-    return rootNode.getBBox();
-  }
-
-  public get width(): number {
-    return this.rootBBox?.width ?? 0;
-  }
-
-  public get height(): number {
-    return this.rootBBox?.height ?? 0;
   }
 
   private get scaledPosition(): PolymerBondRendererStartAndEndPositions {
@@ -112,6 +92,24 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     };
   }
 
+  // TODO: Delete.
+  public get isSnake(): true {
+    return true;
+  }
+
+  public get rootBBox(): DOMRect | undefined {
+    const rootNode = this.rootElement?.node();
+    return rootNode ? rootNode.getBBox() : undefined;
+  }
+
+  public get width(): number {
+    return this.rootBBox?.width ?? 0;
+  }
+
+  public get height(): number {
+    return this.rootBBox?.height ?? 0;
+  }
+
   public getSideConnectionEndpointAngle(monomer: BaseMonomer): number {
     const editor = provideEditorInstance();
     const matrix = editor.drawingEntitiesManager.canvasMatrix;
@@ -119,9 +117,11 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     const startCellDirection = cells?.[0].connections?.find(
       (connection) => connection.polymerBond === this.polymerBond,
     )?.direction;
-    const endCellDirection = cells?.[cells.length - 1].connections?.find(
-      (connection) => connection.polymerBond === this.polymerBond,
-    )?.direction;
+    const endCellDirection = cells
+      ?.at(-1)
+      ?.connections?.find(
+        (connection) => connection.polymerBond === this.polymerBond,
+      )?.direction;
     const startCellMonomer = cells?.[0].monomer;
     const endpointDirection =
       monomer === startCellMonomer ? startCellDirection : endCellDirection;
@@ -176,10 +176,10 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     const cells = matrix?.polymerBondToCells.get(this.polymerBond);
 
     if (
+      cells &&
       (this.polymerBond.isSideChainConnection ||
         this.isSideChainLikeBackbone) &&
-      (!this.isHydrogenBond || editor.mode instanceof SnakeMode) &&
-      cells
+      (!this.isHydrogenBond || editor.mode instanceof SnakeMode)
     ) {
       this.appendSideConnectionBond(rootElement, cells);
     } else if (
@@ -231,6 +231,11 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
 
   // TODO: Specify the types.
   private appendSideConnectionBond(rootElement, cells: Cell[]) {
+    // The turn point is shared only between the segments of a single draw.
+    // Reusing the value from a previous draw (e.g. after dragging monomers)
+    // makes the path follow stale geometry and breaks the rounded corners.
+    this.sideConnectionBondTurnPoint = undefined;
+
     const firstCell = cells[0];
     const firstCellConnection = firstCell.connections.find(
       (connection: Connection): boolean => {
@@ -242,10 +247,9 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       (cells.length === 2 ||
         cells.reduce(
           (isStraight: boolean, cell: Cell, index: number): boolean => {
-            if (!isStraight || index === 0 || index === cells.length - 1) {
-              return isStraight;
-            }
-            return cell.x === firstCell.x && !cell.monomer;
+            return !isStraight || index === 0 || index === cells.length - 1
+              ? isStraight
+              : cell.x === firstCell.x && !cell.monomer;
           },
           true,
         )) &&
@@ -279,12 +283,12 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
 
     const horizontalPartIntersectionsOffset = firstCellConnection.xOffset;
 
-    const areCellsOnSameRow = cells.every((cell) => {
+    const isEveryCellOnSameRow = cells.every((cell) => {
       return cell.y === firstCell.y;
     });
     const isSecondCellEmpty = cells[1].node === null;
 
-    if (areCellsOnSameRow) {
+    if (isEveryCellOnSameRow) {
       {
         const absoluteLineY =
           startPosition.y -
@@ -377,7 +381,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
         const sin = Math.sin((yDirection * Math.PI) / 180);
         const cos = Math.cos((_xDirection * Math.PI) / 180);
 
-        if (!areCellsOnSameRow) {
+        if (!isEveryCellOnSameRow) {
           {
             const absoluteLineY =
               endPosition.y -
@@ -423,10 +427,10 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
         previousConnection.direction !== cellConnection.direction
       ) {
         // TODO?: Check. I am not sure about `as ConnectionDirectionInDegrees`.
-        const horizontal = new Set([0, 180]).has(
+        const isHorizontal = new Set([0, 180]).has(
           previousConnection.direction as ConnectionDirectionInDegrees,
         );
-        const direction = horizontal
+        const direction = isHorizontal
           ? xDirection
           : // TODO?: Check. I am not sure about `as ConnectionDirectionInDegrees`.
             (previousConnection.direction as ConnectionDirectionInDegrees);
@@ -435,7 +439,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
             cell: previousCell,
             connection: previousConnection,
             direction,
-            horizontal,
+            horizontal: isHorizontal,
             turnPoint: this.sideConnectionBondTurnPoint ?? 0,
             turnPointIsUsed: this.sideConnectionBondTurnPoint !== undefined,
           });
@@ -511,7 +515,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   private updateSnakeBondPath(
     _startPosition: Vec2,
     _endPosition: Vec2,
-    reCheckAttachmentPoint = true,
+    shouldRecheckAttachmentPoint = true,
   ): void {
     const isR1TheCurrentAttachmentPointOfFirstMonomer =
       this.polymerBond.firstMonomer.getAttachmentPointByBond(
@@ -538,7 +542,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     if (this.isSecondMonomerBottomRight(startPosition, endPosition)) {
       if (
         isR1TheCurrentAttachmentPointOfFirstMonomer &&
-        reCheckAttachmentPoint
+        shouldRecheckAttachmentPoint
       ) {
         this.updateSnakeBondPath(endPosition, startPosition, false);
         return;
@@ -548,12 +552,12 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
         LINE_FROM_MONOMER_LENGTH + this.getMonomerWidth() / 2,
         startPosition,
       );
-      this.path = this.path.concat(generateCornerFromLeftToBottom());
+      this.path += generateCornerFromLeftToBottom();
       this.addLine(
         LineDirection.Vertical,
         endPosition.y - startPosition.y - DOUBLE_CORNER_LENGTH,
       );
-      this.path = this.path.concat(generateCornerFromTopToRight());
+      this.path += generateCornerFromTopToRight();
       this.addLine(
         LineDirection.Horizontal,
         endPosition.x -
@@ -565,7 +569,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     } else if (this.isSecondMonomerTopRight(startPosition, endPosition)) {
       if (
         isR1TheCurrentAttachmentPointOfFirstMonomer &&
-        reCheckAttachmentPoint
+        shouldRecheckAttachmentPoint
       ) {
         this.updateSnakeBondPath(endPosition, startPosition, false);
         return;
@@ -575,7 +579,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
         LINE_FROM_MONOMER_LENGTH + this.getMonomerWidth() / 2,
         startPosition,
       );
-      this.path = this.path.concat(generateCornerFromLeftToTop());
+      this.path += generateCornerFromLeftToTop();
       this.addLine(
         LineDirection.Vertical,
         endPosition.y -
@@ -583,7 +587,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
           DOUBLE_CORNER_LENGTH +
           this.getMonomerHeight() / 2,
       );
-      this.path = this.path.concat(generateCornerFromBottomToRight());
+      this.path += generateCornerFromBottomToRight();
       this.addLine(
         LineDirection.Horizontal,
         endPosition.x -
@@ -595,7 +599,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     } else if (this.isSecondMonomerBottomLeft(startPosition, endPosition)) {
       if (
         isR1TheCurrentAttachmentPointOfFirstMonomer &&
-        reCheckAttachmentPoint
+        shouldRecheckAttachmentPoint
       ) {
         this.updateSnakeBondPath(endPosition, startPosition, false);
         return;
@@ -607,10 +611,10 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
           this.getMonomerWidth() / 2,
         startPosition,
       );
-      this.path = this.path.concat(generateCornerFromLeftToBottom());
+      this.path += generateCornerFromLeftToBottom();
 
       this.addLine(LineDirection.Vertical, verticalLineLength);
-      this.path = this.path.concat(generateCornerFromTopToLeft());
+      this.path += generateCornerFromTopToLeft();
       this.addLine(
         LineDirection.Horizontal,
         -(
@@ -620,7 +624,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
           this.getMonomerWidth()
         ),
       );
-      this.path = this.path.concat(generateCornerFromRightToBottom());
+      this.path += generateCornerFromRightToBottom();
       this.addLine(
         LineDirection.Vertical,
         endPosition.y -
@@ -628,7 +632,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
           CORNER_LENGTH * 4 -
           verticalLineLength,
       );
-      this.path = this.path.concat(generateCornerFromTopToRight());
+      this.path += generateCornerFromTopToRight();
       this.addLine(
         LineDirection.Horizontal,
         this.polymerBond.nextRowPositionX
@@ -640,7 +644,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     } else if (this.isSecondMonomerTopLeft(startPosition, endPosition)) {
       if (
         isR1TheCurrentAttachmentPointOfFirstMonomer &&
-        reCheckAttachmentPoint
+        shouldRecheckAttachmentPoint
       ) {
         this.updateSnakeBondPath(endPosition, startPosition, false);
         return;
@@ -650,9 +654,9 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
         LINE_FROM_MONOMER_LENGTH + this.getMonomerWidth() / 2,
         startPosition,
       );
-      this.path = this.path.concat(generateCornerFromLeftToBottom());
+      this.path += generateCornerFromLeftToBottom();
       this.addLine(LineDirection.Vertical, this.getMonomerHeight());
-      this.path = this.path.concat(generateCornerFromTopToLeft());
+      this.path += generateCornerFromTopToLeft();
       this.addLine(
         LineDirection.Horizontal,
         -(
@@ -663,12 +667,12 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
         ),
       );
 
-      this.path = this.path.concat(generateCornerFromRightToTop());
+      this.path += generateCornerFromRightToTop();
       this.addLine(
         LineDirection.Vertical,
         endPosition.y - startPosition.y - this.getMonomerHeight(),
       );
-      this.path = this.path.concat(generateCornerFromBottomToRight());
+      this.path += generateCornerFromBottomToRight();
       this.addLine(
         LineDirection.Horizontal,
         LINE_FROM_MONOMER_LENGTH + this.getMonomerWidth() / 2,
@@ -676,7 +680,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     } else if (this.isSecondMonomerLeft(startPosition, endPosition)) {
       if (
         isR1TheCurrentAttachmentPointOfFirstMonomer &&
-        reCheckAttachmentPoint
+        shouldRecheckAttachmentPoint
       ) {
         this.updateSnakeBondPath(endPosition, startPosition, false);
         return;
@@ -686,12 +690,12 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
         LINE_FROM_MONOMER_LENGTH + this.getMonomerWidth() / 2,
         startPosition,
       );
-      this.path = this.path.concat(generateCornerFromLeftToBottom());
+      this.path += generateCornerFromLeftToBottom();
       this.addLine(
         LineDirection.Vertical,
         endPosition.y - startPosition.y + this.getMonomerHeight(),
       );
-      this.path = this.path.concat(generateCornerFromTopToLeft());
+      this.path += generateCornerFromTopToLeft();
       this.addLine(
         LineDirection.Horizontal,
         -(
@@ -702,9 +706,9 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
         ),
       );
 
-      this.path = this.path.concat(generateCornerFromRightToTop());
+      this.path += generateCornerFromRightToTop();
       this.addLine(LineDirection.Vertical, -this.getMonomerHeight());
-      this.path = this.path.concat(generateCornerFromBottomToRight());
+      this.path += generateCornerFromBottomToRight();
       this.addLine(
         LineDirection.Horizontal,
         LINE_FROM_MONOMER_LENGTH + this.getMonomerWidth() / 2,
@@ -859,8 +863,8 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       ) as never as D3SvgElementSelection<SVGGElement, void>;
   }
 
-  public show(_theme?: unknown, force = false): void {
-    if (force) {
+  public show(_theme?: unknown, shouldForce = false): void {
+    if (shouldForce) {
       this.sideConnectionBondTurnPoint = undefined;
     }
     this.rootElement = this.rootElement ?? this.appendRootElement();
@@ -886,7 +890,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       ) {
         this.selectionElement = this.rootElement
           ?.insert('path', ':first-child')
-          .attr('stroke', '#57FF8F')
+          .attr('stroke', SELECTION_COLOR)
           .attr('stroke-width', 2)
           .attr('fill-opacity', 0)
           .attr('d', this.path)
@@ -1026,13 +1030,10 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       `.${SIDE_CONNECTION_BODY_ELEMENT_CLASS}`,
     );
 
-    Array.from(allSideConnectionBondsBodyElements).forEach(
-      (bondBodyElement) => {
-        const renderer =
-          bondBodyElement.__data__ as SnakeModePolymerBondRenderer;
-        bondBodyElement.setAttribute('stroke', getColor(renderer));
-      },
-    );
+    [...allSideConnectionBondsBodyElements].forEach((bondBodyElement) => {
+      const renderer = bondBodyElement.__data__ as SnakeModePolymerBondRenderer;
+      bondBodyElement.setAttribute('stroke', getColor(renderer));
+    });
   }
 
   public appendHover(): void {

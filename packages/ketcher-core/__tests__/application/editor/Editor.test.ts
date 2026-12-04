@@ -11,7 +11,9 @@ import {
 import {
   CoreEditor,
   EditorClassName,
+  EditorType,
   MonomerLibraryConvertError,
+  SequenceMode,
   ToolName,
 } from 'application/editor';
 import { ketcherProvider } from 'application/ketcherProvider';
@@ -22,7 +24,7 @@ import {
   createRenderersManager,
 } from '../../helpers/dom';
 import type { SelectBase } from 'application/editor/tools/select';
-import { Vec2 } from 'domain/entities';
+import { Peptide, Vec2 } from 'domain/entities';
 import {
   coreEditorTheme,
   peptideMonomerItem,
@@ -76,6 +78,75 @@ const callRescaleStructForModeTransition = (
 };
 
 describe('CoreEditor', () => {
+  it.each([
+    { monomerCount: 0, shouldScroll: true },
+    { monomerCount: 3000, shouldScroll: true },
+    { monomerCount: 3001, shouldScroll: false },
+  ])(
+    'scrolls after antisense creation in Sequence mode: $shouldScroll with $monomerCount monomers',
+    ({ monomerCount, shouldScroll }) => {
+      const canvas = createPolymerEditorCanvas();
+      Object.defineProperties(canvas, {
+        width: { value: { baseVal: { value: 500 } } },
+        height: { value: { baseVal: { value: 500 } } },
+      });
+      const editor = new CoreEditor({
+        canvas,
+        theme: coreEditorTheme,
+        renderersContainer: createRenderersManager(polymerEditorTheme),
+      });
+      const scrollToTopLeftCornerSpy = vi
+        .spyOn(editor, 'scrollToTopLeftCorner')
+        .mockImplementation(() => undefined);
+
+      try {
+        editor.setMode(new SequenceMode());
+        for (let index = 0; index < monomerCount; index++) {
+          editor.drawingEntitiesManager.monomers.set(
+            index,
+            new Peptide(peptideMonomerItem),
+          );
+        }
+        editor.events.createAntisenseChain.dispatch(true);
+
+        expect(scrollToTopLeftCornerSpy).toHaveBeenCalledTimes(
+          shouldScroll ? 1 : 0,
+        );
+      } finally {
+        editor.destroy();
+        canvas.remove();
+      }
+    },
+    120000,
+  );
+
+  it('does not allow changing layout mode with more than 3000 monomers', () => {
+    const canvas = createPolymerEditorCanvas();
+    const editor = new CoreEditor({
+      canvas,
+      theme: coreEditorTheme,
+      renderersContainer: createRenderersManager(polymerEditorTheme),
+    });
+    const currentMode = editor.mode;
+
+    Array.from({ length: 3001 }, (_, index) => {
+      editor.drawingEntitiesManager.monomers.set(
+        index,
+        new Peptide(peptideMonomerItem),
+      );
+    });
+
+    try {
+      editor.events.selectMode.dispatch('snake-layout-mode');
+
+      expect(editor.mode).toBe(currentMode);
+      expect(editor.isLongSequence).toBe(true);
+    } finally {
+      editor.destroy();
+      canvas.remove();
+    }
+  });
+
   describe('layout mode switch completion', () => {
     it.each([
       'flex-layout-mode',
@@ -221,6 +292,24 @@ describe('CoreEditor', () => {
 
       expect(editor.canvasOffset).toBe(bounds);
       expect(EditorHistory.getInstance(editor).historyPointer).toBe(0);
+      editor.destroy();
+    });
+
+    it('notifies after Macromolecules mode is activated', () => {
+      const canvas = createPolymerEditorCanvas();
+      const editor = new CoreEditor({
+        canvas,
+        theme: {},
+        renderersContainer: createRenderersManager(),
+      });
+      const onModeActivated = vi.fn();
+      editor.modeEvents.macromoleculesModeActivated.add(onModeActivated);
+
+      editor.switchToMacromolecules();
+
+      expect(editor._type).toBe(EditorType.Macromolecules);
+      expect(onModeActivated).toHaveBeenCalledTimes(1);
+
       editor.destroy();
     });
   });
@@ -1708,6 +1797,86 @@ describe('CoreEditor', () => {
         ).toBe(false);
       } finally {
         getKetcherSpy.mockRestore();
+      }
+    });
+
+    it('keeps mode events isolated between CoreEditor instances', () => {
+      const firstCanvas = createPolymerEditorCanvas();
+      const secondCanvas = createPolymerEditorCanvas();
+      const firstEditor = new CoreEditor({
+        canvas: firstCanvas,
+        theme: {},
+        renderersContainer: createRenderersManager(),
+      });
+      const secondEditor = new CoreEditor({
+        canvas: secondCanvas,
+        theme: {},
+        renderersContainer: createRenderersManager(),
+      });
+      const firstEditorListener = vi.fn();
+      const secondEditorListener = vi.fn();
+      firstEditor.modeEvents.switchToMacromoleculesMode.add(
+        firstEditorListener,
+      );
+      secondEditor.modeEvents.switchToMacromoleculesMode.add(
+        secondEditorListener,
+      );
+
+      try {
+        firstEditor.modeEvents.switchToMacromoleculesMode.dispatch();
+
+        expect(firstEditorListener).toHaveBeenCalledTimes(1);
+        expect(secondEditorListener).not.toHaveBeenCalled();
+
+        secondEditor.modeEvents.switchToMacromoleculesMode.dispatch();
+
+        expect(firstEditorListener).toHaveBeenCalledTimes(1);
+        expect(secondEditorListener).toHaveBeenCalledTimes(1);
+      } finally {
+        firstEditor.destroy();
+        secondEditor.destroy();
+        firstCanvas.remove();
+        secondCanvas.remove();
+      }
+    });
+
+    it('keeps mode events isolated between CoreEditor instances', () => {
+      const firstCanvas = createPolymerEditorCanvas();
+      const secondCanvas = createPolymerEditorCanvas();
+      const firstEditor = new CoreEditor({
+        canvas: firstCanvas,
+        theme: {},
+        renderersContainer: createRenderersManager(),
+      });
+      const secondEditor = new CoreEditor({
+        canvas: secondCanvas,
+        theme: {},
+        renderersContainer: createRenderersManager(),
+      });
+      const firstEditorListener = vi.fn();
+      const secondEditorListener = vi.fn();
+      firstEditor.modeEvents.switchToMacromoleculesMode.add(
+        firstEditorListener,
+      );
+      secondEditor.modeEvents.switchToMacromoleculesMode.add(
+        secondEditorListener,
+      );
+
+      try {
+        firstEditor.modeEvents.switchToMacromoleculesMode.dispatch();
+
+        expect(firstEditorListener).toHaveBeenCalledTimes(1);
+        expect(secondEditorListener).not.toHaveBeenCalled();
+
+        secondEditor.modeEvents.switchToMacromoleculesMode.dispatch();
+
+        expect(firstEditorListener).toHaveBeenCalledTimes(1);
+        expect(secondEditorListener).toHaveBeenCalledTimes(1);
+      } finally {
+        firstEditor.destroy();
+        secondEditor.destroy();
+        firstCanvas.remove();
+        secondCanvas.remove();
       }
     });
   });

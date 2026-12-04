@@ -50,6 +50,7 @@ import {
   KetcherLogger,
   ensureString,
   assert,
+  base64ToBytes,
 } from 'utilities';
 import { ketcherProvider } from './ketcherProvider';
 import {
@@ -850,13 +851,7 @@ export class Ketcher {
       ...imageOptions,
       outputFormat: outputFormat === 'svg' ? 'svg' : 'png',
     });
-    const byteCharacters = atob(base64);
-    const byteNumbers = new Array(byteCharacters.length);
-    for (let i = 0; i < byteCharacters.length; i++) {
-      byteNumbers[i] = byteCharacters.charCodeAt(i);
-    }
-    const byteArray = new Uint8Array(byteNumbers);
-    const blob = new Blob([byteArray], { type: meta });
+    const blob = new Blob([base64ToBytes(base64)], { type: meta });
     return blob;
   }
 

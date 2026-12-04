@@ -1,3 +1,5 @@
+import { base64ToBytes } from 'utilities';
+
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const PNG_CHUNK_OVERHEAD = 12; // length (4) + type (4) + crc (4)
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -32,9 +34,7 @@ function crc32(bytes: Uint8Array): number {
 
 function decodeBase64(data: string): Uint8Array | null {
   try {
-    const binary = globalThis.atob(data);
-    // atob yields one char (0-255) per byte, so every code point is defined
-    return Uint8Array.from(binary, (char) => char.codePointAt(0) as number);
+    return base64ToBytes(data);
   } catch {
     return null;
   }

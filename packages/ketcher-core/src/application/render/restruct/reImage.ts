@@ -25,7 +25,8 @@ type BitmapDecodeStatus = 'pending' | 'decoded' | 'broken';
 interface BitmapDecodeResult {
   bitmap: string;
   status: BitmapDecodeStatus;
-  listeners: Array<(status: BitmapDecodeStatus) => void>;
+  // One per ReImage: a re-render replaces the listener of its stale element
+  listeners: Map<ReImage, (status: BitmapDecodeStatus) => void>;
 }
 
 // Keyed by entity so results are dropped together with the image
@@ -40,7 +41,7 @@ function getBitmapDecodeResult(image: Image): BitmapDecodeResult {
   const result: BitmapDecodeResult = {
     bitmap: image.bitmap,
     status: 'pending',
-    listeners: [],
+    listeners: new Map(),
   };
   bitmapDecodeResults.set(image, result);
 
@@ -59,7 +60,7 @@ function getBitmapDecodeResult(image: Image): BitmapDecodeResult {
   const settle = (status: BitmapDecodeStatus) => {
     result.status = status;
     result.listeners.forEach((listener) => listener(status));
-    result.listeners = [];
+    result.listeners.clear();
   };
   const probe = new globalThis.Image();
   probe.onload = () => settle('decoded');
@@ -291,7 +292,7 @@ export class ReImage extends ReObject {
     if (decodeResult.status === 'broken') {
       image.node.dataset.imagePlaceholder = 'true';
     } else if (decodeResult.status === 'pending') {
-      decodeResult.listeners.push((status) => {
+      decodeResult.listeners.set(this, (status) => {
         // The element may have been redrawn or removed meanwhile
         if (status === 'broken' && image.node.isConnected) {
           image.attr({ src: BROKEN_IMAGE_PLACEHOLDER });

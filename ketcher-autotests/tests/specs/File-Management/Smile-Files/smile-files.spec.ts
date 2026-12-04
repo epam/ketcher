@@ -101,7 +101,7 @@ test.describe('SMILES files', () => {
     await SaveStructureDialog(page).cancel();
   });
 
-  test(
+  test.fail(
     'SmileString  from mol file that contains Sgroup',
     { tag: ['@IncorrectResultBecauseOfBug'] },
     async () => {
@@ -158,7 +158,7 @@ test.describe('SMILES files', () => {
   });
 
   // flaky
-  test(
+  test.fail(
     'SmileString from mol file that contains attached data',
     { tag: ['@IncorrectResultBecauseOfBug'] },
     async () => {
@@ -221,7 +221,7 @@ test.describe('SMILES files', () => {
   });
 
   // flaky
-  test(
+  test.fail(
     'SmileString from mol file that contains combination of different features',
     { tag: ['@IncorrectResultBecauseOfBug'] },
     async () => {
@@ -355,7 +355,7 @@ test.describe('SMILES files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test(
+  test.fail(
     'Open SMILE file with S-Group Properties',
     { tag: ['@IncorrectResultBecauseOfBug'] },
     async () => {

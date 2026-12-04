@@ -38,7 +38,9 @@ import { SugarRenderer } from './SugarRenderer';
 import { UnresolvedMonomerRenderer } from './UnresolvedMonomerRenderer';
 import { UnsplitNucleotideRenderer } from './UnsplitNucleotideRenderer';
 
-type DerivedRendererClass = new (...args: unknown[]) => BaseMonomerRenderer;
+type DerivedRendererClass = new (
+  ...arguments_: unknown[]
+) => BaseMonomerRenderer;
 
 const entityToRenderer = new Map<
   ConcreteMonomerEntityClass,
@@ -61,10 +63,10 @@ const entityToRenderer = new Map<
 ]);
 
 /**
- * Maps a concrete monomer library item to its entity class, renderer class,
- * and KetMonomerClass. Does not handle ambiguous monomers — use
- * monomerFactory for those.
- */
+Maps a concrete monomer library item to its entity class, renderer class,
+and KetMonomerClass. Does not handle ambiguous monomers — use
+monomerFactory for those.
+*/
 export const monomerRendererFactory = (
   monomer: MonomerItemType,
 ): [

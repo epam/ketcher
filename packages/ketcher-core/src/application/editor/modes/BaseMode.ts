@@ -52,8 +52,9 @@ export abstract class BaseMode {
   ): void {
     editor.events.layoutModeChange.dispatch(modeName);
     const ModeConstructor = getModeConstructor(modeName);
+    const previousModeName = editor.mode.modeName;
     editor.mode.destroy();
-    editor.setMode(new ModeConstructor());
+    editor.setMode(new ModeConstructor(previousModeName));
     editor.mode.initialize(true, isUndo, false, false, true);
   }
 
@@ -160,7 +161,9 @@ export abstract class BaseMode {
       const hotKeys = initHotKeys(this.keyboardEventHandlers);
       const shortcutKey = keyNorm.lookup(hotKeys, event)?.[0];
 
-      if (shortcutKey && this.keyboardEventHandlers[shortcutKey]) {
+      const shortcutHandler =
+        shortcutKey && this.keyboardEventHandlers[shortcutKey];
+      if (shortcutKey && shortcutHandler) {
         if (shortcutKey === 'start-new-sequence') {
           event.preventDefault();
         }
@@ -290,13 +293,13 @@ export abstract class BaseMode {
   }
 
   /**
-   * Copies the canvas as a PNG image, the same way as "Save as SVG Document"
-   * exports it (monomers are drawn as they look on the canvas).
-   */
+  Copies the canvas as a PNG image, the same way as "Save as SVG Document"
+  exports it (monomers are drawn as they look on the canvas).
+  */
   /**
-   * Puts the copied structure on the clipboard. By default only KET is written
-   * as plain text; modes can override it to add other formats.
-   */
+  Puts the copied structure on the clipboard. By default only KET is written
+  as plain text; modes can override it to add other formats.
+  */
   protected writeToClipboard(
     serializedKet: string,
     _drawingEntitiesManager: DrawingEntitiesManager,
@@ -394,14 +397,13 @@ export abstract class BaseMode {
       return;
     }
     const format = identifyStructFormat(pastedString, true);
-    if (format === SupportedFormat.ket) {
-      pasteOperations = this.pasteKetFormatFragment(pastedString);
-    } else {
-      pasteOperations = await this.pasteWithIndigoConversion(
-        pastedString,
-        editor.sequenceTypeEnterMode,
-      );
-    }
+    pasteOperations =
+      format === SupportedFormat.ket
+        ? this.pasteKetFormatFragment(pastedString)
+        : await this.pasteWithIndigoConversion(
+            pastedString,
+            editor.sequenceTypeEnterMode,
+          );
 
     if (!pasteOperations || pasteOperations.operations.length === 0) {
       return;

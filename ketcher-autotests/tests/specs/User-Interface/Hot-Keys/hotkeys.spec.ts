@@ -387,8 +387,8 @@ test.describe('Hot keys', () => {
         page.evaluate(() => window.ketcher.editor.selection()?.atoms?.length),
       )
       .toBe(4);
-    // The rotation-center handle overlaps carbon; drag an unobstructed atom.
-    await getAtomLocator(page, { atomLabel: 'O' }).first().hover();
+    // The rotation-center handle overlaps carbon; drag an unobstructed oxygen.
+    await getAtomLocator(page, { atomLabel: 'O', atomId: 7 }).hover();
     await page.keyboard.down('ControlOrMeta');
     await dragMouseTo(page, 300, 300);
     await page.keyboard.up('ControlOrMeta');

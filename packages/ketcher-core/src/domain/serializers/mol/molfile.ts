@@ -75,22 +75,21 @@ export class Molfile {
 
   parseCTFile(props: ParseCTFileProps): Struct {
     const { molfileLines, shouldReactionRelayout, ignoreChiralFlag } = props;
-    let ret: Struct;
-    if (molfileLines[0].search(String.raw`\$RXN`) === 0) {
-      ret = common.parseRxn(
-        molfileLines,
-        shouldReactionRelayout,
-        ignoreChiralFlag,
-      );
-    } else {
-      ret = common.parseMol(molfileLines, ignoreChiralFlag);
-    }
-    ret.initHalfBonds();
-    ret.initNeighbors();
-    ret.bindSGroupsToFunctionalGroups();
-    ret.markFragments();
+    let returnValue: Struct;
+    returnValue =
+      molfileLines[0].search(String.raw`\$RXN`) === 0
+        ? common.parseRxn(
+            molfileLines,
+            shouldReactionRelayout,
+            ignoreChiralFlag,
+          )
+        : common.parseMol(molfileLines, ignoreChiralFlag);
+    returnValue.initHalfBonds();
+    returnValue.initNeighbors();
+    returnValue.bindSGroupsToFunctionalGroups();
+    returnValue.markFragments();
 
-    return ret;
+    return returnValue;
   }
 
   prepareSGroups(
@@ -127,13 +126,15 @@ export class Molfile {
         }
 
         if (
-          shouldIgnoreError ||
-          (!shouldPreserveIndigoDesc &&
-            /^INDIGO_.+_DESC$/i.test(sgroup.data.fieldName))
+          !shouldIgnoreError &&
+          (shouldPreserveIndigoDesc ||
+            !/^INDIGO_.+_DESC$/i.test(sgroup.data.fieldName))
         ) {
-          errors += +shouldIgnoreError;
-          toRemove.push(sgroup.id);
+          return;
         }
+
+        errors += +shouldIgnoreError;
+        toRemove.push(sgroup.id);
       });
 
     if (errors) {
@@ -261,22 +262,22 @@ export class Molfile {
     this.writeCR();
   }
 
-  write(str: string) {
+  write(string_: string) {
     /*
     saver
     */
-    this.molfile += str;
+    this.molfile += string_;
   }
 
-  writeCR(str?: string) {
+  writeCR(string_?: string) {
     /*
     saver
     */
     if (arguments.length === 0) {
-      str = '';
+      string_ = '';
     }
 
-    this.molfile += str + '\n';
+    this.molfile += string_ + '\n';
   }
 
   writeWhiteSpace(length = 0) {
@@ -290,22 +291,22 @@ export class Molfile {
     this.write(' '.repeat(Math.max(length, 0)));
   }
 
-  writePadded(str: string, width: number) {
+  writePadded(string_: string, width: number) {
     /*
     saver
     */
-    this.write(str);
-    this.writeWhiteSpace(width - str.length);
+    this.write(string_);
+    this.writeWhiteSpace(width - string_.length);
   }
 
   writePaddedNumber(number: number, width: number) {
     /*
     saver
     */
-    const str = (number - 0).toString();
+    const string_ = (number - 0).toString();
 
-    this.writeWhiteSpace(width - str.length);
-    this.write(str);
+    this.writeWhiteSpace(width - string_.length);
+    this.write(string_);
   }
 
   writePaddedFloat(number: string | number, width: number, precision: number) {
@@ -439,18 +440,20 @@ export class Molfile {
 
     if (rgroups) {
       rgroups.forEach((rg, rgid) => {
-        if (rg.resth || rg.ifthen > 0 || rg.range.length > 0) {
-          const line =
-            '  1 ' +
-            utils.paddedNum(rgid, 3) +
-            ' ' +
-            utils.paddedNum(rg.ifthen, 3) +
-            ' ' +
-            utils.paddedNum(rg.resth ? 1 : 0, 3) +
-            '   ' +
-            rg.range;
-          rglogicList.push(line);
+        if (!rg.resth && rg.ifthen <= 0 && rg.range.length === 0) {
+          return;
         }
+
+        const line =
+          '  1 ' +
+          utils.paddedNum(rgid, 3) +
+          ' ' +
+          utils.paddedNum(rg.ifthen, 3) +
+          ' ' +
+          utils.paddedNum(rg.resth ? 1 : 0, 3) +
+          '   ' +
+          rg.range;
+        rglogicList.push(line);
       });
     }
 
@@ -712,7 +715,7 @@ export class Molfile {
     this.writeCR(props.value);
   }
 
-  private writeAtomPropList(propId: string, values: NumberTuple[]) {
+  private writeAtomPropList(propertyId: string, values: NumberTuple[]) {
     while (values.length > 0) {
       const part: NumberTuple[] = [];
 
@@ -721,7 +724,7 @@ export class Molfile {
         values.splice(0, 1);
       }
 
-      this.write(propId);
+      this.write(propertyId);
       this.writePaddedNumber(part.length, 3);
 
       part.forEach((value) => {

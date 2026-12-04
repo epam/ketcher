@@ -430,7 +430,7 @@ All screenshot functions accept `maxDiffPixelRatio` and `maxDiffPixels` options 
 | `openFileAndAddToCanvasMacro(page, filename, structureFormat)` | Open file with explicit format selection                                     |
 | `verifyFileExport(page, expectedFilename, fileType)`           | Export from Ketcher API, compare to stored expected file                     |
 | `receiveFileComparisonData(...)`                               | Low-level: get file content from Ketcher API + read expected file            |
-| `saveToFile(filename, data)`                                   | Write expected file (only when `GENERATE_DATA=true` or `--update-snapshots`) |
+| `saveToFile(filename, data)`                                   | Write expected file (only when `GENERATE_DATA=true`; `--update-snapshots` alone does not reach the Playwright workers) |
 
 All test data files live in `tests/test-data/`. Paths passed to these helpers are **relative to that directory**.
 
@@ -524,6 +524,7 @@ For context-menu hotkey regressions, wait for the menu to become hidden before s
       */
    ```
    The `Version` line is the Ketcher release of the feature the test covers. Take it from the milestone of the feature issue (the source task linked from the autotest issue), dropping any `-rc.N` suffix: milestone `Ketcher 3.13.0-rc.1` gives `Version 3.13.0`. Do not take it from the autotest issue, whose milestone is `Autotests`, or from the current version in `package.json`.
+   A test for a fixed bug (see "Naming") adds a `Bug:` line with the link to the bug after `Test task:`, and takes `Version` from the title of its autotest issue: `Autotests for Ketcher 3.15.0 bugs - Part 3` gives `Version 3.15.0`.
 9. **Use `test.describe`** to group related tests. This enables parallel workers to efficiently schedule them.
 
 ### Naming
@@ -532,6 +533,8 @@ A spec file that covers a feature is named `<featureID>-<Feature-Name>.spec.ts`,
 
 - popup mode: `ketcher-autotests/tests/specs/Chromium-popup/Features/`;
 - full-screen mode: `ketcher-autotests/tests/specs/Features/`.
+
+Tests for the fixed bugs of one release, asked for by an autotest issue titled `Autotests for Ketcher <version> bugs - Part N`, go into one file per release: `ketcher-autotests/tests/specs/Chromium-popup/Bugs/ketcher-<version>-bugs.spec.ts`. A new test is numbered on from the highest case in the file, in the title style of the file, such as `Case 26 — <bug title>`. Its new test-data files go under `<Format>/Chromium-popup/Bugs/ketcher-<version>-bugs/`; the older tests keep their paths.
 
 Each `test()` title is a plain English sentence that starts with the serial number from the checklist item, such as `Case 1 - ...` or `1. ...`, matching the style of the target file.
 
@@ -664,3 +667,9 @@ Every new feature must have e2e tests that cover:
 
 ## Other rules to follow
 - Run tests after implementation to ensure they pass and do what they are supposed to do.
+
+## Evaluating Generated Autotests
+
+The evaluation in `scripts/autotests/eval/` measures the Claude Implement Autotests workflow with different models. Its eval set holds Autotest Request issues that a bot PR closed and a maintainer finished and merged. All entries run on one base commit. Before each generation the run deletes the merged spec, its snapshots and its test-data folder, so the model cannot copy them. Page objects that the merged PR added stay, so the model may get help from them.
+
+`run-eval.mjs` builds the prompt from the workflow file and gives the model the workflow's tools. It then checks what the model wrote. The code must compile. The page objects and helpers it changed must pass lint (the ESLint config ignores spec files). The spec must have one numbered test per checklist item. It also runs the spec against the app several times, so a flaky test shows. The first run writes the screenshots that have no baseline. Later runs compare against them, so a pass says the steps run and stay stable, not that the picture is right. The `reference` configuration runs the merged spec on the same app with no model, as the control. `report.mjs` scores the results. Its scores include the hand judgements in `judgements.json`: a verdict for each checklist item, and how many conventions the spec breaks.

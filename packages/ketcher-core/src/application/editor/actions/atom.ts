@@ -107,16 +107,18 @@ export function fromAtomsAttributes(
     }
 
     attributeNames.forEach((key) => {
-      if (key === 'attachmentPoints' && !(key in atomAttributes)) return;
-      if (!reset && !(key in atomAttributes)) return;
+      const hasAttribute = Object.hasOwn(atomAttributes, key);
+      if (key === 'attachmentPoints' && !hasAttribute) return;
+      if (!reset && !hasAttribute) return;
 
-      const value =
-        key in atomAttributes ? atomAttributes[key] : Atom.attrGetDefault(key);
+      const value = hasAttribute
+        ? atomAttributes[key]
+        : Atom.attrGetDefault(key);
 
       switch (key) {
         case 'stereoLabel':
         case 'stereoParity': {
-          if (value && key in atomAttributes) {
+          if (value && hasAttribute) {
             action.addOp(
               new AtomAttribute(atomId, key, value).perform(restruct),
             );
@@ -184,10 +186,12 @@ export function fromAtomsFragmentAttribute(
 
     action.addOp(new AtomAttribute(aid, 'fragment', newfrid));
 
-    if (atom.stereoLabel !== null) {
-      action.addOp(new FragmentAddStereoAtom(newfrid, aid));
-      action.addOp(new FragmentDeleteStereoAtom(oldfrid, aid));
+    if (atom.stereoLabel === null) {
+      return;
     }
+
+    action.addOp(new FragmentAddStereoAtom(newfrid, aid));
+    action.addOp(new FragmentDeleteStereoAtom(oldfrid, aid));
   });
 
   return action.perform(restruct);

@@ -300,7 +300,7 @@ export async function serverCall<T>(
       ? {}
       : { output_format: ChemicalMimeType.KET }),
     ...(selectedAtoms.length > 0 ? { selected: selectedAtoms } : {}),
-    ...(options.data ?? {}),
+    ...options.data,
   };
 
   await server;

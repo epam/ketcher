@@ -6,6 +6,24 @@ describe('AttachmentGroup', () => {
 
     expect(attachmentGroup).not.toBeInstanceOf(Atom);
     expect(attachmentGroup.neighbors).toEqual([]);
+    expect(attachmentGroup.charge).toBe(0);
+    expect(attachmentGroup.radical).toBe(0);
+  });
+
+  it('stores charge and radical independently of member atoms and clones them', () => {
+    const attachmentGroup = new AttachmentGroup({
+      atomIds: [1, 2],
+      charge: -1,
+      radical: 2,
+    });
+
+    expect(attachmentGroup.charge).toBe(-1);
+    expect(attachmentGroup.radical).toBe(2);
+
+    const cloned = attachmentGroup.clone();
+    expect(cloned.charge).toBe(-1);
+    expect(cloned.radical).toBe(2);
+    expect(cloned.atomIds).toEqual([1, 2]);
   });
 
   it('positions its marker at the center of the member atom bounding box', () => {

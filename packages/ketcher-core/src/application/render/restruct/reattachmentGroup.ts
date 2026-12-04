@@ -5,6 +5,7 @@ import type ReStruct from './restruct';
 import {
   drawAttachmentGroupMarker,
   drawAttachmentGroupHover,
+  drawAttachmentGroupChargeAndRadical,
 } from './attachmentGroupRender';
 import { LayerMap } from './generalEnumTypes';
 import { isAttachmentGroupWithHapticBond, Scale } from 'domain/helpers';
@@ -145,6 +146,15 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
         true,
       );
     }
+
+    drawAttachmentGroupChargeAndRadical(
+      restruct.render,
+      restruct.molecule,
+      id,
+      this.a,
+      this.visel,
+      isConnected,
+    );
 
     this.redrawHover(restruct.render);
   }

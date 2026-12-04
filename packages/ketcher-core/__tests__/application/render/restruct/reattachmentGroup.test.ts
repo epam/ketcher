@@ -157,11 +157,13 @@ describe('ReAttachmentGroup marker states', () => {
     expect(container.querySelector('text')?.textContent).not.toBe('*');
   });
 
-  it('preserves the gray marker glyph and highlights its outline and stroke when hovered', () => {
+  it('uses a black default marker glyph and highlights its outline and stroke when hovered', () => {
     const { attachmentGroup, container, render } = renderAttachmentGroup();
     const defaultGlyph = container.querySelector(
       'path[data-attachment-group-marker-state="default"]',
     );
+
+    expect(defaultGlyph?.getAttribute('stroke')).toBe('#000000');
 
     attachmentGroup.setHover(true, render);
 
@@ -177,6 +179,10 @@ describe('ReAttachmentGroup marker states', () => {
 
     expect(targetElements).toHaveLength(3);
     expect(targetOutline?.getAttribute('stroke')).toBe('#0097a8');
+    expect(targetOutline?.getAttribute('fill')).toBe('#0097a8');
+    expect(Number(targetOutline?.getAttribute('fill-opacity'))).toBeCloseTo(
+      0.15,
+    );
     expect(targetGlyph?.getAttribute('stroke')).toBe('#0097a8');
     expect(targetGlyph?.getAttribute('d')).toBe(
       defaultGlyph?.getAttribute('d'),
@@ -278,6 +284,45 @@ describe('ReAttachmentGroup marker states', () => {
     render.update(false);
 
     expect(getGroupHoverOutlines()).toHaveLength(1);
+  });
+
+  it('renders charge and radical labels for an unoccupied attachment group', () => {
+    const struct = new Struct();
+    const firstAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(0, 1) }),
+    );
+    const secondAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(2, 1) }),
+    );
+    struct.bonds.add(
+      new Bond({
+        begin: firstAtomId,
+        end: secondAtomId,
+        type: Bond.PATTERN.TYPE.SINGLE,
+      }),
+    );
+    struct.addAttachmentGroup(
+      new AttachmentGroup({
+        atomIds: [firstAtomId, secondAtomId],
+        charge: -1,
+        radical: 2,
+      }),
+    );
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const render = new Render(container, options);
+    const restruct = new ReStruct(struct, render);
+    render.ctab = restruct;
+    restruct.update(true);
+
+    expect(
+      container.querySelector('[data-testid="attachment-group-charge"]')
+        ?.textContent,
+    ).toBe('\u2013');
+    expect(
+      container.querySelectorAll('[data-testid="attachment-group-radical"]')
+        .length,
+    ).toBeGreaterThan(0);
   });
 
   it('updates the marker and connected haptic bond while member atoms are moved', () => {

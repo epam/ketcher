@@ -168,9 +168,11 @@ export function fromPaste(
     const atomIds = attachmentGroup.atomIds
       .map((atomId) => aidMap.get(atomId))
       .filter((atomId): atomId is number => atomId !== undefined);
-    const operation = new AttachmentGroupAdd({ atomIds }).perform(
-      restruct,
-    ) as AttachmentGroupAdd;
+    const operation = new AttachmentGroupAdd({
+      atomIds,
+      charge: attachmentGroup.charge,
+      radical: attachmentGroup.radical,
+    }).perform(restruct) as AttachmentGroupAdd;
     action.addOp(operation);
 
     const pastedId = operation.data.id;

@@ -1,10 +1,10 @@
 import { Box2Abs, HalfBond, Vec2 } from 'domain/entities';
-import util from './../../../src/application/render/util';
+import utility from './../../../src/application/render/util';
 
 describe('util', () => {
   describe('getPolygonCollisionBoxes()', () => {
     it('leaves empty corners of a diagonal bond bounding box available', () => {
-      const boxes = util.getPolygonCollisionBoxes(
+      const boxes = utility.getPolygonCollisionBoxes(
         [new Vec2(0, 0), new Vec2(20, 20)],
         1,
       );
@@ -13,7 +13,7 @@ describe('util', () => {
     });
 
     it('keeps the filled interior of a wedge occupied', () => {
-      const boxes = util.getPolygonCollisionBoxes(
+      const boxes = utility.getPolygonCollisionBoxes(
         [new Vec2(0, 0), new Vec2(16, 20), new Vec2(24, 20)],
         1,
       );
@@ -28,7 +28,7 @@ describe('util', () => {
       const getLabelBox = vi.fn(() => new Box2Abs(8, 8, 12, 12));
       const getLabelDistance = vi.fn();
 
-      const placement = util.chooseNonOverlappingLabelPlacement(
+      const placement = utility.chooseNonOverlappingLabelPlacement(
         directions,
         getLabelBox,
         getLabelDistance,
@@ -55,7 +55,7 @@ describe('util', () => {
         );
       };
 
-      const placement = util.chooseNonOverlappingLabelPlacement(
+      const placement = utility.chooseNonOverlappingLabelPlacement(
         directions,
         getLabelBox,
         (_direction, additionalDistance) => additionalDistance,
@@ -88,7 +88,7 @@ describe('util', () => {
           direction.y * 10 + 4,
         );
 
-      const placement = util.chooseNonOverlappingLabelPlacement(
+      const placement = utility.chooseNonOverlappingLabelPlacement(
         directions,
         getLabelBox,
         (direction, additionalDistance) =>
@@ -119,17 +119,17 @@ describe('util', () => {
     it('should not update the coordinates if y-coordinates are different', () => {
       hb2.p.y = hb2.p.y + 1;
 
-      const result = util.updateHalfBondCoordinates(hb1, hb2, xShift);
+      const result = utility.updateHalfBondCoordinates(hb1, hb2, xShift);
       expect(result).toEqual([hb1, hb2]);
     });
     it('should update the coordinates if x-coordinate of hb1 is less than hb2', () => {
-      const result = util.updateHalfBondCoordinates(hb1, hb2, xShift);
+      const result = utility.updateHalfBondCoordinates(hb1, hb2, xShift);
 
       expect(result[0].p.x).toBe(101);
     });
     it('should update the coordinates if x-coordinate of hb2 is less than hb1', () => {
       hb2.p.x = 90;
-      const result = util.updateHalfBondCoordinates(hb1, hb2, xShift);
+      const result = utility.updateHalfBondCoordinates(hb1, hb2, xShift);
       expect(result[0].p.x).toBe(99);
     });
   });

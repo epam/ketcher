@@ -96,9 +96,13 @@ test(`3. Check that the button deactivated in other modes (Sequence, Snake)`, as
     LayoutMode.Sequence,
   );
   await selectAllStructuresOnCanvas(page);
-  expect(MacromoleculesTopToolbar(page).arrangeAsRingButton).not.toBeVisible();
+  await expect(
+    MacromoleculesTopToolbar(page).arrangeAsRingButton,
+  ).not.toBeVisible();
 
   await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
   await selectAllStructuresOnCanvas(page);
-  expect(MacromoleculesTopToolbar(page).arrangeAsRingButton).not.toBeVisible();
+  await expect(
+    MacromoleculesTopToolbar(page).arrangeAsRingButton,
+  ).not.toBeVisible();
 });

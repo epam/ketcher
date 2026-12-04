@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,7 +16,6 @@
 
 import templates from '../data/templates';
 import isHidden from './isHidden';
-import type { Struct } from 'ketcher-core';
 import type { UiAction } from './action.types';
 import type { Tool } from '../../editor/tool/Tool';
 
@@ -24,7 +23,7 @@ type ToolWithMode = Tool & {
   mode: unknown;
 };
 
-const templateStructs = templates as Struct[];
+const templateStructs = templates;
 
 const isToolWithMode = (tool: Tool | null): tool is ToolWithMode =>
   typeof tool === 'object' && tool !== null && 'mode' in tool;

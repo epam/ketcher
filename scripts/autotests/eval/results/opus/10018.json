@@ -8,9 +8,7 @@
     "costUsd": 1.2219984000000002,
     "durationMs": 215550,
     "turns": 35,
-    "models": [
-      "claude-opus-5-5"
-    ],
+    "models": ["claude-opus-5-5"],
     "testDataReport": ""
   },
   "files": [
@@ -72,36 +70,28 @@
         "title": "Attachment points editing drop-down in the monomer creation wizard > Case 1 - If the current LGA is H or OH, only \"H\" and \"OH\" are present in the drop-down, in that order",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(locator).toHaveText(expected) failed"
-        ],
+        "errors": ["Error: expect(locator).toHaveText(expected) failed"],
         "outcome": "failed"
       },
       {
         "title": "Attachment points editing drop-down in the monomer creation wizard > Case 2 - If the current LGA is not H or OH, the drop-down displays \"H\" and \"OH\" first, followed by that atom",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       },
       {
         "title": "Attachment points editing drop-down in the monomer creation wizard > Case 3 - When a new atom is selected from the drop-down, the LGA is replaced with the new atom without changing its position",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       },
       {
         "title": "Attachment points editing drop-down in the monomer creation wizard > Case 4 - The currently selected LGA in the list is visually indicated",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       }
     ],

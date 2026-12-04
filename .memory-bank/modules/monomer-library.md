@@ -17,6 +17,7 @@ Load, cache, validate, merge, and serve monomer templates and RNA presets so use
   - **Merge/upsert path** — validates disallowed modification types and HELM/BILN/IDT alias rules, detects alias collisions, then upserts (matching monomers are replaced in place preserving their id, new ones are appended) and merges RNA preset group templates. An update event is dispatched, and an error is raised if any items had to be skipped.
   - **Initialize from Ketcher** — an optional `replace` mode clears the existing library first, then converts the incoming data to KET and merges it.
   - Updates can be persisted to localStorage (replayed on next load) when the corresponding setting is enabled.
+- **Reverting an edited default monomer:** The first full parse of the bundled default library, before any stored edits are replayed, is also kept as a pristine snapshot alongside the persistent cache, never mutated afterward. A monomer is "edited" when its current parsed content differs from its snapshot entry — derived by comparison on demand rather than tracked separately, so a monomer with no snapshot entry (one with no bundled counterpart) is never considered edited. Reverting overwrites just that one entry in the live library and parsed-JSON structures with a clone of the snapshot, then removes the monomer's persisted edit(s) from localStorage — nothing else in the library is touched, and no new storage entry is written for the revert itself.
 - **Into the UI:** Because the default library now arrives asynchronously, the UI can render before it is present. It subscribes to library-update events and is seeded with the current library and default presets once the load resolves.
 
 ## Data model
@@ -49,5 +50,6 @@ The panel lives in the macromolecules package and is composed of:
 ## Assumptions & constraints
 
 - The persistent cache means the (large) default library is parsed once per page, not per editor instance.
+- The pristine default-library snapshot used for reverting shares the persistent cache's lifetime (captured once per page); it does not refresh if a host app replaces the library after startup.
 - Custom-library upserts have **no rollback**: valid items commit even if others are skipped.
 - Preset components created in monomer creation wizard are marked `hidden` so they don't appear as standalone monomers in search.

@@ -44,7 +44,7 @@ export const SUPERATOM_CLASS_TEXT = {
 };
 
 const isSuperatomClass = (value?: string | null): value is SUPERATOM_CLASS =>
-  typeof value === 'string' && value in SUPERATOM_CLASS_TEXT;
+  typeof value === 'string' && Object.hasOwn(SUPERATOM_CLASS_TEXT, value);
 
 export class SGroupBracketParams {
   readonly c: Vec2;
@@ -480,9 +480,7 @@ export class SGroup {
       this.isSaltOrSolvent(sgroup.data.name),
     );
     return onlySaltsOrSolvents.some(({ bonds }) =>
-      (bonds ?? []).some(
-        (bondIdInSaltOrSolvent) => bondIdInSaltOrSolvent === bondId,
-      ),
+      (bonds ?? []).includes(bondId),
     );
   }
 
@@ -563,7 +561,7 @@ export class SGroup {
     const crossBonds: { [key: number]: Array<number> } = {};
     mol.bonds.forEach((bond, bid: number) => {
       if (parentAtomSet.has(bond.begin) && !parentAtomSet.has(bond.end)) {
-        if (!crossBonds[bond.begin]) {
+        if (!Object.hasOwn(crossBonds, bond.begin)) {
           crossBonds[bond.begin] = [];
         }
         crossBonds[bond.begin].push(bid);
@@ -571,7 +569,7 @@ export class SGroup {
         parentAtomSet.has(bond.end) &&
         !parentAtomSet.has(bond.begin)
       ) {
-        if (!crossBonds[bond.end]) {
+        if (!Object.hasOwn(crossBonds, bond.end)) {
           crossBonds[bond.end] = [];
         }
         crossBonds[bond.end].push(bid);
@@ -753,7 +751,7 @@ export class SGroup {
     const atoms = this.getAtoms(mol, sg);
     const bonds: number[] = [];
     mol.bonds.forEach((bond, bid) => {
-      if (atoms.indexOf(bond.begin) >= 0 && atoms.indexOf(bond.end) >= 0) {
+      if (atoms.includes(bond.begin) && atoms.includes(bond.end)) {
         bonds.push(bid);
       }
     });
@@ -898,7 +896,7 @@ export class SGroup {
   }
 
   static isSuperAtom(sGroup?: SGroup): boolean {
-    return !sGroup ? false : sGroup?.type === this.TYPES.SUP;
+    return sGroup ? sGroup?.type === this.TYPES.SUP : false;
   }
 
   static isDataSGroup(sGroup: SGroup): boolean {

@@ -47,14 +47,14 @@ const commonFonts: string[] = [
   'Roboto',
 ];
 
-function checkInSystem(): Promise<(string | null)[]> {
+function checkInSystem(): Promise<(string | undefined)[]> {
   const availableFontsPromises = commonFonts.map(async (fontName) => {
     const observer = new FontFaceObserver(fontName);
     try {
       await observer.check();
       return fontName;
     } catch {
-      return null;
+      return;
     }
   });
 
@@ -80,7 +80,7 @@ function SystemFonts({ value, onChange }: Readonly<SystemFontsProps>) {
     void (async () => {
       const results = await checkInSystem();
       const fonts = results
-        .filter((i): i is string => i !== null)
+        .filter((i): i is string => i !== undefined)
         .map((font) => {
           // TODO remove font-size from here
           return { value: `30px ${font}`, label: font };

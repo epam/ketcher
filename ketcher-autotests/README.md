@@ -13,7 +13,7 @@ Now you're ready to clone the repository :tada:
 2. Clone repository to your working directory using this guide [how to clone Git repo](https://docs.gitlab.com/ee/user/project/repository/#clone-and-open-in-visual-studio-code)
 3. Open a terminal, go to your working directory and run `npm install`. This will install the dependencies from `package.json` file.
 4. Install Bun: https://bun.com/docs/installation
-5. Possible you may need install browsers (f.ex. `bunx playwright install chromium`)
+5. Possible you may need install browsers (f.ex. `bunx --bun playwright install chromium`)
 
 # Add environment variables to your .env file
 
@@ -40,7 +40,7 @@ where `<any_string>` can be a part of filename, for example. Example: `npm run t
 
 Updates screenshots. Run only if you are sure, that functionality has been changed and screenshot is no longer valid.
 
-### `bunx playwright codegen <url>`
+### `bunx --bun playwright codegen <url>`
 
 Starts a playwright codegen tool to simplify the script creation. Check the [codegen documentation](https://playwright.dev/docs/codegen-intro)
 

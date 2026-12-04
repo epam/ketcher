@@ -37,7 +37,7 @@ Run type checks: `npm run test:types` (from root).
 All E2E tests live in `ketcher-autotests/`. This is a separate npm workspace.
 
 - **Framework**: Playwright (`@playwright/test` ^1.59.1)
-- **Runner**: Playwright commands run through Bun (`bunx playwright ...`); npm remains in use for dependency installation and lockfiles.
+- **Runner**: Playwright commands run through Bun (`bunx --bun playwright ...`); npm remains in use for dependency installation and lockfiles.
 - **Browser**: Chromium only (headless)
 - **Config**: `ketcher-autotests/playwright.config.ts`
 - **Test file naming**: `*.spec.ts`; a spec written for a specific ticket is prefixed with the ticket id — `9370-edit-library-monomer.spec.ts`, `8852-preset-structure-additions.spec.ts`. Specs covering general (non-ticket) behavior keep a plain descriptive name.

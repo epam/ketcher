@@ -158,7 +158,7 @@ jobs:
         run: |
           cd example/ && nohup npm run serve:standalone > /dev/null 2>&1 &
           cd ketcher-autotests/
-          bunx playwright install chromium
+          bunx --bun playwright install chromium
           # Playwright reads each path as a regular expression, so escape it.
           to_filters() {
             if [ -n "$1" ]; then
@@ -169,10 +169,10 @@ jobs:
           mapfile -t popup < <(to_filters "$POPUP_SPECS")
           mapfile -t fullscale < <(to_filters "$FULLSCALE_SPECS")
           if [ "${#popup[@]}" -gt 0 ]; then
-            bunx playwright test --project=chromium-popup --update-snapshots=missing "${popup[@]}" || true
+            bunx --bun playwright test --project=chromium-popup --update-snapshots=missing "${popup[@]}" || true
           fi
           if [ "${#fullscale[@]}" -gt 0 ]; then
-            bunx playwright test --project=chromium --update-snapshots=missing "${fullscale[@]}" || true
+            bunx --bun playwright test --project=chromium --update-snapshots=missing "${fullscale[@]}" || true
           fi
       # Only untracked files: saveToFile also rewrites the existing expected
       # files, and those must stay as they are.

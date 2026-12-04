@@ -132,8 +132,9 @@ const resolvePackageAlias = (source, importer) => {
 };
 
 const PackageScopedAliasesPlugin = () => {
-  return {
-    name: 'ketcher-package-scoped-aliases',
+  class PackageScopedAliasesPlugin {
+    name = 'ketcher-package-scoped-aliases';
+
     async resolveId(source, importer, options) {
       const updatedId = resolvePackageAlias(source, importer);
 
@@ -147,8 +148,10 @@ const PackageScopedAliasesPlugin = () => {
       });
 
       return resolved || { id: updatedId };
-    },
-  };
+    }
+  }
+
+  return new PackageScopedAliasesPlugin();
 };
 
 const getDefineValue = (value) => {
@@ -479,9 +482,9 @@ const normalizeHtmlTransformHook = (plugin) => {
 const globalHtmlTags = [
   {
     /**
-     * HACK: https://github.com/bevacqua/dragula/issues/602#issuecomment-1109840139
-     * Fix: global is not defined
-     */
+    HACK: https://github.com/bevacqua/dragula/issues/602#issuecomment-1109840139
+    Fix: global is not defined
+    */
     injectTo: 'body',
     tag: 'script',
     children: 'var global = global || window',

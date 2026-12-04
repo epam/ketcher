@@ -50,11 +50,7 @@ export function identifyStructFormat(
   }
 
   if (isSDF) {
-    if (isV2000) {
-      return SupportedFormat.sdf;
-    } else {
-      return SupportedFormat.sdfV3000;
-    }
+    return isV2000 ? SupportedFormat.sdf : SupportedFormat.sdfV3000;
   }
 
   if (isV2000) {
@@ -87,8 +83,8 @@ export function identifyStructFormat(
   const clearString = sanitizedString
     .split(/\s+/)
     .join('')
-    .replaceAll('\\r', '')
-    .replaceAll('\\n', '');
+    .replaceAll(String.raw`\r`, '')
+    .replaceAll(String.raw`\n`, '');
   const base64StringPattern =
     /^([0-9a-zA-Z+/]{4})*(([0-9a-zA-Z+/]{2}==)|([0-9a-zA-Z+/]{3}=))?$/;
   const cdxHeader = 'VjCD0100';
@@ -124,9 +120,7 @@ export function identifyStructFormat(
   const isSequence = /^[a-zA-Z\s]*$/.test(sanitizedString);
   const isThreeLetter = /^(?:(?:[A-Z][a-z]{2})\s?)+$/.test(sanitizedString);
 
-  if (!isThreeLetter && isSequence) {
-    return SupportedFormat.sequence;
-  }
-
-  return SupportedFormat.unknown;
+  return !isThreeLetter && isSequence
+    ? SupportedFormat.sequence
+    : SupportedFormat.unknown;
 }

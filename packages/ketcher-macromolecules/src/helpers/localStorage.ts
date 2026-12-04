@@ -8,11 +8,7 @@ class LocalStorageWrapper {
   getItem(key: string) {
     const item: string | null = this.localStorage.getItem(key);
 
-    if (!item) {
-      return null;
-    }
-
-    return JSON.parse(item);
+    return item ? JSON.parse(item) : null;
   }
 
   setItem(key: string, item: unknown) {

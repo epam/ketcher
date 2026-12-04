@@ -169,15 +169,20 @@ const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
           selection.attachmentGroups
         ) {
           triggerType = ContextMenuTriggerType.Selection;
-        } else if (selection[MULTITAIL_ARROW_KEY]) {
-          const isSingleArrowSelected =
-            selection[MULTITAIL_ARROW_KEY].length === 1 &&
-            onlyHasProperty(selection, MULTITAIL_ARROW_KEY, ['enhancedFlags']);
-          triggerType = isSingleArrowSelected
-            ? ContextMenuTriggerType.ClosestItem
-            : ContextMenuTriggerType.Selection;
         } else {
-          triggerType = ContextMenuTriggerType.None;
+          const multitailArrows = selection[MULTITAIL_ARROW_KEY];
+          if (multitailArrows) {
+            const isSingleArrowSelected =
+              multitailArrows.length === 1 &&
+              onlyHasProperty(selection, MULTITAIL_ARROW_KEY, [
+                'enhancedFlags',
+              ]);
+            triggerType = isSingleArrowSelected
+              ? ContextMenuTriggerType.ClosestItem
+              : ContextMenuTriggerType.Selection;
+          } else {
+            triggerType = ContextMenuTriggerType.None;
+          }
         }
       } else {
         // closestItem is outside of selection

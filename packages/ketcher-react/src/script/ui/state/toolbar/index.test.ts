@@ -1,5 +1,9 @@
 import { type Mock } from 'vitest';
-import { initResize, removeResizeListener } from './index';
+import toolbarReducer, {
+  addAtoms,
+  initResize,
+  removeResizeListener,
+} from './index';
 import type { ClearVisibleAction, ToolbarResizeState } from './types';
 
 vi.mock('../../action/tools', () => ({
@@ -22,6 +26,39 @@ type ClearVisibleAction = {
   type: 'CLEAR_VISIBLE';
   data: string;
 };
+
+describe('ADD_ATOMS', () => {
+  it.each(['cl', 'na'])(
+    'does not add the basic or already frequent atom %s',
+    (label) => {
+      const state = {
+        freqAtoms: ['Na'],
+        currentAtom: 1,
+        opened: null,
+        visibleTools: {},
+      };
+
+      expect(toolbarReducer(state, addAtoms(label))).toMatchObject({
+        freqAtoms: ['Na'],
+        currentAtom: 1,
+      });
+    },
+  );
+
+  it('adds a new atom and wraps the insertion index', () => {
+    const state = {
+      freqAtoms: ['Na', 'Mg', 'Al', 'Si', 'K', 'Ca', 'Fe'],
+      currentAtom: 6,
+      opened: null,
+      visibleTools: {},
+    };
+
+    expect(toolbarReducer(state, addAtoms('zn'))).toMatchObject({
+      freqAtoms: ['Na', 'Mg', 'Al', 'Si', 'K', 'Ca', 'Zn'],
+      currentAtom: 0,
+    });
+  });
+});
 
 describe('initResize', () => {
   afterEach(() => {

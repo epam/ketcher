@@ -82,30 +82,34 @@ export const Library = (page: Page) => {
 
   const rnaBuilder = RNABuilder(page);
 
-  return {
+  const pageObject = {
     ...locators,
 
     rnaBuilder,
 
     async hideLibrary() {
-      if (await locators.hideLibraryButton.isVisible()) {
-        await locators.hideLibraryButton.click();
-        await locators.searchEditbox.waitFor({ state: 'hidden' });
+      if (await locators.hideLibraryButton.isHidden()) {
+        return;
       }
+
+      await locators.hideLibraryButton.click();
+      await locators.searchEditbox.waitFor({ state: 'hidden' });
     },
 
     async showLibrary() {
-      if (await locators.showLibraryButton.isVisible()) {
-        await locators.showLibraryButton.click();
-        await locators.searchEditbox.waitFor({ state: 'visible' });
+      if (await locators.showLibraryButton.isHidden()) {
+        return;
       }
+
+      await locators.showLibraryButton.click();
+      await locators.searchEditbox.waitFor({ state: 'visible' });
     },
 
     async switchToFavoritesTab() {
       if (
         (await locators.favoritesTab.getAttribute('aria-selected')) !== 'true'
       ) {
-        await this.openTab(LibraryTab.Favorites);
+        await pageObject.openTab(LibraryTab.Favorites);
       }
     },
 
@@ -113,19 +117,19 @@ export const Library = (page: Page) => {
       if (
         (await locators.peptidesTab.getAttribute('aria-selected')) !== 'true'
       ) {
-        await this.openTab(LibraryTab.Peptides);
+        await pageObject.openTab(LibraryTab.Peptides);
       }
     },
 
     async switchToRNATab() {
       if ((await locators.rnaTab.getAttribute('aria-selected')) !== 'true') {
-        await this.openTab(LibraryTab.RNA);
+        await pageObject.openTab(LibraryTab.RNA);
       }
     },
 
     async switchToCHEMTab() {
       if ((await locators.chemTab.getAttribute('aria-selected')) !== 'true') {
-        await this.openTab(LibraryTab.CHEM);
+        await pageObject.openTab(LibraryTab.CHEM);
       }
     },
 
@@ -148,10 +152,12 @@ export const Library = (page: Page) => {
     },
 
     async openTab(libraryTab: LibraryTab) {
-      if (!(await this.isTabOpened(libraryTab))) {
-        await expect(getElement(libraryTab)).toBeInViewport();
-        await getElement(libraryTab).click();
+      if (await pageObject.isTabOpened(libraryTab)) {
+        return;
       }
+
+      await expect(getElement(libraryTab)).toBeInViewport();
+      await getElement(libraryTab).click();
     },
 
     async isRNASectionOpened(rnaSection: RNASection): Promise<boolean> {
@@ -159,11 +165,13 @@ export const Library = (page: Page) => {
     },
 
     async openRNASection(rnaSection: RNASection) {
-      await this.openTab(LibraryTab.RNA);
-      if (!(await this.isRNASectionOpened(rnaSection))) {
-        await expect(getElement(rnaSection)).toBeInViewport();
-        await getElement(rnaSection).click();
+      await pageObject.openTab(LibraryTab.RNA);
+      if (await pageObject.isRNASectionOpened(rnaSection)) {
+        return;
       }
+
+      await expect(getElement(rnaSection)).toBeInViewport();
+      await getElement(rnaSection).click();
     },
 
     async getMonomerLibraryLocation(monomer: Monomer | PresetType) {
@@ -173,31 +181,31 @@ export const Library = (page: Page) => {
     },
 
     /**
-     * Navigates to the tab and section (if applicable) where the monomer is located.
-     */
+    Navigates to the tab and section (if applicable) where the monomer is located.
+    */
     async goToMonomerLibraryLocation(monomer: Monomer | PresetType) {
       const { libraryTab, rnaSection } =
-        await this.getMonomerLibraryLocation(monomer);
+        await pageObject.getMonomerLibraryLocation(monomer);
 
-      await this.openTab(libraryTab);
+      await pageObject.openTab(libraryTab);
 
       if (rnaSection) {
-        await this.openRNASection(rnaSection);
+        await pageObject.openRNASection(rnaSection);
       }
     },
 
     /**
-     * Selects a monomer by navigating to the corresponding tab and clicking on the monomer.
-     * If the monomer belongs to an RNA-specific accordion group, it expands the accordion item.
-     */
+    Selects a monomer by navigating to the corresponding tab and clicking on the monomer.
+    If the monomer belongs to an RNA-specific accordion group, it expands the accordion item.
+    */
     async selectMonomer(
       monomer: Monomer | PresetType,
       shouldSelectOnFavoritesTab = false,
     ) {
       if (shouldSelectOnFavoritesTab) {
-        await this.openTab(LibraryTab.Favorites);
+        await pageObject.openTab(LibraryTab.Favorites);
       } else {
-        await this.goToMonomerLibraryLocation(monomer);
+        await pageObject.goToMonomerLibraryLocation(monomer);
       }
 
       const monomerCard = getElement(monomer.testId);
@@ -211,17 +219,17 @@ export const Library = (page: Page) => {
     },
 
     /**
-     * Hovers a monomer by navigating to the corresponding tab and clicking on the monomer.
-     * If the monomer belongs to an RNA-specific accordion group, it expands the accordion item.
-     */
+    Hovers a monomer by navigating to the corresponding tab and clicking on the monomer.
+    If the monomer belongs to an RNA-specific accordion group, it expands the accordion item.
+    */
     async hoverMonomer(
       monomer: Monomer | PresetType,
       shouldSelectOnFavoritesTab = false,
     ) {
       if (shouldSelectOnFavoritesTab) {
-        await this.openTab(LibraryTab.Favorites);
+        await pageObject.openTab(LibraryTab.Favorites);
       } else {
-        await this.goToMonomerLibraryLocation(monomer);
+        await pageObject.goToMonomerLibraryLocation(monomer);
       }
 
       await getElement(monomer.testId).hover();
@@ -263,10 +271,10 @@ export const Library = (page: Page) => {
     },
 
     /**
-     * Clicks an item of the open card three-dot menu. The menu eases into its
-     * final position after opening, so a regular click fails Playwright's
-     * stability check — the click event is dispatched directly instead.
-     */
+    Clicks an item of the open card three-dot menu. The menu eases into its
+    final position after opening, so a regular click fails Playwright's
+    stability check — the click event is dispatched directly instead.
+    */
     async clickCardMenuItem(option: LibraryPresetOption) {
       await this.getCardMenuItemLocator(option).dispatchEvent('click');
     },
@@ -315,9 +323,9 @@ export const Library = (page: Page) => {
       shouldSelectOnFavoritesTab = false,
     ): Promise<boolean> {
       if (shouldSelectOnFavoritesTab) {
-        await this.openTab(LibraryTab.Favorites);
+        await pageObject.openTab(LibraryTab.Favorites);
       } else {
-        await this.goToMonomerLibraryLocation(monomer);
+        await pageObject.goToMonomerLibraryLocation(monomer);
       }
 
       return await getElement(monomer.testId).isVisible();
@@ -334,28 +342,28 @@ export const Library = (page: Page) => {
     Hover over the arrow button on the monomer card
     */
     async hoverMonomerAutochain(monomer: Monomer) {
-      await this.goToMonomerLibraryLocation(monomer);
+      await pageObject.goToMonomerLibraryLocation(monomer);
 
       const card = page.getByTestId(monomer.testId);
       await card.hover();
 
-      const button = this.getMonomerAutochainButton(monomer);
-      await button.waitFor({ state: 'visible' });
-      await button.hover();
+      const btn = pageObject.getMonomerAutochainButton(monomer);
+      await btn.waitFor({ state: 'visible' });
+      await btn.hover();
     },
 
     /**
     Click on the arrow button on the monomer card
     */
     async clickMonomerAutochain(monomer: Monomer | PresetType) {
-      await this.goToMonomerLibraryLocation(monomer);
+      await pageObject.goToMonomerLibraryLocation(monomer);
 
       const card = page.getByTestId(monomer.testId);
       await card.hover();
 
-      const button = this.getMonomerAutochainButton(monomer);
-      await button.waitFor({ state: 'visible' });
-      await button.click();
+      const btn = pageObject.getMonomerAutochainButton(monomer);
+      await btn.waitFor({ state: 'visible' });
+      await btn.click();
     },
 
     async dragMonomerOnCanvas(
@@ -379,7 +387,7 @@ export const Library = (page: Page) => {
         y = y + centerOfCanvas.y;
       }
 
-      await this.hoverMonomer(monomer, shouldSelectOnFavoritesTab);
+      await pageObject.hoverMonomer(monomer, shouldSelectOnFavoritesTab);
       await page.mouse.down();
       await page.mouse.move(x, y);
       await waitForRender(page, async () => {
@@ -388,10 +396,10 @@ export const Library = (page: Page) => {
     },
 
     /**
-     * Selects a custom preset by navigating to the Presets tab and clicking on the preset.
-     */
+    Selects a custom preset by navigating to the Presets tab and clicking on the preset.
+    */
     async selectCustomPreset(presetTestId: string) {
-      await this.goToMonomerLibraryLocation(Preset.A);
+      await pageObject.goToMonomerLibraryLocation(Preset.A);
 
       const presetCard = getElement(presetTestId);
       const presetCardBbox = await presetCard.boundingBox();
@@ -410,17 +418,17 @@ export const Library = (page: Page) => {
           `Given monomer with alias ${preset.alias} is not a Preset`,
         );
       } else {
-        await this.goToMonomerLibraryLocation(Preset.A);
+        await pageObject.goToMonomerLibraryLocation(Preset.A);
         await ContextMenu(page, getElement(preset.testId)).open();
       }
     },
 
     /**
-     * Adds a monomer to favorites by navigating to the corresponding tab and clicking on the monomer's favorite icon.
-     * If the monomer belongs to an RNA-specific accordion group, it expands the accordion item.
-     */
+    Adds a monomer to favorites by navigating to the corresponding tab and clicking on the monomer's favorite icon.
+    If the monomer belongs to an RNA-specific accordion group, it expands the accordion item.
+    */
     async addMonomerToFavorites(monomer: Monomer | PresetType) {
-      await this.goToMonomerLibraryLocation(monomer);
+      await pageObject.goToMonomerLibraryLocation(monomer);
 
       const favoritesStar = page
         .getByTestId(monomer.testId)
@@ -435,16 +443,16 @@ export const Library = (page: Page) => {
     },
 
     /**
-     * Removes a monomer from favorites by navigating to the Favorites tab and clicking on the monomer's favorite icon.
-     */
+    Removes a monomer from favorites by navigating to the Favorites tab and clicking on the monomer's favorite icon.
+    */
     async removeMonomerFromFavorites(
       monomer: Monomer | PresetType,
       shouldRemoveFromFavoritesTab = true,
     ) {
       if (shouldRemoveFromFavoritesTab) {
-        await this.openTab(LibraryTab.Favorites);
+        await pageObject.openTab(LibraryTab.Favorites);
       } else {
-        await this.goToMonomerLibraryLocation(monomer);
+        await pageObject.goToMonomerLibraryLocation(monomer);
       }
 
       const favoritesStar = page
@@ -460,42 +468,44 @@ export const Library = (page: Page) => {
     },
 
     /**
-     * Selects multiple monomers by iterating through the provided list of monomers.
-     * For each monomer, it navigates to the corresponding tab and clicks on the monomer.
-     * If a monomer belongs to an RNA-specific accordion group, it expands the accordion item.
-     */
+    Selects multiple monomers by iterating through the provided list of monomers.
+    For each monomer, it navigates to the corresponding tab and clicks on the monomer.
+    If a monomer belongs to an RNA-specific accordion group, it expands the accordion item.
+    */
     async selectMonomers(monomers: Array<Monomer>) {
       for (const monomer of monomers) {
-        await this.selectMonomer(monomer);
+        await pageObject.selectMonomer(monomer);
       }
     },
 
     /**
-     * Adds multiple monomers to favorites by iterating through the provided list of monomers.
-     * For each monomer, it navigates to the corresponding tab, expands the accordion (if needed),
-     * and clicks on the monomer's favorite icon.
-     */
+    Adds multiple monomers to favorites by iterating through the provided list of monomers.
+    For each monomer, it navigates to the corresponding tab, expands the accordion (if needed),
+    and clicks on the monomer's favorite icon.
+    */
     async addMonomersToFavorites(monomers: Array<Monomer>) {
       for (const monomer of monomers) {
         await moveMouseAway(page);
-        await this.addMonomerToFavorites(monomer);
+        await pageObject.addMonomerToFavorites(monomer);
       }
     },
 
     /**
-     * Removes multiple monomers from favorites by iterating through the provided list of monomers.
-     */
+    Removes multiple monomers from favorites by iterating through the provided list of monomers.
+    */
     async removeMonomersFromFavorites(monomers: Array<Monomer>) {
       for (const monomer of monomers) {
-        await this.removeMonomerFromFavorites(monomer);
+        await pageObject.removeMonomerFromFavorites(monomer);
       }
     },
 
     async newPreset() {
-      await this.openRNASection(RNASection.Presets);
+      await pageObject.openRNASection(RNASection.Presets);
       await presetsSection.newPresetsButton.click();
     },
   };
+
+  return pageObject;
 };
 
 export type LibraryLocatorsType = ReturnType<typeof Library>;

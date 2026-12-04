@@ -49,10 +49,8 @@ const CLOSERS = { ')': '(', '}': '{' };
  */
 function skipString(text, start) {
   const quote = text[start];
-  for (let i = start + 1; i < text.length; i++) {
-    if (text[i] === '\\') {
-      i++;
-    } else if (text[i] === quote) {
+  for (let i = start + 1; i < text.length; i += text[i] === '\\' ? 2 : 1) {
+    if (text[i] === quote) {
       return i;
     } else if (text[i] === '\n') {
       return -1;
@@ -69,16 +67,18 @@ function skipString(text, start) {
  * @returns {number} -1 when it does not end.
  */
 function skipTemplate(text, start) {
-  for (let i = start + 1; i < text.length; i++) {
+  for (let i = start + 1, next; i < text.length; i = next) {
+    next = i + 1;
     if (text[i] === '\\') {
-      i++;
+      next = i + 2;
     } else if (text[i] === '`') {
       return i;
     } else if (text[i] === '$' && text[i + 1] === '{') {
-      i = scanCode(text, i + 2, '}');
-      if (i < 0) {
+      const end = scanCode(text, i + 2, '}');
+      if (end < 0) {
         return -1;
       }
+      next = end + 1;
     }
   }
   return -1;
@@ -99,29 +99,33 @@ function skipTemplate(text, start) {
 function scanCode(text, start, closer) {
   const opener = CLOSERS[closer];
   let depth = 0;
-  for (let i = start; i < text.length; i++) {
+  for (let i = start, next; i < text.length; i = next) {
     const char = text[i];
+    next = i + 1;
     if (char === '/' && text[i + 1] === '/') {
-      i = text.indexOf('\n', i);
-      if (i < 0) {
+      const end = text.indexOf('\n', i);
+      if (end < 0) {
         return -1;
       }
+      next = end + 1;
     } else if (char === '/' && text[i + 1] === '*') {
-      i = text.indexOf('*/', i + 2);
-      if (i < 0) {
+      const end = text.indexOf('*/', i + 2);
+      if (end < 0) {
         return -1;
       }
-      i++;
+      next = end + 2;
     } else if (char === "'" || char === '"') {
-      i = skipString(text, i);
-      if (i < 0) {
+      const end = skipString(text, i);
+      if (end < 0) {
         return -1;
       }
+      next = end + 1;
     } else if (char === '`') {
-      i = skipTemplate(text, i);
-      if (i < 0) {
+      const end = skipTemplate(text, i);
+      if (end < 0) {
         return -1;
       }
+      next = end + 1;
     } else if (char === opener) {
       depth++;
     } else if (char === closer) {

@@ -24,15 +24,15 @@ import type { Render } from '../raphaelRender';
 import { Scale } from 'domain/helpers';
 
 class ReFrag extends ReObject {
+  static isSelectable(): boolean {
+    return false;
+  }
+
   public item: Fragment;
 
   constructor(frag: Fragment) {
     super('frag');
     this.item = frag;
-  }
-
-  static isSelectable(): boolean {
-    return false;
   }
 
   fragGetAtoms(restruct: ReStruct, fid: number): number[] {
@@ -60,7 +60,7 @@ class ReFrag extends ReObject {
     fid: number,
     render?: Render,
   ): Box2Abs | undefined {
-    let ret: Box2Abs | undefined;
+    let returnValue: Box2Abs | undefined;
     restruct.atoms.forEach((atom) => {
       if (atom.a.fragment !== fid) {
         return;
@@ -77,33 +77,28 @@ class ReFrag extends ReObject {
           .transform(Scale.canvasToModel, render.options);
       } else {
         bba = new Box2Abs(atom.a.pp, atom.a.pp);
-        const ext = new Vec2(0.05 * 3, 0.05 * 3);
-        bba = bba.extend(ext, ext);
+        const extension = new Vec2(0.05 * 3, 0.05 * 3);
+        bba = bba.extend(extension, extension);
       }
-      ret = ret ? Box2Abs.union(ret, bba) : bba;
+      returnValue = returnValue ? Box2Abs.union(returnValue, bba) : bba;
     });
 
-    return ret;
+    return returnValue;
   }
 
-  _draw(render: Render, fid: number, attrs: Record<string, unknown>) {
+  _draw(render: Render, fid: number, attributes: Record<string, unknown>) {
     const bb = this.calcBBox(render.ctab, fid, render);
 
-    if (bb) {
-      const p0 = Scale.modelToCanvas(
-        new Vec2(bb.p0.x, bb.p0.y),
-        render.options,
-      );
-      const p1 = Scale.modelToCanvas(
-        new Vec2(bb.p1.x, bb.p1.y),
-        render.options,
-      );
-      return render.paper
-        .rect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y, 0)
-        .attr(attrs);
+    if (!bb) {
+      // TODO abnormal situation, empty fragments must be destroyed by tools
+      return;
     }
 
-    // TODO abnormal situation, empty fragments must be destroyed by tools
+    const p0 = Scale.modelToCanvas(new Vec2(bb.p0.x, bb.p0.y), render.options);
+    const p1 = Scale.modelToCanvas(new Vec2(bb.p1.x, bb.p1.y), render.options);
+    return render.paper
+      .rect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y, 0)
+      .attr(attributes);
   }
 
   draw(_render: Render): null {

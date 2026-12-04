@@ -4,7 +4,7 @@
 
 See proposal.md for motivation. Today `AttachmentGroup` only holds `atomIds` / geometry; `KetAttachmentGroup` is `{ id, atoms }`; fromKet/toKet ignore charge/radical. Occupied vs unoccupied is already known via `isAttachmentGroupWithHapticBond`. AG rendering lives in `ReAttachmentGroup` + `attachmentGroupRender.ts` (center marker only). Atom charge/radical drawing in `reatom.ts` (`showCharge` / `showRadical`) is the glyph reference, not the placement model.
 
-Ticket #12534’s discrete tilt quadrants for occupied AGs are superseded by continuous bond-relative rotation (product clarification). “Hover black instead of gray” is interpreted as default marker stroke gray → black; hover stays `#0097A8`.
+Ticket #12534’s discrete tilt quadrants for occupied AGs are superseded by continuous bond-relative rotation (product clarification). Product follow-up: unoccupied AG markers are always black (default and hover), sized 41×41, with 95% background opacity; occupied hover stays `#0097A8`.
 
 ## Goals / Non-Goals
 
@@ -33,7 +33,7 @@ Add `charge: number` (default 0) and `radical: number` (default 0, range 0–3) 
 
 `along = normalize(otherEndpoint.pp - ag.pp)`; `perp = (-along.y, along.x)`. Base offsets (canvas space, after model→canvas):
 
-- `AG_LABEL_OFFSET_FACTOR = 0.55` × marker outer radius (`20.5 * (atomSelectionPlateRadius * 2 / 43)`, same scale as the marker).
+- `AG_LABEL_OFFSET_FACTOR = 0.55` × marker outer radius (`20.5 * (atomSelectionPlateRadius * 2 / 41)`, same scale as the marker).
 - Charge at `+perp * offset + along * offset`; radical at `-perp * offset + along * offset`.
 
 Multiple haptic bonds: first bond in `struct.bonds` iteration where type is haptic and an endpoint is this AG id (same “first found” rule as clarified for Struct).
@@ -56,8 +56,14 @@ AG is already a `ReBondEndpoint` with its own show path. Add charge/radical draw
 
 ### Decision 5 — Marker appearance constants
 
-- Default stroke: change `ATTACHMENT_GROUP_MARKER_COLOR` from `#B4B9D6` to black (`#000000` or the standard structure stroke).
-- Hover: keep `ATTACHMENT_GROUP_MARKER_HOVER_COLOR = '#0097A8'`; give the marker background a semi-transparent fill on hover states (`hovered` / `connectedHovered`) instead of opaque white—e.g. `rgba(0, 151, 168, 0.15)` or white at ~50% opacity per mockup once verified in-app. Tune under a named constant.
+- Unoccupied glyph: keep the default unoccupied icon (gapped cross + circle) in every unoccupied state — never switch to the connected glyph.
+- Unoccupied glyph stroke: black (`#000000`) in default, hover, and selected — never gray (`#B4B9D6`).
+- Unoccupied plain hover: do not re-draw the marker (avoids covering charge/radical); only the member-atoms hover outline.
+- Haptic bond tool targeting an unoccupied AG (`hapticTargeted`): teal stroke/outline (`#0097A8`), still the unoccupied icon; fill stays white.
+- Marker size: `AG_MARKER_VIEWBOX_SIZE = 41` (was 43); outer radius stays `20.5` so the circle fills the 41×41 box.
+- Marker fill: always paper/white at 95% opacity in every hover/default state (never teal fill).
+- Charge/radical labels draw on `additionalInfo` (above `data`) so marker overlays cannot cover them.
+- Occupied hover: teal stroke/outline (`#0097A8`); fill stays white at 95%.
 
 ## Risks / Trade-offs
 
@@ -72,4 +78,4 @@ No migration. Older KET without the keys loads as charge 0 / radical 0. New keys
 
 ## Open Questions
 
-- Exact hover fill opacity / color token vs mockup pixels — finalize during `verify-ketcher`, not a spec blocker.
+- None open for marker appearance after the product follow-up (black unoccupied always; 41×41; 95% background; occupied hover teal unchanged).

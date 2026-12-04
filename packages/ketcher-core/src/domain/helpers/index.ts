@@ -20,6 +20,9 @@ export * from './functionalGroupsProvider';
 export * from './saltsAndSolventsProvider';
 export * from './isGenericAtom';
 export * from './hapticBond';
+export * from './rGroupAtomLabel';
+export * from './rGroupLogicText';
+export * from './rGroupAttachmentPointNumbering';
 export {
   getAttachmentPointLabel,
   getAttachmentPointNumberFromLabel,

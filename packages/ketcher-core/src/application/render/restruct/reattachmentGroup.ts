@@ -20,6 +20,7 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
   }
 
   private centerMarkerHovered = false;
+  private hapticTargeted = false;
   a: AttachmentGroup;
   showLabel = false;
 
@@ -43,7 +44,11 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
 
   drawHover(render: Render, shouldDrawOutline = true) {
     const markerState = this.shouldShowMarker(render)
-      ? 'hovered'
+      ? this.hapticTargeted
+        ? 'hapticTargeted'
+        : this.selected
+          ? 'selected'
+          : 'hovered'
       : 'connectedHovered';
 
     return drawAttachmentGroupHover(
@@ -113,9 +118,11 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
     isHovered: boolean,
     render: Render,
     shouldDrawOutline = true,
+    isHapticTarget = false,
   ): boolean {
     this.hover = isHovered;
     this.centerMarkerHovered = isHovered;
+    this.hapticTargeted = isHovered && isHapticTarget;
     this.redrawHover(render, shouldDrawOutline);
 
     return this.hover;

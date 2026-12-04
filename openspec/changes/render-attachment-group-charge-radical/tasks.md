@@ -13,7 +13,7 @@
 ## 3. Rendering and marker appearance
 
 - [x] 3.1 Draw AG charge/radical from `ReAttachmentGroup.show` using the helpers, atom radical glyphs, and `fontszsubInPx * 0.75` for charge; verify unit/render tests or snapshot coverage for occupied and unoccupied
-- [x] 3.2 Change default marker stroke to black; add semi-transparent hover background for occupied and unoccupied hover states; verify marker state tests / attributes still match expected states
+- [x] 3.2 Unoccupied marker always black, 41×41, paper background at 95% opacity; occupied hover keeps teal accent/fill; verify marker state tests match
 
 ## 4. Integration verification
 

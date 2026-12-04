@@ -21,7 +21,7 @@ import { Vec2 } from 'domain/entities/vec2';
 
 export const AG_LABEL_OFFSET_FACTOR = 0.55;
 export const AG_CHARGE_FONT_SCALE = 0.75;
-export const AG_MARKER_VIEWBOX_SIZE = 43;
+export const AG_MARKER_VIEWBOX_SIZE = 41;
 export const AG_MARKER_OUTER_RADIUS_UNITS = 20.5;
 
 /** Screen-top / priority order for unoccupied free-quadrant selection. */

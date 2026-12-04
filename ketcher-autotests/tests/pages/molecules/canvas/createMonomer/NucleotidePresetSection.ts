@@ -1,4 +1,4 @@
-import { Locator, Page } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
 import { NucleotidePresetTab } from './constants/nucleiotidePresetSection/Constants';
 import { NucleotideNaturalAnalogue } from '@tests/pages/constants/createMonomerDialog/Constants';
 import { selectAtomAndBonds } from './selectAtomAndBonds';
@@ -32,6 +32,9 @@ type PhosphateTabLocators = {
   maskAsPhosphateButton: Locator;
   codeEditbox: Locator;
   nameEditbox: Locator;
+  positionPicker: Locator;
+  fivePrimePositionButton: Locator;
+  threePrimePositionButton: Locator;
   aliasesSection: Locator & AliasesSectionLocators;
 };
 
@@ -80,6 +83,13 @@ export const NucleotidePresetSection = (page: Page) => {
         maskAsPhosphateButton: page.getByTestId('Mark-as-phosphate-button'),
         codeEditbox: page.getByTestId('symbol-input'),
         nameEditbox: page.getByTestId('name-input'),
+        positionPicker: page.getByTestId('phosphate-position-picker'),
+        fivePrimePositionButton: page.getByTestId(
+          'phosphate-position-5-button',
+        ),
+        threePrimePositionButton: page.getByTestId(
+          'phosphate-position-3-button',
+        ),
         aliasesSection: Object.assign(page.getByTestId('aliases-accordion'), {
           helmAliasEditbox: page.getByTestId('helm-alias-input'),
           helmAliasEditboxClearButton: page
@@ -95,7 +105,12 @@ export const NucleotidePresetSection = (page: Page) => {
 
     async setPhosphatePosition(position: '3' | '5') {
       await pageObject.openTab(NucleotidePresetTab.Phosphate);
-      await page.getByTestId(`phosphate-position-${position}-button`).click();
+      const positionButton =
+        position === '5'
+          ? locators.phosphateTab.fivePrimePositionButton
+          : locators.phosphateTab.threePrimePositionButton;
+      await positionButton.click();
+      await expect(positionButton).toHaveAttribute('aria-pressed', 'true');
     },
 
     async isTabOpened(tab: NucleotidePresetTab) {

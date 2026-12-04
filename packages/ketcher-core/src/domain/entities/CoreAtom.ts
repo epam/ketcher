@@ -9,6 +9,8 @@ import { isNumber } from 'lodash';
 import { MonomerToAtomBond } from './MonomerToAtomBond';
 import type { AtomCIP } from './types';
 import type { AtomList } from 'domain/entities/atomList';
+import { isGenericAtom } from 'domain/helpers/isGenericAtom';
+import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
 
 export enum AtomRadical {
   None,
@@ -26,11 +28,18 @@ export interface AtomProperties {
   cip?: AtomCIP | null;
   stereoLabel?: string | null;
   atomList?: AtomList | null;
+  rglabel?: number | null;
 }
 
 export class Atom extends DrawingEntity {
   public bonds: Array<Bond | MonomerToAtomBond> = [];
   public renderer: AtomRenderer | undefined = undefined;
+  // The R-group attachment point this atom hosts, if any - kept in sync by
+  // `DrawingEntitiesManager` (which owns `rgroupAttachmentPoints`) the same
+  // way it maintains `bonds` via `addBond`/`deleteBond`, so renderers can
+  // read it directly off the atom instead of reaching into the editor to
+  // search the model for it.
+  public rgroupAttachmentPoint?: RGroupAttachmentPointDrawingEntity;
 
   constructor(
     position: Vec2,
@@ -67,10 +76,7 @@ export class Atom extends DrawingEntity {
             break;
           }
           case BondType.Aromatic: {
-            if (this.bonds.length === 1) {
-              return -1;
-            }
-            return this.bonds.length;
+            return this.bonds.length === 1 ? -1 : this.bonds.length;
           }
           default: {
             return -1;
@@ -176,6 +182,16 @@ export class Atom extends DrawingEntity {
     this.bonds = this.bonds.filter((bond) => bond.id !== bondId);
   }
 
+  public setRGroupAttachmentPoint(
+    rgroupAttachmentPoint: RGroupAttachmentPointDrawingEntity,
+  ) {
+    this.rgroupAttachmentPoint = rgroupAttachmentPoint;
+  }
+
+  public clearRGroupAttachmentPoint() {
+    this.rgroupAttachmentPoint = undefined;
+  }
+
   public setRenderer(renderer: AtomRenderer) {
     this.renderer = renderer;
     super.setBaseRenderer(renderer as BaseRenderer);
@@ -208,6 +224,13 @@ export class Atom extends DrawingEntity {
     return isNumber(this.properties.isotope) && this.properties.isotope >= 0;
   }
 
+  // Atom lists and generic atoms (A, Q, X, …) match several elements, so they
+  // have no implicit hydrogens and no bad valence, the same as `Atom.isQuery`
+  // in molecules mode.
+  public get isQueryAtom() {
+    return Boolean(this.properties.atomList) || isGenericAtom(this.label);
+  }
+
   public get hasBadValence() {
     const { hydrogenAmount } = this.calculateValence();
     return hydrogenAmount < 0;
@@ -218,6 +241,15 @@ export class Atom extends DrawingEntity {
   }
 
   calculateValence() {
+    if (this.isQueryAtom) {
+      return {
+        valence: this.hasExplicitValence
+          ? (this.properties.explicitValence as number)
+          : this.calculateConnections(),
+        hydrogenAmount: 0,
+      };
+    }
+
     if (this.hasExplicitValence) {
       const valence = this.properties.explicitValence as number;
       const hydrogenAmount = valence - this.valenceWithoutHydrogen;

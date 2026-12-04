@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { contextMenu } from 'react-contexify';
 import {
   Atom,
   CoreEditor,
@@ -22,7 +23,9 @@ describe('monomer library menu', () => {
   const openWizard = vi.fn();
   const removeMonomer = vi.fn();
   const removePreset = vi.fn();
+  const revertMonomer = vi.fn();
   const openConfirmation = vi.fn();
+  const openError = vi.fn();
   const onClick = vi.fn();
   let root: HTMLDivElement;
   let monomer: MonomerItemType;
@@ -55,6 +58,8 @@ describe('monomer library menu', () => {
     isUserMade = true,
     isOnCanvas = false,
     presets = [] as object[],
+    isEditedDefault = false,
+    canDefaultSatisfyPresets = true,
   } = {}) => {
     const editor = {
       mode: { modeName: 'flex-layout-mode' },
@@ -62,11 +67,15 @@ describe('monomer library menu', () => {
         layoutModeChange: { add: vi.fn(), remove: vi.fn() },
         openMonomerCreationWizard: { dispatch: openWizard },
         openConfirmationDialog: { dispatch: openConfirmation },
+        openErrorModal: { dispatch: openError },
       },
       removeMonomerFromLibrary: removeMonomer,
       removePresetFromLibrary: removePreset,
+      revertMonomerToDefault: revertMonomer,
       isMonomerReferencedInLibrary: vi.fn(() => false),
       isUserMadeMonomer: vi.fn(() => isUserMade),
+      isEditedDefaultMonomer: vi.fn(() => isEditedDefault),
+      canDefaultMonomerSatisfyPresets: vi.fn(() => canDefaultSatisfyPresets),
       isMonomerPlacedOnCanvas: vi.fn(() => isOnCanvas),
       getReferencingPresets: vi.fn(() => presets),
       monomersLibraryParsedJson: {
@@ -162,5 +171,64 @@ describe('monomer library menu', () => {
     expect(removeMonomer).toHaveBeenCalledWith(monomer);
     expect(removePreset).toHaveBeenCalledTimes(count);
     if (count) expect(removePreset).toHaveBeenCalledWith('preset');
+  });
+
+  it('hides Revert to Default for monomers that were never edited', () => {
+    renderMenu({ isEditedDefault: false });
+    expect(screen.queryByTestId('reverttodefault')).not.toBeInTheDocument();
+  });
+
+  it('shows Revert to Default for an edited default monomer', () => {
+    renderMenu({ isEditedDefault: true });
+    expect(screen.getByTestId('reverttodefault')).toBeInTheDocument();
+  });
+
+  it('reverts immediately without a modal when unused and preset-compatible, and closes the menu', () => {
+    const hideAll = vi.spyOn(contextMenu, 'hideAll');
+    renderMenu({ isEditedDefault: true });
+    fireEvent.click(screen.getByTestId('reverttodefault'));
+    expect(openConfirmation).not.toHaveBeenCalled();
+    expect(openError).not.toHaveBeenCalled();
+    expect(revertMonomer).toHaveBeenCalledWith(monomer);
+    expect(hideAll).toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ isOnCanvas: true }, 'Monomer present on canvas'],
+    [{ presets: [presetTemplate] }, 'Monomer participates in a preset'],
+    [
+      { isOnCanvas: true, presets: [presetTemplate] },
+      'Monomer present on canvas and participates in a preset',
+    ],
+  ])('asks for confirmation before reverting (%#)', (options, title) => {
+    const hideAll = vi.spyOn(contextMenu, 'hideAll');
+    renderMenu({ isEditedDefault: true, ...options });
+    fireEvent.click(screen.getByTestId('reverttodefault'));
+    expect(revertMonomer).not.toHaveBeenCalled();
+    expect(openError).not.toHaveBeenCalled();
+    expect(openConfirmation).toHaveBeenCalledWith(
+      expect.objectContaining({ title, onConfirm: expect.any(Function) }),
+    );
+
+    openConfirmation.mock.calls[0][0].onConfirm();
+    expect(revertMonomer).toHaveBeenCalledWith(monomer);
+    expect(hideAll).toHaveBeenCalled();
+  });
+
+  it('blocks reverting with an error when the default version cannot satisfy preset participation, even on canvas', () => {
+    renderMenu({
+      isEditedDefault: true,
+      isOnCanvas: true,
+      presets: [presetTemplate],
+      canDefaultSatisfyPresets: false,
+    });
+    fireEvent.click(screen.getByTestId('reverttodefault'));
+    expect(openConfirmation).not.toHaveBeenCalled();
+    expect(revertMonomer).not.toHaveBeenCalled();
+    expect(openError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        errorTitle: 'Monomer participates in a preset',
+      }),
+    );
   });
 });

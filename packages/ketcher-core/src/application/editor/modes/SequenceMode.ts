@@ -362,7 +362,7 @@ export class SequenceMode extends BaseMode {
 
     if (
       firstMonomerPosition &&
-      needScroll &&
+      shouldScroll &&
       !zoom.isPositionInViewport(firstMonomerPosition)
     ) {
       const lastMonomerPosition = (

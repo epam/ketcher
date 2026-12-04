@@ -64,7 +64,7 @@ export function globToRegExp(glob) {
     } else if (char === '?') {
       source += '[^/]';
     } else {
-      source += char.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+      source += char.replace(/[.+^${}()|[\]\\]/g, String.raw`\$&`);
     }
   }
   return new RegExp(`^${source}$`);

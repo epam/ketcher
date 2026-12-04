@@ -66,6 +66,26 @@ describe('Save modal', () => {
       name: 'File name:',
     });
     const fileFormatInput = screen.getByText('Ket Format');
+    let emotionClassIndex = 0;
+    const fileFormatDropdown = screen.getByTestId('file-format-list');
+    [fileFormatDropdown, fileFormatDropdown.parentElement].forEach(
+      (element) => {
+        if (!element) {
+          return;
+        }
+
+        const className = element.getAttribute('class');
+        if (className) {
+          element.setAttribute(
+            'class',
+            className.replace(
+              /\be[a-z0-9]{7,8}\b/g,
+              () => `emotion-generated-${emotionClassIndex++}`,
+            ),
+          );
+        }
+      },
+    );
 
     expect(view).toMatchSnapshot();
     expect(filenameInput).toBeVisible();

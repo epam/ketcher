@@ -123,10 +123,9 @@ describe('SequenceRenderer', () => {
         throw new Error('Expected Sequence mode');
       }
       mode.isEditMode = true;
-      const scroll = jest
-        .spyOn(editor.zoomTool, 'scrollBy')
-        .mockImplementation();
-      const bounds = jest
+      SequenceRenderer.setCaretPosition(-1);
+      const scroll = vi.spyOn(editor.zoomTool, 'scrollBy').mockImplementation();
+      const bounds = vi
         .spyOn(SVGElement.prototype, 'getBoundingClientRect')
         .mockImplementation(function (this: SVGElement) {
           if (this === canvas) {
@@ -157,10 +156,8 @@ describe('SequenceRenderer', () => {
   ])(
     'keeps the empty sequence caret visible on edit initialization when it is %s',
     (_, caretLeft, caretTop, xOffset, yOffset) => {
-      const scroll = jest
-        .spyOn(editor.zoomTool, 'scrollBy')
-        .mockImplementation();
-      const bounds = jest
+      const scroll = vi.spyOn(editor.zoomTool, 'scrollBy').mockImplementation();
+      const bounds = vi
         .spyOn(SVGElement.prototype, 'getBoundingClientRect')
         .mockImplementation(function (this: SVGElement) {
           return this === canvas

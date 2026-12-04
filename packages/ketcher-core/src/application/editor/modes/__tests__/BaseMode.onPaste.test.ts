@@ -1,4 +1,4 @@
-import { mockDeep } from 'jest-mock-extended';
+import { mockDeep } from 'vitest-mock-extended';
 import type { CoreEditor } from '../../Editor';
 import { BaseMode } from '../BaseMode';
 import { Command } from 'domain/entities/Command';
@@ -12,14 +12,14 @@ import { ketcherProvider } from 'application/ketcherProvider';
 import { SequenceType } from 'domain/entities/monomer-chains/types';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 
-jest.mock('../../editorSingleton', () => ({
-  provideEditorInstance: jest.fn(),
+vi.mock('../../editorSingleton', () => ({
+  provideEditorInstance: vi.fn(),
 }));
-jest.mock('domain/serializers/ket/ketSerializer', () => ({
-  KetSerializer: jest.fn(),
+vi.mock('domain/serializers/ket/ketSerializer', () => ({
+  KetSerializer: vi.fn(),
 }));
-jest.mock('application/ketcherProvider', () => ({
-  ketcherProvider: { getKetcher: jest.fn() },
+vi.mock('application/ketcherProvider', () => ({
+  ketcherProvider: { getKetcher: vi.fn() },
 }));
 
 const deferred = <T>() => {
@@ -54,7 +54,7 @@ class TestMode extends BaseMode {
 }
 
 describe('BaseMode paste routing', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it.each<LayoutMode>([
     'flex-layout-mode',
@@ -70,7 +70,7 @@ describe('BaseMode paste routing', () => {
         command,
         mergedDrawingEntities: entities,
       });
-      (provideEditorInstance as jest.Mock).mockReturnValue(editor);
+      (provideEditorInstance as vi.Mock).mockReturnValue(editor);
       const serializer = mockDeep<KetSerializer>();
       const deserialized =
         mockDeep<
@@ -78,7 +78,9 @@ describe('BaseMode paste routing', () => {
         >();
       deserialized.drawingEntitiesManager = entities;
       serializer.deserializeToDrawingEntities.mockReturnValue(deserialized);
-      jest.mocked(KetSerializer).mockImplementation(() => serializer);
+      vi.mocked(KetSerializer).mockImplementation(function () {
+        return serializer;
+      } as unknown as typeof KetSerializer);
 
       const result = new TestMode(modeName).pasteKetFormatFragment('KET');
 
@@ -114,22 +116,24 @@ describe('BaseMode paste routing', () => {
           value: false,
         },
       );
-      (provideEditorInstance as jest.Mock).mockReturnValue(editor);
+      (provideEditorInstance as vi.Mock).mockReturnValue(editor);
       const mode = new TestMode(modeName);
-      const paste = jest.spyOn(mode, 'pasteFromClipboard').mockResolvedValue();
+      const paste = vi.spyOn(mode, 'pasteFromClipboard').mockResolvedValue();
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
         value: {
-          writeText: jest.fn(),
-          read: jest.fn().mockResolvedValue([]),
+          writeText: vi.fn(),
+          read: vi.fn().mockResolvedValue([]),
         },
       });
 
       await mode.onPaste();
 
       expect(paste).toHaveBeenCalledWith([], expect.any(AbortSignal));
-      expect(editor.zoomToStructuresIfNeeded).toHaveBeenCalledTimes(
-        modeName === 'flex-layout-mode' ? 0 : 1,
+      await vi.waitFor(() =>
+        expect(editor.zoomToStructuresIfNeeded).toHaveBeenCalledTimes(
+          modeName === 'flex-layout-mode' ? 0 : 1,
+        ),
       );
     },
   );
@@ -139,7 +143,7 @@ describe('BaseMode paste routing', () => {
     Object.defineProperty(editor, 'isSequenceEditInRNABuilderMode', {
       value: false,
     });
-    (provideEditorInstance as jest.Mock).mockReturnValue(editor);
+    (provideEditorInstance as vi.Mock).mockReturnValue(editor);
     const mode = new TestMode('flex-layout-mode');
     const serializer = mockDeep<KetSerializer>();
     serializer.deserializeToDrawingEntities.mockReturnValue(
@@ -147,14 +151,16 @@ describe('BaseMode paste routing', () => {
         NonNullable<ReturnType<KetSerializer['deserializeToDrawingEntities']>>
       >(),
     );
-    jest.mocked(KetSerializer).mockImplementation(() => serializer);
+    vi.mocked(KetSerializer).mockImplementation(function () {
+      return serializer;
+    } as unknown as typeof KetSerializer);
     editor.previewStructure
       .mockImplementationOnce(() => {
         mode.cancelPaste();
         throw new Error('Preview failed');
       })
       .mockImplementation(() => mode.cancelPaste());
-    const paste = jest
+    const paste = vi
       .spyOn(mode, 'pasteFromClipboard')
       .mockImplementation(async (_data, signal) => {
         mode.pasteKetFormatFragment('KET', signal);
@@ -162,11 +168,11 @@ describe('BaseMode paste routing', () => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: {
-        writeText: jest.fn(),
-        read: jest.fn().mockResolvedValue([]),
+        writeText: vi.fn(),
+        read: vi.fn().mockResolvedValue([]),
       },
     });
-    const log = jest.spyOn(KetcherLogger, 'error').mockImplementation(() => {});
+    const log = vi.spyOn(KetcherLogger, 'error').mockImplementation(() => {});
 
     try {
       await mode.onPaste();
@@ -188,19 +194,19 @@ describe('BaseMode paste routing', () => {
     Object.defineProperty(editor, 'isSequenceEditInRNABuilderMode', {
       value: false,
     });
-    (provideEditorInstance as jest.Mock).mockReturnValue(editor);
+    (provideEditorInstance as vi.Mock).mockReturnValue(editor);
     const mode = new TestMode('flex-layout-mode');
     const firstRead = deferred<Record<string, string>>();
     const secondRead = deferred<Record<string, string>>();
-    const read = jest
+    const read = vi
       .fn()
       .mockReturnValueOnce(firstRead.promise)
       .mockReturnValueOnce(secondRead.promise);
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: jest.fn(), read },
+      value: { writeText: vi.fn(), read },
     });
-    const paste = jest.spyOn(mode, 'pasteFromClipboard').mockResolvedValue();
+    const paste = vi.spyOn(mode, 'pasteFromClipboard').mockResolvedValue();
 
     const firstPaste = mode.onPaste();
     mode.cancelPaste();
@@ -222,12 +228,10 @@ describe('BaseMode paste routing', () => {
   });
 
   it('does not deserialize clipboard text resolved after cancellation', async () => {
-    (provideEditorInstance as jest.Mock).mockReturnValue(
-      mockDeep<CoreEditor>(),
-    );
+    (provideEditorInstance as vi.Mock).mockReturnValue(mockDeep<CoreEditor>());
     const mode = new TestMode('flex-layout-mode');
     const controller = new AbortController();
-    const pasteKet = jest.spyOn(mode, 'pasteKetFormatFragment');
+    const pasteKet = vi.spyOn(mode, 'pasteKetFormatFragment');
     const text = deferred<string>();
     const blob = mockDeep<Blob>();
     blob.text.mockReturnValue(text.promise);
@@ -245,18 +249,18 @@ describe('BaseMode paste routing', () => {
   it.each(['resolve', 'reject'])(
     'ignores an Indigo conversion that %ss after cancellation',
     async (outcome) => {
-      (provideEditorInstance as jest.Mock).mockReturnValue(
+      (provideEditorInstance as vi.Mock).mockReturnValue(
         mockDeep<CoreEditor>(),
       );
       const ketcher = mockDeep<ReturnType<typeof ketcherProvider.getKetcher>>();
-      jest.mocked(ketcherProvider.getKetcher).mockReturnValue(ketcher);
+      vi.mocked(ketcherProvider.getKetcher).mockReturnValue(ketcher);
       const converted =
         deferred<Awaited<ReturnType<typeof ketcher.indigo.convert>>>();
       ketcher.indigo.convert.mockReturnValue(converted.promise);
       const mode = new TestMode('flex-layout-mode');
       const controller = new AbortController();
-      const pasteKet = jest.spyOn(mode, 'pasteKetFormatFragment');
-      const error = jest.spyOn(mode, 'unsupportedSymbolsError');
+      const pasteKet = vi.spyOn(mode, 'pasteKetFormatFragment');
+      const error = vi.spyOn(mode, 'unsupportedSymbolsError');
 
       const paste = mode.pasteWithIndigoConversion(
         'AC',
@@ -295,7 +299,7 @@ describe('BaseMode paste routing', () => {
         'hasDrawingEntities',
         { value: false },
       );
-      jest.mocked(provideEditorInstance).mockReturnValue(editor);
+      vi.mocked(provideEditorInstance).mockReturnValue(editor);
       const mode = new TestMode(modeName);
       const deserialized =
         mockDeep<
@@ -303,7 +307,9 @@ describe('BaseMode paste routing', () => {
         >();
       const serializer = mockDeep<KetSerializer>();
       serializer.deserializeToDrawingEntities.mockReturnValue(deserialized);
-      jest.mocked(KetSerializer).mockImplementation(() => serializer);
+      vi.mocked(KetSerializer).mockImplementation(function () {
+        return serializer;
+      } as unknown as typeof KetSerializer);
       editor.previewStructure.mockImplementation(() => mode.cancelPaste());
       deserialized.drawingEntitiesManager.mergeInto.mockImplementation(() => {
         mode.cancelPaste();
@@ -315,8 +321,8 @@ describe('BaseMode paste routing', () => {
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
         value: {
-          writeText: jest.fn(),
-          read: jest
+          writeText: vi.fn(),
+          read: vi
             .fn()
             .mockResolvedValue({ 'text/plain': '{"root":{"nodes":[]}}' }),
         },
@@ -324,13 +330,15 @@ describe('BaseMode paste routing', () => {
 
       await mode.onPaste();
 
-      expect(editor.zoomToStructuresIfNeeded).toHaveBeenCalledTimes(
-        modeName === 'flex-layout-mode' ? 0 : 1,
-      );
-      expect(editor.events.openErrorModal.dispatch).not.toHaveBeenCalled();
-      expect(editor.previewStructure).toHaveBeenCalledTimes(
-        modeName === 'flex-layout-mode' ? 1 : 0,
-      );
+      await vi.waitFor(() => {
+        expect(editor.zoomToStructuresIfNeeded).toHaveBeenCalledTimes(
+          modeName === 'flex-layout-mode' ? 0 : 1,
+        );
+        expect(editor.events.openErrorModal.dispatch).not.toHaveBeenCalled();
+        expect(editor.previewStructure).toHaveBeenCalledTimes(
+          modeName === 'flex-layout-mode' ? 1 : 0,
+        );
+      });
     },
   );
 });

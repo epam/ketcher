@@ -77,7 +77,8 @@
     "typedoc-plugin-markdown": "^4.11.0",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "vitest-mock-extended": "^6.0.1"
   },
   "files": [
     "dist"

@@ -1,5 +1,5 @@
 import { select } from 'd3';
-import { mock, mockDeep } from 'jest-mock-extended';
+import { mock, mockDeep } from 'vitest-mock-extended';
 import type { CoreEditor } from '../Editor';
 import { PasteTool } from '../tools/Paste';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
@@ -14,13 +14,13 @@ import ZoomTool from '../tools/Zoom';
 import { provideEditorInstance } from '../editorSingleton';
 import { FlexMode } from '../modes/FlexMode';
 
-jest.mock('application/render/renderers/RenderersManager', () => ({
-  RenderersManager: jest.fn().mockImplementation(() => ({
-    renderPreview: jest.fn(),
-  })),
+vi.mock('application/render/renderers/RenderersManager', () => ({
+  RenderersManager: vi.fn().mockImplementation(function () {
+    return { renderPreview: vi.fn() };
+  }),
 }));
-jest.mock('../editorSingleton', () => ({
-  provideEditorInstance: jest.fn(),
+vi.mock('../editorSingleton', () => ({
+  provideEditorInstance: vi.fn(),
 }));
 
 describe('flex paste placement', () => {
@@ -37,7 +37,7 @@ describe('flex paste placement', () => {
     document.body.appendChild(svg);
     Object.defineProperty(SVGElement.prototype, 'getBBox', {
       configurable: true,
-      value: jest.fn(() => bounds),
+      value: vi.fn(() => bounds),
     });
     editor = mock<CoreEditor>();
     editor.drawingEntitiesManager = mockDeep<DrawingEntitiesManager>();
@@ -45,27 +45,27 @@ describe('flex paste placement', () => {
     editor.renderersContainer = mockDeep<RenderersManager>();
     const zoomTool = mock<ZoomTool>();
     zoomTool.canvas = select('svg > g');
-    jest.spyOn(ZoomTool, 'instance', 'get').mockReturnValue(zoomTool);
+    vi.spyOn(ZoomTool, 'instance', 'get').mockReturnValue(zoomTool);
     editor.zoomTool = zoomTool;
     editor.transientDrawingView = new TransientDrawingView();
     editor.lastCursorPositionOfCanvas = new Vec2(400, 300);
     editor.mode = new FlexMode();
-    (provideEditorInstance as jest.Mock).mockReturnValue(editor);
+    (provideEditorInstance as vi.Mock).mockReturnValue(editor);
     history = mock<EditorHistory>();
-    jest.spyOn(EditorHistory, 'getInstance').mockReturnValue(history);
+    vi.spyOn(EditorHistory, 'getInstance').mockReturnValue(history);
     entities = new DrawingEntitiesManager();
-    jest
-      .spyOn(Coordinates, 'canvasToModel')
-      .mockImplementation((position) => position.scaled(1 / 40));
-    jest
-      .spyOn(Coordinates, 'viewToCanvas')
-      .mockImplementation(() => editor.lastCursorPositionOfCanvas);
+    vi.spyOn(Coordinates, 'canvasToModel').mockImplementation((position) =>
+      position.scaled(1 / 40),
+    );
+    vi.spyOn(Coordinates, 'viewToCanvas').mockImplementation(
+      () => editor.lastCursorPositionOfCanvas,
+    );
   });
 
   afterEach(() => {
     document.body.innerHTML = '';
-    jest.restoreAllMocks();
-    jest.clearAllMocks();
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it('centers the visual bounds at the cursor without changing the live model or zoom', () => {
@@ -105,7 +105,7 @@ describe('flex paste placement', () => {
   });
 
   it('discards the preview without creating history when the tool is destroyed', () => {
-    const merge = jest.spyOn(entities, 'mergeInto');
+    const merge = vi.spyOn(entities, 'mergeInto');
     const tool = new PasteTool(editor, { entities });
     tool.destroy();
     editor.transientDrawingView.update();
@@ -120,28 +120,26 @@ describe('flex paste placement', () => {
     const merged = new DrawingEntitiesManager();
     const command = new Command();
     const antisenseCommand = new Command();
-    jest.spyOn(entities, 'allEntities', 'get').mockReturnValue([[1, entity]]);
-    const move = jest
+    vi.spyOn(entities, 'allEntities', 'get').mockReturnValue([[1, entity]]);
+    const move = vi
       .spyOn(entities, 'moveDrawingEntityModelChange')
       .mockReturnValue(entity);
-    const merge = jest.spyOn(entities, 'mergeInto').mockReturnValue({
+    const merge = vi.spyOn(entities, 'mergeInto').mockReturnValue({
       command,
       mergedDrawingEntities: merged,
     });
-    jest
-      .spyOn(editor.drawingEntitiesManager, 'recalculateAntisenseChains')
-      .mockReturnValue(antisenseCommand);
-    jest
-      .spyOn(editor.drawingEntitiesManager, 'selectDrawingEntities')
-      .mockReturnValue(new Command());
+    editor.drawingEntitiesManager.recalculateAntisenseChains.mockReturnValue(
+      antisenseCommand,
+    );
+    editor.drawingEntitiesManager.selectDrawingEntities.mockReturnValue(
+      new Command(),
+    );
     const tool = new PasteTool(editor, { entities });
     editor.lastCursorPositionOfCanvas = new Vec2(600, 400);
-    jest
-      .spyOn(editor.events.selectSelectionTool, 'dispatch')
-      .mockImplementation(() => {
-        tool.destroy();
-      });
-    jest.spyOn(editor.renderersContainer, 'update').mockImplementation(() => {
+    editor.events.selectSelectionTool.dispatch.mockImplementation(() => {
+      tool.destroy();
+    });
+    editor.renderersContainer.update.mockImplementation(() => {
       expect(canvas.querySelector('[data-testid="paste-preview"]')).toBeNull();
     });
 
@@ -160,7 +158,7 @@ describe('flex paste placement', () => {
   });
 
   it('cleans up if preview rendering fails', () => {
-    jest.mocked(RenderersManager).mockImplementationOnce(() => {
+    vi.mocked(RenderersManager).mockImplementationOnce(() => {
       throw new Error('Render failed');
     });
     expect(() => new PasteTool(editor, { entities })).toThrow('Render failed');
@@ -170,9 +168,9 @@ describe('flex paste placement', () => {
 
   it('returns to the selection tool when cancelled by a history action', () => {
     const tool = new PasteTool(editor, { entities });
-    jest
-      .spyOn(editor.events.selectSelectionTool, 'dispatch')
-      .mockImplementation(() => tool.destroy());
+    editor.events.selectSelectionTool.dispatch.mockImplementation(() =>
+      tool.destroy(),
+    );
 
     tool.cancel();
 

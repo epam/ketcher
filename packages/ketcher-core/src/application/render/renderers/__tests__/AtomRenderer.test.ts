@@ -179,9 +179,10 @@ describe('AtomRenderer.isLabelVisible', () => {
     // attachment-point stub itself marks the site.
     const atom = { ...plainCarbon, hasBadValence: false };
     const halfEdges = [{ direction: { x: 1, y: 0 } }];
+    const viewModel = { atomsToHalfEdges: new Map([[atom, halfEdges]]) };
 
     (provideEditorInstance as Mock).mockReturnValue({
-      viewModel: { atomsToHalfEdges: new Map([[atom, halfEdges]]) },
+      viewModel,
     });
 
     const descriptor = Object.getOwnPropertyDescriptor(
@@ -195,6 +196,7 @@ describe('AtomRenderer.isLabelVisible', () => {
     expect(
       descriptor.get.call({
         atom,
+        viewModel,
         isAtomTerminal: true,
         hasRGroupAttachmentPoint: true,
       }),

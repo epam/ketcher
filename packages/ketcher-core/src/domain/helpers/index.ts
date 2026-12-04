@@ -23,6 +23,7 @@ export * from './hapticBond';
 export * from './rGroupAtomLabel';
 export * from './rGroupLogicText';
 export * from './rGroupAttachmentPointNumbering';
+export * from './attachmentGroupLabelPlacement';
 export {
   getAttachmentPointLabel,
   getAttachmentPointNumberFromLabel,

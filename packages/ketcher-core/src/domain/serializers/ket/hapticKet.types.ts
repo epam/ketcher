@@ -26,6 +26,8 @@ export type KetAtomLocation = {
 export type KetAttachmentGroup = {
   id: string;
   atoms: number[];
+  charge?: number;
+  radical?: number;
 };
 
 export type KetMolecule = KetItem &

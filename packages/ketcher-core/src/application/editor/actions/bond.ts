@@ -239,12 +239,12 @@ export function fromBondsAttributes(
       return;
     }
 
-    const resultingType =
-      'type' in attributes
-        ? attributes.type
-        : shouldReset
-          ? Bond.attrGetDefault('type')
-          : bond.type;
+    let resultingType: number | undefined = bond.type;
+    if ('type' in attributes) {
+      resultingType = attributes.type;
+    } else if (shouldReset) {
+      resultingType = Bond.attrGetDefault('type');
+    }
     if (
       typeof resultingType === 'number' &&
       !isBondTypeAllowedForEndpoints(struct, bond, resultingType)

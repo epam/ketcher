@@ -19,6 +19,8 @@ import {
   connectMonomersWithBonds,
   getMonomerLocator,
 } from '@utils/macromolecules/monomer';
+import { getCanvasByMode } from '@utils/canvas/canvasLocators';
+import { pasteFromClipboardAndAddToMacromoleculesCanvas } from '@utils/files/readFile';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { MacroBondTool } from '@tests/pages/constants/bondSelectionTool/Constants';
 import { OpenStructureDialog } from '@tests/pages/common/OpenStructureDialog';
@@ -377,5 +379,58 @@ test.describe('Zoom Tool', () => {
     await browser.newContext({ deviceScaleFactor: 4 });
     await page.setViewportSize({ width: 435, height: 291 });
     await takePageScreenshot(page);
+  });
+
+  test('Canvas leaves a 12px gap above the window bottom and the horizontal scrollbar is drawn at its bottom edge', async ({
+    page,
+  }) => {
+    /*
+    Bug: https://github.com/epam/ketcher/issues/7238
+    Description: Monomers are not hidden behind the horizontal scrollbar.
+    The canvas ends 12px above the bottom of the window (the same gap as
+    between the canvas and the monomer library), and the horizontal scrollbar
+    is drawn at the bottom edge of the canvas, the same way as the vertical
+    one at its right edge.
+    Scenario:
+    1. Go to Macro - Flex mode
+    2. Add chains that do not fit the canvas and zoom in
+    3. Check the canvas bottom and the positions of both scrollbars
+    */
+    const chain = Array.from({ length: 40 }, () => 'A').join('.');
+    const helm = `${[1, 2, 3, 4, 5, 6]
+      .map((index) => `PEPTIDE${index}{${chain}}`)
+      .join('|')}$$$$V2.0`;
+    await pasteFromClipboardAndAddToMacromoleculesCanvas(
+      page,
+      MacroFileType.HELM,
+      helm,
+    );
+    await zoomInByKeyboard(page, { repeat: 5 });
+
+    const windowHeight = await page.evaluate(() => window.innerHeight);
+    const canvasBox = await getCanvasByMode(
+      page,
+      'macromolecules',
+    ).boundingBox();
+    const horizontalBarBox = await page
+      .getByTestId('horizontal-bar')
+      .boundingBox();
+    const verticalBarBox = await page.getByTestId('vertical-bar').boundingBox();
+    if (!canvasBox || !horizontalBarBox || !verticalBarBox) {
+      throw new Error('The canvas or a scrollbar is not rendered');
+    }
+
+    const canvasBottom = canvasBox.y + canvasBox.height;
+    const canvasRight = canvasBox.x + canvasBox.width;
+    // A scrollbar has a 1px stroke, so its box goes 0.5px past the canvas edge
+    const strokeTolerance = 1;
+
+    expect(windowHeight - canvasBottom).toBeCloseTo(12, 0);
+    expect(
+      Math.abs(canvasBottom - (horizontalBarBox.y + horizontalBarBox.height)),
+    ).toBeLessThanOrEqual(strokeTolerance);
+    expect(
+      Math.abs(canvasRight - (verticalBarBox.x + verticalBarBox.width)),
+    ).toBeLessThanOrEqual(strokeTolerance);
   });
 });

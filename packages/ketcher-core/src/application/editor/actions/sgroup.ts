@@ -54,6 +54,10 @@ import { assert } from 'utilities';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import { isNumber } from 'lodash';
 import { getAttachmentPointStereoBond } from 'domain/helpers/getAttachmentPointStereoBond';
+import {
+  findAttachmentPointForBond,
+  getOppositeStereoForBondEnds,
+} from 'domain/helpers/monomerAttachmentPointStereo';
 
 const fromMonomerBondFlipWithNewStereo = (
   struct: Struct,
@@ -251,16 +255,20 @@ function fromMonomerSGroupExpansionLayout(
 
       const otherMonomerIsExpanded = otherSGroup.isExpanded();
 
-      const currentMonomerAP = attachmentPoints.find(
-        (ap) => ap.atomId === atomInsideCurrentMonomer,
+      const currentMonomerAP = findAttachmentPointForBond(
+        attachmentPoints,
+        bondToOutside,
+        atomInsideCurrentMonomer,
       );
       if (!currentMonomerAP) {
         continue;
       }
 
       const otherMonomerAPs = otherSGroup.getAttachmentPoints();
-      const otherMonomerAP = otherMonomerAPs.find(
-        (ap) => ap.atomId === atomOutsideCurrentMonomer,
+      const otherMonomerAP = findAttachmentPointForBond(
+        otherMonomerAPs,
+        bondToOutside,
+        atomOutsideCurrentMonomer,
       );
       if (!otherMonomerAP) {
         continue;
@@ -296,38 +304,53 @@ function fromMonomerSGroupExpansionLayout(
         }
       }
 
+      const setStereoWithNarrowEndAtAtom = (atomId: number, stereo: number) => {
+        if (bondToOutside.begin !== atomId) {
+          action.mergeWith(
+            fromMonomerBondFlipWithNewStereo(struct, bondId, stereo),
+          );
+        } else {
+          action.addOp(new BondAttribute(bondId, 'stereo', stereo));
+        }
+      };
+
       if (hasEffectiveCurrentStereo && !hasEffectiveOtherStereo) {
-        if (bondToOutside.begin === atomInsideCurrentMonomer) {
-          action.addOp(
-            new BondAttribute(bondId, 'stereo', currentMonomerStereoValue),
-          );
-        } else {
-          action.mergeWith(
-            fromMonomerBondFlipWithNewStereo(
-              struct,
-              bondId,
-              currentMonomerStereoValue,
-            ),
-          );
-        }
+        setStereoWithNarrowEndAtAtom(
+          atomInsideCurrentMonomer,
+          currentMonomerStereoValue,
+        );
       } else if (!hasEffectiveCurrentStereo && hasEffectiveOtherStereo) {
-        if (bondToOutside.begin === atomOutsideCurrentMonomer) {
-          action.addOp(
-            new BondAttribute(bondId, 'stereo', otherMonomerStereoValue),
-          );
-        } else {
-          action.mergeWith(
-            fromMonomerBondFlipWithNewStereo(
-              struct,
-              bondId,
-              otherMonomerStereoValue,
-            ),
-          );
-        }
+        setStereoWithNarrowEndAtAtom(
+          atomOutsideCurrentMonomer,
+          otherMonomerStereoValue,
+        );
       } else if (hasEffectiveCurrentStereo && hasEffectiveOtherStereo) {
         action.addOp(
           new BondAttribute(bondId, 'stereo', Bond.PATTERN.STEREO.NONE),
         );
+      } else {
+        // Neither attachment point is marked, but a chiral phosphate marks only
+        // one of the two attachment points it keeps on the same atom, so the
+        // other bond is drawn with the opposite wedge.
+        const oppositeStereo = getOppositeStereoForBondEnds(
+          {
+            sGroup,
+            attachmentPoint: currentMonomerAP,
+            atomId: atomInsideCurrentMonomer,
+          },
+          {
+            sGroup: otherSGroup,
+            attachmentPoint: otherMonomerAP,
+            atomId: atomOutsideCurrentMonomer,
+          },
+        );
+
+        if (oppositeStereo) {
+          setStereoWithNarrowEndAtAtom(
+            oppositeStereo.atomId,
+            oppositeStereo.stereo,
+          );
+        }
       }
     }
   });

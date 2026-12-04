@@ -204,8 +204,8 @@ function codeAroundTests(specText) {
   }
   rest += specText.slice(from);
   return rest
-    .replace(/^import\s[\s\S]*?\sfrom\s+['"][^'"]+['"];?/gm, '')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/^import\s[\s\S]*?\sfrom\s+['"][^'"]+['"];?/gm, '')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 }
 

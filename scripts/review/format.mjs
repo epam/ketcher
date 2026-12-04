@@ -153,7 +153,7 @@ const safePart = (part) => (CODE_SPAN.test(part) ? part : escapeText(part));
  * @param {string} text
  */
 export function plain(text) {
-  const oneLine = text.replace(/\s+/g, ' ').trim().replaceAll('\\`', '`');
+  const oneLine = text.replaceAll(/\s+/g, ' ').trim().replaceAll('\\`', '`');
   return oneLine.split(CODE_SPAN).map(safePart).join('');
 }
 

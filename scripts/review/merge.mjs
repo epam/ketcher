@@ -94,7 +94,7 @@ function clusterByLine(findings, distance) {
 export function normalizeClaim(claim) {
   return claim
     .toLowerCase()
-    .replace(/[^a-z]+/g, ' ')
+    .replaceAll(/[^a-z]+/g, ' ')
     .trim();
 }
 

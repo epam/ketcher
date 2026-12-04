@@ -12,7 +12,8 @@ Now you're ready to clone the repository :tada:
 1. Go to a folder on your machine that you will use as your working directory.
 2. Clone repository to your working directory using this guide [how to clone Git repo](https://docs.gitlab.com/ee/user/project/repository/#clone-and-open-in-visual-studio-code)
 3. Open a terminal, go to your working directory and run `npm install`. This will install the dependencies from `package.json` file.
-4. Possible you may need install browsers (f.ex. `npx playwright install chromium`)
+4. Install Bun: https://bun.com/docs/installation
+5. Possible you may need install browsers (f.ex. `bunx playwright install chromium`)
 
 # Add environment variables to your .env file
 
@@ -23,23 +24,23 @@ Or you can create it by hand and paste environment variables that are described 
 
 ## Scripts
 
-### `npm t`
+### `bun run test`
 
 Starts running all the tests
 
-### `npm run test:debug`
+### `bun run test:debug`
 
 Starts testing with debugging enabled
 
-### `npm run test -- <any_string>`
+### `bun run test -- <any_string>`
 
 where `<any_string>` can be a part of filename, for example. Example: `npm run test -- canvas`. It will run tests in `ketcher-canvas.spec.ts`.
 
-### `npm run test -- --update-snapshots`
+### `bun run test -- --update-snapshots`
 
 Updates screenshots. Run only if you are sure, that functionality has been changed and screenshot is no longer valid.
 
-### `npx playwright codegen <url>`
+### `bunx playwright codegen <url>`
 
 Starts a playwright codegen tool to simplify the script creation. Check the [codegen documentation](https://playwright.dev/docs/codegen-intro)
 

@@ -137,16 +137,18 @@ const TextEditorInner = (props: {
     return editor.registerUpdateListener(({ editorState }) => {
       editorState.read(() => {
         const selection = $getSelection();
-        if ($isRangeSelection(selection)) {
-          const formats = new Set<string>();
-          if (selection.hasFormat('bold')) formats.add(TextCommand.Bold);
-          if (selection.hasFormat('italic')) formats.add(TextCommand.Italic);
-          if (selection.hasFormat('subscript'))
-            formats.add(TextCommand.Subscript);
-          if (selection.hasFormat('superscript'))
-            formats.add(TextCommand.Superscript);
-          setActiveFormats(formats);
+        if (!$isRangeSelection(selection)) {
+          return;
         }
+
+        const formats = new Set<string>();
+        if (selection.hasFormat('bold')) formats.add(TextCommand.Bold);
+        if (selection.hasFormat('italic')) formats.add(TextCommand.Italic);
+        if (selection.hasFormat('subscript'))
+          formats.add(TextCommand.Subscript);
+        if (selection.hasFormat('superscript'))
+          formats.add(TextCommand.Superscript);
+        setActiveFormats(formats);
       });
     });
   }, [editor]);
@@ -185,10 +187,12 @@ const TextEditorInner = (props: {
   }, [editor]);
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      setFocusInEditor();
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return;
     }
+
+    event.preventDefault();
+    setFocusInEditor();
   };
 
   return (
@@ -267,8 +271,8 @@ export const normalizeEditorState = (
     ) {
       return content;
     }
-  } catch (e) {
-    console.warn('Failed to parse editor state', e);
+  } catch (error) {
+    console.warn('Failed to parse editor state', error);
   }
   // For import-time conversion we expect Serialised Lexical state stored in `content`.
   // If it's not valid Lexical JSON, return undefined so the editor starts empty.

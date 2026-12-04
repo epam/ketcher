@@ -88,26 +88,34 @@ export function setTmplName(name) {
 
 export function editTmpl(tmpl) {
   return (dispatch, getState) => {
-    openDialog(dispatch, 'attach', { tmpl })
-      .then(
-        (formData) => {
-          const data = formData as {
-            name: string;
-            attach?: Record<string, unknown>;
-          };
-          tmpl.struct.name = data ? data.name.trim() : tmpl.struct.name;
-          tmpl.props = data ? { ...tmpl.props, ...data.attach } : tmpl.props;
+    void (async () => {
+      let formData: unknown;
+      let dialogResolved = false;
+      try {
+        formData = await openDialog(dispatch, 'attach', { tmpl });
+        dialogResolved = true;
+      } catch {
+        // Continue to the template dialog when the attachment dialog is cancelled.
+      }
 
-          if (tmpl.props.group === 'User Templates')
-            updateLocalStore(getState().templates.lib);
-        },
-        () => null,
-      )
-      .then(() =>
-        openDialog(dispatch, 'templates').catch((e) => {
-          KetcherLogger.error('index.ts::editTmpl', e);
-        }),
-      );
+      if (dialogResolved) {
+        const data = formData as {
+          name: string;
+          attach?: Record<string, unknown>;
+        };
+        tmpl.struct.name = data ? data.name.trim() : tmpl.struct.name;
+        tmpl.props = data ? { ...tmpl.props, ...data.attach } : tmpl.props;
+
+        if (tmpl.props.group === 'User Templates')
+          updateLocalStore(getState().templates.lib);
+      }
+
+      try {
+        await openDialog(dispatch, 'templates');
+      } catch (e) {
+        KetcherLogger.error('index.ts::editTmpl', e);
+      }
+    })();
   };
 }
 
@@ -136,8 +144,9 @@ export function saveUserTmpl(struct) {
   const tmpl = { struct: struct.clone(), props: {} };
 
   return (dispatch, getState) => {
-    openDialog(dispatch, 'attach', { tmpl })
-      .then((result) => {
+    void (async () => {
+      try {
+        const result = await openDialog(dispatch, 'attach', { tmpl });
         const { name, attach } = result as {
           name: string;
           attach?: Record<string, unknown>;
@@ -145,13 +154,13 @@ export function saveUserTmpl(struct) {
         tmpl.struct.name = name.trim();
         tmpl.props = { ...attach, group: 'User Templates' };
 
-        const lib = getState().templates.lib.concat(tmpl);
+        const lib = [...getState().templates.lib, tmpl];
         dispatch(initLib(lib));
         updateLocalStore(lib);
-      })
-      .catch((e) => {
+      } catch (e) {
         KetcherLogger.error('index.ts::saveUserTmpl', e);
-      });
+      }
+    })();
   };
 }
 
@@ -161,7 +170,7 @@ function updateLocalStore(lib) {
     .filter((item) => item.props.group === 'User Templates')
     .map((item) => ({
       struct: ketSerializer.serialize(item.struct),
-      props: { ...(omit(['group'], item.props) || {}) },
+      props: { ...omit(['group'], item.props) },
     }));
 
   storage.setItem('ketcher-tmpls', userLib);
@@ -195,7 +204,7 @@ const attachActions = new Set([
 ]);
 
 function templatesReducer(state = initTmplsState, action) {
-  if (tmplActions.has(action.type)) return { ...state, ...(action.data || {}) };
+  if (tmplActions.has(action.type)) return { ...state, ...action.data };
 
   if (
     action.type === 'MODAL_OPEN' &&
@@ -206,7 +215,7 @@ function templatesReducer(state = initTmplsState, action) {
   }
 
   if (attachActions.has(action.type)) {
-    const attach = { ...state.attach, ...(action.data || {}) };
+    const attach = { ...state.attach, ...action.data };
     return { ...state, attach };
   }
 

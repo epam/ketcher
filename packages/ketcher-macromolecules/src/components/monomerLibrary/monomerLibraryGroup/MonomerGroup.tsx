@@ -35,7 +35,7 @@ import {
   calculateAmbiguousMonomerPreviewTop,
   calculateMonomerPreviewTop,
 } from 'ketcher-react';
-import { needSkipPreviewForElement } from 'components/preview/helpers';
+import { shouldSkipPreviewForElement } from 'components/preview/helpers';
 
 const MonomerGroup = ({
   items,
@@ -69,7 +69,7 @@ const MonomerGroup = ({
       activeGroupItemValidations[`${monomerItem.props?.MonomerClass}s`];
     if (monomerValidations?.length > 0 && monomerItem.props?.MonomerCaps) {
       for (const monomerValidation of monomerValidations) {
-        if (!(monomerValidation in monomerItem.props.MonomerCaps)) {
+        if (!Object.hasOwn(monomerItem.props.MonomerCaps, monomerValidation)) {
           return true;
         }
       }
@@ -89,7 +89,7 @@ const MonomerGroup = ({
   ) => {
     closeLibraryPreview();
 
-    if (needSkipPreviewForElement(e.target as HTMLElement)) {
+    if (shouldSkipPreviewForElement(e.target as HTMLElement)) {
       return;
     }
 

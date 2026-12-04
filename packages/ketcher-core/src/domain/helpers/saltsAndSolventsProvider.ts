@@ -17,16 +17,18 @@ import type { Struct } from '../entities';
 
 export class SaltsAndSolventsProvider {
   private static instance: SaltsAndSolventsProvider;
-  saltsAndSolventsList: Struct[];
-  constructor() {
-    this.saltsAndSolventsList = [];
-  }
 
   public static getInstance(): SaltsAndSolventsProvider {
-    if (!SaltsAndSolventsProvider.instance) {
+    if (!this.instance) {
       SaltsAndSolventsProvider.instance = new SaltsAndSolventsProvider();
     }
-    return SaltsAndSolventsProvider.instance;
+    return this.instance;
+  }
+
+  saltsAndSolventsList: Struct[];
+
+  constructor() {
+    this.saltsAndSolventsList = [];
   }
 
   public getSaltsAndSolventsList() {

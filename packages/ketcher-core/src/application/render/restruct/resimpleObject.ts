@@ -42,6 +42,10 @@ interface SimpleObjectItem {
   pos: Array<Vec2>;
 }
 class ReSimpleObject extends ReObject {
+  static isSelectable(): boolean {
+    return true;
+  }
+
   private readonly item: SimpleObjectItem;
   private selectionSet: RaphaelSet;
   private selectionPointsSet: RaphaelSet;
@@ -49,10 +53,6 @@ class ReSimpleObject extends ReObject {
   constructor(simpleObject: SimpleObjectItem) {
     super('simpleObject');
     this.item = simpleObject;
-  }
-
-  static isSelectable(): boolean {
-    return true;
   }
 
   calcDistance(p: Vec2, s: number): MinDistanceWithReferencePoint {
@@ -63,7 +63,7 @@ class ReSimpleObject extends ReObject {
     const item = this.item;
     const mode = item.mode;
     const pos = item.pos;
-    let dist: number;
+    let distance: number;
 
     switch (mode) {
       case SimpleObjectMode.ellipse: {
@@ -72,17 +72,16 @@ class ReSimpleObject extends ReObject {
         const ry = rad.y / 2;
         const center = Vec2.sum(pos[0], new Vec2(rx, ry));
         const pointToCenter = Vec2.diff(point, center);
-        if (rx !== 0 && ry !== 0) {
-          dist = Math.abs(
-            1 -
-              (pointToCenter.x * pointToCenter.x) / (rx * rx) -
-              (pointToCenter.y * pointToCenter.y) / (ry * ry),
-          );
-        } else {
-          // in case rx or ry is equal to 0 we have a line as a trivial case of ellipse
-          // in such case distance need to be calculated as a distance between line and current point
-          dist = point.calculateDistanceToLine([pos[0], pos[1]]);
-        }
+        // in case rx or ry is equal to 0 we have a line as a trivial case of ellipse
+        // in such case distance need to be calculated as a distance between line and current point
+        distance =
+          rx === 0 || ry === 0
+            ? point.calculateDistanceToLine([pos[0], pos[1]])
+            : Math.abs(
+                1 -
+                  (pointToCenter.x * pointToCenter.x) / (rx * rx) -
+                  (pointToCenter.y * pointToCenter.y) / (ry * ry),
+              );
         break;
       }
       case SimpleObjectMode.rectangle: {
@@ -123,11 +122,11 @@ class ReSimpleObject extends ReObject {
             distances.push(point.x - topX, bottomX - point.x);
           }
         }
-        dist = Math.min(...distances);
+        distance = Math.min(...distances);
         break;
       }
       case SimpleObjectMode.line: {
-        dist = point.calculateDistanceToLine([pos[0], pos[1]]);
+        distance = point.calculateDistanceToLine([pos[0], pos[1]]);
         break;
       }
 
@@ -139,27 +138,27 @@ class ReSimpleObject extends ReObject {
     const refPoint: Vec2 | null =
       distRef.minDist <= 8 / s ? distRef.refPoint : null;
     // distance is a smallest between dist to figure and it's reference points
-    dist = Math.min(distRef.minDist, dist);
-    return { minDist: dist, refPoint };
+    distance = Math.min(distRef.minDist, distance);
+    return { minDist: distance, refPoint };
   }
 
   getReferencePointDistance(p: Vec2): MinDistanceWithReferencePoint {
-    const dist: Array<MinDistanceWithReferencePoint> = [];
-    const refPoints = this.getReferencePoints();
-    refPoints.forEach((rp) => {
-      dist.push({ minDist: Math.abs(Vec2.dist(p, rp)), refPoint: rp });
+    const distances: Array<MinDistanceWithReferencePoint> = [];
+    const referencePoints = this.getReferencePoints();
+    referencePoints.forEach((rp) => {
+      distances.push({ minDist: Math.abs(Vec2.dist(p, rp)), refPoint: rp });
     });
 
-    const minDist: MinDistanceWithReferencePoint = dist.reduce(
+    const minDistance: MinDistanceWithReferencePoint = distances.reduce(
       (acc, current) => (acc.minDist < current.minDist ? acc : current),
       { minDist: Infinity, refPoint: null },
     );
 
-    return minDist;
+    return minDistance;
   }
 
   getReferencePoints(): Array<Vec2> {
-    const refPoints: Array<Vec2> = [];
+    const referencePoints: Array<Vec2> = [];
     switch (this.item.mode) {
       case SimpleObjectMode.ellipse:
       case SimpleObjectMode.rectangle: {
@@ -170,7 +169,7 @@ class ReSimpleObject extends ReObject {
         const w = Math.abs(Vec2.diff(this.item.pos[0], this.item.pos[1]).x);
         const h = Math.abs(Vec2.diff(this.item.pos[0], this.item.pos[1]).y);
 
-        refPoints.push(
+        referencePoints.push(
           new Vec2(p0.x + 0.5 * w, p0.y),
           new Vec2(p0.x + w, p0.y + 0.5 * h),
           new Vec2(p0.x + 0.5 * w, p0.y + h),
@@ -183,7 +182,9 @@ class ReSimpleObject extends ReObject {
         break;
       }
       case SimpleObjectMode.line: {
-        this.item.pos.forEach((i) => refPoints.push(new Vec2(i.x, i.y, 0)));
+        this.item.pos.forEach((i) =>
+          referencePoints.push(new Vec2(i.x, i.y, 0)),
+        );
         break;
       }
 
@@ -191,11 +192,11 @@ class ReSimpleObject extends ReObject {
         throw new Error('Unsupported shape type');
       }
     }
-    return refPoints;
+    return referencePoints;
   }
 
   getReferencePointsOnObject(): Array<Vec2> {
-    const refPoints: Array<Vec2> = [];
+    const referencePoints: Array<Vec2> = [];
     switch (this.item.mode) {
       case SimpleObjectMode.ellipse:
       case SimpleObjectMode.rectangle: {
@@ -206,14 +207,14 @@ class ReSimpleObject extends ReObject {
         const w = Math.abs(Vec2.diff(this.item.pos[0], this.item.pos[1]).x);
         const h = Math.abs(Vec2.diff(this.item.pos[0], this.item.pos[1]).y);
 
-        refPoints.push(
+        referencePoints.push(
           new Vec2(p0.x + 0.5 * w, p0.y),
           new Vec2(p0.x + w, p0.y + 0.5 * h),
           new Vec2(p0.x + 0.5 * w, p0.y + h),
           new Vec2(p0.x, p0.y + 0.5 * h),
         );
         if (this.item.mode === SimpleObjectMode.rectangle) {
-          refPoints.push(
+          referencePoints.push(
             p0,
             new Vec2(p0.x, p0.y + h),
             new Vec2(p0.x + w, p0.y + h),
@@ -223,7 +224,9 @@ class ReSimpleObject extends ReObject {
         break;
       }
       case SimpleObjectMode.line: {
-        this.item.pos.forEach((i) => refPoints.push(new Vec2(i.x, i.y, 0)));
+        this.item.pos.forEach((i) =>
+          referencePoints.push(new Vec2(i.x, i.y, 0)),
+        );
         break;
       }
 
@@ -231,7 +234,7 @@ class ReSimpleObject extends ReObject {
         throw new Error('Unsupported shape type');
       }
     }
-    return refPoints;
+    return referencePoints;
   }
 
   getBorderHoverPath(path: Element, render: Render) {
@@ -392,10 +395,9 @@ class ReSimpleObject extends ReObject {
 
   drawHover(render: Render): Array<Element> {
     const paths: Array<Element> = this.hoverPath(render).map((enhPath) => {
-      if (!enhPath.stylesApplied) {
-        return enhPath.path.attr(render.options.hoverStyle);
-      }
-      return enhPath.path;
+      return enhPath.stylesApplied
+        ? enhPath.path
+        : enhPath.path.attr(render.options.hoverStyle);
     });
 
     render.ctab.addReObjectPath(LayerMap.hovering, this.visel, paths);
@@ -411,7 +413,7 @@ class ReSimpleObject extends ReObject {
       return Scale.modelToCanvas(p, restruct.render.options) || new Vec2();
     });
 
-    const refPoints = this.getReferencePoints();
+    const referencePoints = this.getReferencePoints();
     const scaleFactor = restruct.render.options.microModeScale;
     this.selectionSet = restruct.render.paper.set();
     this.selectionPointsSet = restruct.render.paper.set();
@@ -420,7 +422,7 @@ class ReSimpleObject extends ReObject {
         styles.selectionStyleSimpleObject,
       ),
     );
-    refPoints.forEach((rp) => {
+    referencePoints.forEach((rp) => {
       const scaledRP = Scale.modelToCanvas(rp, restruct.render.options);
       this.selectionPointsSet.push(
         restruct.render.paper
@@ -453,7 +455,7 @@ class ReSimpleObject extends ReObject {
     const path = generatePath(this.item.mode, render.paper, [pos[0], pos[1]]);
 
     const offset = options.offset;
-    if (offset != null) path.translateAbs(offset.x, offset.y);
+    if (offset != undefined) path.translateAbs(offset.x, offset.y);
 
     this.visel.add(path, Box2Abs.fromRelBox(util.relBox(path.getBBox())));
   }

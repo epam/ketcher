@@ -31,9 +31,9 @@ const normalizeStruct = (molV2000StringOrStruct: string | Struct) => {
 
   try {
     return new MolSerializer().deserialize(molV2000StringOrStruct);
-  } catch (e) {
-    KetcherLogger.error('StructRenderer.tsx::normalizeStruct', e);
-    throw new Error('Could not parse Struct', { cause: e });
+  } catch (error) {
+    KetcherLogger.error('StructRenderer.tsx::normalizeStruct', error);
+    throw new Error('Could not parse Struct', { cause: error });
   }
 };
 
@@ -49,11 +49,13 @@ const StructRender = ({
   useEffect(() => {
     const container = renderRef.current;
 
-    if (container) {
-      container.innerHTML = '';
-      const normalizedStruct = normalizeStruct(struct);
-      RenderStruct.render(container, normalizedStruct, options);
+    if (!container) {
+      return;
     }
+
+    container.innerHTML = '';
+    const normalizedStruct = normalizeStruct(struct);
+    RenderStruct.render(container, normalizedStruct, options);
   }, [struct, options, update]);
 
   return (

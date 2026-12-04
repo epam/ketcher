@@ -19,6 +19,35 @@ import { assert } from 'utilities';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 
 export class MonomerMicromolecule extends SGroup {
+  public static clone(
+    monomerMicromolecule: MonomerMicromolecule,
+    atomIdMap?: Map<number, number>,
+    shouldCloneAttachmentPoints = false,
+  ) {
+    const monomerMicromoleculeClone = new MonomerMicromolecule(
+      monomerMicromolecule.type,
+      monomerMicromolecule.monomer,
+    );
+    monomerMicromoleculeClone.pp = monomerMicromolecule.pp;
+    monomerMicromoleculeClone.atoms = atomIdMap
+      ? monomerMicromolecule.atoms.map((element) => {
+          const mappedAtomId = atomIdMap.get(element);
+          assert(mappedAtomId !== undefined);
+          return mappedAtomId;
+        })
+      : monomerMicromolecule.atoms;
+    monomerMicromoleculeClone.data.expanded = monomerMicromolecule.isExpanded();
+    monomerMicromoleculeClone.data.name = monomerMicromolecule.data.name;
+    if (shouldCloneAttachmentPoints && atomIdMap) {
+      monomerMicromoleculeClone.addAttachmentPoints(
+        monomerMicromolecule.cloneAttachmentPoints(atomIdMap),
+        false,
+      );
+    }
+
+    return monomerMicromoleculeClone;
+  }
+
   constructor(
     type: string,
     public monomer: BaseMonomer,
@@ -29,14 +58,14 @@ export class MonomerMicromolecule extends SGroup {
     this.data.expanded = Boolean(monomer.monomerItem.expanded);
   }
 
-  public get isMonomer() {
-    return true;
-  }
-
   private ensureMonomerItemMutable(): void {
     if (Object.isFrozen(this.monomer.monomerItem)) {
       this.monomer.monomerItem = { ...this.monomer.monomerItem };
     }
+  }
+
+  public get isMonomer() {
+    return true;
   }
 
   public setExpanded(expanded: boolean): void {
@@ -48,34 +77,5 @@ export class MonomerMicromolecule extends SGroup {
     assert(this.pp);
     const sgroupContractedPosition = super.getContractedPosition(struct);
     return { position: this.pp, atomId: sgroupContractedPosition.atomId };
-  }
-
-  public static clone(
-    monomerMicromolecule: MonomerMicromolecule,
-    atomIdMap?: Map<number, number>,
-    needCloneAttachmentPoints = false,
-  ) {
-    const monomerMicromoleculeClone = new MonomerMicromolecule(
-      monomerMicromolecule.type,
-      monomerMicromolecule.monomer,
-    );
-    monomerMicromoleculeClone.pp = monomerMicromolecule.pp;
-    monomerMicromoleculeClone.atoms = atomIdMap
-      ? monomerMicromolecule.atoms.map((elem) => {
-          const mappedAtomId = atomIdMap.get(elem);
-          assert(mappedAtomId !== undefined);
-          return mappedAtomId;
-        })
-      : monomerMicromolecule.atoms;
-    monomerMicromoleculeClone.data.expanded = monomerMicromolecule.isExpanded();
-    monomerMicromoleculeClone.data.name = monomerMicromolecule.data.name;
-    if (needCloneAttachmentPoints && atomIdMap) {
-      monomerMicromoleculeClone.addAttachmentPoints(
-        monomerMicromolecule.cloneAttachmentPoints(atomIdMap),
-        false,
-      );
-    }
-
-    return monomerMicromoleculeClone;
   }
 }

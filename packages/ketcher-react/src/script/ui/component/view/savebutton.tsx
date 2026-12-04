@@ -71,24 +71,24 @@ const SaveButton = (props: SaveButtonProps) => {
         saver(dataToSave, filename, type);
         onSave();
       }
-    } catch (e) {
-      KetcherLogger.error('savebutton.tsx::SaveButton::saveFile', e);
-      onError(e);
+    } catch (error) {
+      KetcherLogger.error('savebutton.tsx::SaveButton::saveFile', error);
+      onError(error);
     }
   };
 
   const saveImage = () => {
     const ketcherInstance = ketcherProvider.getKetcher(ketcherId);
-    if (options?.outputFormat && typeof data === 'string') {
-      ketcherInstance
+    if (typeof data === 'string' && options?.outputFormat) {
+      void ketcherInstance
         .generateImage(data, options)
         .then((blob) => {
           saveAs(blob, `${filename}.${options.outputFormat}`);
           onSave();
         })
-        .catch((e) => {
-          KetcherLogger.error('savebutton.tsx::SaveButton::saveImage', e);
-          onError(e);
+        .catch((error) => {
+          KetcherLogger.error('savebutton.tsx::SaveButton::saveImage', error);
+          onError(error);
         });
     }
   };
@@ -96,12 +96,14 @@ const SaveButton = (props: SaveButtonProps) => {
   const save = (event: KeyboardEvent | MouseEvent) => {
     event.preventDefault();
     switch (mode) {
-      case 'saveImage':
+      case 'saveImage': {
         saveImage();
         break;
+      }
       case 'saveFile':
-      default:
+      default: {
         saveFile();
+      }
     }
   };
 

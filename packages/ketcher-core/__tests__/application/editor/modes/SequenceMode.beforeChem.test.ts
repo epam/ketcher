@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { CoreEditor, EditorHistory, SequenceMode } from 'application/editor';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
 import type { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
@@ -50,12 +51,12 @@ const graph = (editor: CoreEditor) =>
     ),
   }));
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
-SVGElement.prototype.getBBox = jest
+SVGElement.prototype.getBBox = vi
   .fn()
   .mockReturnValue({ x: 0, y: 0, width: 12, height: 12 });
 
@@ -64,7 +65,7 @@ describe('Sequence insertion before CHEM (#6529)', () => {
   let editor: CoreEditor;
   let mode: SequenceMode;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     for (const dimension of ['width', 'height']) {
       Object.defineProperty(canvas, dimension, {
@@ -87,6 +88,7 @@ describe('Sequence insertion before CHEM (#6529)', () => {
       }),
       mode,
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   afterEach(() => {

@@ -62,23 +62,28 @@ export function getBondFlipSign(struct: Struct, bond: Bond): 1 | -1 {
     loopHbs?.forEach((hb) => {
       const halfBondBegin = struct.halfBonds.get(hb)?.begin;
 
-      if (halfBondBegin) {
-        const hbbAtom = struct.atoms.get(halfBondBegin);
-
-        if (hbbAtom) {
-          xy0.add_(hbbAtom.pp);
-          count++;
-        }
+      if (!halfBondBegin) {
+        return;
       }
+
+      const hbbAtom = struct.atoms.get(halfBondBegin);
+      if (!hbbAtom) {
+        return;
+      }
+
+      xy0.add_(hbbAtom.pp);
+      count++;
     });
   } else {
     frIds.forEach((id) => {
       const atomById = struct.atoms.get(id);
 
-      if (atomById) {
-        xy0.add_(atomById.pp);
-        count++;
+      if (!atomById) {
+        return;
       }
+
+      xy0.add_(atomById.pp);
+      count++;
     });
   }
 
@@ -103,14 +108,14 @@ export function getAngleFromEvent(
       ? restruct.molecule.halfBonds.get(atom.neighbors[0])?.end
       : undefined;
     const nei =
-      neiId !== undefined ? restruct.molecule.atoms.get(neiId) : undefined;
+      neiId === undefined ? undefined : restruct.molecule.atoms.get(neiId);
 
-    if (!atom || !nei) {
-      angle = 0;
-    } else {
+    if (atom && nei) {
       angle = event?.ctrlKey
         ? vectorUtils.calcAngle(nei.pp, atom.pp)
         : vectorUtils.fracAngle(vectorUtils.calcAngle(nei.pp, atom.pp), null);
+    } else {
+      angle = 0;
     }
   } else {
     // on single atom

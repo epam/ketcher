@@ -16,7 +16,7 @@
 
 import {
   RGroup,
-  fromRGroupAttrs,
+  fromRGroupAttributes,
   fromRGroupFragment,
   fromUpdateIfThen,
   FunctionalGroup,
@@ -128,11 +128,13 @@ class RGroupFragmentTool implements Tool {
 
     const res = editor.event.rgroupEdit.dispatch(rg);
 
-    Promise.resolve(res)
+    void Promise.resolve(res)
       .then((newRg) => {
         let action;
 
-        if (ci.map !== 'rgroups') {
+        if (ci.map === 'rgroups') {
+          action = fromRGroupAttributes(struct, ci.id, newRg);
+        } else {
           const rgidOld = RGroup.findRGroupByFragment(
             struct.molecule.rgroups,
             ci.id,
@@ -140,14 +142,15 @@ class RGroupFragmentTool implements Tool {
           action = fromRGroupFragment(struct, newRg.label, ci.id).mergeWith(
             fromUpdateIfThen(struct, newRg.label, rgidOld),
           );
-        } else {
-          action = fromRGroupAttrs(struct, ci.id, newRg);
         }
 
         editor.update(action);
       })
-      .catch((e) => {
-        KetcherLogger.error('rgroupfragment.ts::RGroupFragmentTool::click', e);
+      .catch((error) => {
+        KetcherLogger.error(
+          'rgroupfragment.ts::RGroupFragmentTool::click',
+          error,
+        );
       }); // w/o changes
 
     return true;

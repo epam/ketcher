@@ -117,33 +117,7 @@ export const IconButton = ({
   </button>
 );
 
-export const Button = ({
-  children,
-  testId,
-  testid,
-  dataTestId,
-  iconName: _iconName,
-  isActive: _isActive,
-  primary: _primary,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  testId?: string;
-  testid?: string;
-  dataTestId?: string;
-  iconName?: string;
-  isActive?: boolean;
-  primary?: boolean;
-}) => (
-  <button
-    type="button"
-    {...props}
-    {...(testId ? { 'data-testid': testId } : {})}
-    {...(testid ? { 'data-testid': testid } : {})}
-    {...(dataTestId ? { 'data-testid': dataTestId } : {})}
-  >
-    {children}
-  </button>
-);
+export const Button = IconButton;
 
 export const Input = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
   <input {...props} />
@@ -225,3 +199,19 @@ export const usePortalStyle = () => [{}] as const;
 export const calculateAmbiguousMonomerPreviewTop = () => () => '0px';
 export const calculateMonomerPreviewTop = () => '0px';
 export const calculateNucleoElementPreviewTop = () => '0px';
+
+// Minimal stand-in for the real drag/resize hook (see
+// ketcher-react's useSettingsPanelDrag.ts). Tests render Modal with
+// isDraggable=false by default, so a no-op implementation is enough -
+// it only needs to satisfy Modal.tsx's usage shape.
+export const useSettingsPanelDrag = () => ({
+  rect: null,
+  setRect: () => undefined,
+  isDragging: false,
+  startDrag: () => undefined,
+  startResizeTop: () => undefined,
+  startResizeBottom: () => undefined,
+  clamp: () => undefined,
+  getBounds: () => null,
+  setPreferredHeight: () => undefined,
+});

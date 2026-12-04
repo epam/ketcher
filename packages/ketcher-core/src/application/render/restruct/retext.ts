@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,6 +36,7 @@ export interface SerializedTextNode {
   text: string;
   type: string;
   version?: number;
+  font?: string;
 }
 
 export interface SerializedParagraphNode {
@@ -45,6 +46,8 @@ export interface SerializedParagraphNode {
   indent?: number;
   type: string;
   version?: number;
+  textFormat?: number;
+  textStyle?: string;
 }
 
 export interface SerializedRootNode {
@@ -62,14 +65,27 @@ export interface SerializedEditorState {
 
 type TextStyles = RenderOptionStyles & { shiftY?: number };
 
-const IS_BOLD = 1;
-const IS_ITALIC = 2;
-const IS_SUBSCRIPT = 32;
-const IS_SUPERSCRIPT = 64;
+const BOLD_FLAG = 1;
+const ITALIC_FLAG = 2;
+const SUBSCRIPT_FLAG = 32;
+const SUPERSCRIPT_FLAG = 64;
 
 const SCALE = 40; // from ketcher-core
 
+function normalizeTextWhitespace(text: string): string {
+  return text
+    .split(/([^\S\r\n]+)/)
+    .map((part, index) =>
+      index % 2 === 1 ? '\u00a0'.repeat(part.length) : part,
+    )
+    .join('');
+}
+
 class ReText extends ReObject {
+  static isSelectable() {
+    return true;
+  }
+
   private readonly item: Text;
   paths: Array<Array<RaphaelBaseElement>> = [];
 
@@ -78,12 +94,8 @@ class ReText extends ReObject {
     this.item = text;
   }
 
-  static isSelectable() {
-    return true;
-  }
-
   getReferencePoints(): Array<Vec2> {
-    if (!this.paths.length) return [];
+    if (this.paths.length === 0) return [];
 
     const { p0, p1 } = this.getRelBox(this.paths);
 
@@ -117,8 +129,8 @@ class ReText extends ReObject {
   }
 
   getRelBox(paths: Array<Array<RaphaelBaseElement>>): { p0: Vec2; p1: Vec2 } {
-    const firstElOfFirstRow: RaphaelBaseElement = paths[0][0];
-    const leftEdge = firstElOfFirstRow.getBBox().x;
+    const firstElementOfFirstRow: RaphaelBaseElement = paths[0][0];
+    const leftEdge = firstElementOfFirstRow.getBBox().x;
 
     const firstRow: Array<RaphaelBaseElement> = paths[0];
     const topEdge: number = Math.min(
@@ -132,12 +144,17 @@ class ReText extends ReObject {
           : widestRow,
       paths[0],
     );
-    const lastElOfWidestRow: RaphaelBaseElement =
-      widestRow[widestRow.length - 1];
-    const rightEdge: number =
-      lastElOfWidestRow.getBBox().x + lastElOfWidestRow.getBBox().width;
+    const lastElementOfWidestRow = widestRow.at(-1);
+    const lastRow = paths.at(-1);
 
-    const lastRow: Array<RaphaelBaseElement> = paths[paths.length - 1];
+    if (!lastElementOfWidestRow || !lastRow) {
+      throw new Error('Cannot get the bounds of empty selection paths');
+    }
+
+    const rightEdge: number =
+      lastElementOfWidestRow.getBBox().x +
+      lastElementOfWidestRow.getBBox().width;
+
     const bottomEdge: number = Math.max(
       ...lastRow.map((path) => path.getBBox().y + path.getBBox().height),
     );
@@ -156,10 +173,10 @@ class ReText extends ReObject {
   }
 
   drawHover(render: Render): Element | null {
-    if (!this.paths.length) return null;
-    const ret = this.hoverPath(render).attr(render.options.hoverStyle);
-    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, ret);
-    return ret;
+    if (this.paths.length === 0) return null;
+    const returnValue = this.hoverPath(render).attr(render.options.hoverStyle);
+    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, returnValue);
+    return returnValue;
   }
 
   makeSelectionPlate(
@@ -167,8 +184,9 @@ class ReText extends ReObject {
     paper: RaphaelPaper,
     options: RenderOptions,
   ): Element | null {
-    if (!this.paths.length || !paper) return null;
-    return this.hoverPath(restruct.render).attr(options.selectionStyle);
+    return this.paths.length === 0 || !paper
+      ? null
+      : this.hoverPath(restruct.render).attr(options.selectionStyle);
   }
 
   show(restruct: ReStruct, _id: number, options: RenderOptions): void {
@@ -180,7 +198,7 @@ class ReText extends ReObject {
     this.paths = [];
     // TODO: create parser in ketcher-core package
 
-    let editorState: SerializedEditorState | null = null;
+    let editorState: SerializedEditorState | undefined;
     try {
       if (this.item.content) {
         const parsed = JSON.parse(this.item.content);
@@ -230,8 +248,7 @@ class ReText extends ReObject {
       } else {
         textNodes.forEach((textNode: SerializedTextNode) => {
           const styles = this.getStylesFromTextNode(textNode, options);
-          const text =
-            textNode.text.replace(/[^\S\r\n]/g, '\u00a0') || '\u00a0';
+          const text = normalizeTextWhitespace(textNode.text) || '\u00a0';
 
           const path = paper.text(paperScale.x, paperScale.y, text).attr({
             font: options.font,
@@ -263,7 +280,7 @@ class ReText extends ReObject {
       LayerMap.data,
       this.visel,
       flatten(this.paths),
-      null,
+      undefined,
       true,
     );
   }
@@ -276,7 +293,7 @@ class ReText extends ReObject {
     const format = textNode.format || 0;
 
     // Parse font-size from style string
-    let customFontSize: number | null = null;
+    let customFontSize: number | undefined;
     if (textNode.style) {
       const fontSizeMatch = /font-size:\s*(\d+(?:\.\d+)?)px/.exec(
         textNode.style,
@@ -287,23 +304,23 @@ class ReText extends ReObject {
       }
     }
 
-    if (format & IS_BOLD) {
+    if (format & BOLD_FLAG) {
       styles['font-weight'] = 'bold';
     }
 
-    if (format & IS_ITALIC) {
+    if (format & ITALIC_FLAG) {
       styles['font-style'] = 'italic';
     }
 
     const fontsz = customFontSize ?? options.fontszInPx;
     const fontszsub = (customFontSize ?? options.fontszsubInPx) * 0.5;
 
-    if (format & IS_SUBSCRIPT) {
+    if (format & SUBSCRIPT_FLAG) {
       styles['font-size'] = fontszsub + 'px';
       styles.shiftY = fontsz / 4;
     }
 
-    if (format & IS_SUPERSCRIPT) {
+    if (format & SUPERSCRIPT_FLAG) {
       styles['font-size'] = fontszsub + 'px';
       styles.shiftY = -fontsz / 3;
     }

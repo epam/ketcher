@@ -10,9 +10,9 @@ function setup(halfSize = new Vec2(4, 2)) {
   const reStruct = {
     molecule: { images: new Map([[0, image]]) },
     images: new Map([
-      [0, { visel: { paths: [{ next: undefined }] }, show: jest.fn() }],
+      [0, { visel: { paths: [{ next: undefined }] }, show: vi.fn() }],
     ]),
-    clearVisel: jest.fn(),
+    clearVisel: vi.fn(),
     render: { options: {} },
   } as unknown as ReStruct;
   return { image, reStruct };

@@ -20,13 +20,11 @@ import {
   SupportedFormat,
 } from './structFormatter.types';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
-import type { MolSerializerOptions } from 'domain/serializers/mol/mol.types';
-import { MolSerializer } from 'domain/serializers/mol/molSerializer';
 import type { StructService, StructServiceOptions } from 'domain/services';
 import type { Struct } from 'domain/entities/struct';
 import { KetFormatter } from './ketFormatter';
 import { ServerFormatter } from './serverFormatter';
-import { MolfileV2000Formatter } from './molfileV2000Formatter';
+import { MolfileHeaderRecoveryFormatter } from './molfileHeaderRecoveryFormatter';
 import { isMolfileV2000LimitExceeded } from './constants';
 
 export class FormatterFactory {
@@ -36,54 +34,36 @@ export class FormatterFactory {
     this.#structService = structService;
   }
 
-  private separateOptions(
-    options?: FormatterFactoryOptions,
-  ): [Partial<MolSerializerOptions>, Partial<StructServiceOptions>] {
+  private separateOptions(options?: FormatterFactoryOptions): {
+    shouldRecoverHeader: boolean;
+    structServiceOptions: Partial<StructServiceOptions>;
+  } {
     if (!options) {
-      return [{}, {}];
+      return { shouldRecoverHeader: false, structServiceOptions: {} };
     }
 
-    const {
-      reactionRelayout,
-      badHeaderRecover,
-      ignoreChiralFlag,
-      ...structServiceOptions
-    } = options;
-
-    const molfileParseOptions: Partial<MolSerializerOptions> = {};
-
-    if (typeof reactionRelayout === 'boolean') {
-      molfileParseOptions.reactionRelayout = reactionRelayout;
-    }
-    if (typeof badHeaderRecover === 'boolean') {
-      molfileParseOptions.badHeaderRecover = badHeaderRecover;
-    }
+    const { badHeaderRecover, ignoreChiralFlag, ...structServiceOptions } =
+      options;
 
     if (typeof ignoreChiralFlag === 'boolean') {
-      molfileParseOptions.ignoreChiralFlag = ignoreChiralFlag;
       structServiceOptions['ignore-no-chiral-flag'] = ignoreChiralFlag;
     }
 
-    return [molfileParseOptions, structServiceOptions];
+    return {
+      shouldRecoverHeader: badHeaderRecover === true,
+      structServiceOptions,
+    };
   }
 
   create(
     format: SupportedFormat,
     options?: FormatterFactoryOptions,
-    hasQueryProperties?: boolean,
     struct?: Struct,
   ): StructFormatter {
-    const [molSerializerOptions, structServiceOptions] =
+    const { shouldRecoverHeader, structServiceOptions } =
       this.separateOptions(options);
 
     let formatter: StructFormatter;
-    // `struct` is provided only when saving, so its absence means we are loading.
-    // Dearomatizing on load has to be done by Indigo, which the JS molfile
-    // parser cannot do, so such structures are delegated to it as well.
-    const isLoading = struct === undefined;
-    const shouldDelegateToIndigo =
-      Boolean(hasQueryProperties) ||
-      (isLoading && Boolean(structServiceOptions['dearomatize-on-load']));
 
     switch (format) {
       case SupportedFormat.ket: {
@@ -92,27 +72,19 @@ export class FormatterFactory {
       }
 
       case SupportedFormat.mol: {
-        if (struct && isMolfileV2000LimitExceeded(struct)) {
-          // V2000 cannot address more than 999 atoms/bonds, so oversized
-          // structures are delegated to Indigo, which upgrades them to V3000.
-          formatter = new ServerFormatter(
-            this.#structService,
-            new KetSerializer(),
-            SupportedFormat.molAuto,
-            structServiceOptions,
-          );
-        } else if (shouldDelegateToIndigo) {
-          formatter = new ServerFormatter(
-            this.#structService,
-            new KetSerializer(),
-            format,
-            structServiceOptions,
-          );
-        } else {
-          formatter = new MolfileV2000Formatter(
-            new MolSerializer(molSerializerOptions),
-          );
-        }
+        // struct is only set when saving. Over 999 atoms/bonds V2000 can't
+        // hold it, auto mode makes Indigo write V3000
+        const isOversized =
+          struct !== undefined && isMolfileV2000LimitExceeded(struct);
+        const serverFormatter = new ServerFormatter(
+          this.#structService,
+          new KetSerializer(),
+          isOversized ? SupportedFormat.molAuto : format,
+          structServiceOptions,
+        );
+        formatter = shouldRecoverHeader
+          ? new MolfileHeaderRecoveryFormatter(serverFormatter)
+          : serverFormatter;
         break;
       }
 

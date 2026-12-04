@@ -94,7 +94,7 @@ test.describe('Cascade Reactions', () => {
       true,
     );
     const errorMessage = await ErrorMessageDialog(page).getErrorMessage();
-    expect(errorMessage).toContain('Molfile version unknown:');
+    expect(errorMessage).toContain('Convert error!');
     await ErrorMessageDialog(page).close();
     await PasteFromClipboardDialog(page).cancel();
   });

@@ -4,7 +4,6 @@ import {
   MOLFILE_V2000_ATOM_BOND_LIMIT,
 } from 'application/formatters/constants';
 import { FormatterFactory } from 'application/formatters/formatterFactory';
-import { MolfileV2000Formatter } from 'application/formatters/molfileV2000Formatter';
 import { SupportedFormat } from 'application/formatters/structFormatter.types';
 import { Atom, Struct, Vec2 } from 'domain/entities';
 import type { StructService } from 'domain/services';
@@ -27,6 +26,17 @@ function createStructServiceMock() {
     structService: { convert, layout: vi.fn() } as unknown as StructService,
   };
 }
+
+const EMPTY_KET = JSON.stringify({ root: { nodes: [] } });
+
+const MOLFILE = [
+  '',
+  '  Ketcher',
+  '',
+  '  1  0  0  0  0  0            999 V2000',
+  '    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0',
+  'M  END',
+].join('\n');
 
 describe('isMolfileV2000LimitExceeded', () => {
   it('returns false at the V2000 limit boundary', () => {
@@ -52,32 +62,43 @@ describe('isMolfileV2000LimitExceeded', () => {
   });
 });
 
+const KET_MIME = 'chemical/x-indigo-ket';
+const MOLFILE_MIME = 'chemical/x-mdl-molfile';
+
 describe('FormatterFactory: MDL Molfile V2000', () => {
-  it('creates the JS V2000 formatter for a structure within the limit', () => {
-    const { structService } = createStructServiceMock();
+  it('saves a structure within the limit as V2000 through the structure service', async () => {
+    const { convert, structService } = createStructServiceMock();
+    const struct = createStruct(MOLFILE_V2000_ATOM_BOND_LIMIT);
 
     const formatter = new FormatterFactory(structService).create(
       SupportedFormat.mol,
       {},
-      false,
-      createStruct(MOLFILE_V2000_ATOM_BOND_LIMIT),
+      struct,
     );
 
-    expect(formatter).toBeInstanceOf(MolfileV2000Formatter);
+    await expect(formatter.getStringFromStructureAsync(struct)).resolves.toBe(
+      'SERVER-OUTPUT',
+    );
+    expect(convert).toHaveBeenCalledTimes(1);
+    expect(convert.mock.calls[0][0]).toMatchObject({
+      output_format: MOLFILE_MIME,
+    });
+    // without it Indigo picks the version itself and may write V3000
+    expect(convert.mock.calls[0][1]).toMatchObject({
+      'molfile-saving-mode': '2000',
+    });
   });
 
-  it('creates a single server formatter in auto mode for an oversized structure', async () => {
+  it('saves an oversized structure in auto mode', async () => {
     const { convert, structService } = createStructServiceMock();
     const struct = createStruct(MOLFILE_V2000_ATOM_BOND_LIMIT + 1);
 
     const formatter = new FormatterFactory(structService).create(
       SupportedFormat.mol,
       {},
-      false,
       struct,
     );
 
-    expect(formatter).not.toBeInstanceOf(MolfileV2000Formatter);
     await expect(formatter.getStringFromStructureAsync(struct)).resolves.toBe(
       'SERVER-OUTPUT',
     );
@@ -87,78 +108,119 @@ describe('FormatterFactory: MDL Molfile V2000', () => {
     });
   });
 
-  it('delegates loading to the server when dearomatize-on-load is set', () => {
-    const { structService } = createStructServiceMock();
+  it('loads a molfile through the structure service', async () => {
+    const { convert, structService } = createStructServiceMock();
+    convert.mockResolvedValue({ struct: EMPTY_KET });
 
     // no struct is passed when loading
     const formatter = new FormatterFactory(structService).create(
       SupportedFormat.mol,
-      { 'dearomatize-on-load': true },
-    );
-
-    expect(formatter).not.toBeInstanceOf(MolfileV2000Formatter);
-  });
-
-  it('keeps the JS V2000 formatter for saving when dearomatize-on-load is set', () => {
-    const { structService } = createStructServiceMock();
-
-    // dearomatize-on-load only applies to loading, and saving passes a struct
-    const formatter = new FormatterFactory(structService).create(
-      SupportedFormat.mol,
-      { 'dearomatize-on-load': true },
-      false,
-      createStruct(MOLFILE_V2000_ATOM_BOND_LIMIT),
-    );
-
-    expect(formatter).toBeInstanceOf(MolfileV2000Formatter);
-  });
-
-  it('keeps the JS V2000 formatter for loading when dearomatize-on-load is not set', () => {
-    const { structService } = createStructServiceMock();
-
-    const formatter = new FormatterFactory(structService).create(
-      SupportedFormat.mol,
       {},
     );
+    const struct = await formatter.getStructureFromStringAsync(MOLFILE);
 
-    expect(formatter).toBeInstanceOf(MolfileV2000Formatter);
-  });
-
-  it('saves a structure with query properties as V2000 through the server', async () => {
-    const { convert, structService } = createStructServiceMock();
-    const struct = createStruct(MOLFILE_V2000_ATOM_BOND_LIMIT);
-
-    const formatter = new FormatterFactory(structService).create(
-      SupportedFormat.mol,
-      {},
-      true,
-      struct,
-    );
-
-    expect(formatter).not.toBeInstanceOf(MolfileV2000Formatter);
-    await formatter.getStringFromStructureAsync(struct);
-
-    // without it Indigo picks the version itself and may write V3000
-    expect(convert.mock.calls[0][1]).toMatchObject({
-      'molfile-saving-mode': '2000',
+    expect(struct).toBeInstanceOf(Struct);
+    expect(convert).toHaveBeenCalledTimes(1);
+    expect(convert.mock.calls[0][0]).toEqual({
+      struct: MOLFILE,
+      output_format: KET_MIME,
     });
   });
 
-  it('upgrades an oversized structure with query properties to V3000', async () => {
+  it('sends ignoreChiralFlag as an Indigo option and keeps the reader options out', async () => {
     const { convert, structService } = createStructServiceMock();
-    const struct = createStruct(MOLFILE_V2000_ATOM_BOND_LIMIT + 1);
+    convert.mockResolvedValue({ struct: EMPTY_KET });
 
     const formatter = new FormatterFactory(structService).create(
       SupportedFormat.mol,
-      {},
-      true,
-      struct,
+      {
+        ignoreChiralFlag: true,
+        badHeaderRecover: true,
+      },
+    );
+    await formatter.getStructureFromStringAsync(MOLFILE);
+
+    expect(convert.mock.calls[0][1]).toEqual({
+      'ignore-no-chiral-flag': true,
+    });
+  });
+});
+
+describe('FormatterFactory: molfile header recovery', () => {
+  function createFailingService(acceptedText: string) {
+    const convert = vi.fn(({ struct }: { struct: string }) =>
+      struct === acceptedText
+        ? Promise.resolve({ struct: EMPTY_KET })
+        : Promise.reject(new Error(`rejected ${JSON.stringify(struct)}`)),
     );
 
-    await formatter.getStringFromStructureAsync(struct);
+    return {
+      convert,
+      structService: { convert, layout: vi.fn() } as unknown as StructService,
+    };
+  }
 
-    expect(convert.mock.calls[0][1]).toMatchObject({
-      'molfile-saving-mode': 'auto',
+  function createRecoveringFormatter(structService: StructService) {
+    return new FormatterFactory(structService).create(SupportedFormat.mol, {
+      badHeaderRecover: true,
     });
+  }
+
+  it('asks once for a molfile that is read at the first attempt', async () => {
+    const { convert, structService } = createFailingService(MOLFILE);
+
+    await createRecoveringFormatter(structService).getStructureFromStringAsync(
+      MOLFILE,
+    );
+
+    expect(convert).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads a molfile with an extra line on top', async () => {
+    const { convert, structService } = createFailingService(MOLFILE);
+
+    const struct = await createRecoveringFormatter(
+      structService,
+    ).getStructureFromStringAsync(`\n${MOLFILE}`);
+
+    expect(struct).toBeInstanceOf(Struct);
+    expect(convert).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads a molfile without its first line', async () => {
+    const { convert, structService } = createFailingService(MOLFILE);
+    const withoutFirstLine = MOLFILE.split('\n').slice(1).join('\n');
+
+    const struct =
+      await createRecoveringFormatter(
+        structService,
+      ).getStructureFromStringAsync(withoutFirstLine);
+
+    expect(struct).toBeInstanceOf(Struct);
+    expect(convert).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports the error of the unchanged text when no attempt works', async () => {
+    const { convert, structService } = createFailingService(MOLFILE);
+
+    await expect(
+      createRecoveringFormatter(structService).getStructureFromStringAsync(
+        'not a molfile',
+      ),
+    ).rejects.toThrow('Convert error!\nrejected "not a molfile"');
+    expect(convert).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retry unless the caller asks for it', async () => {
+    const { convert, structService } = createFailingService(MOLFILE);
+    const formatter = new FormatterFactory(structService).create(
+      SupportedFormat.mol,
+      {},
+    );
+
+    await expect(
+      formatter.getStructureFromStringAsync(`\n${MOLFILE}`),
+    ).rejects.toThrow('Convert error!');
+    expect(convert).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,9 @@
 import type { Struct } from 'domain/entities';
-import { atomToStruct, bondToStruct } from './atomBondToStruct';
+import {
+  atomToStruct,
+  bondToStruct,
+  rglabelToStruct,
+} from './atomBondToStruct';
 import type { KetItem } from './types';
 
 export function mergeFragmentsToStruct(
@@ -9,7 +13,11 @@ export function mergeFragmentsToStruct(
   let atomsOffset = 0;
   if (ketItem.fragments) {
     ketItem.fragments.forEach((fragment) => {
-      fragment.atoms?.forEach((atom) => struct.atoms.add(atomToStruct(atom)));
+      fragment.atoms?.forEach((atom) =>
+        struct.atoms.add(
+          atom.type === 'rg-label' ? rglabelToStruct(atom) : atomToStruct(atom),
+        ),
+      );
       fragment.bonds?.forEach((bond) =>
         struct.bonds.add(bondToStruct(bond, atomsOffset)),
       );

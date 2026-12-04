@@ -14,11 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
-import {
-  Atom,
-  AttachmentPoints,
-  type AtomAttributes,
-} from 'domain/entities/atom';
+import { AttachmentPoints } from 'domain/entities/atom';
 import { SGroup } from 'domain/entities/sgroup';
 import { Struct } from 'domain/entities/struct';
 import { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
@@ -26,23 +22,17 @@ import { RGroupAttachmentPoint } from 'domain/entities/rgroupAttachmentPoint';
 import { ifDef } from 'utilities';
 import { mergeFragmentsToStruct } from './mergeFragmentsToStruct';
 import type { initiallySelectedType } from 'domain/entities/BaseMicromoleculeEntity';
-import { atomToStruct, bondToStruct } from './atomBondToStruct';
+import {
+  atomToStruct,
+  bondToStruct,
+  rglabelToStruct,
+} from './atomBondToStruct';
 import type {
   KetItem,
   KetMoleculeNode,
-  KetRgLabelNode,
   KetSGroupAttachmentPointNode,
   KetSGroupNode,
 } from '../types';
-
-export function toRlabel(values: number[]): number {
-  let result = 0;
-  values.forEach((value) => {
-    const rgi = value - 1;
-    result |= 1 << rgi;
-  });
-  return result;
-}
 
 type KetMoleculeItem = KetItem & {
   atoms?: KetMoleculeNode['atoms'];
@@ -101,24 +91,6 @@ export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
   struct.bindSGroupsToFunctionalGroups();
 
   return struct;
-}
-
-export function rglabelToStruct(source: KetRgLabelNode): Atom {
-  const params: AtomAttributes = { label: 'R#' };
-  const [x = 0, y = 0, z = 0] = source.location ?? [0, 0, 0];
-  ifDef(params, 'pp', {
-    x,
-    y: -y,
-    z,
-  });
-  ifDef(params, 'attachmentPoints', source.attachmentPoints);
-  const rglabel = toRlabel(
-    (source.$refs ?? []).map((element) => parseInt(element.slice(3), 10)),
-  );
-  ifDef(params, 'rglabel', rglabel);
-  const newAtom = new Atom(params);
-  newAtom.setInitiallySelected(source.selected);
-  return newAtom;
 }
 
 function addRGroupAttachmentPointsToStruct(

@@ -374,6 +374,12 @@ test.describe('SMILES files', () => {
         FileType.SMILES,
       );
       await getSGroupLabelLocator(page, { labelText: 'info2' }).dblclick();
+      // Bounded wait so the known bug (dialog never opens) fails via a normal
+      // assertion instead of the global test timeout, which test.fail() does
+      // not treat as an expected failure.
+      await expect(SGroupPropertiesDialog(page).cancelButton).toBeVisible({
+        timeout: 10_000,
+      });
       await SGroupPropertiesDialog(page).cancel();
       await CommonTopLeftToolbar(page).clearCanvas();
       await pasteFromClipboardAndAddToCanvas(

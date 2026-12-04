@@ -693,12 +693,21 @@ export class CoreEditor {
       firstMonomer?: MonomerItemType,
       secondMonomer?: MonomerItemType,
     ) => {
-      return !firstMonomer?.props || !secondMonomer?.props
-        ? false
-        : firstMonomer.props.MonomerName === secondMonomer.props.MonomerName &&
-            firstMonomer.props.MonomerClass ===
-              secondMonomer.props.MonomerClass &&
-            firstMonomer.props.hidden === secondMonomer.props.hidden;
+      if (!firstMonomer?.props || !secondMonomer?.props) {
+        return false;
+      }
+
+      const firstMonomerId =
+        firstMonomer.props.id ?? getMonomerUniqueKey(firstMonomer);
+      const secondMonomerId =
+        secondMonomer.props.id ?? getMonomerUniqueKey(secondMonomer);
+
+      return (
+        firstMonomer.props.MonomerName === secondMonomer.props.MonomerName &&
+        firstMonomer.props.MonomerClass === secondMonomer.props.MonomerClass &&
+        firstMonomer.props.hidden === secondMonomer.props.hidden &&
+        firstMonomerId === secondMonomerId
+      );
     };
     const getIdtAliasesList = (idtAliases?: IKetIdtAliases): string[] => {
       const base = idtAliases?.base;

@@ -20,6 +20,7 @@ import { AtomDelete } from './AtomDelete';
 AtomAdd.InverseConstructor = AtomDelete;
 AtomDelete.InverseConstructor = AtomAdd;
 
-export { AtomAdd, AtomDelete };
+export { AtomAdd } from './AtomAdd';
+export { AtomDelete } from './AtomDelete';
 export * from './AtomAttribute';
 export * from './AtomMove';

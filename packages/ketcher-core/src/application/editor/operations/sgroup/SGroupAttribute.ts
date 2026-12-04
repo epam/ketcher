@@ -81,6 +81,6 @@ export class SGroupAttribute extends BaseOperation {
     }
 
     const sgroup = restruct.molecule.sgroups.get(sgid);
-    return !sgroup ? false : sgroup.checkAttr(attr, value);
+    return sgroup ? sgroup.checkAttr(attr, value) : false;
   }
 }

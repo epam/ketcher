@@ -19,9 +19,15 @@ export class SnakeLayoutModelChain {
   }
 
   public get lastNode() {
-    return this.lastRow.snakeLayoutModelItems[
-      this.lastRow.snakeLayoutModelItems.length - 1
-    ];
+    const lastNode = this.lastRow.snakeLayoutModelItems.at(-1);
+
+    if (!lastNode) {
+      throw new Error(
+        'Cannot get the last node of an empty snake layout chain',
+      );
+    }
+
+    return lastNode;
   }
 
   public get firstRow() {

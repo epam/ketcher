@@ -41,7 +41,7 @@ export class ScrollOffset {
   }
 
   getAbsBoundingBox(): Box2Abs {
-    const prototypeBoundingBox = this.#render.ctab.getVBoxObj();
+    const prototypeBoundingBox = this.#render.ctab.getVisibleVBoxObj();
     const boundingBoxMinXY = Scale.modelToCanvas(
       prototypeBoundingBox.p0,
       this.#render.options,

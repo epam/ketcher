@@ -22,7 +22,6 @@ import { flatten } from 'lodash/fp';
 import { LayerMap } from './generalEnumTypes';
 import ReObject from './reobject';
 import type ReStruct from './restruct';
-import { removeFirstLineVerticalShift } from './retext.utils';
 import { Scale } from 'domain/helpers';
 import type { Element, RaphaelBaseElement, RaphaelPaper } from 'raphael';
 import type { Render } from '../raphaelRender';
@@ -195,6 +194,7 @@ class ReText extends ReObject {
     const paperScale = Scale.modelToCanvas(this.item.position, options);
 
     let shiftY = 0;
+    let previousRowBottom: number | undefined;
     this.paths = [];
     // TODO: create parser in ketcher-core package
 
@@ -223,55 +223,86 @@ class ReText extends ReObject {
     const paragraphs = editorState.root.children.filter(
       (child) => child.type === 'paragraph',
     );
+    // Keep legacy positioning unless a fragment requires multiline layout.
+    const hasEmbeddedLineBreak = paragraphs.some((paragraph) =>
+      paragraph.children.some(
+        (child) =>
+          child.type === 'text' &&
+          'text' in child &&
+          typeof child.text === 'string' &&
+          /[\r\n]/.test(child.text),
+      ),
+    );
 
     paragraphs.forEach((paragraph: SerializedParagraphNode) => {
       const textNodes = paragraph.children.filter(
         (child): child is SerializedTextNode => child.type === 'text',
       );
-
       let shiftX = 0;
-      const row: Array<RaphaelBaseElement> = [];
+      let row: Array<RaphaelBaseElement> = [];
+      let emptyLineStyles: TextStyles = {};
 
-      if (textNodes.length === 0) {
-        const path = paper.text(paperScale.x, paperScale.y, '\u00a0').attr({
+      const addText = (text: string, styles: TextStyles = {}) => {
+        const path = paper.text(paperScale.x, paperScale.y, text).attr({
           font: options.font,
           'font-size': options.fontszInPx,
           'text-anchor': 'start',
           fill: '#000000',
+          ...styles,
         });
         path.node.dataset.testid = 'text-label';
         path.node.dataset.textId = String(
           restruct.molecule.texts.keyOf(this.item),
         );
-        path.translateAbs(0, shiftY);
+        path.translateAbs(shiftX, shiftY + (styles.shiftY || 0));
         row.push(path);
-      } else {
-        textNodes.forEach((textNode: SerializedTextNode) => {
-          const styles = this.getStylesFromTextNode(textNode, options);
-          const text = normalizeTextWhitespace(textNode.text) || '\u00a0';
+        shiftX += path.getBBox().width;
+      };
 
-          const path = paper.text(paperScale.x, paperScale.y, text).attr({
-            font: options.font,
-            'font-size': options.fontszInPx,
-            'text-anchor': 'start',
-            fill: '#000000',
-            ...styles,
-          });
-          path.node.dataset.testid = 'text-label';
-          path.node.dataset.textId = String(
-            restruct.molecule.texts.keyOf(this.item),
-          );
-          path.translateAbs(shiftX, shiftY + (styles.shiftY || 0));
-          removeFirstLineVerticalShift(path.node);
-          row.push(path);
-          shiftX += path.getBBox().width;
+      const finishRow = () => {
+        if (row.length === 0) addText('\u00a0', emptyLineStyles);
+        let { p0, p1 } = this.getRelBox([row]);
+        if (previousRowBottom === undefined && hasEmbeddedLineBreak) {
+          const anchorShift = paperScale.y - p0.y;
+          row.forEach((path) => path.translateAbs(0, anchorShift));
+          shiftY += anchorShift;
+          ({ p0, p1 } = this.getRelBox([row]));
+        }
+        const overlap =
+          previousRowBottom === undefined
+            ? 0
+            : Math.max(0, previousRowBottom - p0.y);
+        if (overlap > 0) {
+          row.forEach((path) => path.translateAbs(0, overlap));
+          shiftY += overlap;
+          ({ p0, p1 } = this.getRelBox([row]));
+        }
+        this.paths.push(row);
+        previousRowBottom = p1.y;
+        shiftY += Math.abs(Vec2.diff(p0, p1).y);
+        shiftX = 0;
+        row = [];
+      };
+
+      textNodes.forEach((textNode: SerializedTextNode) => {
+        const styles = this.getStylesFromTextNode(textNode, options);
+        emptyLineStyles = this.getStylesFromTextNode(
+          {
+            ...textNode,
+            format: textNode.format & ~(SUBSCRIPT_FLAG | SUPERSCRIPT_FLAG),
+          },
+          options,
+        );
+        const lines = normalizeTextWhitespace(textNode.text).split(
+          /\r\n|\r|\n/,
+        );
+        lines.forEach((line, index) => {
+          if (index > 0) finishRow();
+          if (line) addText(line, styles);
         });
-      }
+      });
 
-      this.paths.push(row);
-
-      const { p0, p1 } = this.getRelBox([row]);
-      shiftY += Math.abs(Vec2.diff(p0, p1).y);
+      finishRow();
     });
 
     this.item.setPos(this.getReferencePoints());

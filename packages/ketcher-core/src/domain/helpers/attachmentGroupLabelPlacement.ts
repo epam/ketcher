@@ -19,8 +19,11 @@ import { Box2Abs } from 'domain/entities/box2Abs';
 import type { Struct } from 'domain/entities/struct';
 import { Vec2 } from 'domain/entities/vec2';
 
-export const AG_LABEL_OFFSET_FACTOR = 0.55;
-export const AG_CHARGE_FONT_SCALE = 0.75;
+export const AG_LABEL_OFFSET_FACTOR = 0.48;
+/** Charge text size relative to `fontszsubInPx` (smaller than atom charge). */
+export const AG_CHARGE_FONT_SCALE = 0.6;
+/** Radical bullet/cap size relative to `lineWidth`. */
+export const AG_RADICAL_SCALE = 0.6;
 export const AG_MARKER_VIEWBOX_SIZE = 41;
 export const AG_MARKER_OUTER_RADIUS_UNITS = 20.5;
 

@@ -3,6 +3,7 @@ import { Vec2 } from 'domain/entities/vec2';
 import type { Struct } from 'domain/entities/struct';
 import {
   AG_CHARGE_FONT_SCALE,
+  AG_RADICAL_SCALE,
   AG_MARKER_VIEWBOX_SIZE,
   getAttachmentGroupLabelOffset,
   getAttachmentGroupMarkerOuterRadius,
@@ -21,6 +22,10 @@ const ATTACHMENT_GROUP_MARKER_VIEWBOX_SIZE = AG_MARKER_VIEWBOX_SIZE;
 const ATTACHMENT_GROUP_MARKER_COLOR = '#000000';
 const ATTACHMENT_GROUP_MARKER_HOVER_COLOR = '#0097A8';
 const ATTACHMENT_GROUP_MARKER_BACKGROUND_OPACITY = 0.95;
+
+/** Teal used for AG marker highlight and charge/radical tint. */
+export const ATTACHMENT_GROUP_HIGHLIGHT_COLOR =
+  ATTACHMENT_GROUP_MARKER_HOVER_COLOR;
 
 export interface AttachmentGroupHoverHost {
   a: AttachmentGroup;
@@ -343,9 +348,13 @@ function drawAttachmentGroupRadical(
   render: Render,
   position: Vec2,
   radical: number,
+  color: string,
 ): RaphaelSet | null {
   const paper = render.paper;
-  const options = render.options;
+  const options = {
+    ...render.options,
+    lineWidth: render.options.lineWidth * AG_RADICAL_SCALE,
+  };
   const path = paper.set();
   const hshift = 1.6 * options.lineWidth;
 
@@ -355,12 +364,12 @@ function drawAttachmentGroupRadical(
         draw.radicalBullet(paper, position.add(new Vec2(-hshift, 0)), options),
         draw.radicalBullet(paper, position.add(new Vec2(hshift, 0)), options),
       );
-      path.attr('fill', '#000');
+      path.attr('fill', color);
       break;
     }
     case 2: {
       path.push(draw.radicalBullet(paper, position, options));
-      path.attr('fill', '#000');
+      path.attr('fill', color);
       break;
     }
     case 3: {
@@ -368,7 +377,7 @@ function drawAttachmentGroupRadical(
         draw.radicalCap(paper, position.add(new Vec2(-hshift, 0)), options),
         draw.radicalCap(paper, position.add(new Vec2(hshift, 0)), options),
       );
-      path.attr('stroke', '#000');
+      path.attr('stroke', color);
       break;
     }
     default:
@@ -385,6 +394,7 @@ export function drawAttachmentGroupChargeAndRadical(
   attachmentGroup: AttachmentGroup,
   visel: Visel,
   isOccupied: boolean,
+  color = '#000000',
 ) {
   const { charge, radical } = attachmentGroup;
   const showCharge = Boolean(charge) && render.options.showCharge;
@@ -428,7 +438,7 @@ export function drawAttachmentGroupChargeAndRadical(
       .attr({
         font: render.options.font,
         'font-size': render.options.fontszsubInPx * AG_CHARGE_FONT_SCALE,
-        fill: '#000',
+        fill: color,
       });
     chargePath.node?.setAttribute('data-testid', 'attachment-group-charge');
     // Above data so hover/haptic marker redraws do not cover the labels.
@@ -449,6 +459,7 @@ export function drawAttachmentGroupChargeAndRadical(
       render,
       radicalPosition,
       radical,
+      color,
     );
     if (radicalPath) {
       radicalPath.forEach((element) => {

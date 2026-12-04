@@ -3,6 +3,7 @@ import type { RenderOptions } from 'application/render/render.types';
 import type { Render } from '../raphaelRender';
 import type ReStruct from './restruct';
 import {
+  ATTACHMENT_GROUP_HIGHLIGHT_COLOR,
   drawAttachmentGroupMarker,
   drawAttachmentGroupHover,
   drawAttachmentGroupChargeAndRadical,
@@ -43,7 +44,8 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
   }
 
   drawHover(render: Render, shouldDrawOutline = true) {
-    const markerState = this.shouldShowMarker(render)
+    const isUnoccupied = this.shouldShowMarker(render);
+    const markerState = isUnoccupied
       ? this.hapticTargeted
         ? 'hapticTargeted'
         : this.selected
@@ -51,7 +53,7 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
           : 'hovered'
       : 'connectedHovered';
 
-    return drawAttachmentGroupHover(
+    const hoverPath = drawAttachmentGroupHover(
       this,
       render,
       shouldDrawOutline,
@@ -59,6 +61,27 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
       markerState,
       this.getMarkerBackgroundColor(render),
     );
+
+    // Teal marker highlight also tints charge/radical labels.
+    if (
+      markerState === 'connectedHovered' ||
+      markerState === 'hapticTargeted'
+    ) {
+      const id = render.ctab.molecule.attachmentGroups.keyOf(this.a);
+      if (id !== null) {
+        drawAttachmentGroupChargeAndRadical(
+          render,
+          render.ctab.molecule,
+          id,
+          this.a,
+          this.visel,
+          !isUnoccupied,
+          ATTACHMENT_GROUP_HIGHLIGHT_COLOR,
+        );
+      }
+    }
+
+    return hoverPath;
   }
 
   getVBoxObj(render: Render): Box2Abs | null {

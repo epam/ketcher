@@ -60,7 +60,7 @@ export function guardForMicromoleculesEditor<TArgs extends unknown[], TResult>(
   handler: (...args: TArgs) => TResult,
 ): (...args: TArgs) => TResult | undefined {
   return (...args: TArgs) => {
-    return !globalThis.isPolymerEditorTurnedOn ? handler(...args) : undefined;
+    return globalThis.isPolymerEditorTurnedOn ? undefined : handler(...args);
   };
 }
 

@@ -1,3 +1,5 @@
+import type { Ketcher } from 'ketcher-core';
+
 type KetcherApiType = {
   renderFromCtab: (str: string) => void;
   clearSelection: () => void;
@@ -14,6 +16,11 @@ type KetcherApiType = {
 };
 
 export declare global {
-  const KetcherAPI: (arg) => KetcherApiType;
+  interface Window {
+    ketcher: Ketcher;
+    KetcherFunctions: KetcherApiType;
+  }
+
+  const KetcherAPI: (ketcher: Ketcher) => KetcherApiType;
   const KetcherFunctions: KetcherApiType;
 }

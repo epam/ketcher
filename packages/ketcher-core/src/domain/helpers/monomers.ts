@@ -170,10 +170,10 @@ export function isChemMonomer(monomer: BaseMonomer): boolean {
 }
 
 export function isLinearChem(monomer?: BaseMonomer): boolean {
-  return !monomer
-    ? false
-    : isChemMonomer(monomer) &&
-        monomer.usedAttachmentPointsNamesList.length <= 2;
+  return monomer
+    ? isChemMonomer(monomer) &&
+        monomer.usedAttachmentPointsNamesList.length <= 2
+    : false;
 }
 
 function getOrientedChemNeighbors(chem: BaseMonomer): {
@@ -466,8 +466,12 @@ export const libraryItemHasR1AttachmentPoint = (
   // Rely on MonomerCaps field is not the best approach,
   // but for indeterminate library items it is universal and easy.
   if (isLibraryItemRnaPreset(libraryItem)) {
-    return Boolean(
-      libraryItem.sugar?.props?.MonomerCaps?.[attachmentPointName],
+    const caps = libraryItem.sugar?.props?.MonomerCaps;
+    const cap = caps?.[attachmentPointName];
+    return (
+      caps !== undefined &&
+      Object.hasOwn(caps, attachmentPointName) &&
+      Boolean(cap)
     );
   } else if (isAmbiguousMonomerLibraryItem(libraryItem)) {
     return libraryItem.monomers.every((monomer) =>

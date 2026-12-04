@@ -58,8 +58,9 @@ function languageLabel(
   code: string,
   overrides: Partial<Record<string, string>> = {},
 ): string {
-  if (overrides[code]) {
-    return overrides[code] as string;
+  const override = Object.hasOwn(overrides, code) ? overrides[code] : undefined;
+  if (override) {
+    return override;
   }
   try {
     return new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
@@ -83,7 +84,7 @@ export const SUPPORTED_LANGUAGES: SupportedLanguage[] = IS_MULTI_LANGUAGE_BUILD
         >
       ).map((code) => ({
         code,
-        label: languageLabel(code, { 'zh-CN': '简体中文' }),
+        label: languageLabel(code, { 'zh-CN': '简体中文', es: 'Español' }),
       })),
     ]
   : [{ code: 'en', label: languageLabel('en') }];

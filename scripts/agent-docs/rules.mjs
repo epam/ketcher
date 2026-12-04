@@ -126,8 +126,12 @@ function renderFile({ globs, rules }, rulesPath) {
     '',
   ];
   for (const rule of rules) {
-    out.push(`## ${rule.id}: ${rule.title} (${rule.severity})`, '');
-    out.push(`Why: ${rule.why}`, '');
+    out.push(
+      `## ${rule.id}: ${rule.title} (${rule.severity})`,
+      '',
+      `Why: ${rule.why}`,
+      '',
+    );
     if (rule.bad !== undefined)
       out.push(`Bad: ${rule.bad}`, '', `Good: ${rule.good}`, '');
   }

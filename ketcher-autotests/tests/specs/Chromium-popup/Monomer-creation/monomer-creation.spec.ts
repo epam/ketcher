@@ -9,6 +9,7 @@ import {
 } from '@utils/files/readFile';
 import {
   MacroFileType,
+  selectAllStructuresOnCanvas,
   takeEditorScreenshot,
   takeElementScreenshot,
 } from '@utils/canvas';
@@ -90,6 +91,17 @@ test.afterAll(async ({ closePage }) => {
 });
 test.beforeEach(async ({ MoleculesCanvas: _ }) => {});
 
+test('Create a monomer stays enabled after a mode round trip (#12252)', async () => {
+  await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
+  const createMonomerButton = LeftToolbar(page).createMonomerButton;
+  await expect(createMonomerButton).toBeEnabled();
+
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
+  await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
+
+  await expect(createMonomerButton).toBeEnabled();
+});
+
 test('1. Check that a monomer creation wizard button added to the sidebar', async () => {
   /*
    * Test task: https://github.com/epam/ketcher/issues/7657
@@ -158,6 +170,11 @@ const eligableMolecules: IMoleculesForMonomerCreation[] = [
     MoleculeSMARTS:
       '[#6]-[#6](-[#6])-[#6](-[#6])-[#6](-[#6])-[#6](-[#6])-[#6](-[#6])-[#6](-[#6])-[#6]-[#6]',
     AtomIDsToExclude: ['0', '2', '4', '6', '8', '10', '12', '14'],
+  },
+  {
+    testDescription: '4. Chemical structure contains a whole data S-group',
+    MoleculeSMARTS: 'CCCC |SgD:1,2:aaa:aaa::: :|',
+    AtomIDsToExclude: ['0'],
   },
 ];
 
@@ -269,14 +286,9 @@ const nonEligableMolecules: IMoleculesForMonomerCreation[] = [
     AtomIDsToExclude: ['2'],
   },
   {
-    testDescription: '17. Chemical structure contain any S-groups',
+    testDescription: '17. Chemical structure contains part of an S-group',
     MoleculeSMARTS: 'CCCC |SgD:1,2:aaa:aaa::: :|',
-    AtomIDsToExclude: ['0'],
-  },
-  {
-    testDescription: '18. Chemical structure contain any S-groups',
-    MoleculeSMARTS: 'CCCC |SgD:1,2:aaa:aaa::: :|',
-    AtomIDsToExclude: ['0'],
+    AtomIDsToExclude: ['0', '1'],
   },
   {
     testDescription: '19. Chemical structure contain any R-groups',
@@ -343,6 +355,63 @@ test(`4. Check that when user clicks on the "Create monomer" button the structur
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
   await takeEditorScreenshot(page);
+  await CreateMonomerDialog(page).discard();
+});
+
+test(`4.1 Check that a contracted abbreviation is loaded expanded in the monomer creation wizard`, async () => {
+  /*
+   * Test task: https://github.com/epam/ketcher/issues/7637
+   * Description: Check that when the selection contains a contracted functional group,
+   *              only its chemical structure is loaded into the wizard, expanded
+   *
+   * Case:
+   *      1. Open Molecules canvas
+   *      2. Load CH3 bonded to a contracted Tos abbreviation
+   *      3. Select whole structure
+   *      4. Press "Create monomer" button
+   *      5. Validate that the wizard shows the atoms of Tos instead of the abbreviation
+   *
+   * Version 3.23
+   */
+  await openFileAndAddToCanvasAsNewProject(
+    page,
+    'KET/Chromium-popup/Create-monomer/methyl-tosyl-contracted.ket',
+  );
+  await selectAllStructuresOnCanvas(page);
+
+  await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
+  await LeftToolbar(page).createMonomer();
+  await expect(getAbbreviationLocator(page, { name: 'Tos' })).toHaveCount(0);
+  await expect(getAtomLocator(page, { atomLabel: 'S' })).toHaveCount(1);
+  await CreateMonomerDialog(page).discard();
+});
+
+test(`4.2 Check that several contracted abbreviations are loaded expanded in the monomer creation wizard`, async () => {
+  /*
+   * Test task: https://github.com/epam/ketcher/issues/7637
+   * Description: Check that when the selection contains several contracted functional groups,
+   *              only their chemical structure is loaded into the wizard, expanded
+   *
+   * Case:
+   *      1. Open Molecules canvas
+   *      2. Load aspirin drawn with contracted OAc and CO2H abbreviations
+   *      3. Select whole structure
+   *      4. Press "Create monomer" button
+   *      5. Validate that the wizard shows the atoms of OAc and CO2H instead of the abbreviations
+   *
+   * Version 3.23
+   */
+  await openFileAndAddToCanvasAsNewProject(
+    page,
+    'KET/Chromium-popup/Create-monomer/aspirin-with-abbreviations.ket',
+  );
+  await selectAllStructuresOnCanvas(page);
+
+  await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
+  await LeftToolbar(page).createMonomer();
+  await expect(getAbbreviationLocator(page, { name: 'OAc' })).toHaveCount(0);
+  await expect(getAbbreviationLocator(page, { name: 'CO2H' })).toHaveCount(0);
+  await expect(getAtomLocator(page, { atomLabel: 'O' })).toHaveCount(4);
   await CreateMonomerDialog(page).discard();
 });
 
@@ -669,8 +738,7 @@ test(`10. Check that monomer can be created with empty name using symbol as fall
   await CreateMonomerDialog(page).submit();
 
   // Verify monomer was created successfully by switching to macromolecules mode
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnMacro = getMonomerLocator(page, {
     monomerAlias: testSymbol,
   });
@@ -752,7 +820,7 @@ test(`12. Check that Nucleotide (preset) is placed 6 in the Type drop-down`, asy
     .locator('[data-testid$="-option"]')
     .evaluateAll((elements) =>
       elements
-        .map((element) => element.getAttribute('data-testid'))
+        .map((element) => element.dataset.testid ?? null)
         .filter((testId): testId is string => Boolean(testId)),
     );
 
@@ -1046,8 +1114,9 @@ for (const [index, eligableName] of eligableNames.entries()) {
       code: `Test11-${index}`,
       name: eligableName.value,
     });
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     const monomer = getMonomerLocator(page, {
       monomerAlias: `Test11-${index}`,
     });
@@ -1102,8 +1171,9 @@ for (const eligableCode of eligableCodes) {
       code: eligableCode.value,
       name: 'Temp',
     });
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     const monomer = getMonomerLocator(page, {
       monomerAlias: eligableCode.value,
     });
@@ -1120,7 +1190,7 @@ const nonEligableCodes = [
   },
   {
     description: '2. Incorrect characters',
-    code: '!@#$%^&*()_-+{}[]~}<>;,.\\|/:',
+    code: String.raw`!@#$%^&*()_-+{}[]~}<>;,.\|/:`,
     type: MonomerType.CHEM,
     errorMessage:
       'The monomer code must consist only of uppercase and lowercase letters, numbers, hyphens (-), underscores (_), and asterisks (*).',
@@ -1553,8 +1623,9 @@ for (const monomerToCreate of monomersToCreate) {
       ...monomerToCreate,
     });
 
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     const monomer = getMonomerLocator(page, {
       monomerAlias: monomerToCreate.code,
     });
@@ -2071,46 +2142,43 @@ const monomersToCreate29 = [
 ];
 
 for (const monomerToCreate of monomersToCreate29) {
-  test.fail(
-    `29. Check that created ${monomerToCreate.description} monomer (expanded) can be saved/opened to/from SDF V2000 in Micro mode`,
-    async () => {
-      // Test fails due to issue: https://github.com/epam/Indigo/issues/3292
-      // Screenshots are wrong because of bug: https://github.com/epam/ketcher/issues/7764
-      /*
-       * Test task: https://github.com/epam/ketcher/issues/7657
-       * Description: Check that created ${monomerToCreate.description} monomer (expanded) can be saved/opened to/from SDF V2000 in Micro mode
-       *
-       * Case:
-       *      1. Open Molecules canvas
-       *      2. Load molecule on canvas
-       *      3. Select whole molecule and deselect atoms/bonds that not needed for monomer
-       *      4. Create monomer with given attributes
-       *      5. Save it to SDF V2000 and validate the result
-       *      6. Load saved monomer from SDF V2000 as New Project
-       *      7. Take screenshot to validate monomer got loaded
-       *
-       * Version 3.7
-       */
-      await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
-      await deselectAtomAndBonds(page, ['0']);
+  test(`29. Check that created ${monomerToCreate.description} monomer (expanded) can be saved/opened to/from SDF V2000 in Micro mode`, async () => {
+    // Test fails due to issue: https://github.com/epam/Indigo/issues/3292
+    // Screenshots are wrong because of bug: https://github.com/epam/ketcher/issues/7764
+    /*
+     * Test task: https://github.com/epam/ketcher/issues/7657
+     * Description: Check that created ${monomerToCreate.description} monomer (expanded) can be saved/opened to/from SDF V2000 in Micro mode
+     *
+     * Case:
+     *      1. Open Molecules canvas
+     *      2. Load molecule on canvas
+     *      3. Select whole molecule and deselect atoms/bonds that not needed for monomer
+     *      4. Create monomer with given attributes
+     *      5. Save it to SDF V2000 and validate the result
+     *      6. Load saved monomer from SDF V2000 as New Project
+     *      7. Take screenshot to validate monomer got loaded
+     *
+     * Version 3.7
+     */
+    await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
+    await deselectAtomAndBonds(page, ['0']);
 
-      await createMonomer(page, {
-        ...monomerToCreate,
-      });
+    await createMonomer(page, {
+      ...monomerToCreate,
+    });
 
-      await verifyFileExport(
-        page,
-        `SDF-V2000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
-        FileType.SDF,
-        SdfFileFormat.v2000,
-      );
-      await openFileAndAddToCanvasAsNewProject(
-        page,
-        `SDF-V2000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
-      );
-      await takeEditorScreenshot(page);
-    },
-  );
+    await verifyFileExport(
+      page,
+      `SDF-V2000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
+      FileType.SDF,
+      SdfFileFormat.v2000,
+    );
+    await openFileAndAddToCanvasAsNewProject(
+      page,
+      `SDF-V2000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
+    );
+    await takeEditorScreenshot(page);
+  });
 }
 
 const monomersToCreate30 = [
@@ -2156,46 +2224,41 @@ const monomersToCreate30 = [
 ];
 
 for (const monomerToCreate of monomersToCreate30) {
-  test.fail(
-    `30. Check that created ${monomerToCreate.description} monomer (expanded) can be saved/opened to/from SDF V3000 in Micro mode`,
-    async () => {
-      // Test fails due to issue: https://github.com/epam/indigo/issues/3292
-      // Screenshots are wrong because of bug: https://github.com/epam/ketcher/issues/7764
-      /*
-       * Test task: https://github.com/epam/ketcher/issues/7657
-       * Description: Check that created ${monomerToCreate.description} monomer (expanded) can be saved/opened to/from SDF V3000 in Micro mode
-       *
-       * Case:
-       *      1. Open Molecules canvas
-       *      2. Load molecule on canvas
-       *      3. Select whole molecule and deselect atoms/bonds that not needed for monomer
-       *      4. Create monomer with given attributes
-       *      5. Save it to SDF V3000 and validate the result
-       *      6. Load saved monomer from SDF V3000 as New Project
-       *      7. Take screenshot to validate monomer got loaded
-       *
-       * Version 3.7
-       */
-      await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
-      await deselectAtomAndBonds(page, ['0']);
+  test(`30. Check that created ${monomerToCreate.description} monomer (expanded) can be saved/opened to/from SDF V3000 in Micro mode`, async () => {
+    /*
+     * Test task: https://github.com/epam/ketcher/issues/7657
+     * Description: Check that created ${monomerToCreate.description} monomer (expanded) can be saved/opened to/from SDF V3000 in Micro mode
+     *
+     * Case:
+     *      1. Open Molecules canvas
+     *      2. Load molecule on canvas
+     *      3. Select whole molecule and deselect atoms/bonds that not needed for monomer
+     *      4. Create monomer with given attributes
+     *      5. Save it to SDF V3000 and validate the result
+     *      6. Load saved monomer from SDF V3000 as New Project
+     *      7. Take screenshot to validate monomer got loaded
+     *
+     * Version 3.7
+     */
+    await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
+    await deselectAtomAndBonds(page, ['0']);
 
-      await createMonomer(page, {
-        ...monomerToCreate,
-      });
+    await createMonomer(page, {
+      ...monomerToCreate,
+    });
 
-      await verifyFileExport(
-        page,
-        `SDF-V3000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
-        FileType.SDF,
-        SdfFileFormat.v3000,
-      );
-      await openFileAndAddToCanvasAsNewProject(
-        page,
-        `SDF-V3000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
-      );
-      await takeEditorScreenshot(page);
-    },
-  );
+    await verifyFileExport(
+      page,
+      `SDF-V3000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
+      FileType.SDF,
+      SdfFileFormat.v3000,
+    );
+    await openFileAndAddToCanvasAsNewProject(
+      page,
+      `SDF-V3000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
+    );
+    await takeEditorScreenshot(page);
+  });
 }
 
 const monomersToCreate31 = [
@@ -4087,8 +4150,9 @@ for (const monomerToCreate of monomersToCreate56) {
     await getAtomLocator(page, { atomId: 0 }).click();
     await CommonLeftToolbar(page).erase();
 
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     const monomerOnMacro = getMonomerLocator(page, {
       monomerAlias: monomerToCreate.code,
     });
@@ -4173,8 +4237,7 @@ for (const monomerToCreate of monomersToCreate) {
         await CommonLeftToolbar(page).erase();
       }
 
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-      await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Flex,
       );
       const monomerOnMacro = getMonomerLocator(page, {
@@ -4235,8 +4298,7 @@ for (const monomerToCreate of monomersToCreate) {
         await CommonLeftToolbar(page).erase();
       }
 
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-      await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Snake,
       );
       const monomerOnMacro = getMonomerLocator(page, {
@@ -4297,8 +4359,7 @@ for (const monomerToCreate of monomersToCreate) {
         await CommonLeftToolbar(page).erase();
       }
 
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-      await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Flex,
       );
       const monomerOnMacro = getMonomerLocator(page, {
@@ -4365,8 +4426,7 @@ for (const monomerToCreate of monomersToCreate) {
         await CommonLeftToolbar(page).erase();
       }
 
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-      await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Snake,
       );
       const monomerOnMacro = getMonomerLocator(page, {

@@ -9,6 +9,7 @@ import { RULE_FILE } from '../agent-docs/rules.mjs';
 import { panelFiles, pickPanel } from '../review-panel.mjs';
 import {
   DUPLICATES_ROLE,
+  LABELS,
   LINKED_ISSUE_ROLE,
   VERIFIER_ROLE,
 } from './config.mjs';
@@ -404,6 +405,7 @@ async function roundOutput(options, pr, input, results) {
  * @param {ReviewOptions} options
  * @param {PullRequest} pr
  * @param {{ comments: { path: string, line: number, body: string }[], briefText: (inlineFailure?: string) => string }} output
+ * @returns {Promise<boolean>} whether the top-level comment was posted
  */
 async function publish({ github, prNumber, dryRun, print }, pr, output) {
   if (dryRun) {
@@ -411,10 +413,11 @@ async function publish({ github, prNumber, dryRun, print }, pr, output) {
       print(`--- ${comment.path}:${comment.line}\n${comment.body}\n`);
     }
     print(output.briefText());
-    return;
+    return false;
   }
   const failure = await postInline(github, prNumber, pr, output);
   await github.postComment(prNumber, output.briefText(failure));
+  return true;
 }
 
 /** @typedef {{ error: string, findings: MergedFinding[] }} InlineFailure */
@@ -516,9 +519,12 @@ function roundLog(input, results, models) {
 
 /**
  * The round between reading the pull request and removing the labels.
- * After the last round it posts the limit comment and runs no model.
+ * After the last round it posts the limit comment and runs no model. The
+ * limit comment counts as posted like a brief: it follows only a brief of
+ * the hub, so the pull request was reviewed.
  * @param {ReviewOptions & { log: Record<string, unknown> }} options
  * @param {PullRequest} pr
+ * @returns {Promise<boolean>} whether the brief or the limit comment was posted
  */
 async function reviewRound(options, pr) {
   const { github, prNumber, models, log } = options;
@@ -531,33 +537,37 @@ async function reviewRound(options, pr) {
   });
   if (plan.limitReached) {
     log.limitReached = true;
-    await publish(options, pr, {
+    return publish(options, pr, {
       comments: [],
       findings: [],
       briefText: () => limitComment(),
     });
-    return;
   }
   const input = await readRound(options, pr, plan);
   const results = await runModels(options, input);
   const output = await roundOutput(options, pr, input, results);
   Object.assign(log, roundLog(input, results, models));
-  await publish(options, pr, output);
+  return publish(options, pr, output);
 }
 
 /**
- * Removes the review labels. A failed removal goes to the log, so it does
- * not hide an error of the round itself.
+ * Removes the review labels and adds the given ones. A failed call goes to
+ * the log, so it does not hide an error of the round itself, and a label the
+ * repository does not have cannot fail a round that already posted.
  * @param {ReviewOptions & { log: Record<string, unknown> }} options
- * @param {string[]} labels
+ * @param {{ remove: string[], add: string[] }} labels
  */
-async function removeLabels({ github, prNumber, dryRun, log }, labels) {
+async function updateLabels(
+  { github, prNumber, dryRun, log },
+  { remove, add },
+) {
   if (dryRun) {
     return;
   }
-  const results = await Promise.allSettled(
-    labels.map((label) => github.removeLabel(prNumber, label)),
-  );
+  const results = await Promise.allSettled([
+    ...remove.map((label) => github.removeLabel(prNumber, label)),
+    ...add.map((label) => github.addLabel(prNumber, label)),
+  ]);
   log.labelErrors = results
     .filter((result) => result.status === 'rejected')
     .map((result) => String(result.reason));
@@ -565,17 +575,23 @@ async function removeLabels({ github, prNumber, dryRun, log }, labels) {
 
 /**
  * Runs one review round. The review labels come off at the end, also when
- * the round fails, so adding a label again starts the next round.
+ * the round fails, so adding a label again starts the next round. The
+ * reviewed label goes on only when the round posted: a run that fails
+ * before that reviewed nothing.
  * @param {ReviewOptions} options
  * @returns {Promise<Record<string, unknown>>} the run log
  */
 export async function runReview(options) {
   const log = options.log ?? {};
   const settings = { ...options, print: options.print ?? console.log, log };
+  let posted = false;
   try {
-    await reviewRound(settings, options.pr);
+    posted = await reviewRound(settings, options.pr);
   } finally {
-    await removeLabels(settings, reviewLabels(options.pr.labels));
+    await updateLabels(settings, {
+      remove: reviewLabels(options.pr.labels),
+      add: posted ? [LABELS.reviewed] : [],
+    });
   }
   return log;
 }

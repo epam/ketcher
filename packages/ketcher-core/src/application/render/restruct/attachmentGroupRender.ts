@@ -20,8 +20,7 @@ import { uniteHoverPaths } from './hoverPath';
 const ATTACHMENT_GROUP_MARKER_VIEWBOX_SIZE = AG_MARKER_VIEWBOX_SIZE;
 const ATTACHMENT_GROUP_MARKER_COLOR = '#000000';
 const ATTACHMENT_GROUP_MARKER_HOVER_COLOR = '#0097A8';
-const ATTACHMENT_GROUP_MARKER_HOVER_FILL = '#0097A8';
-const ATTACHMENT_GROUP_MARKER_HOVER_FILL_OPACITY = 0.15;
+const ATTACHMENT_GROUP_MARKER_BACKGROUND_OPACITY = 0.95;
 
 export interface AttachmentGroupHoverHost {
   a: AttachmentGroup;
@@ -29,26 +28,42 @@ export interface AttachmentGroupHoverHost {
 }
 
 export type AttachmentGroupMarkerState =
-  'default' | 'selected' | 'hovered' | 'connectedSelected' | 'connectedHovered';
+  | 'default'
+  | 'selected'
+  | 'hovered'
+  | 'hapticTargeted'
+  | 'connectedSelected'
+  | 'connectedHovered';
 
 function getMarkerScale(render: Render, viewBoxSize: number) {
   return (render.options.atomSelectionPlateRadius * 2) / viewBoxSize;
 }
 
-function isHoverMarkerState(state: AttachmentGroupMarkerState) {
-  return state === 'hovered' || state === 'connectedHovered';
+function isConnectedMarkerState(state: AttachmentGroupMarkerState) {
+  return state === 'connectedSelected' || state === 'connectedHovered';
+}
+
+function resolveMarkerAccentColor(state: AttachmentGroupMarkerState): string {
+  // Occupied and haptic-target use teal; unoccupied default/hover/selected stay black.
+  return isConnectedMarkerState(state) || state === 'hapticTargeted'
+    ? ATTACHMENT_GROUP_MARKER_HOVER_COLOR
+    : ATTACHMENT_GROUP_MARKER_COLOR;
 }
 
 function resolveMarkerBackgroundAttrs(
-  state: AttachmentGroupMarkerState,
+  _state: AttachmentGroupMarkerState,
   backgroundColor: string,
 ): { fill: string; 'fill-opacity'?: number } {
-  if (isHoverMarkerState(state)) {
+  // Marker fill stays white (95%) in every hover/default state; only selection
+  // may substitute its own fill color.
+  const normalized = backgroundColor.toLowerCase();
+  if (normalized === '#ffffff' || normalized === '#fff') {
     return {
-      fill: ATTACHMENT_GROUP_MARKER_HOVER_FILL,
-      'fill-opacity': ATTACHMENT_GROUP_MARKER_HOVER_FILL_OPACITY,
+      fill: backgroundColor,
+      'fill-opacity': ATTACHMENT_GROUP_MARKER_BACKGROUND_OPACITY,
     };
   }
+
   return { fill: backgroundColor };
 }
 
@@ -109,6 +124,7 @@ function drawConnectedMarker(
   shouldDrawOutline: boolean,
 ): RaphaelSet {
   const scale = getMarkerScale(render, ATTACHMENT_GROUP_MARKER_VIEWBOX_SIZE);
+  const accentColor = ATTACHMENT_GROUP_MARKER_HOVER_COLOR;
   const innerRadius = 6.5 * scale;
   const outerRadius = 20.5 * scale;
   const strokeWidth = 2 * scale;
@@ -117,7 +133,7 @@ function drawConnectedMarker(
     .circle(center.x, center.y, outerRadius)
     .attr({
       ...backgroundAttrs,
-      stroke: shouldDrawOutline ? ATTACHMENT_GROUP_MARKER_HOVER_COLOR : 'none',
+      stroke: shouldDrawOutline ? accentColor : 'none',
       'stroke-width': strokeWidth,
       cursor: 'default',
     });
@@ -125,7 +141,7 @@ function drawConnectedMarker(
     .circle(center.x, center.y, innerRadius)
     .attr({
       fill: 'none',
-      stroke: ATTACHMENT_GROUP_MARKER_HOVER_COLOR,
+      stroke: accentColor,
       'stroke-width': strokeWidth,
       cursor: 'default',
     });
@@ -140,7 +156,7 @@ function drawConnectedMarker(
     )
     .attr({
       fill: 'none',
-      stroke: ATTACHMENT_GROUP_MARKER_HOVER_COLOR,
+      stroke: accentColor,
       'stroke-width': strokeWidth,
       'stroke-linecap': 'round',
       cursor: 'default',
@@ -155,6 +171,7 @@ function drawHighlightedMarker(
   center: Vec2,
   backgroundAttrs: { fill: string; 'fill-opacity'?: number },
   shouldDrawOutline: boolean,
+  accentColor: string,
 ): RaphaelSet {
   const scale = getMarkerScale(render, ATTACHMENT_GROUP_MARKER_VIEWBOX_SIZE);
   const outerRadius = 20.5 * scale;
@@ -166,7 +183,7 @@ function drawHighlightedMarker(
   const marker = render.paper.set();
   const background = render.paper.circle(center.x, center.y, outerRadius).attr({
     ...backgroundAttrs,
-    stroke: shouldDrawOutline ? ATTACHMENT_GROUP_MARKER_HOVER_COLOR : 'none',
+    stroke: shouldDrawOutline ? accentColor : 'none',
     'stroke-width': outlineStrokeWidth,
     cursor: 'default',
   });
@@ -185,14 +202,14 @@ function drawHighlightedMarker(
     )
     .attr({
       fill: 'none',
-      stroke: ATTACHMENT_GROUP_MARKER_HOVER_COLOR,
+      stroke: accentColor,
       'stroke-width': glyphStrokeWidth,
       'stroke-linecap': 'round',
       cursor: 'default',
     });
   const circle = render.paper.circle(center.x, center.y, innerRadius).attr({
     fill: 'none',
-    stroke: ATTACHMENT_GROUP_MARKER_HOVER_COLOR,
+    stroke: accentColor,
     'stroke-width': glyphStrokeWidth,
     cursor: 'default',
   });
@@ -217,12 +234,18 @@ export function drawAttachmentGroupMarker(
       backgroundAttrs,
       state === 'connectedHovered',
     );
-  } else if (state === 'selected' || state === 'hovered') {
+  } else if (
+    state === 'selected' ||
+    state === 'hovered' ||
+    state === 'hapticTargeted'
+  ) {
     marker = drawHighlightedMarker(
       render,
       center,
       backgroundAttrs,
-      state === 'hovered',
+      // Haptic targeting adds the teal outline; plain hover/selected do not.
+      state === 'hapticTargeted',
+      resolveMarkerAccentColor(state),
     );
   } else {
     marker = drawDefaultMarker(render, center, backgroundAttrs);
@@ -285,12 +308,14 @@ export function drawAttachmentGroupHover(
   shouldShowMarker: boolean,
   markerState: Extract<
     AttachmentGroupMarkerState,
-    'hovered' | 'connectedHovered'
+    'hovered' | 'connectedHovered' | 'selected' | 'hapticTargeted'
   > = 'hovered',
   markerBackgroundColor = '#FFFFFF',
 ) {
   const groupAtomsHover = drawGroupAtomsHover(host, render, shouldDrawOutline);
-  if (!shouldShowMarker) {
+  // Plain unoccupied hover keeps the existing default marker so charge/radical
+  // labels are not covered by a re-drawn white background circle.
+  if (!shouldShowMarker || markerState === 'hovered') {
     return groupAtomsHover;
   }
 
@@ -406,8 +431,9 @@ export function drawAttachmentGroupChargeAndRadical(
         fill: '#000',
       });
     chargePath.node?.setAttribute('data-testid', 'attachment-group-charge');
+    // Above data so hover/haptic marker redraws do not cover the labels.
     render.ctab.addReObjectPath(
-      LayerMap.data,
+      LayerMap.additionalInfo,
       visel,
       chargePath,
       centerCanvas,
@@ -429,7 +455,7 @@ export function drawAttachmentGroupChargeAndRadical(
         element.node?.setAttribute('data-testid', 'attachment-group-radical');
       });
       render.ctab.addReObjectPath(
-        LayerMap.data,
+        LayerMap.additionalInfo,
         visel,
         radicalPath,
         centerCanvas,

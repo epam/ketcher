@@ -22,7 +22,7 @@ import { Vec2 } from './vec2';
 
 export type AttachmentGroupAttributes = Pick<
   AtomAttributes,
-  'fragment' | 'pp' | 'initiallySelected'
+  'fragment' | 'pp' | 'initiallySelected' | 'charge' | 'radical'
 > & {
   atomIds: number[];
 };
@@ -41,6 +41,10 @@ export class AttachmentGroup
   fragment: number;
   pp: Vec2;
   neighbors: number[];
+  /** Charge of the π system as a whole; independent of member-atom charges. */
+  charge: number;
+  /** Radical of the π system (0 none, 1 singlet, 2 doublet, 3 triplet). */
+  radical: number;
 
   constructor(attributes: AttachmentGroupAttributes) {
     super(attributes.initiallySelected);
@@ -48,6 +52,8 @@ export class AttachmentGroup
     this.fragment = attributes.fragment ?? -1;
     this.pp = attributes.pp ? new Vec2(attributes.pp) : new Vec2();
     this.neighbors = [];
+    this.charge = attributes.charge ?? 0;
+    this.radical = attributes.radical ?? 0;
   }
 
   clone(
@@ -64,6 +70,8 @@ export class AttachmentGroup
       fragment: fragmentId ?? this.fragment,
       pp: this.pp,
       initiallySelected: this.initiallySelected,
+      charge: this.charge,
+      radical: this.radical,
     });
   }
 

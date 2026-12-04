@@ -102,7 +102,7 @@ describe('CoreEditor', () => {
           clientArea: {
             getBoundingClientRect: () => ({ left: 52, top: 40 }),
           },
-          resizeViewBox: jest.fn(),
+          resizeViewBox: vi.fn(),
           setViewBox: (update: (box: ViewBox) => ViewBox) => {
             render.viewBox = update(render.viewBox);
           },
@@ -124,7 +124,7 @@ describe('CoreEditor', () => {
           },
           micromoleculesEditor: {
             render,
-            event: { zoomChanged: { dispatch: jest.fn() } },
+            event: { zoomChanged: { dispatch: vi.fn() } },
           },
           zoomTool,
         };

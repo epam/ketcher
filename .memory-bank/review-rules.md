@@ -50,12 +50,12 @@ Source: agent-docs
 
 ### R5: Do not add casts to satisfy the type checker
 
-Scope: packages/*/src/**
+Scope: packages/**
 Severity: major
 Enforced by: AI
 Status: proposed
-Why: A cast turns off the check at that point, so the mismatch it hid reaches runtime. Reviewers asked for a type guard or a corrected type in 36 PRs. No lint rule covers casts, because consistent-type-assertions is not configured.
-Source: PR #9214, PR #10804, PR #11950, PR #10657
+Why: A cast turns off the check at that point, so the mismatch it hid reaches runtime. Reviewers asked for a type guard or a corrected type in 36 PRs. Unit tests are included: a stub cast with `as unknown as` hides a missing member until a later change reads it, and reviewers asked to remove such casts in tests too. No lint rule covers casts, because consistent-type-assertions is not configured.
+Source: PR #9214, PR #10804, PR #11950, PR #10657, PR #10163
 Bad: `const atom = value as unknown as Atom;`
 Good: narrow value with a type guard, or correct the type where it is declared
 
@@ -116,10 +116,21 @@ Good: `const newAtomId = ...`
 
 Scope: packages/*/src/**
 Severity: major
-Enforced by: AI
+Enforced by: Danger
 Status: proposed
-Why: A file past 1,000 lines carries several responsibilities and resists focused review. The rule flags only a file the diff pushes past the threshold; files already over it are not findings.
+Why: A file past 1,000 lines carries several responsibilities and resists focused review. The rule flags only a file the diff pushes past the threshold; files already over it are not findings. Danger warns on it (`file-length` in scripts/pr-checks.mjs).
 Source: agent-docs
+
+### R18: Source code does not write HTML from a string
+
+Scope: packages/*/src/**
+Severity: major
+Enforced by: lint(ketcher-invariants/no-html-sinks)
+Status: proposed
+Why: Ketcher opens files, pasted text, and Indigo replies that it does not control. HTML written from such text runs as markup. The rule flags `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, and `dangerouslySetInnerHTML`; clearing with `innerHTML = ''` passes. The sinks that predate the rule are allowlisted in scripts/eslint-invariants-rules.mjs (`ALLOWED_HTML_SINKS`), and the security lens traces what reaches them. ESLint's `no-eval`, `no-implied-eval`, and `no-new-func` cover code built from a string.
+Source: PR #12548
+Bad: `el.innerHTML = msg.info;`
+Good: `el.textContent = msg.info;`, or a React element
 
 ## React and UI
 

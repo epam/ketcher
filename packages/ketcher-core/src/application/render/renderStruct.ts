@@ -11,7 +11,7 @@ import { Coordinates } from 'application/editor/shared/coordinates';
  * Is used to improve search and opening tab performance in Template Dialog
  * Rendering a lot of structures causes great delay
  */
-type RenderStructOptions = Partial<RenderOptions> & {
+export type RenderStructOptions = Partial<RenderOptions> & {
   cachePrefix?: string;
   needCache?: boolean;
   wrapperDimensions?: Pick<DOMRectReadOnly, 'width' | 'height'>;
@@ -72,94 +72,96 @@ export class RenderStruct {
     struct: Struct | null,
     options: RenderStructOptions = {},
   ) {
-    if (wrapperElement && struct) {
-      const {
-        cachePrefix: _cachePrefix,
-        needCache: shouldCache = true,
-        wrapperDimensions,
-        ...renderOptions
-      } = options;
+    if (!wrapperElement || !struct) {
+      return;
+    }
 
-      if (!isEqual(previousOptions, options)) {
-        renderCache = new WeakMap<Struct, string>();
-        previousOptions = options;
-      }
+    const {
+      cachePrefix: _cachePrefix,
+      needCache: shouldCache = true,
+      wrapperDimensions,
+      ...renderOptions
+    } = options;
 
-      const cachedSvg = renderCache.get(struct);
+    if (!isEqual(previousOptions, options)) {
+      renderCache = new WeakMap<Struct, string>();
+      previousOptions = options;
+    }
 
-      if (shouldCache && cachedSvg !== undefined) {
-        wrapperElement.innerHTML = cachedSvg;
-        return;
-      }
+    const cachedSvg = renderCache.get(struct);
 
-      const preparedStruct = this.prepareStruct(struct.clone());
-      preparedStruct.initHalfBonds();
-      preparedStruct.initNeighbors();
-      preparedStruct.setImplicitHydrogen();
-      preparedStruct.markFragments();
-      const structureSize = preparedStruct.getCoordBoundingBox();
-      const structureSizeInPixels = Coordinates.modelToCanvas(
-        new Vec2(
-          structureSize.max.x - structureSize.min.x,
-          structureSize.max.y - structureSize.min.y,
-        ),
-      );
+    if (shouldCache && cachedSvg !== undefined) {
+      wrapperElement.innerHTML = cachedSvg;
+      return;
+    }
 
-      // Use pre-calculated wrapper dimensions if provided to avoid forced reflow
-      // This is critical for batch rendering scenarios (e.g., template tables)
-      // where getBoundingClientRect() would be called multiple times per frame
-      const wrapperElementBoundingRect = wrapperDimensions || {
-        width: wrapperElement.getBoundingClientRect().width,
-        height: wrapperElement.getBoundingClientRect().height,
-      };
+    const preparedStruct = this.prepareStruct(struct.clone());
+    preparedStruct.initHalfBonds();
+    preparedStruct.initNeighbors();
+    preparedStruct.setImplicitHydrogen();
+    preparedStruct.markFragments();
+    const structureSize = preparedStruct.getCoordBoundingBox();
+    const structureSizeInPixels = Coordinates.modelToCanvas(
+      new Vec2(
+        structureSize.max.x - structureSize.min.x,
+        structureSize.max.y - structureSize.min.y,
+      ),
+    );
 
-      const isStructureLessThanWrapper =
-        structureSizeInPixels.x < wrapperElementBoundingRect.width &&
-        structureSizeInPixels.y < wrapperElementBoundingRect.height;
-      const structureRectangleSize = Math.max(
-        structureSizeInPixels.x,
-        structureSizeInPixels.y,
-      );
-      const svgSize = isStructureLessThanWrapper
-        ? Math.min(
-            structureRectangleSize,
-            wrapperElementBoundingRect.width,
-            wrapperElementBoundingRect.height,
-          )
-        : undefined;
-      const extendedOptions: Partial<RenderOptions> = {
-        autoScale: true,
-        ...renderOptions,
-      };
+    // Use pre-calculated wrapper dimensions if provided to avoid forced reflow
+    // This is critical for batch rendering scenarios (e.g., template tables)
+    // where getBoundingClientRect() would be called multiple times per frame
+    const wrapperElementBoundingRect = wrapperDimensions || {
+      width: wrapperElement.getBoundingClientRect().width,
+      height: wrapperElement.getBoundingClientRect().height,
+    };
 
-      if (globalThis.isPolymerEditorTurnedOn) {
-        extendedOptions.fontsz = 30;
-        extendedOptions.fontszsub = 20;
-        extendedOptions.width = svgSize;
-        extendedOptions.height = svgSize;
-      }
+    const isStructureLessThanWrapper =
+      structureSizeInPixels.x < wrapperElementBoundingRect.width &&
+      structureSizeInPixels.y < wrapperElementBoundingRect.height;
+    const structureRectangleSize = Math.max(
+      structureSizeInPixels.x,
+      structureSizeInPixels.y,
+    );
+    const svgSize = isStructureLessThanWrapper
+      ? Math.min(
+          structureRectangleSize,
+          wrapperElementBoundingRect.width,
+          wrapperElementBoundingRect.height,
+        )
+      : undefined;
+    const extendedOptions: Partial<RenderOptions> = {
+      autoScale: true,
+      ...renderOptions,
+    };
 
-      const rnd = new Render(wrapperElement, extendedOptions);
+    if (globalThis.isPolymerEditorTurnedOn) {
+      extendedOptions.fontsz = 30;
+      extendedOptions.fontszsub = 20;
+      extendedOptions.width = svgSize;
+      extendedOptions.height = svgSize;
+    }
 
-      if (!globalThis.isPolymerEditorTurnedOn) {
-        preparedStruct.rescale();
-      }
+    const rnd = new Render(wrapperElement, extendedOptions);
 
-      rnd.setMolecule(preparedStruct);
+    if (!globalThis.isPolymerEditorTurnedOn) {
+      preparedStruct.rescale();
+    }
 
-      if (globalThis.isPolymerEditorTurnedOn) {
-        // Raphael sets overflow:hidden as an inline style on the SVG element,
-        // which clips bond strokes at the bounding-box edge and makes them
-        // appear thinner than bonds in the interior. Override it so strokes
-        // can paint the few pixels beyond the viewBox that they need.
-        (rnd.paper.canvas as SVGSVGElement).style.overflow = 'visible';
-      }
+    rnd.setMolecule(preparedStruct);
 
-      this.removeSmallAttachmentPointLabelsInModal(rnd, options);
+    if (globalThis.isPolymerEditorTurnedOn) {
+      // Raphael sets overflow:hidden as an inline style on the SVG element,
+      // which clips bond strokes at the bounding-box edge and makes them
+      // appear thinner than bonds in the interior. Override it so strokes
+      // can paint the few pixels beyond the viewBox that they need.
+      (rnd.paper.canvas as SVGSVGElement).style.overflow = 'visible';
+    }
 
-      if (shouldCache) {
-        renderCache.set(struct, rnd.clientArea.innerHTML);
-      }
+    this.removeSmallAttachmentPointLabelsInModal(rnd, options);
+
+    if (shouldCache) {
+      renderCache.set(struct, rnd.clientArea.innerHTML);
     }
   }
 }

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /****************************************************************************
  * Copyright 2021 EPAM Systems
  *
@@ -21,6 +20,7 @@ import {
   FormatterFactory,
   SGroup,
   identifyStructFormat,
+  isMolfileWithQueryFeatures,
   SupportedFormat,
   notifyRequestCompleted,
   KetcherLogger,
@@ -74,14 +74,13 @@ export function parseStruct(
 
     const format = identifyStructFormat(struct);
     if (format === SupportedFormat.cdx) {
-      struct = `base64::${struct.replace(/\s/g, '')}`;
+      struct = `base64::${struct.split(/\s+/).join('')}`;
     }
     const factory = new FormatterFactory(server);
-    const queryPropertiesAreUsed = format === 'mol' && struct.includes('MRV'); // temporary check if query properties are used
     const service = factory.create(
       format,
       formatterOptions,
-      queryPropertiesAreUsed,
+      isMolfileWithQueryFeatures(format, struct),
     );
     return service.getStructureFromStringAsync(struct);
   } else {
@@ -128,7 +127,7 @@ export function load(struct: string | Struct, options?) {
       const parsedStruct = await parseStruct(struct, server, otherOptions);
       const { fragment } = otherOptions;
       const hasUnsupportedGroups = parsedStruct.sgroups.some(
-        (sGroup) => !supportedSGroupTypes[sGroup.type],
+        (sGroup) => !Object.hasOwn(supportedSGroupTypes, sGroup.type),
       );
       const hasMoleculeToMonomerConnections = parsedStruct.bonds.find(
         (_, bond) => {
@@ -141,8 +140,8 @@ export function load(struct: string | Struct, options?) {
 
       if (hasUnsupportedGroups) {
         await editor.event.confirm.dispatch();
-        parsedStruct.sgroups = parsedStruct.sgroups.filter(
-          (_key, sGroup) => supportedSGroupTypes[sGroup.type],
+        parsedStruct.sgroups = parsedStruct.sgroups.filter((_key, sGroup) =>
+          Object.hasOwn(supportedSGroupTypes, sGroup.type),
         );
       }
 
@@ -153,7 +152,7 @@ export function load(struct: string | Struct, options?) {
         parsedStruct.rescale(); // TODO: move out parsing?
       }
 
-      if (editor.struct().atoms.size) {
+      if (editor.struct().atoms.size > 0) {
         // NB: reset id
         const oldStruct = editor.struct().clone();
         parsedStruct.sgroups.forEach((sg, sgId) => {
@@ -251,11 +250,11 @@ export function load(struct: string | Struct, options?) {
       editor.struct().disableInitiallySelected();
       dispatch(setAnalyzingFile(false));
       dispatch({ type: 'MODAL_CLOSE' });
-    } catch (error: any) {
+    } catch (error) {
       KetcherLogger.error('shared.ts::load', error);
       dispatch(setAnalyzingFile(false));
       if (error) {
-        errorHandler?.(error.message);
+        errorHandler?.(error instanceof Error ? error.message : String(error));
       }
     } finally {
       notifyRequestCompleted();

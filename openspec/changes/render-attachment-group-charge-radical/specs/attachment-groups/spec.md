@@ -110,6 +110,11 @@ The unoccupied attachment-group center marking SHALL keep the unoccupied icon (g
 - **WHEN** the haptic bond tool is active and the user presses or targets an unoccupied attachment group
 - **THEN** the center marking keeps the unoccupied icon, uses the teal accent and outline, and keeps a white fill
 
+#### Scenario: Highlight tints charge and radical teal
+
+- **WHEN** an attachment group is highlighted (`connectedHovered` or `hapticTargeted`) and shows charge and radical
+- **THEN** the charge and radical labels use the teal highlight color
+
 #### Scenario: Marker background stays white at 95%
 
 - **WHEN** an attachment group marker uses the paper/white background in default or hover

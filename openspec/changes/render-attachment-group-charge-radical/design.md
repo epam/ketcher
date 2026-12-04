@@ -33,12 +33,12 @@ Add `charge: number` (default 0) and `radical: number` (default 0, range 0–3) 
 
 `along = normalize(otherEndpoint.pp - ag.pp)`; `perp = (-along.y, along.x)`. Base offsets (canvas space, after model→canvas):
 
-- `AG_LABEL_OFFSET_FACTOR = 0.55` × marker outer radius (`20.5 * (atomSelectionPlateRadius * 2 / 41)`, same scale as the marker).
+- `AG_LABEL_OFFSET_FACTOR = 0.48` × marker outer radius (`20.5 * (atomSelectionPlateRadius * 2 / 41)`, same scale as the marker).
 - Charge at `+perp * offset + along * offset`; radical at `-perp * offset + along * offset`.
 
 Multiple haptic bonds: first bond in `struct.bonds` iteration where type is haptic and an endpoint is this AG id (same “first found” rule as clarified for Struct).
 
-Font: `fontszsubInPx * AG_CHARGE_FONT_SCALE` with `AG_CHARGE_FONT_SCALE = 0.75`. Radical glyphs reuse `draw.radicalBullet` / `draw.radicalCap`.
+Font: `fontszsubInPx * AG_CHARGE_FONT_SCALE` with `AG_CHARGE_FONT_SCALE = 0.6`. Radical glyphs reuse `draw.radicalBullet` / `draw.radicalCap` with `lineWidth * AG_RADICAL_SCALE` (`0.6`).
 
 **Alternative:** discrete tilt 0/−90/180/90 from ticket — rejected per product; continuous rotation matches “labels stick to the bond”.
 
@@ -59,7 +59,8 @@ AG is already a `ReBondEndpoint` with its own show path. Add charge/radical draw
 - Unoccupied glyph: keep the default unoccupied icon (gapped cross + circle) in every unoccupied state — never switch to the connected glyph.
 - Unoccupied glyph stroke: black (`#000000`) in default, hover, and selected — never gray (`#B4B9D6`).
 - Unoccupied plain hover: do not re-draw the marker (avoids covering charge/radical); only the member-atoms hover outline.
-- Haptic bond tool targeting an unoccupied AG (`hapticTargeted`): teal stroke/outline (`#0097A8`), still the unoccupied icon; fill stays white.
+- Haptic bond tool targeting an unoccupied AG (`hapticTargeted`): teal stroke/outline (`#0097A8`), still the unoccupied icon; fill stays white. Charge/radical labels also tint teal while highlighted (`connectedHovered` / `hapticTargeted`).
+
 - Marker size: `AG_MARKER_VIEWBOX_SIZE = 41` (was 43); outer radius stays `20.5` so the circle fills the 41×41 box.
 - Marker fill: always paper/white at 95% opacity in every hover/default state (never teal fill).
 - Charge/radical labels draw on `additionalInfo` (above `data`) so marker overlays cannot cover them.

@@ -12,8 +12,8 @@ import type {
 type Params = ItemEventParams<FunctionalGroupsContextMenuProps>;
 
 /**
- * Fullname: useFunctionalGroupExpandOrContract
- */
+Fullname: useFunctionalGroupExpandOrContract
+*/
 const useFunctionalGroupEoc = () => {
   const { ketcherId } = useAppContext();
   const dispatch = useDispatch();
@@ -36,6 +36,9 @@ const useFunctionalGroupEoc = () => {
       editor.update(action);
       editor.rotateController.rerender();
       highlightFG(dispatch, { group: null, id: null });
+      // The menu took focus when it opened, so return it to the canvas to
+      // keep keyboard shortcuts working (#12954)
+      editor.focusCliparea();
     },
     [dispatch, ketcherId],
   );

@@ -30,7 +30,7 @@ import type { Render } from '../raphaelRender';
 import { Scale } from 'domain/helpers';
 import draw from '../draw';
 import utility from '../util';
-import Raphael from '../raphael-ext';
+import Raphael from '../raphael-extension';
 import type { Box2Abs } from 'domain/entities/box2Abs';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import type {

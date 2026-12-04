@@ -19,7 +19,7 @@ import { withThemeAndStoreProvider } from 'src/testUtils/storeProviders';
 
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { mock, mockDeep } from 'jest-mock-extended';
+import { mock, mockDeep } from 'vitest-mock-extended';
 
 import { Open } from './Open';
 import { IndigoProvider } from 'ketcher-react';
@@ -63,13 +63,13 @@ describe('Open component', () => {
         value: false,
       },
     );
-    const provider = jest
+    const provider = vi
       .spyOn(ketcherCore, 'provideEditorInstance')
       .mockReturnValue(editor);
-    const getHistory = jest
+    const getHistory = vi
       .spyOn(EditorHistory, 'getInstance')
       .mockReturnValue(history);
-    const deserialize = jest
+    const deserialize = vi
       .spyOn(KetSerializer.prototype, 'deserializeToDrawingEntities')
       .mockReturnValue(deserialized);
     editor.drawingEntitiesManager.deleteAllEntities.mockImplementation(() => {
@@ -79,7 +79,7 @@ describe('Open component', () => {
     editor.renderersContainer.update.mockImplementation(() => {
       expect(editor.cancelPaste).toHaveBeenCalledTimes(1);
     });
-    const onClose = jest.fn();
+    const onClose = vi.fn();
 
     try {
       render(
@@ -121,13 +121,13 @@ describe('Open component', () => {
     Object.defineProperty(editor.mode, 'modeName', {
       value: 'flex-layout-mode',
     });
-    const provider = jest
+    const provider = vi
       .spyOn(ketcherCore, 'provideEditorInstance')
       .mockReturnValue(editor);
-    const deserialize = jest
+    const deserialize = vi
       .spyOn(KetSerializer.prototype, 'deserializeToDrawingEntities')
       .mockReturnValue(deserialized);
-    const onClose = jest.fn();
+    const onClose = vi.fn();
 
     try {
       render(

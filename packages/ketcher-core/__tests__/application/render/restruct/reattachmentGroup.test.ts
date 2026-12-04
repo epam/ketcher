@@ -298,14 +298,64 @@ describe('ReAttachmentGroup marker states', () => {
     const attachmentGroup = restruct.attachmentGroups.get(attachmentGroupId)!;
     attachmentGroup.setHover(true, render);
 
-    expect(
-      container.querySelector('[data-testid="attachment-group-charge"]')
-        ?.textContent,
-    ).toBe('\u2013');
+    const charge = container.querySelector(
+      '[data-testid="attachment-group-charge"]',
+    );
+    expect(charge?.textContent).toBe('\u2013');
+    expect(charge?.getAttribute('fill')?.toLowerCase()).toBe('#000000');
     expect(
       container.querySelectorAll('[data-testid="attachment-group-radical"]')
         .length,
     ).toBeGreaterThan(0);
+  });
+
+  it('tints charge and radical teal when the attachment group is highlighted', () => {
+    const struct = new Struct();
+    const firstAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(0, 1) }),
+    );
+    const secondAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(2, 1) }),
+    );
+    struct.bonds.add(
+      new Bond({
+        begin: firstAtomId,
+        end: secondAtomId,
+        type: Bond.PATTERN.TYPE.SINGLE,
+      }),
+    );
+    const attachmentGroupId = struct.addAttachmentGroup(
+      new AttachmentGroup({
+        atomIds: [firstAtomId, secondAtomId],
+        charge: -1,
+        radical: 2,
+      }),
+    );
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const render = new Render(container, options);
+    const restruct = new ReStruct(struct, render);
+    render.ctab = restruct;
+    restruct.update(true);
+
+    const attachmentGroup = restruct.attachmentGroups.get(attachmentGroupId)!;
+    attachmentGroup.setHover(true, render, true, true);
+
+    const charges = container.querySelectorAll(
+      '[data-testid="attachment-group-charge"]',
+    );
+    const radicals = container.querySelectorAll(
+      '[data-testid="attachment-group-radical"]',
+    );
+    const tealCharge = Array.from(charges).find(
+      (node) => node.getAttribute('fill')?.toLowerCase() === '#0097a8',
+    );
+    const tealRadical = Array.from(radicals).find(
+      (node) => node.getAttribute('fill')?.toLowerCase() === '#0097a8',
+    );
+
+    expect(tealCharge).toBeTruthy();
+    expect(tealRadical).toBeTruthy();
   });
 
   it('renders a connected selected marker without an outline until it is hovered', () => {

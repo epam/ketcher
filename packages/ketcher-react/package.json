@@ -1,6 +1,6 @@
 {
   "name": "ketcher-react",
-  "version": "3.23.0-dev.2",
+  "version": "3.23.0-rc.1",
   "description": "Web-based molecule sketcher",
   "license": "Apache-2.0",
   "homepage": "https://lifescience.opensource.epam.com/ketcher/",
@@ -69,8 +69,8 @@
     "i18next-icu": "^2.4.4",
     "intl-messageformat": "^10.7.18",
     "jsonschema": "^1.5.0",
-    "ketcher-core": "3.23.0-dev.2",
-    "ketcher-macromolecules": "3.23.0-dev.2",
+    "ketcher-core": "3.23.0-rc.1",
+    "ketcher-macromolecules": "3.23.0-rc.1",
     "lexical": "^0.40.0",
     "lodash": "^4.18.1",
     "miew-react": "0.13.0",

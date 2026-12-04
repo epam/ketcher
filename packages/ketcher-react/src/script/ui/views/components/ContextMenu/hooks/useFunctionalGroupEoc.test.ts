@@ -1,17 +1,32 @@
+import { vi } from 'vitest';
+
 import { renderHook } from '@testing-library/react';
 import useFunctionalGroupEoc from './useFunctionalGroupEoc';
-import type { FunctionalGroup } from 'ketcher-core';
+import { Action, SGroup, type FunctionalGroup } from 'ketcher-core';
 import type {
   ItemEventParams,
   FunctionalGroupsContextMenuProps,
 } from '../contextMenu.types';
 
-jest.mock('react-redux', () => ({
-  useDispatch: () => jest.fn(),
+vi.mock('react-redux', () => ({
+  useDispatch: () => vi.fn(),
 }));
 
-jest.mock('src/hooks', () => ({
+vi.mock('src/hooks', () => ({
   useAppContext: () => ({ ketcherId: 'test-ketcher-id' }),
+}));
+
+const editor = {
+  render: { ctab: {} },
+  update: vi.fn(),
+  rotateController: { rerender: vi.fn() },
+  focusCliparea: vi.fn(),
+};
+
+vi.mock('ketcher-core', async () => ({
+  ...(await vi.importActual('ketcher-core')),
+  ketcherProvider: { getKetcher: () => ({ editor }) },
+  setExpandMonomerSGroup: vi.fn(() => new Action()),
 }));
 
 describe('useFunctionalGroupEoc', () => {
@@ -68,6 +83,31 @@ describe('useFunctionalGroupEoc', () => {
         name: 'ABS',
         isExpanded: true,
         relatedSGroupId: 1,
+      } as FunctionalGroup;
+
+      const params: ItemEventParams<FunctionalGroupsContextMenuProps> = {
+        props: {
+          id: 'test',
+          functionalGroups: [mockFunctionalGroup],
+        },
+      } as ItemEventParams<FunctionalGroupsContextMenuProps>;
+
+      // toExpand = false means "Contract Abbreviation"
+      const shouldHide = hidden(params, false);
+      expect(shouldHide).toBe(false);
+    });
+
+    it('should not hide Contract Abbreviation for a nucleotide component', () => {
+      const { result } = renderHook(() => useFunctionalGroupEoc());
+      const [, hidden] = result.current;
+
+      const sgroup = new SGroup(SGroup.TYPES.SUP);
+      sgroup.data.class = 'BASE';
+      const mockFunctionalGroup = {
+        name: '',
+        isExpanded: true,
+        relatedSGroupId: 1,
+        relatedSGroup: sgroup,
       } as FunctionalGroup;
 
       const params: ItemEventParams<FunctionalGroupsContextMenuProps> = {
@@ -155,5 +195,33 @@ describe('useFunctionalGroupEoc', () => {
       const shouldHide = hidden(params, true);
       expect(shouldHide).toBe(false);
     });
+  });
+
+  describe('handler', () => {
+    it.each([
+      ['expanding', true],
+      ['contracting', false],
+    ])(
+      'returns focus to the canvas after %s, so keyboard shortcuts keep working (#12954)',
+      (_, shouldExpand) => {
+        const { result } = renderHook(() => useFunctionalGroupEoc());
+        const [handler] = result.current;
+
+        handler(
+          {
+            props: {
+              id: 'test',
+              functionalGroups: [
+                { relatedSGroupId: 1, isExpanded: !shouldExpand },
+              ],
+            },
+          } as ItemEventParams<FunctionalGroupsContextMenuProps>,
+          shouldExpand,
+        );
+
+        expect(editor.update).toHaveBeenCalled();
+        expect(editor.focusCliparea).toHaveBeenCalled();
+      },
+    );
   });
 });

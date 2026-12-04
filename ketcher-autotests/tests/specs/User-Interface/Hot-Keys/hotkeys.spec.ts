@@ -1,4 +1,3 @@
-/* eslint-disable no-magic-numbers */
 import { expect, test } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
@@ -52,6 +51,7 @@ test.describe('Hot keys', () => {
 
   test('Shift+Tab to switch selection tool', async ({ page }) => {
     await clickInTheMiddleOfTheCanvas(page);
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByTestId(SelectionToolType.Fragment)).toBeVisible();
@@ -382,7 +382,9 @@ test.describe('Hot keys', () => {
       getAbbreviationLocator(page, { name: 'formic acid' }),
     );
     await selectAllStructuresOnCanvas(page);
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 4 }).hover({
+    // The carbon sits at the centre of the selection, under the rotation
+    // centre handle, so start the drag from an oxygen instead
+    await getAtomLocator(page, { atomLabel: 'O', atomId: 7 }).hover({
       force: true,
     });
     await page.keyboard.down('ControlOrMeta');

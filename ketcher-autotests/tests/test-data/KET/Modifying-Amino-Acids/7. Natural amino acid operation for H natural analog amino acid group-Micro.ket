@@ -143,8 +143,7 @@
             "y": -1.25
         },
         "alias": "H",
-        "templateId": "H___Histidine",
-        "seqid": 1
+        "templateId": "H___Histidine"
     },
     "monomerTemplate-H___Histidine": {
         "type": "monomerTemplate",
@@ -385,6 +384,9 @@
                     ]
                 }
             }
+        ],
+        "modificationTypes": [
+            "Natural amino acid"
         ],
         "naturalAnalogShort": "H"
     },

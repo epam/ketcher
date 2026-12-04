@@ -1,9 +1,5 @@
-/* eslint-disable no-magic-numbers */
 import { Page, Locator } from '@playwright/test';
-import {
-  waitForRender,
-  waitForSpinnerFinishedWork,
-} from '@utils/common/loaders';
+import { waitForSpinnerFinishedWork } from '@utils/common/loaders';
 
 type MoleculesTopToolbarLocators = {
   copyButton: Locator;
@@ -18,7 +14,7 @@ export const MoleculesTopToolbar = (page: Page) => {
     cutButton: page.getByTestId('cut-button'),
   };
 
-  return {
+  const pageObject = {
     ...locators,
 
     async copy() {
@@ -29,7 +25,7 @@ export const MoleculesTopToolbar = (page: Page) => {
     },
 
     async copyAsMOL() {
-      await this.expandCopyDropdown();
+      await pageObject.expandCopyDropdown();
       await waitForSpinnerFinishedWork(
         page,
         async () => await page.getByTestId('copy-mol-button').click(),
@@ -37,7 +33,7 @@ export const MoleculesTopToolbar = (page: Page) => {
     },
 
     async copyAsKET() {
-      await this.expandCopyDropdown();
+      await pageObject.expandCopyDropdown();
       await waitForSpinnerFinishedWork(
         page,
         async () => await page.getByTestId('copy-ket-button').click(),
@@ -45,7 +41,7 @@ export const MoleculesTopToolbar = (page: Page) => {
     },
 
     async copyAsImage() {
-      await this.expandCopyDropdown();
+      await pageObject.expandCopyDropdown();
       await waitForSpinnerFinishedWork(
         page,
         async () => await page.getByTestId('copy-image-button').click(),
@@ -53,21 +49,15 @@ export const MoleculesTopToolbar = (page: Page) => {
     },
 
     async paste() {
-      await waitForRender(page, async () => {
-        await waitForSpinnerFinishedWork(
-          page,
-          async () => await locators.pasteButton.click(),
-        );
-      });
+      await waitForSpinnerFinishedWork(page, async () =>
+        locators.pasteButton.click(),
+      );
     },
 
     async cut() {
-      await waitForRender(page, async () => {
-        await waitForSpinnerFinishedWork(
-          page,
-          async () => await locators.cutButton.click(),
-        );
-      });
+      await waitForSpinnerFinishedWork(page, async () =>
+        locators.cutButton.click(),
+      );
     },
 
     async expandCopyDropdown() {
@@ -87,6 +77,8 @@ export const MoleculesTopToolbar = (page: Page) => {
       }
     },
   };
+
+  return pageObject;
 };
 
 export type MoleculesTopToolbarType = ReturnType<typeof MoleculesTopToolbar>;

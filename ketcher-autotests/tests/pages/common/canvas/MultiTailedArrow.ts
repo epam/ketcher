@@ -1,4 +1,3 @@
-/* eslint-disable no-magic-numbers */
 import { Page, Locator } from '@playwright/test';
 import { ContextMenu } from '../ContextMenu';
 import { MultiTailedArrowOption } from '@tests/pages/constants/contextMenu/Constants';
@@ -72,42 +71,30 @@ export const MultiTailedArrow = async (
     ...locators,
 
     async getTailsCount() {
-      if (arrowId === null) {
-        return 0;
-      }
-
-      return await tailResizeHandlers.count();
+      return arrowId === null ? 0 : await tailResizeHandlers.count();
     },
 
     getTailsMoveHandler(options: { tailIndex: number }) {
       const { tailIndex } = options;
-      if (arrowId === null) {
-        return page.locator(
-          '[data-testid="__missing-multi-tailed-tail-index__"]',
-        );
-      }
-
       return page.locator(
-        `[data-testid="tails-${tailIndex}-move"][data-arrow-id="${arrowId}"]`,
+        arrowId === null
+          ? '[data-testid="__missing-multi-tailed-tail-index__"]'
+          : `[data-testid="tails-${tailIndex}-move"][data-arrow-id="${arrowId}"]`,
       );
     },
 
     getTailsResizeHandler(options: { tailIndex: number }) {
       const { tailIndex } = options;
-      if (arrowId === null) {
-        return page.locator(
-          '[data-testid="__missing-multi-tailed-tail-index__"]',
-        );
-      }
-
       return page.locator(
-        `[data-testid="tails-${tailIndex}-resize"][data-arrow-id="${arrowId}"]`,
+        arrowId === null
+          ? '[data-testid="__missing-multi-tailed-tail-index__"]'
+          : `[data-testid="tails-${tailIndex}-resize"][data-arrow-id="${arrowId}"]`,
       );
     },
 
     async addTail() {
       await waitForRender(page, async () => {
-        await ContextMenu(page, this.getSpineMoveHandler()).click(
+        await ContextMenu(page, multiTailedArrow.getSpineMoveHandler()).click(
           MultiTailedArrowOption.AddNewTail,
         );
       });
@@ -115,22 +102,23 @@ export const MultiTailedArrow = async (
 
     async removeTail(options: { tailIndex: number }) {
       await waitForRender(page, async () => {
-        await ContextMenu(page, this.getTailsMoveHandler(options)).click(
-          MultiTailedArrowOption.RemoveTail,
-        );
+        await ContextMenu(
+          page,
+          multiTailedArrow.getTailsMoveHandler(options),
+        ).click(MultiTailedArrowOption.RemoveTail);
       });
     },
 
     getHeadMoveHandler() {
-      return this.headMoveHandler;
+      return multiTailedArrow.headMoveHandler;
     },
 
     getSpineMoveHandler() {
-      return this.spineMoveHandler;
+      return multiTailedArrow.spineMoveHandler;
     },
 
     getHeadResizeHandler() {
-      return this.headResizeHandler;
+      return multiTailedArrow.headResizeHandler;
     },
   });
 

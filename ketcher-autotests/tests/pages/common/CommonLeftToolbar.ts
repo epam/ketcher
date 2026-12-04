@@ -1,4 +1,3 @@
-/* eslint-disable no-magic-numbers */
 import { Page, Locator } from '@playwright/test';
 import { waitForRender } from '@utils/common/loaders/waitForRender';
 import { SelectionToolType } from '../constants/areaSelectionTool/Constants';
@@ -48,7 +47,7 @@ export const CommonLeftToolbar = (page: Page) => {
       .filter({ has: page.locator(':visible') }),
   };
 
-  return {
+  const pageObject = {
     ...locators,
 
     async handTool() {
@@ -104,7 +103,7 @@ export const CommonLeftToolbar = (page: Page) => {
       }
 
       // alternative way to open the dropdown (doesn't work on Macro mode)
-      await this.handTool();
+      await pageObject.handTool();
       await locators.bondSelectionDropdownButton.click({
         force: true,
         timeout: bondToolbarActionTimeout,
@@ -121,15 +120,15 @@ export const CommonLeftToolbar = (page: Page) => {
 
     async bondTool(bondTool: MacroBondTool | MicroBondTool) {
       if (
-        (await this.isBondToolActive()) &&
-        (await this.isBondToolSelected(bondTool))
+        (await pageObject.isBondToolActive()) &&
+        (await pageObject.isBondToolSelected(bondTool))
       ) {
         return;
       }
 
       if (
-        !(await this.isBondToolActive()) &&
-        (await this.isBondToolSelected(bondTool))
+        !(await pageObject.isBondToolActive()) &&
+        (await pageObject.isBondToolSelected(bondTool))
       ) {
         await locators.bondSelectionDropdownButton.click();
         return;
@@ -144,7 +143,7 @@ export const CommonLeftToolbar = (page: Page) => {
         .first();
       while (attempts < maxAttempts) {
         try {
-          await this.expandBondSelectionDropdown();
+          await pageObject.expandBondSelectionDropdown();
           await locators.toolSelectionDropdownPanel.waitFor({
             state: 'visible',
             timeout: bondTypeButtonVisibleTimeout,
@@ -172,15 +171,11 @@ export const CommonLeftToolbar = (page: Page) => {
     },
 
     async isBondToolActive() {
-      if (!(await locators.bondSelectionDropdownButton.isVisible())) {
-        return false;
-      }
-
-      return (
-        (await locators.bondSelectionDropdownButton.getAttribute(
-          'data-is-selected',
-        )) === 'true'
-      );
+      return (await locators.bondSelectionDropdownButton.isVisible())
+        ? (await locators.bondSelectionDropdownButton.getAttribute(
+            'data-is-selected',
+          )) === 'true'
+        : false;
     },
 
     async isBondToolSelected(bondTool: MacroBondTool | MicroBondTool) {
@@ -189,6 +184,8 @@ export const CommonLeftToolbar = (page: Page) => {
         .isVisible();
     },
   };
+
+  return pageObject;
 };
 
 export type CommonLeftToolbarType = ReturnType<typeof CommonLeftToolbar>;

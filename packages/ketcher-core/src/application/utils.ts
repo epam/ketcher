@@ -4,13 +4,14 @@ import {
   FormatterFactory,
   SupportedFormat,
   identifyStructFormat,
+  isMolfileWithQueryFeatures,
 } from './formatters';
 import type { Ketcher } from './ketcher';
 import type { StructService } from 'domain/services';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { EditorHistory } from './editor/internal';
 import { KetSerializer } from 'domain/serializers';
-import assert from 'assert';
+import { assert } from 'utilities';
 
 export async function prepareStructToRender(
   structStr: string,
@@ -40,10 +41,14 @@ export function parseStruct(
   const factory = new FormatterFactory(structService);
   const options = ketcherInstance.editor.options();
 
-  const service = factory.create(format, {
-    'dearomatize-on-load': options['dearomatize-on-load'],
-    ignoreChiralFlag: options.ignoreChiralFlag,
-  });
+  const service = factory.create(
+    format,
+    {
+      'dearomatize-on-load': options['dearomatize-on-load'],
+      ignoreChiralFlag: options.ignoreChiralFlag,
+    },
+    isMolfileWithQueryFeatures(format, structStr),
+  );
   return service.getStructureFromStringAsync(structStr);
 }
 
@@ -58,7 +63,7 @@ export function deleteAllEntitiesOnCanvas() {
 export async function parseAndAddMacromoleculesOnCanvas(
   struct: string,
   structService: StructService,
-  mergeWithLatestHistoryCommand = false,
+  shouldMergeWithLatestHistoryCommand = false,
 ) {
   const editor = provideEditorInstance();
   const ketSerializer = new KetSerializer();
@@ -82,7 +87,7 @@ export async function parseAndAddMacromoleculesOnCanvas(
 
   EditorHistory.getInstance(editor).update(
     modelChanges,
-    mergeWithLatestHistoryCommand,
+    shouldMergeWithLatestHistoryCommand,
   );
   editor.renderersContainer.update(modelChanges);
 }

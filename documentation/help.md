@@ -69,9 +69,9 @@ You can use the buttons of the _Main_ toolbar:
 - **Layout** button (11) to change the position of the structure to work with it with the most convenience;
 - **Clean Up** button (12) to improve the appearance of the structure by assigning them uniform bond lengths and angles;
 - **Calculate CIP** button (13) to determine R/S, r/s, and E/Z stereoconfigurations;
-- **Check Structure** button (14) (`Alt+s`) to check the bellow shown properties of the structure. Check will be conducted immediately when the operation is selected. You can check only the Settings you are interested in and check structure again with new settings by clicking on Check button. Apply button will save the Settings checked and they will be applied for the file saving;
+- **Check Structure** button (14) (`Alt+s`) to check the bellow shown properties of the structure. Check will be conducted immediately when the operation is selected. You can check only the Settings you are interested in and by chosing them from the _Settings_ panel and clicking _Check_;
 
-<img src=images/Structure-Check-3.0..png width = "400"/>
+<img src=images/Structure-Check-3.22..png width = "400"/>
 
 - **Calculated Values** button (15) to display some properties of the structure;
 
@@ -85,7 +85,7 @@ You can use the buttons of the _Main_ toolbar:
 
 - **Settings** button (19) to make some settings for molecular files;
 
-<img src=images/Settings-3.0..png width = "300"/>
+<img src=images/Settings-3.22..png width = "300"/>
 
 - **Help** button (20) to view Help;
 - **About** button (21) to display version and copyright information of the program;
@@ -113,7 +113,7 @@ To draw/edit atoms you can:
 - Select an atom in the Atoms toolbar and click inside the drawing area;
 - If the desired atom is absent from the toolbar, click on the <img src=images/PT-Button-3.0..png width = "25"/> button to invoke the _Periodic Table_ and click on the desired atom (available options: _Single_ – selection of a single atom, _List_ – choose an atom from the list of selected options (To allow one atom from a list of atoms of your choice at that position), _Not List_ - exclude any atom on your list at that position);
 
-<img src=images/10_pt_windown.png width = "600"/>
+<img src=images/Periodic-table-3.22..png width = "600"/>
 
 - Add an atom to the existing molecule by selecting an atom in the _Atoms_ toolbar, clicking on an atom in the molecule, and dragging the cursor; the atom will be added with a single bond; vacant valences will be filled with the corresponding number of hydrogen atoms;
 - Change an atom by selecting an atom in the _Atoms_ toolbar and clicking on the atom to be changed; in the case a wrong valence appears the atom will be underlined in red;
@@ -139,20 +139,7 @@ To draw/edit bonds you can:
 
 - Click an arrow on the _Bond tool_ <img src=images/15_bond_icon.png width = "35"/> in the _Tool palette_ to open the drop-down list with the following bond types;
 
-<img src=images/bond1.png width = "72"/>
-<img src=images/bond2.png width = "76"/>
-<img src=images/bond3.png width = "69"/>
-<img src=images/bond4.png width = "60"/>
-<img src=images/bond5.png width = "87"/>
-<img src=images/bond6.png width = "112"/>
-<img src=images/bond7.png width = "122"/>
-<img src=images/bond8.png width = "128"/>
-<img src=images/bond9.png width = "74"/>
-<img src=images/bond91.png width = "92"/>
-<img src=images/bond92.png width = "90"/>
-<img src=images/bond93.png width = "105"/>
-<img src=images/bond94.png width = "122"/>
-<img src=images/bond95.png width = "128"/>
+<img src=images/Bond-types-3.22..png width = "150"/>
 
 - Select a bond type from the drop down list and click inside the drawing area; a bond of the selected type will be drawn;
 - Click on an atom in the molecule; a bond of the selected type will be added to the atom at the angle of 120 degrees;
@@ -165,6 +152,23 @@ To draw/edit bonds you can:
 
 - Clicking on the drawn stereo and dative bonds change their direction;
 - Clicking with the _Single Bond tool_ or _Chain tool_ switches the bond type cyclically: Single-Double-Triple-Single.
+
+### Haptic bonds
+
+Haptic bonds can be drawn between two atoms (η¹) as long as one of them is a transition metal, lanthanoid, or an actinoid. They can also be drawn between the mentioned metals and an **attachment group**.
+
+An **attachment group** is created by selecting the atom that should belong to it and choosing the option from the context menu:
+
+<img src=images/Haptic-bonds-3.22..png width = "200"/>
+
+The **attachment group** is visible on canvas until the user draws a haptic bond by picking the _Haptic Bond tool_:
+
+<img src=images/Haptic-bonds-2-3.22..png width = "100"/>
+<img src=images/Haptic-bonds-3-3.22..png width = "100"/>
+
+An **Attachment group** can also be removed using the context menu:
+
+<img src=images/Haptic-bonds-4-3.22..png width = "250"/>
 
 ## Drawing R-Groups
 
@@ -252,7 +256,7 @@ After applying Superatom S-Group - there is ability to contract the S-Group, and
 
 You can attach data to an atom, a fragment, a multifragment, a single bond, or a group. The defined set of _Names_ and _Values_ is introduced for each type of selected elements:
 
-<img src=images/S-Group-Properties-2-3.0..png width = "250"/>
+<img src=images/S-Group-Properties-2-3.22..png width = "250"/>
 
 - Select the appropriate S-Group Field Name;
 - Select the appropriate Field Value;
@@ -287,13 +291,13 @@ _Erase_ (`Del` or `Backspace`) tool (4) deletes all of the selected elements.
 
 Right-clicking on an atom, a bond, or multiple selected atoms and bonds allows highlighting of those elements with one of eight available colours:
 
-<img src=images/Highlighting-3.0..png width = "400"/>
+<img src=images/Highlighting-3.22..png width = "400"/>
 
 ### ACS (American Chemical Society) Style
 
-<img src=images/ACS-Style-3.0..png width = "250"/>
+<img src=images/ACS-Style-3.22..png width = "250"/>
 
-From the _Settings_, the user is able to _Set ACS Settings_ (1). Structures on canvas will change their appearance to comply with the ACS style. The action can be undone by resetting the settings to the default values (2).
+From the _Settings_, the user is able to Reset to _ACS_. Structures on canvas will change their appearance to comply with the ACS style. The action can be undone by resetting the settings to the _Default_ values.
 
 Ketcher default style:
 
@@ -398,14 +402,14 @@ Rules of using templates:
 
 The _Custom Templates_ button <img src = images/43_custom_templates_icon.png width = "35" /> allows to view the list of templates available; both built-in and createdby user:
 
-<img src=images/Structure-Library-3.0..png  width = "520" />
+<img src=images/Structure-Library-3.0..png  width = "400" />
 
 To create a user template:
 - Draw a structure;
 - Click the _Save as..._ button;
 - Click the _Save to Templates_ button. _Template edit_ form will be displayed:
 
-<img src=images/Save-To-Templates-3.0..png  width = "440" />
+<img src=images/Save-To-Templates-3.0..png  width = "400" />
 
 - Enter a name and define the attachment atom and bond by clicking on the structure preview. Click on _Save_ button to save the template;
 - Saved template will be available in _User Templates_ subsection at the bottom of the _Template Library_ tab.
@@ -470,7 +474,7 @@ If a stereogenic center is on canvas, clicking on _Calculate CIP_ button <img sr
 
 When the structure with the correct tetrahedral stereochemistry is created on the canvas you can open the _Enhanced Stereochemistry_ window by clicking the _Stereochemistry_ button <img src=images/481_ster_icon.png width = "35"/> and assign stereo marks:
 
- <img src=images/48_enhstereo.png width = "250"/>
+ <img src=images/Enhanced-stereochemistru-3.22..png width = "250"/>
 
 In the _Stereochemistry tab_ in _Settings_ you can:
 - Enable/disable display of the Stereo flags;
@@ -480,7 +484,7 @@ In the _Stereochemistry tab_ in _Settings_ you can:
 - Choose one of the four color display modes;
 - Enable/disable option when Chiral flag is ignored.
 
-<img src=images/Ignore-Chilar-Flag-3.7..png width = "300"/>
+<img src=images/Ignore-Chilar-Flag-3.22..png width = "300"/>
 
 When option _Ignore the chiral flag_ is _true_ it will affect opening of MDL V2000 and MDL V3000 files, as well as the display of labels at stereogenic centers and stereo flags:
 
@@ -496,28 +500,30 @@ When option _Ignore the chiral flag_ is _true_ it will affect opening of MDL V20
 
 **Ketcher Macromolecules Mode** consists of the following elements:
 
-<img src=images/Macro-canvas-3.9..png width = "1000"/>
+<img src=images/Macro-canvas-3.22..png width = "1000"/>
 
 You can use the buttons on the main toolbar:
 
-<img src=images/Macro-Toolbar-3.7..png width = "1000"/>
+<img src=images/Macro-Toolbar-3.22..png width = "1000"/>
 
 - **Clear Canvas** (1) button to clear the drawing area;
 - **Open…** (2) and **Save As…** (3) buttons to import a drawing from a molecular file or save it to a supported molecular file format;
-- **Undo** (4) / **Redo** (5) to manage the last actions taken on the canvas;
-- **Calculate Properties** (6) to open the _Calculate Properties_ window;
-- **Create Antisense Strand** (7) to create a DNA or RNA antisense strand for the selected monomers;
-- **Sync/Non-sync switcher** (8) (available only in sequence layout mode) to change the editing style for double stranded nucleic-acid sequences;
-- **Macromolecules modes switcher** (9) to change the macromolecules view to **sequence layout mode** (1), **snake layout mode** (2), or **flex layout mode** (3);
+- **Copy As** (4), **Paste** (5), **Cut** (6) buttons to perform the corresponding actions;
+- **Undo** (7) / **Redo** (8) to manage the last actions taken on the canvas;
+- **Create Antisense Strand** (9) to create a DNA or RNA antisense strand for the selected monomers;
+- **Calculate Properties** (10) to open the _Calculate Properties_ window;
+- **Sync/Non-sync switcher** (11) (available only in sequence layout mode) to change the editing style for double stranded nucleic-acid sequences;
+- **Macromolecules modes switcher** (12) to change the macromolecules view to **sequence layout mode** (1), **snake layout mode** (2), or **flex layout mode** (3);
 
 <img src=images/Macromolecules-Mode-Switcher-3.0..png width = "50"/>
 
-- **Sequence mode typing type switcher** (10) (available only in sequence layout mode) to change the way Ketcher interprets keyboard input (A can be a DNA nucleotide, and RNA nucleotide, or an amino acid);
-- **Molecules/Macromolecules switcher** (11) to change between Ketcher's modes. Current mode always has a tick mark next to it. Clicking on the mode without a tick mark leads to it;
-- **Help** button (12) to view Help;
-- **About** button (13) to display version and copyright information of the program;
-- **Fullscreen mode** (14) button allows to initiate displaying Ketcher window in the fullscreen mode;
-- **Zoom panel** (15) displays the current zoom percentage.
+- **Sequence mode typing type switcher** (13) (available only in sequence layout mode) to change the way Ketcher interprets keyboard input (A can be a DNA nucleotide, and RNA nucleotide, or an amino acid);
+- **Molecules/Macromolecules switcher** (14) to change between Ketcher's modes. Current mode always has a tick mark next to it. Clicking on the mode without a tick mark leads to it;
+- **Settings** button (14) to open Settings;
+- **Help** button (16) to view Help;
+- **About** button (17) to display version and copyright information of the program;
+- **Fullscreen mode** (18) button allows to initiate displaying Ketcher window in the fullscreen mode;
+- **Zoom panel** (19) displays the current zoom percentage.
 
 The left toolbar consists of the following elements:
 
@@ -541,9 +547,9 @@ When hovered, the ruler is visible – it can be used to change the number of mo
 
 <img src=images/Ruler-Hover-3.5..png width = "800"/>
 
-<img src=images/Ruler-Snake-3.7..gif width = "500"/>
+<img src=images/Ruler-Snake-3.22..gif width = "500"/>
 
-<img src=images/Ruler-Sequence-3.7..gif width = "500"/>
+<img src=images/Ruler-Sequence-3.22..gif width = "500"/>
 
 Different numbers for monomers in a line can be set in different layout modes. The numbers are saved in browser cache, and will be applied upon opening Ketcher again.
 
@@ -555,28 +561,28 @@ Macromolecules library has 4 tabs:
 - **RNA tab** - contains RNA builder, a section containing presets, and monomers organized into sugars, bases, phosphates, and nucleotides sections;
 - **CHEM tab** - contains non-RNA and non-amino acid monomers, mostly linkers and tags.
 
-<img src=images/Library-Tabs-3.9..png width = "800"/>
+<img src=images/Library-Tabs-3.18..png width = "600"/>
 
-**Searching the library** is possible using monomer names, monomer symbols, or monomer IDT aliases:
+**Searching the library** is possible using monomer names, monomer symbols, modification types, HELM, BILN, IDT and AxoLabs aliases:
 
 <img src=images/Library-Search-3.8..png width = "600"/>
 
 Depending on the size of the Ketcher window, the library might have a slightly different apperance to fit more information into a smaller space:
 
-<img src=images/Compacted-Library-3.8..png width = "400"/>
+<img src=images/Compacted-Library-3.18..png width = "400"/>
 
 Hovering over a library card will show the preview for that library element. 
-In case of a non-ambiguous monomer the preview will contain the name, the chemical structure, the exact position and composition of attachment points, HELM alias, modification type(s), AxoLabs alias(es), and the IDT alias(es) (if the monomer has HELM alias, modification type(s), AxoLabs and IDT alias(es)):
+In case of a non-ambiguous monomer the preview will contain the name, the chemical structure, the exact position and composition of attachment points, HELM alias, BILN alias, modification type(s), AxoLabs alias(es), and the IDT alias(es) (if the monomer has modification type(s), HELM, BILN, AxoLabs and IDT alias(es)):
 
-<img src=images/Monomer-Preview-3.10..png width = "600"/>
+<img src=images/Monomer-Preview-3.21..png width = "400"/>
 
 In case of a preset, the symbol of the preset and the names and symbols of monomers making up that preset will be shown, as well as AxoLabs and IDT alias(es) (if the preset has AxoLabs and IDT alias(es)):
 
-<img src=images/Preset-Preview-3.8..png width = "200"/>
+<img src=images/Preset-Preview-3.21..png width = "200"/>
 
 In case of an ambiguous monomer, names of monomers making up that ambiguous monomer will be shown, as well as a type of ambiguous monomer (alternatives or mixed):
 
-<img src=images/Ambiguous-Preview-3.7..png width = "125"/>
+<img src=images/Ambiguous-Preview-3.7..png width = "95"/>
 
 ### RNA Builder
 
@@ -604,7 +610,7 @@ Clicking on _Add to Presets_ will save the preset and add it to the Presets sect
 
 Right clicking on selected presets in sequence mode gives the option to _Modify in RNA Builder..._
 
-<img src=images/Modify-in-RNA-Builder-3.6..png width = "200"/>
+<img src=images/Modify-in-RNA-Builder-21..png width = "200"/>
 <img src=images/Modify-in-RNA-Builder-2-3.0..png width = "200"/>
 
 Clicking on _Sugar_, _Base_, or _Phosphate_ will again open appropriate sections of the library so that selected nucleotides can be conveniently modified.
@@ -621,10 +627,12 @@ After choosing needed replacement(s), click on _Update_ and (in case of modifyin
 ##### Creating New Monomers
 
 A chemical structure can be loaded into the monomer creation wizard in molecules mode by clicking on _Create a monomer_ button on the left toolbar
-<img src=images/Create-Monomer-Icon-3.7..png width = "40"/>
+<img src=images/Create-Monomer-Icon-3.18..png width = "40"/>
 , choosing the same option from the context menu, or using the hotkey (_Ctrl+M_):
 
 <img src=images/Monomer-Creation-Wizard-2-3.17..png width = "450"/>
+
+In macromolecules mode, the wizard can be entered from the context menu.
 
 If no structure is selected, the entire contents of the canvas will be loaded into the Wizard.
 
@@ -636,7 +644,7 @@ Using the `Attributes` panel, the user is able to define following monomer prope
 - Monomer name (appears on monomer preview);
 - Monomer natural analogue (can be defined only for amino acids, bases, and nucleotides);
 - Monomer modification type (optional property used for modifying amino acids);
-- Monomer HELM alias (optional property used on HELM export/import; can be defined for sugars, bases, phosphates, and amino acids);
+- Monomer HELM alias (optional property used on HELM export/import; can be defined for sugars, bases, phosphates, amino acids, and CHEMs);
 - Monomer BILN alias (optional property used on BILN export/import; can be defined for amino acids and CHEMs)
 - Phosphate position (5' or 3'; only when defining presets).
 
@@ -664,12 +672,12 @@ After _Submit_ is clicked, the user will see an expanded monomer in molecules mo
 
 <img src=images/Monomer-Creation-Wizard-11-3.11..png width = "500"/>
 
-New monomers can be created using existing monomers by choosing _Edit Instance_ option in the context menu:
+New monomers can be created using existing monomers by choosing _Edit Monomer_ or _Edit All [Monomer Code]_ options in the context menu:
 
-<img src=images/Monomer-Creation-Wizard-16-3.17..png width = "300"/>
+<img src=images/Monomer-Creation-Wizard-16-3.20..png width = "300"/>
 <img src=images/Monomer-Creation-Wizard-17-3.17..png width = "450"/>
 
-In this case a copy of the original monomer is loaded into the Wizard (with some of its properties modified in relation to the original).
+In these cases a copy of the original monomer is loaded into the Wizard (with some of its properties modified in relation to the original). _Edit Monomer_ will update only the selected monomer, whereas _Edit Edit All [Monomer Code]_ will update the selected and all identical monomers on canvas.
 
 ##### Creating New Presets
 
@@ -682,11 +690,18 @@ Nucleotide components are defined by selecting their atoms and marking them as b
 <img src=images/Monomer-Creation-Wizard-13-3.17..png width = "450"/>
 
 Or by choosing _Mark as a..._ from the context menu:
+
 <img src=images/Monomer-Creation-Wizard-14-3.17..png width = "300"/>
 
 **Note**: _Fragment Selection tool_ can help with selecting appropriate nucleotide components. While in the Monomer Creation Wizard, atoms and bonds already marked as a particular component will not be selected using that tool:
 
 <img src=images/Monomer-Creation-Wizard-15-3.17..png width = "200"/>
+
+##### Modifying existing monomers
+
+In the three dot menu on monomer library cards, options _Edit_ and _Duplicate and Edit_ exist. _Duplicate and Edit_ will load a copy of the original monomer into the wizard, whereas the _Edit_ option will load that monomer without any changes. That way the user is able to edit already existing monomers in the library.
+
+<img src=images/Modify-monomer-3.21..png width = "150"/>
 
 #### Monomer Addition Through API
 
@@ -718,7 +733,7 @@ In addition to typing and pasting text or formats who always result in natural m
 
 Already existing monomers can also be replaced by selecting them and clicking on a library card. Nuclotides can be modified in RNA builder by choosing _Modify in RNA Builder..._ from the right-click drop-down menu (see above), and amino acids can be modified by choosing an appropriate modification from the right-click drop-down menu:
 
-<img src=images/Modify-AAs-Sequence-3.6..png width = "500"/>
+<img src=images/Modify-AAs-Sequence-3.22..png width = "500"/>
 
 ## Snake and Flex Modes
 
@@ -726,15 +741,15 @@ As opposed to sequence mode where multiple monomers can be represented with one 
 
 In sequence mode:
 
-<img src=images/Snake-and-Flex-3.4..png width = "75"/>
+<img src=images/Snake-and-Flex-3.22..png width = "75"/>
 
 In snake/flex mode:
 
-<img src=images/Snake-and-Flex-2-3.8..png width = "300"/>
+<img src=images/Snake-and-Flex-2-3.22..png width = "300"/>
 
 Different shapes of monomers indicate different monomer types:
 
-<img src=images/Snake-and-Flex-3-3.8..png width = "500"/>
+<img src=images/Snake-and-Flex-3-3.22..png width = "500"/>
 
 - **Hexagons** (1) represent amino acids; different natural analogues are coloured differently - acidic ones with shades of red, basic ones with shades of blue, polar neutral ones with shades of purple, and non-polar ones with shades of yellow and green;
 - **White boxes with a black outline** (2) represent CHEMs;
@@ -746,18 +761,18 @@ Different shapes of monomers indicate different monomer types:
 
 Modifications are also noted for amino acids, sugars, bases and phosphates using a banner over the monomer symbol:
 
-<img src=images/Snake-and-Flex-4-3.8..png width = "500"/>
+<img src=images/Snake-and-Flex-4-3.22..png width = "500"/>
 
 Monomers/presets/structures can be added to snake and flex modes by:
 - Opening them from a file;
 - Pasting them on the canvas;
 - Adding them from the library though drag and drop:
 
-<img src=images/Drag-and-drop-3.8..gif width = "500"/>
+<img src=images/Drag-and-drop-3.22..gif width = "500"/>
 
 - Using the _arrow icon_ on the monomer/preset library card:
 
-<img src=images/Autochain-3.8..gif width = "500"/>
+<img src=images/Autochain-3.22..gif width = "500"/>
 
 **Note**: If the _arrow icon_ is clicked while a selection on canvas exists, the new monomer/preset will be added with a bond to the selected structure. If no selection exists, the new element will be added near the last added structure on canvas.
 
@@ -765,7 +780,7 @@ Monomers/presets/structures can be added to snake and flex modes by:
 
 In snake and flex modes monomers are added to the canvas by clicking on their library cards and then clicking on the canvas. Hovering over the monomers with a bond tool shows attachment points of that monomer:
 
-<img src=images/Monomer-Hover-3.0..png width = "150"/>
+<img src=images/Monomer-Hover-3.22..png width = "150"/>
 
 #### Covalent Bonds
 
@@ -773,15 +788,15 @@ Covalent bonds can be **created** by connecting monomers with the _Bond tool_ ei
 
 - Connect attachment point to attachment point:
 
-<img src=images/AP-to-AP-3.0..gif width = "400"/>
+<img src=images/AP-to-AP-3.22..gif width = "600"/>
 
 - Connect center to attachment point:
 
-<img src=images/Center-to-AP-3.0..gif width = "400"/>
+<img src=images/Center-to-AP-3.22..gif width = "600"/>
 
 - Connect center to center:
 
-<img src=images/Center-to-Center-3.0..gif width = "400"/>
+<img src=images/Center-to-Center-3.22..gif width = "600"/>
 
 If a default bond cannot be established a _Select Attachment Points_ dialog will open. Default bonds are:
 - R1-R2 between amino acids;
@@ -793,19 +808,19 @@ If a default bond cannot be established a _Select Attachment Points_ dialog will
 
 _Select Connection Point_ dialog contains structures of both monomers and allows the user to select the exact attachment points and by clicking on _Connect_ to establish a bond:
 
-<img src=images/Select-Connection-Points-3.0..gif width = "400"/>
+<img src=images/Select-Connection-Points-3.22..gif width = "400"/>
 <img src=images/Select-Connectio-Points-2-3.0..png width = "350"/>
 
 Covalent bonds can be **eddited** by choosing _Edit Attachment Points..._ from the right-click menu. _Edit Attachment Points..._ allows the user to change the attachment points and reestablish the bond.
 
-<img src=images/Edit-CP-3.6..png width = "250"/>
+<img src=images/Edit-CP-3.22..png width = "250"/>
 <img src=images/Edit-CP-2-3.0..png width = "350"/>
 
 #### Hydrogen Bonds
 
 Hydrogen bonds can only be **created** between monomer centers as they do not require attachment points. 
 
-<img src=images/H-Bond-3.8..gif width = "150"/>
+<img src=images/H-Bond-3.22..gif width = "600"/>
 
 Bond preview and _Edit Attachment Points..._ dialog are not available for hydrogen bonds.
 
@@ -813,14 +828,14 @@ Bond preview and _Edit Attachment Points..._ dialog are not available for hydrog
 
 Similarely to sequence layout mode, amino acids in snake and flex modes can be modified from the context menu:
 
-<img src=images/Modify-AAs-Snake-3.6..png width = "500"/>
+<img src=images/Modify-AAs-Snake-3.22..png width = "500"/>
 
 ### Snake and Flex Modes Differences
 
 There are two differences between snake and flex modes:
 1. **Different bond appearance** - all bonds in flex mode (left) are straight lines connecting monomer centers whereas in snake mode (right) some bonds are "snake-like" bonds with joints that do not overlap with other monomers:
 
-<img src=images/Snake-Flex-Diff-3.8..png width = "500"/>
+<img src=images/Snake-Flex-Diff-3.22..png width = "500"/>
 
 2. **Automatic layout upon entrance of the mode** - every time snake mode is entered, monomers and small molecules on canvas get layouted; when flex mode is entered, no layout is applied.
 
@@ -830,27 +845,27 @@ There are two differences between snake and flex modes:
 
 After a selection of a circular structure is made, in _Flex layout mode_, a new option in the context menu and on the top toolbar exists: _Arrange as a Ring_:
 
-<img src=images/Arrange-as-ring-3.10..png width = "400"/>
+<img src=images/Arrange-as-ring-3.22..png width = "500"/>
 
 When the option is chosen, the selected monomers get arranged in a regular n-agon where the monomers occupy the vertices:
 
-<img src=images/Arrange-as-ring-2-3.10..png width = "150"/>
+<img src=images/Arrange-as-ring-2-3.22..png width = "150"/>
 
 After the arrangement users are able to rotate, adjust, and move the structure:
 
-<img src=images/Rotate-Monomers-3.14..gif width = "500"/>
+<img src=images/Rotate-Monomers-3.22..gif width = "500"/>
 
 #### Monomer Snapping
 
 In flex layout mode, monomers or groups of monomers connected via bonds can be snapped in relation to each other every thirty degrees with an additional snapping area at one bond lenght:
 
-<img src=images/Snapp-To-Angle-3.2..gif width = "500"/>
+<img src=images/Snapp-To-Angle-3.22..gif width = "500"/>
 
 In snake mode the snapping is available every ninety degrees. 
 
 Snapping to distance is available for both horizontally and vertically arranged monomers in snake and flex layout modes:
 
-<img src=images/Snap-To-Distance-3.3..gif width = "500"/>
+<img src=images/Snap-To-Distance-3.22..gif width = "500"/>
 
 Holding `Crtl` (for Windows) or `Command` (for MacOS) while moving the monomer will disable the snapping.
 
@@ -860,13 +875,13 @@ Antisense chains can be created in all layout modes from a right-click drop-down
 
 Creation of an RNA antisense strand in sequence layout mode from the right-click drop-down menu:
 
-<img src=images/Create-AS-In-Sequence-1-3.6..png width = "300"/>
-<img src=images/Create-AS-In-Sequence-2-3.2..png width = "125"/>
+<img src=images/Create-AS-In-Sequence-1-3.22..png width = "300"/>
+<img src=images/Create-AS-In-Sequence-2-3.22..png width = "125"/>
 
 Creation of a DNA antisense strand in flex layout mode using the _Create Antisense Strand_ icon:
 
-<img src=images/Create-AS-In-Flex-1-3.8..png width = "300"/>
-<img src=images/Create-AS-In-Flex-2-3.8..png width = "300"/>
+<img src=images/Create-AS-In-Flex-1-3.22..png width = "300"/>
+<img src=images/Create-AS-In-Flex-2-3.22..png width = "300"/>
 
 ### Working with Antisense Chains in Sequence Layout Mode
 
@@ -874,21 +889,21 @@ In sequence layout mode, a new symbol can be encountered when dealing with doubl
 
 In flex layout mode:
 
-<img src=images/Buldge-Loop-In-Flex-3.8..png width = "400"/>
+<img src=images/Buldge-Loop-In-Flex-3.22..png width = "400"/>
 
 In sequence layout mode:
 
-<img src=images/Buldge-Loop-In-Sequence-3.2..png width = "200"/>
+<img src=images/Buldge-Loop-In-Sequence-3.22..png width = "200"/>
 
 Hydrogen bond establishment/deletion is available in the right-click drop-down menu. When deleting, all hydrogen bonds that the selected monomers participate in will be removed:
 
-<img src=images/Delete-H-Bonds-1-3.6..png width = "250"/>
-<img src=images/Delete-H-Bonds-2-3.2..png width = "125"/>
+<img src=images/Delete-H-Bonds-1-3.22..png width = "250"/>
+<img src=images/Delete-H-Bonds-2-3.22..png width = "125"/>
 
 When establishing, hydrogen bonds will be established with the monomers represented on the other side of the double-stranded sequence:
 
-<img src=images/Establish-H-Bonds-1-3.6..png width = "250"/>
-<img src=images/Establish-H-Bonds-2-3.2..png width = "125"/>
+<img src=images/Establish-H-Bonds-1-3.22..png width = "250"/>
+<img src=images/Establish-H-Bonds-2-3.22..png width = "125"/>
 
 Depending on if the sync/non-sync toggle on the main toolbar is on or off, editing of the double-stranded sequence will happen differently.
 
@@ -898,15 +913,15 @@ When the toggle is on
 
 changes made to one side of the squence impact the other, like in the example bellow when C is added to one side of the sequence, then to another, and afterwards both of them get deleted:
 
-<img src=images/Sync-Editing-3.2..gif width = "200"/>
+<img src=images/Sync-Editing-3.22..gif width = "200"/>
 
-When the toggle is off
+When the toggle is off:
 
 <img src=images/Sync-Toggle-Off-3.2..png width = "50"/>
 
 changes on one side of the double-stranded sequence do not impact the chemistry of the other, as seen in the following example repeating the actions from the previous example:
 
-<img src=images/Non-Sync-Editing-3.2..gif width = "200"/>
+<img src=images/Non-Sync-Editing-3.22..gif width = "200"/>
 
 ## Macromolecules Properties
 
@@ -919,13 +934,13 @@ Clicking on the _Calculate Properties_ toogle on the main toolbar, or using the 
      - *Hydrophobicity* - Represented as a graph with the x-axis signifying amino-acid count, and the y-axis the hydrophobicity score of the natural analogue; The method used is from _Black S.D. and Mould D.R. (1991)_;
      - *Amino Acid Count* - Represents the count of every amino acid with the same natural analogue.
 
-<img src=images/Calculate-Properties-3.7..png width = "800"/>
+<img src=images/Calculate-Properties-3.22..png width = "800"/>
 
 - Nucleic acid specific properties are:
      - *Melting temperature* - Calculated only for double stranded sequences, and only taking natural analogues into account; The user is able to modify the variables of oligonucleotide concentration and unipositive ion concentration; Method from _Khandelwal G. and Bhyravabhotla J. (2010)_;
-     - *Nucleotide count* - Represents the count of every base making up a nucleotide/nucleozide.
+     - *Nucleotide count* - Represents the count of every base making up a nucleotide/nucleoside.
  
-<img src=images/Calculate-Properties-2-3.8..png width = "800"/>
+<img src=images/Calculate-Properties-2-3.22..png width = "800"/>
 
 The *Calculate Properties* window is available in all modes.
 
@@ -937,11 +952,11 @@ Drawn macromolecules structures are visible (but not editable) when molecules mo
 
 Macromolecules (snake) mode:
 
-<img src=images/Macro-Micro-3.0..png width = "300"/>
+<img src=images/Macro-Micro-3.22..png width = "300"/>
 
 Molecules mode:
 
-<img src=images/Macro-Micro-2-3.0..png width = "300"/>
+<img src=images/Macro-Micro-2-3.22..png width = "300"/>
 
 Currently the appearance of monomers in molecule mode is different than in macromolecules mode - the monomers are not represented with shapes (like in snake and flex) or with one letter codes (like in sequence), but with full abbreviations.
 
@@ -954,7 +969,7 @@ To draw a structure contatining both monomers and monomers:
 
 2. Draw the needed structure in **macromolecules mode** (order of steps 1 and 2 is arbitrary);
 
-<img src=images/Micro-Macro-Structure-2-3.0..png width = "400"/>
+<img src=images/Micro-Macro-Structure-2-3.22..png width = "400"/>
 
 3. **In macromolecules mode** position the structures and establish a bond using the _Bond tool_ by dragging **from an attachment point of the monomer to the atom of the molecular structure**;
 
@@ -962,7 +977,7 @@ To draw a structure contatining both monomers and monomers:
 
 Whole structure in macromolecules (snake) mode:
 
-<img src=images/Micro-Macro-Structure-4-3.0..png width = "600"/>
+<img src=images/Micro-Macro-Structure-4-3.22..png width = "600"/>
 
 Whole structure in molecules mode:
 
@@ -972,7 +987,7 @@ Whole structure in molecules mode:
 
 After switching to molecules mode, right-clicking on a monomer gives the option to _Expand monomer_.
 
-<img src=images/Expand-Monomer-3.4..png width = "250"/>
+<img src=images/Expand-Monomer-3.20..png width = "250"/>
 <img src=images/Expand-Monomer-2-3.4..png width = "250"/>
 
 Multiple monomers can be expanded at the same time. 

@@ -35,7 +35,7 @@ export const SaveStructureDialog = (page: Page) => {
     closeWindowButton: page.getByTestId('close-window-button'),
   };
 
-  return {
+  const pageObject = {
     ...locators,
 
     async chooseFileFormat(
@@ -64,13 +64,13 @@ export const SaveStructureDialog = (page: Page) => {
       return locators.saveStructureTextarea.inputValue();
     },
 
-    async getWarningTextAreaValue(): Promise<string> {
+    async getWarningTextAreaValue(): Promise<string | null> {
       const loadingSpinner = page.getByTestId('loading-spinner');
       if (await loadingSpinner.isVisible()) {
         await loadingSpinner.waitFor({ state: 'hidden' });
       }
       await locators.warningTextarea.waitFor({ state: 'visible' });
-      return locators.warningTextarea.inputValue();
+      return locators.warningTextarea.textContent();
     },
 
     async switchToWarningsTab() {
@@ -98,12 +98,12 @@ export const SaveStructureDialog = (page: Page) => {
 
     async save() {
       await locators.saveButton.click();
-      await this.window.waitFor({ state: 'hidden' });
+      await pageObject.window.waitFor({ state: 'hidden' });
     },
 
     async cancel() {
       await locators.cancelButton.click();
-      await this.window.waitFor({ state: 'hidden' });
+      await pageObject.window.waitFor({ state: 'hidden' });
     },
 
     async saveToTemplates() {
@@ -112,9 +112,11 @@ export const SaveStructureDialog = (page: Page) => {
 
     async closeWindow() {
       await locators.closeWindowButton.click();
-      await this.window.waitFor({ state: 'hidden' });
+      await pageObject.window.waitFor({ state: 'hidden' });
     },
   };
+
+  return pageObject;
 };
 
 export type SaveStructureDialogType = ReturnType<typeof SaveStructureDialog>;

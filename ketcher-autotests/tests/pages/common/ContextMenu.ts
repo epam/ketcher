@@ -1,4 +1,3 @@
-/* eslint-disable no-magic-numbers */
 import { Page, Locator } from '@playwright/test';
 import {
   ClickTarget,
@@ -18,7 +17,7 @@ export const ContextMenu = (page: Page, element: ClickTarget) => {
     contextMenuBody: page.getByRole('menu'),
   };
 
-  return {
+  const pageObject = {
     ...locators,
 
     async open() {
@@ -30,7 +29,7 @@ export const ContextMenu = (page: Page, element: ClickTarget) => {
     },
 
     async click(optionPath: ContextMenuOption | ContextMenuOption[]) {
-      await this.open();
+      await pageObject.open();
 
       const options = Array.isArray(optionPath) ? optionPath : [optionPath];
 
@@ -57,7 +56,7 @@ export const ContextMenu = (page: Page, element: ClickTarget) => {
     },
 
     async hover(optionPath: ContextMenuOption | ContextMenuOption[]) {
-      await this.open();
+      await pageObject.open();
 
       const options = Array.isArray(optionPath) ? optionPath : [optionPath];
 
@@ -74,7 +73,7 @@ export const ContextMenu = (page: Page, element: ClickTarget) => {
     },
 
     async isOptionVisible(optionId: ContextMenuOption): Promise<boolean> {
-      await this.open();
+      await pageObject.open();
       await locators.contextMenuBody.waitFor({
         state: 'visible',
         timeout: 10000,
@@ -90,7 +89,7 @@ export const ContextMenu = (page: Page, element: ClickTarget) => {
     },
 
     async isOptionEnabled(optionId: ContextMenuOption): Promise<boolean> {
-      await this.open();
+      await pageObject.open();
       await locators.contextMenuBody.waitFor({
         state: 'visible',
         timeout: 10000,
@@ -108,7 +107,14 @@ export const ContextMenu = (page: Page, element: ClickTarget) => {
     getOptionLocator(optionId: ContextMenuOption): Locator {
       return getOption(optionId).first();
     },
+
+    /** Separator lines between the option groups of the open menu. */
+    getSeparatorLocator(): Locator {
+      return locators.contextMenuBody.locator('.contexify_separator');
+    },
   };
+
+  return pageObject;
 };
 
 export type ContextMenuType = ReturnType<typeof ContextMenu>;

@@ -1,4 +1,3 @@
-/* eslint-disable no-magic-numbers */
 import { Page, Locator } from '@playwright/test';
 import { waitForRender } from '@utils/common';
 import { LeftToolbar } from '../LeftToolbar';
@@ -39,7 +38,7 @@ export const TextEditorDialog = (page: Page) => {
     fontSizeDropdown: page.getByTestId('font-size-button'),
     textEditor: page.getByTestId('text-editor'),
   };
-  return {
+  const pageObject = {
     ...locators,
 
     async close() {
@@ -124,16 +123,18 @@ export const TextEditorDialog = (page: Page) => {
       }
 
       if (fontOption.fontSize) {
-        await this.selectFontSize(fontOption.fontSize);
+        await pageObject.selectFontSize(fontOption.fontSize);
       }
 
       if (fontOption.content) {
-        await this.setText(fontOption.content);
+        await pageObject.setText(fontOption.content);
       }
 
-      await this.apply();
+      await pageObject.apply();
     },
   };
+
+  return pageObject;
 };
 
 export async function addTextBoxToCanvas(page: Page) {
@@ -149,10 +150,10 @@ export async function addTextToCanvas(
   y?: number,
 ) {
   await LeftToolbar(page).text();
-  if (x !== undefined && y !== undefined) {
-    await page.mouse.click(x, y);
-  } else {
+  if (x === undefined || y === undefined) {
     await clickInTheMiddleOfTheCanvas(page);
+  } else {
+    await page.mouse.click(x, y);
   }
   await TextEditorDialog(page).setText(text);
   await TextEditorDialog(page).apply();

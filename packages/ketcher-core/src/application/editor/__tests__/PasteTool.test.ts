@@ -1,3 +1,4 @@
+import { type Mock } from 'vitest';
 import { select } from 'd3';
 import { mock, mockDeep } from 'vitest-mock-extended';
 import type { CoreEditor } from '../Editor';
@@ -50,7 +51,7 @@ describe('flex paste placement', () => {
     editor.transientDrawingView = new TransientDrawingView();
     editor.lastCursorPositionOfCanvas = new Vec2(400, 300);
     editor.mode = new FlexMode();
-    (provideEditorInstance as vi.Mock).mockReturnValue(editor);
+    (provideEditorInstance as Mock).mockReturnValue(editor);
     history = mock<EditorHistory>();
     vi.spyOn(EditorHistory, 'getInstance').mockReturnValue(history);
     entities = new DrawingEntitiesManager();
@@ -128,18 +129,20 @@ describe('flex paste placement', () => {
       command,
       mergedDrawingEntities: merged,
     });
-    editor.drawingEntitiesManager.recalculateAntisenseChains.mockReturnValue(
-      antisenseCommand,
-    );
-    editor.drawingEntitiesManager.selectDrawingEntities.mockReturnValue(
-      new Command(),
-    );
+    vi.mocked(
+      editor.drawingEntitiesManager.recalculateAntisenseChains,
+    ).mockReturnValue(antisenseCommand);
+    vi.mocked(
+      editor.drawingEntitiesManager.selectDrawingEntities,
+    ).mockReturnValue(new Command());
     const tool = new PasteTool(editor, { entities });
     editor.lastCursorPositionOfCanvas = new Vec2(600, 400);
-    editor.events.selectSelectionTool.dispatch.mockImplementation(() => {
-      tool.destroy();
-    });
-    editor.renderersContainer.update.mockImplementation(() => {
+    vi.mocked(editor.events.selectSelectionTool.dispatch).mockImplementation(
+      () => {
+        tool.destroy();
+      },
+    );
+    vi.mocked(editor.renderersContainer.update).mockImplementation(() => {
       expect(canvas.querySelector('[data-testid="paste-preview"]')).toBeNull();
     });
 
@@ -168,8 +171,8 @@ describe('flex paste placement', () => {
 
   it('returns to the selection tool when cancelled by a history action', () => {
     const tool = new PasteTool(editor, { entities });
-    editor.events.selectSelectionTool.dispatch.mockImplementation(() =>
-      tool.destroy(),
+    vi.mocked(editor.events.selectSelectionTool.dispatch).mockImplementation(
+      () => tool.destroy(),
     );
 
     tool.cancel();

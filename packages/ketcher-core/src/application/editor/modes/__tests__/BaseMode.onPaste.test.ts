@@ -1,3 +1,4 @@
+import { type Mock } from 'vitest';
 import { mockDeep } from 'vitest-mock-extended';
 import type { CoreEditor } from '../../Editor';
 import { BaseMode } from '../BaseMode';
@@ -70,7 +71,7 @@ describe('BaseMode paste routing', () => {
         command,
         mergedDrawingEntities: entities,
       });
-      (provideEditorInstance as vi.Mock).mockReturnValue(editor);
+      (provideEditorInstance as Mock).mockReturnValue(editor);
       const serializer = mockDeep<KetSerializer>();
       const deserialized =
         mockDeep<
@@ -116,7 +117,7 @@ describe('BaseMode paste routing', () => {
           value: false,
         },
       );
-      (provideEditorInstance as vi.Mock).mockReturnValue(editor);
+      (provideEditorInstance as Mock).mockReturnValue(editor);
       const mode = new TestMode(modeName);
       const paste = vi.spyOn(mode, 'pasteFromClipboard').mockResolvedValue();
       Object.defineProperty(navigator, 'clipboard', {
@@ -143,7 +144,7 @@ describe('BaseMode paste routing', () => {
     Object.defineProperty(editor, 'isSequenceEditInRNABuilderMode', {
       value: false,
     });
-    (provideEditorInstance as vi.Mock).mockReturnValue(editor);
+    (provideEditorInstance as Mock).mockReturnValue(editor);
     const mode = new TestMode('flex-layout-mode');
     const serializer = mockDeep<KetSerializer>();
     serializer.deserializeToDrawingEntities.mockReturnValue(
@@ -194,7 +195,7 @@ describe('BaseMode paste routing', () => {
     Object.defineProperty(editor, 'isSequenceEditInRNABuilderMode', {
       value: false,
     });
-    (provideEditorInstance as vi.Mock).mockReturnValue(editor);
+    (provideEditorInstance as Mock).mockReturnValue(editor);
     const mode = new TestMode('flex-layout-mode');
     const firstRead = deferred<Record<string, string>>();
     const secondRead = deferred<Record<string, string>>();
@@ -228,7 +229,7 @@ describe('BaseMode paste routing', () => {
   });
 
   it('does not deserialize clipboard text resolved after cancellation', async () => {
-    (provideEditorInstance as vi.Mock).mockReturnValue(mockDeep<CoreEditor>());
+    (provideEditorInstance as Mock).mockReturnValue(mockDeep<CoreEditor>());
     const mode = new TestMode('flex-layout-mode');
     const controller = new AbortController();
     const pasteKet = vi.spyOn(mode, 'pasteKetFormatFragment');
@@ -249,9 +250,7 @@ describe('BaseMode paste routing', () => {
   it.each(['resolve', 'reject'])(
     'ignores an Indigo conversion that %ss after cancellation',
     async (outcome) => {
-      (provideEditorInstance as vi.Mock).mockReturnValue(
-        mockDeep<CoreEditor>(),
-      );
+      (provideEditorInstance as Mock).mockReturnValue(mockDeep<CoreEditor>());
       const ketcher = mockDeep<ReturnType<typeof ketcherProvider.getKetcher>>();
       vi.mocked(ketcherProvider.getKetcher).mockReturnValue(ketcher);
       const converted =

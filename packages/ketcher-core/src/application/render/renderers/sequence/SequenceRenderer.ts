@@ -1058,13 +1058,17 @@ export class SequenceRenderer {
   }
 
   public static get lastChain() {
-    return this.chainsCollection.chains[
-      this.chainsCollection.chains.length - 1
-    ];
+    return this.chainsCollection.chains.at(-1);
   }
 
   public static get lastChainLength() {
-    return this.lastChain.length;
+    const lastChain = this.lastChain;
+
+    if (!lastChain) {
+      throw new Error('Cannot get the length of an empty sequence collection');
+    }
+
+    return lastChain.length;
   }
 
   public static startNewSequence(indexOfRowBefore?: number) {

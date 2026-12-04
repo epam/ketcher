@@ -460,9 +460,7 @@ describe('antisense chain direction', () => {
     // (Comparing .id rather than the monomer objects themselves: an object
     // equality failure prints BaseMonomer's Pool-backed internal fields and
     // buries the real difference in a very long diff.)
-    expect(visitedChain[visitedChain.length - 1].id).toBe(
-      antisenseNucleotides[0].sugar.id,
-    );
+    expect(visitedChain.at(-1)?.id).toBe(antisenseNucleotides[0].sugar.id);
     expect(visitedSugarIds).toEqual([
       antisenseNucleotides[3].sugar.id,
       antisenseNucleotides[2].sugar.id,
@@ -515,9 +513,7 @@ describe('antisense chain direction', () => {
     // chain-end sugar, with only those two original sugars surviving in
     // between (both replaced positions are gone). (Comparing .id rather
     // than the monomer objects themselves for the same reason as above.)
-    expect(visitedChain[visitedChain.length - 1].id).toBe(
-      antisenseNucleotides[0].sugar.id,
-    );
+    expect(visitedChain.at(-1)?.id).toBe(antisenseNucleotides[0].sugar.id);
     expect(visitedSugarIds).toEqual([
       antisenseNucleotides[3].sugar.id,
       antisenseNucleotides[0].sugar.id,

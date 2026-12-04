@@ -908,7 +908,7 @@ abstract class SelectBase implements BaseTool {
       secondConnectedMonomer.center,
     );
 
-        return alignment
+    return alignment
       ? this.calculateInBetweenDistanceSnap(
           cursorPosition,
           initialMonomer,

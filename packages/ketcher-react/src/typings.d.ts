@@ -15,11 +15,6 @@ declare namespace JSX {
   type Element = React.JSX.Element;
 }
 
-declare module '*.sdf' {
-  const content: string;
-  export default content;
-}
-
 declare module '*.ket' {
   const content: string;
   export default content;

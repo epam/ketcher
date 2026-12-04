@@ -26,15 +26,24 @@ import { LoadingCircles } from 'src/script/ui/views/components/Spinner';
 import classes from './Recognize.module.less';
 import { connect } from 'react-redux';
 import { load } from '../../../../../state';
+import { parseStruct } from '../../../../../state/shared';
 import { range } from 'lodash/fp';
 import { recognize } from '../../../../../state/server';
 import { DialogActionButton } from 'src/script/ui/views/modal/components/document/Open/components/DialogActionButton';
 import { Icon, StructRender } from 'components';
-import { type Struct, ketcherProvider } from 'ketcher-core';
+import { type Struct, KetcherLogger, ketcherProvider } from 'ketcher-core';
 import { useAppContext } from 'src/hooks';
 import type { AppDispatch } from 'src/script/ui/state/hooks';
+import type { StoreState } from 'src/script/ui/state/store.types';
 
 type StructStringOrPromise = string | Promise<unknown> | null;
+
+// struct is null when the conversion failed
+interface PreviewResult {
+  source: string;
+  struct: Struct | null;
+}
+
 function isImage(file: File | null): boolean {
   return file?.type?.includes('image') ?? false;
 }
@@ -93,6 +102,7 @@ interface RecognizeDialogProps {
   fragment: boolean;
   version: string;
   imagoVersions: string[];
+  server: StoreState['server'];
   onOk: (result: unknown) => void;
   onCancel: () => void;
   onRecognize: (file: File | null, version: string) => void;
@@ -107,12 +117,14 @@ function RecognizeDialog(prop: Readonly<RecognizeDialogProps>) {
     fragment,
     version,
     imagoVersions,
+    server,
     onOk,
     ...partProps
   } = prop;
   const { onRecognize, onImage, onChangeImago, ...props } = partProps;
   const { t } = useTranslation('dialogs');
   const [canPreviewImage, setCanPreviewImage] = useState(true);
+  const [preview, setPreview] = useState<PreviewResult | null>(null);
   const result = () =>
     structStr && !(structStr instanceof Promise)
       ? { structStr, fragment }
@@ -126,6 +138,38 @@ function RecognizeDialog(prop: Readonly<RecognizeDialogProps>) {
   useEffect(() => {
     onRecognize(file, version);
   }, [file, version, onRecognize]);
+
+  useEffect(() => {
+    if (typeof structStr !== 'string' || !structStr) {
+      return undefined;
+    }
+
+    let isStale = false;
+
+    const convert = async () => {
+      try {
+        const struct = await parseStruct(structStr, server);
+        if (!isStale) {
+          setPreview({ source: structStr, struct });
+        }
+      } catch (e) {
+        if (isStale) {
+          return;
+        }
+        KetcherLogger.error('Recognize.tsx::RecognizeDialog::convert', e);
+        setPreview({ source: structStr, struct: null });
+        ketcher.editor.errorHandler?.(String(e));
+      }
+    };
+
+    convert();
+
+    return () => {
+      isStale = true;
+    };
+  }, [structStr, server, ketcher]);
+
+  const currentPreview = preview?.source === structStr ? preview : null;
 
   const clearFile = useCallback(() => {
     onImage(null);
@@ -209,17 +253,17 @@ function RecognizeDialog(prop: Readonly<RecognizeDialogProps>) {
           )}
         </div>
         <div className={classes.output}>
-          {structStr &&
-            (typeof structStr === 'string' ? (
-              <StructRender
-                className={classes.struct}
-                struct={structStr as unknown as Struct}
-              />
-            ) : (
-              <div className={classes.messageContainer}>
-                <LoadingCircles />
-              </div>
-            ))}
+          {structStr && !currentPreview && (
+            <div className={classes.messageContainer}>
+              <LoadingCircles />
+            </div>
+          )}
+          {structStr && currentPreview?.struct && (
+            <StructRender
+              className={classes.struct}
+              struct={currentPreview.struct}
+            />
+          )}
         </div>
       </div>
     </Dialog>
@@ -236,6 +280,7 @@ function url(file: File | null): string | null {
 }
 
 interface RecognizeState {
+  server: StoreState['server'];
   options: {
     app: {
       imagoVersions: string[];
@@ -250,6 +295,7 @@ interface RecognizeState {
 }
 
 const mapStateToProps = (state: RecognizeState) => ({
+  server: state.server,
   imagoVersions: state.options.app.imagoVersions,
   file: state.options.recognize.file,
   structStr: state.options.recognize.structStr,

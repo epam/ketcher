@@ -14,29 +14,6 @@ export class ScrollOffset {
     this.#render = render;
   }
 
-  getAbsViewBox(): Box2Abs {
-    const viewBox = this.#render.viewBox;
-    const viewBoxMinXY = new Vec2(viewBox.minX, viewBox.minY);
-    const viewBoxMaxXY = new Vec2(
-      viewBox.minX + viewBox.width,
-      viewBox.minY + viewBox.height,
-    );
-    return new Box2Abs(viewBoxMinXY, viewBoxMaxXY);
-  }
-
-  getAbsBoundingBox(): Box2Abs {
-    const protoBoundingBox = this.#render.ctab.getVisibleVBoxObj();
-    const boundingBoxMinXY = Scale.modelToCanvas(
-      protoBoundingBox.p0,
-      this.#render.options,
-    );
-    const boundingBoxMaxXY = Scale.modelToCanvas(
-      protoBoundingBox.p1,
-      this.#render.options,
-    );
-    return new Box2Abs(boundingBoxMinXY, boundingBoxMaxXY);
-  }
-
   #calculateOffset() {
     const absBoundingBox = this.getAbsBoundingBox();
     if (absBoundingBox.hasZeroArea()) {
@@ -51,6 +28,29 @@ export class ScrollOffset {
       this.left = absViewBox.p0.x - absBoundingBox.p0.x;
       this.right = absBoundingBox.p1.x - absViewBox.p1.x;
     }
+  }
+
+  getAbsViewBox(): Box2Abs {
+    const viewBox = this.#render.viewBox;
+    const viewBoxMinXY = new Vec2(viewBox.minX, viewBox.minY);
+    const viewBoxMaxXY = new Vec2(
+      viewBox.minX + viewBox.width,
+      viewBox.minY + viewBox.height,
+    );
+    return new Box2Abs(viewBoxMinXY, viewBoxMaxXY);
+  }
+
+  getAbsBoundingBox(): Box2Abs {
+    const prototypeBoundingBox = this.#render.ctab.getVisibleVBoxObj();
+    const boundingBoxMinXY = Scale.modelToCanvas(
+      prototypeBoundingBox.p0,
+      this.#render.options,
+    );
+    const boundingBoxMaxXY = Scale.modelToCanvas(
+      prototypeBoundingBox.p1,
+      this.#render.options,
+    );
+    return new Box2Abs(boundingBoxMinXY, boundingBoxMaxXY);
   }
 
   update() {

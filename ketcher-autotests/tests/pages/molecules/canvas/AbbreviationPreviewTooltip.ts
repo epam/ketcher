@@ -1,5 +1,4 @@
 import { Page, Locator } from '@playwright/test';
-import { getVisibleCanvas } from '@utils/canvas/helpers';
 
 type AbbreviationPreviewTooltipLocators = {
   window: Locator;
@@ -14,7 +13,7 @@ export const AbbreviationPreviewTooltip = (page: Page) => {
     ),
   };
 
-  return {
+  const pageObject = {
     ...locators,
 
     async isVisible() {
@@ -34,11 +33,12 @@ export const AbbreviationPreviewTooltip = (page: Page) => {
     },
 
     async hide() {
-      const canvas = await getVisibleCanvas(page);
-      await canvas.hover({ position: { x: 1, y: 1 } });
-      await this.waitForBecomeHidden();
+      await page.mouse.move(9999, 9999);
+      await pageObject.waitForBecomeHidden();
     },
   };
+
+  return pageObject;
 };
 
 export type AbbreviationPreviewTooltipLocatorsType = ReturnType<

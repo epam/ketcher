@@ -1,4 +1,14 @@
 import {
+  type MockInstance,
+  type Mock,
+  vi,
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+} from 'vitest';
+import {
   CoreEditor,
   EditorClassName,
   MonomerLibraryConvertError,
@@ -28,7 +38,7 @@ import { SequenceRenderer } from 'application/render/renderers/sequence/Sequence
 import { SnakeMode } from 'application/editor/modes/SnakeMode';
 import { EditorHistory } from 'application/editor/EditorHistory';
 import { FlexMode } from 'application/editor/modes/FlexMode';
-import type { LibraryItemDragDropHandlerDeps } from 'application/editor/libraryItemDragDrop/LibraryItemDragDropHandler';
+import type { LibraryItemDragDropHandlerDependencies } from 'application/editor/libraryItemDragDrop/LibraryItemDragDropHandler';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import type { ViewBox } from 'application/render/render.types';
 
@@ -43,8 +53,8 @@ type RescaleStructForModeTransitionContext = {
 };
 
 type RescaleStructForModeTransitionStruct = {
-  scale: jest.Mock;
-  scaleMonomerMicromoleculeSgroups: jest.Mock;
+  scale: Mock;
+  scaleMonomerMicromoleculeSgroups: Mock;
 };
 
 type RescaleStructForModeTransitionMethod = (
@@ -151,6 +161,77 @@ describe('CoreEditor', () => {
     );
   });
 
+  describe('layout mode switch completion', () => {
+    it.each([
+      'flex-layout-mode',
+      'snake-layout-mode',
+      'sequence-layout-mode',
+    ] as const)('announces %s after rendering an empty canvas', (mode) => {
+      const canvas = createPolymerEditorCanvas();
+      const renderers = createRenderersManager(polymerEditorTheme);
+      const editor = new CoreEditor({
+        canvas,
+        theme: coreEditorTheme,
+        renderersContainer: renderers,
+        mode: mode === 'flex-layout-mode' ? undefined : new FlexMode(),
+      });
+      const update = vi.spyOn(renderers, 'update');
+      const completed = vi.fn((event: Event) => {
+        expect(editor.mode.modeName).toBe(mode);
+        expect(update).toHaveBeenCalled();
+        expect(update.mock.results.at(-1)?.type).toBe('return');
+        expect(
+          EditorHistory.getInstance(editor).historyPointer,
+        ).toBeGreaterThan(0);
+        expect((event as CustomEvent).detail).toEqual({
+          ketcherId: editor.ketcherId,
+          mode,
+        });
+      });
+      globalThis.addEventListener('layoutModeSwitchComplete', completed);
+
+      try {
+        editor.events.selectMode.dispatch(mode);
+        expect(completed).toHaveBeenCalledTimes(1);
+        expect(update.mock.invocationCallOrder[0]).toBeLessThan(
+          completed.mock.invocationCallOrder[0],
+        );
+      } finally {
+        globalThis.removeEventListener('layoutModeSwitchComplete', completed);
+        update.mockRestore();
+        editor.destroy();
+        canvas.remove();
+      }
+    });
+
+    it('does not announce a switch when rendering fails', () => {
+      const canvas = createPolymerEditorCanvas();
+      const renderers = createRenderersManager(polymerEditorTheme);
+      const editor = new CoreEditor({
+        canvas,
+        theme: coreEditorTheme,
+        renderersContainer: renderers,
+      });
+      const update = vi.spyOn(renderers, 'update').mockImplementation(() => {
+        throw new Error('Rendering failed');
+      });
+      const completed = vi.fn();
+      globalThis.addEventListener('layoutModeSwitchComplete', completed);
+
+      try {
+        expect(() =>
+          editor.events.selectMode.dispatch('flex-layout-mode'),
+        ).toThrow('Rendering failed');
+        expect(completed).not.toHaveBeenCalled();
+      } finally {
+        globalThis.removeEventListener('layoutModeSwitchComplete', completed);
+        update.mockRestore();
+        editor.destroy();
+        canvas.remove();
+      }
+    });
+  });
+
   it('uses the current canvas for library drag/drop after manager swaps', () => {
     const canvas = createPolymerEditorCanvas();
     const editor = new CoreEditor({
@@ -158,9 +239,11 @@ describe('CoreEditor', () => {
       theme: coreEditorTheme,
       renderersContainer: createRenderersManager(polymerEditorTheme),
     });
-    const { deps } = (
+    const { dependencies: deps } = (
       editor as unknown as {
-        dragDropHandler: { deps: LibraryItemDragDropHandlerDeps };
+        dragDropHandler: {
+          dependencies: LibraryItemDragDropHandlerDependencies;
+        };
       }
     ).dragDropHandler;
     const originalManager = editor.drawingEntitiesManager;
@@ -184,12 +267,12 @@ describe('CoreEditor', () => {
     beforeEach(() => {
       Object.defineProperty(SVGElement.prototype, 'getBBox', {
         configurable: true,
-        value: jest.fn(() => ({ x: 0, y: 0, width: 10, height: 10 })),
+        value: vi.fn(() => ({ x: 0, y: 0, width: 10, height: 10 })),
       });
     });
 
     afterEach(() => {
-      jest.restoreAllMocks();
+      vi.restoreAllMocks();
 
       if (originalGetBBox) {
         Object.defineProperty(SVGElement.prototype, 'getBBox', {
@@ -217,7 +300,7 @@ describe('CoreEditor', () => {
         width: 500,
         height: 500,
       } as DOMRect;
-      jest.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(bounds);
+      vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(bounds);
 
       editor.switchToMacromolecules();
 
@@ -249,8 +332,8 @@ describe('CoreEditor', () => {
 
     it('should be a no-op when micro and macro scales are equal', () => {
       const struct = {
-        scale: jest.fn(),
-        scaleMonomerMicromoleculeSgroups: jest.fn(),
+        scale: vi.fn(),
+        scaleMonomerMicromoleculeSgroups: vi.fn(),
       };
       const editor = {
         micromoleculesEditor: {
@@ -277,8 +360,8 @@ describe('CoreEditor', () => {
 
     it('should convert macro coordinates into micro coordinates using source-to-target scales', () => {
       const struct = {
-        scale: jest.fn(),
-        scaleMonomerMicromoleculeSgroups: jest.fn(),
+        scale: vi.fn(),
+        scaleMonomerMicromoleculeSgroups: vi.fn(),
       };
       const editor = {
         micromoleculesEditor: {
@@ -305,8 +388,8 @@ describe('CoreEditor', () => {
 
     it('should convert micro coordinates into macro coordinates and rescale monomer sgroups', () => {
       const struct = {
-        scale: jest.fn(),
-        scaleMonomerMicromoleculeSgroups: jest.fn(),
+        scale: vi.fn(),
+        scaleMonomerMicromoleculeSgroups: vi.fn(),
       };
       const editor = {
         micromoleculesEditor: {
@@ -339,10 +422,10 @@ describe('CoreEditor', () => {
       theme: coreEditorTheme,
       renderersContainer: createRenderersManager(polymerEditorTheme),
     });
-    const onMousemove = jest.fn();
-    jest
-      .spyOn(MonomerTool.prototype, 'mousemove')
-      .mockImplementation(onMousemove);
+    const onMousemove = vi.fn();
+    vi.spyOn(MonomerTool.prototype, 'mousemove').mockImplementation(
+      onMousemove,
+    );
     editor.selectTool(ToolName.monomer);
     canvas.dispatchEvent(new Event('mousemove', { bubbles: true }));
     expect(onMousemove).toHaveBeenCalled();
@@ -351,7 +434,7 @@ describe('CoreEditor', () => {
   describe('updateMonomersLibrary', () => {
     let canvas: SVGSVGElement;
     let editor: CoreEditor;
-    let errorSpy: jest.SpyInstance;
+    let errorSpy: MockInstance;
 
     beforeEach(() => {
       canvas = createPolymerEditorCanvas();
@@ -360,7 +443,7 @@ describe('CoreEditor', () => {
         theme: coreEditorTheme,
         renderersContainer: createRenderersManager(polymerEditorTheme),
       });
-      errorSpy = jest.spyOn(KetcherLogger, 'error').mockImplementation();
+      errorSpy = vi.spyOn(KetcherLogger, 'error').mockImplementation(() => {});
     });
 
     afterEach(() => {
@@ -1684,7 +1767,7 @@ describe('CoreEditor', () => {
       // The replace path passes the data through
       // ketcher.ensureMonomersLibraryDataInKetFormat; stub it to return the
       // already-KET-format data unchanged.
-      const getKetcherSpy = jest
+      const getKetcherSpy = vi
         .spyOn(ketcherProvider, 'getKetcher')
         .mockReturnValue({
           ensureMonomersLibraryDataInKetFormat: async (data: string | JSON) =>
@@ -1735,7 +1818,7 @@ describe('CoreEditor', () => {
 
     it('should not stop selection tool when it is already in standby mode', () => {
       const selectTool = editor.selectedTool as SelectBase;
-      const stopMovementSpy = jest.spyOn(selectTool, 'stopMovement');
+      const stopMovementSpy = vi.spyOn(selectTool, 'stopMovement');
       selectTool.mode = 'standby';
 
       globalThis.dispatchEvent(new Event('blur'));
@@ -1745,7 +1828,7 @@ describe('CoreEditor', () => {
 
     it('should stop selection tool when blur happens during active movement', () => {
       const selectTool = editor.selectedTool as SelectBase;
-      const stopMovementSpy = jest.spyOn(selectTool, 'stopMovement');
+      const stopMovementSpy = vi.spyOn(selectTool, 'stopMovement');
       selectTool.mode = 'moving';
 
       globalThis.dispatchEvent(new Event('blur'));
@@ -1782,9 +1865,9 @@ describe('CoreEditor', () => {
       const outsideElement = document.createElement('div');
       document.body.appendChild(outsideElement);
 
-      const preventDefaultSpy = jest.fn();
-      const rightClickSelectedMonomersHandler = jest.fn();
-      const rightClickCanvasHandler = jest.fn();
+      const preventDefaultSpy = vi.fn();
+      const rightClickSelectedMonomersHandler = vi.fn();
+      const rightClickCanvasHandler = vi.fn();
       editor.events.rightClickSelectedMonomers.add(
         rightClickSelectedMonomersHandler,
       );
@@ -1825,7 +1908,7 @@ describe('CoreEditor', () => {
       editor.renderersContainer.update(modelChanges);
 
       const monomer = Array.from(editor.drawingEntitiesManager.monomers)[0][1];
-      const rightClickSelectedMonomersHandler = jest.fn();
+      const rightClickSelectedMonomersHandler = vi.fn();
       editor.events.rightClickSelectedMonomers.add(
         rightClickSelectedMonomersHandler,
       );
@@ -1858,11 +1941,11 @@ describe('CoreEditor', () => {
 
     it('should clear selection and dispatch rightClickCanvas in flex mode on right-click on empty canvas', () => {
       editor.setMode(new FlexMode());
-      const unselectSpy = jest.spyOn(
+      const unselectSpy = vi.spyOn(
         editor.drawingEntitiesManager,
         'unselectAllDrawingEntities',
       );
-      const rightClickCanvasHandler = jest.fn();
+      const rightClickCanvasHandler = vi.fn();
       editor.events.rightClickCanvas.add(rightClickCanvasHandler);
 
       const canvasElement = document.createElement('div');
@@ -1886,11 +1969,11 @@ describe('CoreEditor', () => {
 
     it('should clear selection and dispatch rightClickCanvas in snake mode on right-click on empty canvas', () => {
       editor.setMode(new SnakeMode());
-      const unselectSpy = jest.spyOn(
+      const unselectSpy = vi.spyOn(
         editor.drawingEntitiesManager,
         'unselectAllDrawingEntities',
       );
-      const rightClickCanvasHandler = jest.fn();
+      const rightClickCanvasHandler = vi.fn();
       editor.events.rightClickCanvas.add(rightClickCanvasHandler);
 
       const canvasElement = document.createElement('div');
@@ -1914,15 +1997,15 @@ describe('CoreEditor', () => {
 
     it('should clear selection and dispatch rightClickCanvasSequence in sequence mode on right-click on empty canvas', () => {
       // editor defaults to sequence-layout-mode (DEFAULT_LAYOUT_MODE)
-      const unselectSpy = jest.spyOn(
+      const unselectSpy = vi.spyOn(
         editor.drawingEntitiesManager,
         'unselectAllDrawingEntities',
       );
-      const unselectSequenceSpy = jest.spyOn(
+      const unselectSequenceSpy = vi.spyOn(
         SequenceRenderer,
         'unselectEmptyAndBackboneSequenceNodes',
       );
-      const rightClickCanvasSequenceHandler = jest.fn();
+      const rightClickCanvasSequenceHandler = vi.fn();
       editor.events.rightClickCanvasSequence.add(
         rightClickCanvasSequenceHandler,
       );
@@ -1968,12 +2051,12 @@ describe('CoreEditor', () => {
         editor.drawingEntitiesManager.selectDrawingEntity(monomer);
       editor.renderersContainer.update(selectChanges);
 
-      const unselectSpy = jest.spyOn(
+      const unselectSpy = vi.spyOn(
         editor.drawingEntitiesManager,
         'unselectAllDrawingEntities',
       );
-      const rightClickSelectedMonomersHandler = jest.fn();
-      const rightClickCanvasHandler = jest.fn();
+      const rightClickSelectedMonomersHandler = vi.fn();
+      const rightClickCanvasHandler = vi.fn();
       editor.events.rightClickSelectedMonomers.add(
         rightClickSelectedMonomersHandler,
       );
@@ -2025,13 +2108,13 @@ describe('CoreEditor', () => {
         editor.drawingEntitiesManager.selectDrawingEntity(monomer);
       editor.renderersContainer.update(selectChanges);
 
-      const unselectSpy = jest.spyOn(
+      const unselectSpy = vi.spyOn(
         editor.drawingEntitiesManager,
         'unselectAllDrawingEntities',
       );
-      const rightClickSelectedMonomersHandler = jest.fn();
-      const rightClickCanvasHandler = jest.fn();
-      const rightClickCanvasSequenceHandler = jest.fn();
+      const rightClickSelectedMonomersHandler = vi.fn();
+      const rightClickCanvasHandler = vi.fn();
+      const rightClickCanvasSequenceHandler = vi.fn();
       editor.events.rightClickSelectedMonomers.add(
         rightClickSelectedMonomersHandler,
       );
@@ -2046,7 +2129,7 @@ describe('CoreEditor', () => {
 
       const hasEFP = 'elementsFromPoint' in document;
       const savedEFP = hasEFP ? document.elementsFromPoint : undefined;
-      (document as unknown as Record<string, unknown>).elementsFromPoint = jest
+      (document as unknown as Record<string, unknown>).elementsFromPoint = vi
         .fn()
         .mockReturnValue([rendererEl]);
 
@@ -2071,12 +2154,12 @@ describe('CoreEditor', () => {
         expect(rightClickCanvasSequenceHandler).not.toHaveBeenCalled();
       } finally {
         noDataTarget.remove();
-        if (savedEFP !== undefined) {
-          (document as unknown as Record<string, unknown>).elementsFromPoint =
-            savedEFP;
-        } else {
+        if (savedEFP === undefined) {
           delete (document as unknown as Record<string, unknown>)
             .elementsFromPoint;
+        } else {
+          (document as unknown as Record<string, unknown>).elementsFromPoint =
+            savedEFP;
         }
         unselectSpy.mockRestore();
         if (initialGetBBox) {
@@ -2107,12 +2190,12 @@ describe('CoreEditor', () => {
     });
 
     it('should hide only autochain preview without clearing all transient views', () => {
-      const clearSpy = jest.spyOn(editor.transientDrawingView, 'clear');
-      const hideAutochainPreviewSpy = jest.spyOn(
+      const clearSpy = vi.spyOn(editor.transientDrawingView, 'clear');
+      const hideAutochainPreviewSpy = vi.spyOn(
         editor.transientDrawingView,
         'hideAutochainPreview',
       );
-      const updateSpy = jest.spyOn(editor.transientDrawingView, 'update');
+      const updateSpy = vi.spyOn(editor.transientDrawingView, 'update');
 
       editor.events.removeAutochainPreview.dispatch();
 
@@ -2141,7 +2224,7 @@ describe('CoreEditor', () => {
     });
 
     it('should register cut event listener on document', () => {
-      const addEventListenerSpy = jest.spyOn(document, 'addEventListener');
+      const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
 
       const testCanvas = createPolymerEditorCanvas();
       const testEditor = new CoreEditor({
@@ -2161,10 +2244,7 @@ describe('CoreEditor', () => {
     });
 
     it('should remove cut event listener on destroy', () => {
-      const removeEventListenerSpy = jest.spyOn(
-        document,
-        'removeEventListener',
-      );
+      const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener');
 
       const testCanvas = createPolymerEditorCanvas();
       const testEditor = new CoreEditor({
@@ -2207,8 +2287,8 @@ describe('CoreEditor', () => {
       expect(editor.drawingEntitiesManager.monomers.size).toBe(1);
 
       // Mock clipboard API (need both writeText AND read for isClipboardAPIAvailable)
-      const writeTextSpy = jest.fn().mockResolvedValue(undefined);
-      const readSpy = jest.fn().mockResolvedValue([]);
+      const writeTextSpy = vi.fn().mockResolvedValue(undefined);
+      const readSpy = vi.fn().mockResolvedValue([]);
       Object.defineProperty(navigator, 'clipboard', {
         value: {
           writeText: writeTextSpy,
@@ -2219,7 +2299,7 @@ describe('CoreEditor', () => {
       });
 
       // Spy on deleteSelectedStructure event
-      const deleteEventSpy = jest.fn();
+      const deleteEventSpy = vi.fn();
       editor.events.deleteSelectedStructure.add(deleteEventSpy);
 
       // Call onCut directly (simulates cut event)
@@ -2239,8 +2319,8 @@ describe('CoreEditor', () => {
     });
 
     it('should do nothing when cutting with no selection', () => {
-      const writeTextSpy = jest.fn().mockResolvedValue(undefined);
-      const readSpy = jest.fn().mockResolvedValue([]);
+      const writeTextSpy = vi.fn().mockResolvedValue(undefined);
+      const readSpy = vi.fn().mockResolvedValue([]);
       Object.defineProperty(navigator, 'clipboard', {
         value: {
           writeText: writeTextSpy,
@@ -2267,7 +2347,7 @@ describe('CoreEditor', () => {
       // Mock event with input as target
       const cutEvent = {
         target: input,
-        preventDefault: jest.fn(),
+        preventDefault: vi.fn(),
       } as unknown as ClipboardEvent;
 
       // Add a monomer and select it
@@ -2322,8 +2402,8 @@ describe('CoreEditor', () => {
       editor.drawingEntitiesManager.selectDrawingEntity(monomer);
 
       // Mock clipboard API
-      const writeTextSpy = jest.fn().mockResolvedValue(undefined);
-      const readSpy = jest.fn().mockResolvedValue([]);
+      const writeTextSpy = vi.fn().mockResolvedValue(undefined);
+      const readSpy = vi.fn().mockResolvedValue([]);
       Object.defineProperty(navigator, 'clipboard', {
         value: {
           writeText: writeTextSpy,
@@ -2334,8 +2414,8 @@ describe('CoreEditor', () => {
       });
 
       // Spy on methods to verify order
-      const onCopySpy = jest.spyOn(editor.mode, 'onCopy');
-      const deleteEventSpy = jest.fn();
+      const onCopySpy = vi.spyOn(editor.mode, 'onCopy');
+      const deleteEventSpy = vi.fn();
       editor.events.deleteSelectedStructure.add(deleteEventSpy);
 
       // Perform cut
@@ -2386,8 +2466,8 @@ describe('CoreEditor', () => {
       expect(editor.drawingEntitiesManager.monomers.size).toBe(2);
 
       // Mock clipboard API (need both writeText AND read for isClipboardAPIAvailable)
-      const writeTextSpy = jest.fn().mockResolvedValue(undefined);
-      const readSpy = jest.fn().mockResolvedValue([]);
+      const writeTextSpy = vi.fn().mockResolvedValue(undefined);
+      const readSpy = vi.fn().mockResolvedValue([]);
       Object.defineProperty(navigator, 'clipboard', {
         value: {
           writeText: writeTextSpy,
@@ -2398,7 +2478,7 @@ describe('CoreEditor', () => {
       });
 
       // Spy on delete event
-      const deleteEventSpy = jest.fn();
+      const deleteEventSpy = vi.fn();
       editor.events.deleteSelectedStructure.add(deleteEventSpy);
 
       // Call onCut

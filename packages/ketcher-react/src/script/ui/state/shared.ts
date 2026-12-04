@@ -82,12 +82,14 @@ export function isLongSequenceFasta(struct: string): boolean {
 export function getFastaSequenceInputFormat(struct: string): ChemicalMimeType {
   const sequence = getFastaSequence(struct);
   if (!isNucleotideFasta(sequence)) {
-    return macromoleculesFilesInputFormats.fasta.peptide;
+    return macromoleculesFilesInputFormats.fasta.peptide as ChemicalMimeType;
   }
 
   const sequenceType =
     /U/i.test(sequence) && !/T/i.test(sequence) ? 'rna' : 'dna';
-  return macromoleculesFilesInputFormats.fasta[sequenceType];
+  return macromoleculesFilesInputFormats.fasta[
+    sequenceType
+  ] as ChemicalMimeType;
 }
 
 function getFastaSequence(struct: string): string {

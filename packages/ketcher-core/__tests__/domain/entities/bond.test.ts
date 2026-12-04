@@ -1,4 +1,8 @@
-import { type BondAttributes, Bond } from 'domain/entities/bond';
+import {
+  type BondAttributes,
+  Bond,
+  StructBondEndpointAccess,
+} from 'domain/entities/bond';
 
 import { Vec2 } from 'domain/entities/vec2';
 
@@ -12,6 +16,12 @@ const bondParams: BondAttributes = {
 
 describe('Bond', () => {
   describe('getAttrHash static function', () => {
+    it('keeps stereo zero but omits other falsy attributes', () => {
+      const bond = new Bond({ ...bondParams, topology: 0 });
+
+      expect(Bond.getAttrHash(bond)).toStrictEqual({ stereo: 0, type: 1 });
+    });
+
     it('should return attributes', () => {
       const bond = new Bond(bondParams);
       const attrs = {
@@ -25,6 +35,11 @@ describe('Bond', () => {
   });
 
   describe('attrGetDefault static function', () => {
+    it('ignores inherited property names', () => {
+      expect(Bond.attrGetDefault('constructor')).toBeUndefined();
+      expect(Bond.attrGetDefault('toString')).toBeUndefined();
+    });
+
     it('should return attribute value', () => {
       expect(Bond.attrGetDefault('stereo')).toBe(0);
       expect(Bond.attrGetDefault('topology')).toBe(0);
@@ -66,7 +81,9 @@ describe('Bond', () => {
       };
       const bondCenter = new Vec2(3, 2, 4);
 
-      expect(bond.getCenter(struct)).toStrictEqual(bondCenter);
+      expect(bond.getCenter(struct as StructBondEndpointAccess)).toStrictEqual(
+        bondCenter,
+      );
     });
   });
 
@@ -85,7 +102,9 @@ describe('Bond', () => {
         -0.8944271909999159,
       );
 
-      expect(bond.getDir(struct)).toStrictEqual(bondDir);
+      expect(bond.getDir(struct as StructBondEndpointAccess)).toStrictEqual(
+        bondDir,
+      );
     });
   });
 

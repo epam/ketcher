@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -39,13 +39,17 @@ import ReObject from './reobject';
 import type ReStruct from './restruct';
 import type { Render } from '../raphaelRender';
 import type { Element, RaphaelSet } from 'raphael';
-import { Scale, isAttachmentGroupWithHapticBond } from 'domain/helpers';
+import {
+  Scale,
+  isAttachmentGroupWithHapticBond,
+  getRGroupAtomLabel,
+} from 'domain/helpers';
 import draw, {
   AP_PATH_SCALE,
   AP_WAVE_HALF_PERP,
   AP_WAVE_FAR_ALONG,
 } from '../draw';
-import util from '../util';
+import utility from '../util';
 import { assert, toFixed } from 'utilities';
 import type {
   RelativeBox,
@@ -62,7 +66,7 @@ import { getAttachmentPointTooltip } from 'domain/helpers/attachmentPointTooltip
 import { ShowHydrogenLabels } from './showHydrogenLabels';
 import type { ReBondEndpoint } from './rebondEndpoint';
 
-interface ElemAttr {
+interface ElementAttribute {
   text: string;
   path: RenderPath;
   rbb: RelativeBox;
@@ -90,7 +94,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
   hydrogenOnTheLeft: boolean;
   color: string;
   component: number;
-  label?: ElemAttr;
+  label?: ElementAttribute;
   infoLabel?: string;
   cip?: {
     // Raphael paths
@@ -98,6 +102,10 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     text: Element;
     rectangle: Element;
   };
+
+  static isSelectable(): boolean {
+    return true;
+  }
 
   private expandedMonomerAttachmentPoints?: Element | null;
 
@@ -124,28 +132,23 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     this.component = -1;
   }
 
-  static isSelectable(): boolean {
-    return true;
-  }
-
   getVBoxObj(render: Render): Box2Abs | null {
-    if (this.visel.boundingBox) {
-      return ReObject.prototype.getVBoxObj.call(this, render);
-    }
-    return new Box2Abs(this.a.pp, this.a.pp);
+    return this.visel.boundingBox
+      ? ReObject.prototype.getVBoxObj.call(this, render)
+      : new Box2Abs(this.a.pp, this.a.pp);
   }
 
-  drawHover(render: Render, drawOutline = true) {
-    const ret = this.makeHoverPlate(render, drawOutline);
+  drawHover(render: Render, shouldDrawOutline = true) {
+    const returnValue = this.makeHoverPlate(render, shouldDrawOutline);
 
-    render.ctab.addReObjectPath(LayerMap.atom, this.visel, ret);
-    this.attachHighlightTriggerForAttachmentPointAtom(ret, render);
+    render.ctab.addReObjectPath(LayerMap.atom, this.visel, returnValue);
+    this.attachHighlightTriggerForAttachmentPointAtom(returnValue, render);
     this.drawHoverForPotentialAttachmentPointAtomsInMonomerCreationWizard(
       render,
-      drawOutline,
+      shouldDrawOutline,
     );
 
-    return ret;
+    return returnValue;
   }
 
   private attachHighlightTriggerForAttachmentPointAtom(
@@ -163,45 +166,46 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
     const { assignedAttachmentPoints } = render.monomerCreationState;
 
-    const attachmentPointEntry = Array.from(
-      assignedAttachmentPoints.entries(),
-    ).find(([, atomsPair]) => {
-      const [attachmentAtomId, leavingAtomId] = atomsPair;
-      return attachmentAtomId === atomId || leavingAtomId === atomId;
-    });
+    const attachmentPointEntry = [...assignedAttachmentPoints.entries()].find(
+      ([, atomsPair]) => {
+        const [attachmentAtomId, leavingAtomId] = atomsPair;
+        return attachmentAtomId === atomId || leavingAtomId === atomId;
+      },
+    );
 
-    if (attachmentPointEntry && hoverElement) {
-      const [attachmentPointName] = attachmentPointEntry;
-      hoverElement.hover(
-        () => {
-          window.dispatchEvent(
-            new CustomEvent<AttachmentPointName>(
-              'highlightAttachmentPointControls',
-              {
-                detail: attachmentPointName,
-              },
-            ),
-          );
-        },
-        () => {
-          window.dispatchEvent(
-            new CustomEvent<AttachmentPointName>(
-              'resetHighlightAttachmentPointControls',
-              {
-                detail: attachmentPointName,
-              },
-            ),
-          );
-        },
-      );
+    if (!attachmentPointEntry || !hoverElement) {
+      return;
     }
+    const [attachmentPointName] = attachmentPointEntry;
+    hoverElement.hover(
+      () => {
+        globalThis.dispatchEvent(
+          new CustomEvent<AttachmentPointName>(
+            'highlightAttachmentPointControls',
+            {
+              detail: attachmentPointName,
+            },
+          ),
+        );
+      },
+      () => {
+        globalThis.dispatchEvent(
+          new CustomEvent<AttachmentPointName>(
+            'resetHighlightAttachmentPointControls',
+            {
+              detail: attachmentPointName,
+            },
+          ),
+        );
+      },
+    );
   }
 
   private drawHoverForPotentialAttachmentPointAtomsInMonomerCreationWizard(
     render: Render,
-    drawOutline = true,
+    shouldDrawOutline = true,
   ) {
-    if (!render.monomerCreationState || !drawOutline) {
+    if (!render.monomerCreationState || !shouldDrawOutline) {
       return;
     }
 
@@ -213,13 +217,11 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       return;
     }
 
-    const potentialLeavingGroups = Array.from(
-      potentialAttachmentPoints.values(),
-    );
+    const potentialLeavingGroups = [...potentialAttachmentPoints.values()];
 
-    const isAtomInAssignedAttachmentPoint = Array.from(
-      assignedAttachmentPoints.values(),
-    ).some((atomsPair) => {
+    const isAtomInAssignedAttachmentPoint = [
+      ...assignedAttachmentPoints.values(),
+    ].some((atomsPair) => {
       const [attachmentAtomId, leavingAtomId] = atomsPair;
       return attachmentAtomId === atomId || leavingAtomId === atomId;
     });
@@ -234,19 +236,21 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       potentialLeavingGroups.some((leavingAtomIds) =>
         leavingAtomIds.has(atomId),
       );
-    if (isPotentialAttachmentPointAtom) {
-      const path = this.makeHighlightePlate(render.ctab, {
-        stroke: '#43B5C0',
-        'stroke-dasharray': '- ',
-      });
-      render.ctab.addReObjectPath(LayerMap.atom, this.visel, path);
+    if (!isPotentialAttachmentPointAtom) {
+      return;
     }
+
+    const path = this.makeHighlightePlate(render.ctab, {
+      stroke: '#43B5C0',
+      'stroke-dasharray': '- ',
+    });
+    render.ctab.addReObjectPath(LayerMap.atom, this.visel, path);
   }
 
-  setHover(hover: boolean, render: Render, drawOutline = true) {
-    super.setHover(hover, render, drawOutline);
+  setHover(isHovered: boolean, render: Render, shouldDrawOutline = true) {
+    super.setHover(isHovered, render, shouldDrawOutline);
 
-    if (!hover || this.selected) {
+    if (!isHovered || this.selected) {
       this.expandedMonomerAttachmentPoints?.hide();
 
       return;
@@ -290,13 +294,15 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       };
     }
 
-    if (style) {
-      const path = this.makeHighlightePlate(restruct, style, -4);
-
-      restruct.addReObjectPath(LayerMap.atom, this.visel, path);
-
-      return path;
+    if (!style) {
+      return;
     }
+
+    const path = this.makeHighlightePlate(restruct, style, -4);
+
+    restruct.addReObjectPath(LayerMap.atom, this.visel, path);
+
+    return path;
   }
 
   // Same coordinate transform as ReObject.prototype.getVBoxObj, but applied
@@ -329,7 +335,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     const ps1 = Scale.modelToCanvas(box.p0, restruct.render.options);
     const ps2 = Scale.modelToCanvas(box.p1, restruct.render.options);
     const width = ps2.x - ps1.x;
-    const height = fontszInPx * 1.23;
+    const height = ps2.y - ps1.y;
     return paper.rect(
       ps1.x - padding,
       ps1.y - padding,
@@ -352,7 +358,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
   getSelectionContour(render: Render, highlightPadding = 0) {
     const hasLabel =
-      (this.a.pseudo?.length > 1 && !getQueryAttrsText(this)) ||
+      (this.a.pseudo?.length > 1 && !getQueryAttributesText(this)) ||
       (this.showLabel && this.a.implicitH !== 0) ||
       this.a.atomList !== null;
 
@@ -383,14 +389,12 @@ class ReAtom extends ReObject implements ReBondEndpoint {
   ) => {
     const atom = this.a;
     const { render } = restruct;
-    if (this.isPlateShouldBeHidden(atom, render)) {
-      return null;
-    }
-
-    return this.getSelectionContour(render, highlightPadding).attr(style);
+    return this.isPlateShouldBeHidden(atom, render)
+      ? null
+      : this.getSelectionContour(render, highlightPadding).attr(style);
   };
 
-  makeHoverPlate(render: Render, drawOutline = true) {
+  makeHoverPlate(render: Render, shouldDrawOutline = true) {
     const atom = this.a;
     const { options } = render;
     if (this.isPlateShouldBeHidden(atom, render)) {
@@ -398,7 +402,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     }
 
     return this.getSelectionContour(render).attr(
-      drawOutline
+      shouldDrawOutline
         ? options.hoverStyle
         : { fill: options.hoverStyle.fill, stroke: 'none' },
     );
@@ -409,10 +413,9 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     const { render } = restruct;
     const { options } = render;
 
-    if (this.isPlateShouldBeHidden(atom, render)) {
-      return null;
-    }
-    return this.getSelectionContour(render).attr(options.selectionStyle);
+    return this.isPlateShouldBeHidden(atom, render)
+      ? null
+      : this.getSelectionContour(render).attr(options.selectionStyle);
   }
 
   // Keep atom available in DOM for tests even when the label is hidden
@@ -438,56 +441,56 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     return invisibleAtomTarget;
   }
 
-  private isNeedShiftForCharge(showCharge: boolean, bondLength: number) {
+  private isNeedShiftForCharge(shouldShowCharge: boolean, bondLength: number) {
     const MIN_BOND_LENGTH = 24;
     const isBondLengthTooShort = bondLength <= MIN_BOND_LENGTH;
     const hasCharge = this.a.charge !== null && this.a.charge !== 0;
-    return showCharge && isBondLengthTooShort && hasCharge;
+    return shouldShowCharge && isBondLengthTooShort && hasCharge;
   }
 
   private getRatio(
     renderOptions: RenderOptions,
-    bondLen: number | null,
+    bondLength: number | null,
   ): number {
     const DEFAULT_BOND_LENGTH = 40;
     const DEFAULT_SUB_FONT_SIZE = 13;
     const subFontSize = renderOptions.fontszsubInPx ?? DEFAULT_SUB_FONT_SIZE;
-    if (!bondLen) return 1;
-    const showCharge = renderOptions.showCharge;
+    if (!bondLength) return 1;
+    const shouldShowCharge = renderOptions.showCharge;
 
-    const isNeedShift = this.isNeedShiftForCharge(showCharge, bondLen);
+    const isNeedShift = this.isNeedShiftForCharge(shouldShowCharge, bondLength);
 
     if (!isNeedShift) {
       return 1;
     }
 
     const DEFAULT_PROPORTION = DEFAULT_BOND_LENGTH / DEFAULT_SUB_FONT_SIZE;
-    const currentProportion = bondLen / subFontSize;
+    const currentProportion = bondLength / subFontSize;
     const ratio = currentProportion / DEFAULT_PROPORTION;
     return ratio;
   }
 
   /**
-   * if atom is rendered as Abbreviation: O, NH, ...
-   * In this case we need to shift the bond render start position to free space for Atom,
-   * same for the Attachment point
-   */
+  if atom is rendered as Abbreviation: O, NH, ...
+  In this case we need to shift the bond render start position to free space for Atom,
+  same for the Attachment point
+  */
   getShiftedSegmentPosition(
     renderOptions: RenderOptions,
     direction: Vec2,
     _atomPosition?: Vec2,
-    bondLen: number | null = null,
+    bondLength: number | null = null,
   ): Vec2 {
     const atomPosition = Scale.modelToCanvas(
       _atomPosition ?? this.a.pp,
       renderOptions,
     );
     let atomSymbolShift = 0;
-    const exts = this.visel.exts;
-    const ratio = this.getRatio(renderOptions, bondLen);
-    for (const ext of exts) {
-      const box = ext.translate(atomPosition);
-      const shiftRayBox = util.shiftRayBox(atomPosition, direction, box);
+    const extensions = this.visel.exts;
+    const ratio = this.getRatio(renderOptions, bondLength);
+    for (const extension of extensions) {
+      const box = extension.translate(atomPosition);
+      const shiftRayBox = utility.shiftRayBox(atomPosition, direction, box);
       const shift = shiftRayBox * ratio;
       atomSymbolShift = Math.max(atomSymbolShift, shift);
     }
@@ -497,19 +500,20 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     // larger than the bond itself, pushing the endpoint past the other atom
     // and making the bond look detached from the structure (#3508). Never
     // consume more than half the bond, so the two endpoints can't cross.
-    if (bondLen) {
-      const maxShift = Math.max(bondLen / 2 - 3 * renderOptions.lineWidth, 0);
+    if (bondLength) {
+      const maxShift = Math.max(
+        bondLength / 2 - 3 * renderOptions.lineWidth,
+        0,
+      );
       atomSymbolShift = Math.min(atomSymbolShift, maxShift);
     }
 
-    if (atomSymbolShift > 0) {
-      return atomPosition.addScaled(
-        direction,
-        atomSymbolShift + 3 * renderOptions.lineWidth,
-      );
-    } else {
-      return atomPosition;
-    }
+    return atomSymbolShift > 0
+      ? atomPosition.addScaled(
+          direction,
+          atomSymbolShift + 3 * renderOptions.lineWidth,
+        )
+      : atomPosition;
   }
 
   hasAttachmentPoint(): boolean {
@@ -590,8 +594,8 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     let leftMargin = 0;
     let implh = 0;
     let isHydrogen = false;
-    let label: ElemAttr | undefined;
-    let index: ElemAttr | null = null;
+    let label: ElementAttribute | undefined;
+    let index: ElementAttribute | undefined;
 
     if (this.showLabel) {
       const data = buildLabel(this, render.paper, ps, options, aid, sgroup);
@@ -627,14 +631,14 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         'font-size': options.fontszsubInPx,
         fill: '#070',
       });
-      const rbb = util.relBox(path.getBBox());
+      const rbb = utility.relBox(path.getBBox());
       draw.recenterText(path, rbb);
       index = { text, path, rbb };
       restruct.addReObjectPath(LayerMap.indices, this.visel, index.path, ps);
     }
 
     if (this.showLabel) {
-      let hydroIndex: ElemAttr | null = null;
+      let hydroIndex: ElementAttribute | null = null;
       if (isHydrogen && implh > 0) {
         hydroIndex = showHydroIndex(this, render, implh, rightMargin);
         rightMargin += hydroIndex.rbb.width + delta;
@@ -673,6 +677,8 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         options.usageInMacromolecule === UsageInMacromolecule.BondPreview ||
         options.usageInMacromolecule ===
           UsageInMacromolecule.MonomerConnectionsModal ||
+        options.usageInMacromolecule ===
+          UsageInMacromolecule.InsertionConnectionsModal ||
         (options.usageInMacromolecule === undefined && !sgroup);
       // can not use Atom.isSuperatomLeavingGroupAtom here, because in preview model there is no sgroups
       const isLeavingGroupAtom =
@@ -682,10 +688,10 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
       if (
         !isHydrogen &&
-        !this.a.alias &&
+        !shouldHideHydrogenInPreview &&
         implh > 0 &&
-        displayHydrogen(struct, this, options.showHydrogenLabels) &&
-        !shouldHideHydrogenInPreview
+        !this.a.alias &&
+        shouldDisplayHydrogen(struct, this, options.showHydrogenLabels)
       ) {
         const data = showHydrogen(this, render, implh, {
           hydroIndex,
@@ -703,7 +709,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
           ps,
           true,
         );
-        if (hydroIndex != null) {
+        if (hydroIndex != undefined) {
           restruct.addReObjectPath(
             LayerMap.data,
             this.visel,
@@ -776,9 +782,9 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       const aid = struct.atoms.keyOf(this.a);
 
       if (aid !== null) {
-        const [attachmentAtoms, leavingGroups] = Array.from(
-          assignedAttachmentPoints.values(),
-        ).reduce(
+        const [attachmentAtoms, leavingGroups] = [
+          ...assignedAttachmentPoints.values(),
+        ].reduce(
           (acc, currentPair) => {
             const attachmentAtomId = currentPair[0];
             acc[0].add(attachmentAtomId);
@@ -819,13 +825,13 @@ class ReAtom extends ReObject implements ReBondEndpoint {
           restruct.addReObjectPath(LayerMap.atom, this.visel, path);
         }
 
-        const attachmentPointName = Array.from(
-          assignedAttachmentPoints.keys(),
-        ).find((key) => {
-          const atomsPair = assignedAttachmentPoints.get(key);
-          assert(atomsPair);
-          return atomsPair[1] === aid;
-        });
+        const attachmentPointName = [...assignedAttachmentPoints.keys()].find(
+          (key) => {
+            const atomsPair = assignedAttachmentPoints.get(key);
+            assert(atomsPair);
+            return atomsPair[1] === aid;
+          },
+        );
 
         if (attachmentPointName) {
           const atomsPair = assignedAttachmentPoints.get(attachmentPointName);
@@ -919,9 +925,9 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               assert(render.monomerCreationState);
 
               if (
+                isProblematic ||
                 render.monomerCreationState.clickedAttachmentPoint ===
-                  attachmentPointName ||
-                isProblematic
+                  attachmentPointName
               ) {
                 return;
               }
@@ -929,7 +935,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               background.attr({ opacity: 1 });
               rLabelElement.attr({ fill: '#ffffff' });
 
-              window.dispatchEvent(
+              globalThis.dispatchEvent(
                 new CustomEvent<AttachmentPointName>(
                   'highlightAttachmentPointControls',
                   {
@@ -943,9 +949,9 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               assert(render.monomerCreationState);
 
               if (
+                isProblematic ||
                 render.monomerCreationState.clickedAttachmentPoint ===
-                  attachmentPointName ||
-                isProblematic
+                  attachmentPointName
               ) {
                 return;
               }
@@ -953,7 +959,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               background.attr({ opacity: 0 });
               rLabelElement.attr({ fill: '#333333' });
 
-              window.dispatchEvent(
+              globalThis.dispatchEvent(
                 new CustomEvent<AttachmentPointName>(
                   'resetHighlightAttachmentPointControls',
                   {
@@ -994,9 +1000,9 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         // the connection atom, same visual style as regular attachment atoms
         // but without an R-label. Hover syncs with the panel row.
         if (connectionAttachmentPoints) {
-          const isConnectionAtom = Array.from(
-            connectionAttachmentPoints.values(),
-          ).some(([connectionAtomId]) => connectionAtomId === aid);
+          const isConnectionAtom = [
+            ...connectionAttachmentPoints.values(),
+          ].some(([connectionAtomId]) => connectionAtomId === aid);
 
           if (isConnectionAtom && !problematicAtoms?.has(aid)) {
             // Draw the same blue outline ring used for regular attachment atoms
@@ -1021,9 +1027,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
             });
 
             // Find the AP name(s) for this connection atom to drive panel sync
-            const connectionApNames = Array.from(
-              connectionAttachmentPoints.entries(),
-            )
+            const connectionApNames = [...connectionAttachmentPoints.entries()]
               .filter(([, [caid]]) => caid === aid)
               .map(([apName]) => apName);
 
@@ -1031,7 +1035,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               () => {
                 hitArea.attr({ opacity: 0.15 });
                 connectionApNames.forEach((apName) => {
-                  window.dispatchEvent(
+                  globalThis.dispatchEvent(
                     new CustomEvent<AttachmentPointName>(
                       'highlightAttachmentPointControls',
                       { detail: apName },
@@ -1042,7 +1046,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               () => {
                 hitArea.attr({ opacity: 0 });
                 connectionApNames.forEach((apName) => {
-                  window.dispatchEvent(
+                  globalThis.dispatchEvent(
                     new CustomEvent<AttachmentPointName>(
                       'resetHighlightAttachmentPointControls',
                       { detail: apName },
@@ -1077,7 +1081,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     const aamText = getAamText(this);
     const customQueryText = checkIsSmartPropertiesExist(this.a)
       ? getOnlyQueryAttributesCustomQuery(this.a)
-      : getQueryAttrsText(this);
+      : getQueryAttributesText(this);
     let shortenCustomQueryText = customQueryText;
     let customQueryTooltipText: string | undefined;
 
@@ -1095,18 +1099,14 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     // TODO: fragment should not be null
     const fragment = restruct.molecule.frags.get(fragmentId);
 
-    const displayStereoLabel = shouldDisplayStereoLabel(
+    const shouldShowStereoLabel = shouldDisplayStereoLabel(
       stereoLabel,
       options.stereoLabelStyle,
       options.ignoreChiralFlag,
       fragment?.enhancedStereoFlag,
     );
 
-    let text = '';
-
-    if (displayStereoLabel) {
-      text = `${stereoLabel}\n`;
-    }
+    let text = shouldShowStereoLabel ? `${stereoLabel}\n` : '';
 
     if (shortenCustomQueryText.length > 0) {
       text += `${shortenCustomQueryText}\n`;
@@ -1117,12 +1117,12 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     }
 
     if (text.length > 0) {
-      const elem = Elements.get(this.a.label);
+      const element = Elements.get(this.a.label);
       const aamPath = render.paper.text(ps.x, ps.y, text).attr({
         font: options.font,
         'font-size': options.fontszsubInPx,
         fill:
-          options.atomColoring && elem
+          element && options.atomColoring
             ? ElementColor[this.a.label]
             : DEFAULT_ATOM_COLOR,
       });
@@ -1132,22 +1132,29 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         // text -> tspan
         const color = getStereoAtomColor(render.options, stereoLabel);
         if (color !== undefined) {
-          aamPath.node.childNodes[0].setAttribute('fill', color);
+          aamPath.node.firstChild.setAttribute('fill', color);
         }
         const opacity = getStereoAtomOpacity(render.options, stereoLabel);
-        aamPath.node.childNodes[0].setAttribute('fill-opacity', opacity);
+        aamPath.node.firstChild.setAttribute('fill-opacity', opacity);
       }
-      const aamBox = util.relBox(aamPath.getBBox());
+      const aamBox = utility.relBox(aamPath.getBBox());
       draw.recenterText(aamPath, aamBox);
       const visel = this.visel;
       let t = 3;
-      let dir = this.bisectLargestSector(restruct.molecule);
+      let direction = this.bisectLargestSector(restruct.molecule);
       // estimate the shift to clear the atom label
-      for (const ext of visel.exts) {
-        t = Math.max(t, util.shiftRayBox(ps, dir, ext.translate(ps)));
+      for (const extension of visel.exts) {
+        t = Math.max(
+          t,
+          utility.shiftRayBox(ps, direction, extension.translate(ps)),
+        );
       }
       // estimate the shift backwards to account for the size of the aam/query text box itself
-      t += util.shiftRayBox(ps, dir.negated(), Box2Abs.fromRelBox(aamBox));
+      t += utility.shiftRayBox(
+        ps,
+        direction.negated(),
+        Box2Abs.fromRelBox(aamBox),
+      );
 
       let perpShift = new Vec2(0, 0);
 
@@ -1158,7 +1165,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       ) {
         perpShift = computeLateralApLabelShift(
           ps,
-          dir,
+          direction,
           8 + t,
           aamBox.width,
           aamBox.height,
@@ -1167,12 +1174,12 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         );
       }
 
-      dir = dir.scaled(8 + t);
+      direction = direction.scaled(8 + t);
       pathAndRBoxTranslate(
         aamPath,
         aamBox,
-        dir.x + perpShift.x,
-        dir.y + perpShift.y,
+        direction.x + perpShift.x,
+        direction.y + perpShift.y,
       );
       restruct.addReObjectPath(LayerMap.data, this.visel, aamPath, ps, true);
 
@@ -1185,20 +1192,22 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     const highlights = restruct.molecule.highlights;
     let isHighlighted = false;
     let highlightColor = '';
-    let highlightOutline = false;
+    let hasHighlightOutline = false;
     highlights.forEach((highlight) => {
       const hasCurrentHighlight = highlight.atoms?.includes(aid);
       isHighlighted = isHighlighted || hasCurrentHighlight;
-      if (hasCurrentHighlight) {
-        highlightColor = highlight.color;
-        highlightOutline = highlight.outline;
+      if (!hasCurrentHighlight) {
+        return;
       }
+
+      highlightColor = highlight.color;
+      hasHighlightOutline = highlight.outline;
     });
 
     // Drawing highlight. Outline highlights (#9441) are drawn as a single
     // merged contour by ReStruct.showHighlightOutlines, so skip them here;
     // only filled (active-tab) highlights are drawn per-atom.
-    if (isHighlighted && !highlightOutline) {
+    if (isHighlighted && !hasHighlightOutline) {
       const style: RenderOptionStyles = {
         fill: highlightColor,
         stroke: 'none',
@@ -1233,19 +1242,19 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
       const cipGroup = paper.set();
       cipGroup.push(rect, cipText);
-      const cipGroupRelBox = util.relBox(cipGroup.getBBox());
+      const cipGroupRelativeBox = utility.relBox(cipGroup.getBBox());
 
       let baseDistance = 3;
       const direction = this.bisectLargestSector(render.ctab.molecule);
-      for (const ext of this.visel.exts) {
+      for (const extension of this.visel.exts) {
         baseDistance = Math.max(
           baseDistance,
-          util.shiftRayBox(ps, direction, ext.translate(ps)),
+          utility.shiftRayBox(ps, direction, extension.translate(ps)),
         );
       }
       const shiftDistance =
         baseDistance +
-        util.shiftRayBox(
+        utility.shiftRayBox(
           ps,
           direction.negated(),
           Box2Abs.fromRelBox(cipTextBBox),
@@ -1253,7 +1262,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       const shiftVector = direction.scaled(3 + shiftDistance);
       pathAndRBoxTranslate(
         cipGroup,
-        cipGroupRelBox,
+        cipGroupRelativeBox,
         shiftVector.x,
         shiftVector.y,
       );
@@ -1411,7 +1420,14 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         largeAngles.push(angles[(index + 1) % angles.length] - angle);
       }
     }
-    largeAngles.push(angles[0] - angles[angles.length - 1] + 2 * Math.PI);
+    const firstAngle = angles.at(0);
+    const lastAngle = angles.at(-1);
+
+    if (firstAngle === undefined || lastAngle === undefined) {
+      return { neighborAngle: -Math.PI / 2, largestAngle: 0 };
+    }
+
+    largeAngles.push(firstAngle - lastAngle + 2 * Math.PI);
     let largestAngle = 0;
     let neighborAngle = -Math.PI / 2;
     for (const [index, angle] of angles.entries()) {
@@ -1436,15 +1452,11 @@ function getStereoAtomColor(
   options: RenderOptions,
   stereoLabel: string | null | undefined,
 ): string | undefined {
-  if (
-    !stereoLabel ||
+  return !stereoLabel ||
     options.colorStereogenicCenters === StereoColoringType.Off ||
     options.colorStereogenicCenters === StereoColoringType.BondsOnly
-  ) {
-    return DEFAULT_STEREO_COLOR;
-  }
-
-  return getColorFromStereoLabel(options, stereoLabel);
+    ? DEFAULT_STEREO_COLOR
+    : getColorFromStereoLabel(options, stereoLabel);
 }
 
 export function getColorFromStereoLabel(
@@ -1454,35 +1466,36 @@ export function getColorFromStereoLabel(
   const stereoLabelType = stereoLabel.match(/\D+/g)?.[0] ?? '';
 
   switch (stereoLabelType) {
-    case StereoLabel.And:
+    case StereoLabel.And: {
       return options.colorOfAndCenters ?? DEFAULT_STEREO_COLOR;
-    case StereoLabel.Or:
+    }
+    case StereoLabel.Or: {
       return options.colorOfOrCenters ?? DEFAULT_STEREO_COLOR;
-    case StereoLabel.Abs:
+    }
+    case StereoLabel.Abs: {
       return options.colorOfAbsoluteCenters;
-    default:
+    }
+    default: {
       return DEFAULT_STEREO_COLOR;
+    }
   }
 }
 
 function getStereoAtomOpacity(options: RenderOptions, stereoLabel: string) {
   const stereoLabelType = stereoLabel.match(/\D+/g)?.[0] ?? '';
   const stereoLabelNumber = +stereoLabel.replace(stereoLabelType, '');
-  if (
-    !options.autoFadeOfStereoLabels ||
+  return !options.autoFadeOfStereoLabels ||
     stereoLabelType === StereoLabel.Abs ||
     options.colorStereogenicCenters === StereoColoringType.Off ||
     options.colorStereogenicCenters === StereoColoringType.BondsOnly
-  ) {
-    return 1;
-  }
-  return Math.max(1 - (stereoLabelNumber - 1) / 10, StereoLabelMinOpacity);
+    ? 1
+    : Math.max(1 - (stereoLabelNumber - 1) / 10, StereoLabelMinOpacity);
 }
 
 function shouldDisplayStereoLabel(
   stereoLabel: string | null | undefined,
   labelStyle: StereoLabelStyleType | undefined,
-  ignoreChiralFlag: boolean | undefined,
+  shouldIgnoreChiralFlag: boolean | undefined,
   flag: StereoFlag | undefined,
 ): boolean {
   if (!stereoLabel) {
@@ -1491,28 +1504,33 @@ function shouldDisplayStereoLabel(
 
   const stereoLabelType = stereoLabel.match(/\D+/g)?.[0] ?? '';
 
-  if (ignoreChiralFlag && stereoLabelType === StereoLabel.Abs) {
+  if (shouldIgnoreChiralFlag && stereoLabelType === StereoLabel.Abs) {
     return false;
   }
-  if (ignoreChiralFlag && stereoLabelType !== StereoLabel.Abs) {
+  if (shouldIgnoreChiralFlag && stereoLabelType !== StereoLabel.Abs) {
     return true;
   }
 
   switch (labelStyle) {
-    case StereoLabelStyleType.Off:
+    case StereoLabelStyleType.Off: {
       return false;
-    case StereoLabelStyleType.On:
+    }
+    case StereoLabelStyleType.On: {
       return true;
-    case StereoLabelStyleType.Classic:
+    }
+    case StereoLabelStyleType.Classic: {
       return !!(
         flag === StereoFlag.Mixed || stereoLabelType === StereoLabel.Or
       );
-    case StereoLabelStyleType.IUPAC:
+    }
+    case StereoLabelStyleType.IUPAC: {
       return !!(
         flag === StereoFlag.Mixed && stereoLabelType !== StereoLabel.Abs
       );
-    default:
+    }
+    default: {
       return true;
+    }
   }
 }
 
@@ -1539,20 +1557,20 @@ function isLabelVisible(
     restruct.molecule,
     atom,
   );
-  const visibleTerminal =
+  const isTerminalVisible =
     options.showHydrogenLabels !== ShowHydrogenLabels.Off &&
     options.showHydrogenLabels !== ShowHydrogenLabels.Hetero;
 
-  const neighborsLength =
+  const hasVisibleTerminalLabel =
     visibleNeighbors.length === 0 ||
-    (visibleNeighbors.length < 2 && visibleTerminal);
+    (visibleNeighbors.length < 2 && isTerminalVisible);
 
   if (isAttachmentPointAtom && isCarbon) {
     return false;
   }
 
-  const shouldBeVisible =
-    neighborsLength ||
+  const labelVisibilityCondition =
+    hasVisibleTerminalLabel ||
     options.carbonExplicitly ||
     options.showHydrogenLabels === ShowHydrogenLabels.On ||
     atom.a.alias ||
@@ -1565,7 +1583,7 @@ function isLabelVisible(
     (atom.a.badConn && options.showValenceWarnings) ||
     atom.a.label.toLowerCase() !== 'c';
 
-  if (shouldBeVisible) return true;
+  if (labelVisibilityCondition) return true;
 
   if (visibleNeighbors.length === 2) {
     const nei1 = visibleNeighbors[0];
@@ -1577,12 +1595,12 @@ function isLabelVisible(
     const bond2 = restruct.bonds.get(hb2.bid);
     if (!bond1 || !bond2) return false;
 
-    const sameNotStereo =
+    const hasSameNonStereoBonds =
       bond1.b.type === bond2.b.type &&
       bond1.b.stereo === Bond.PATTERN.STEREO.NONE &&
       bond2.b.stereo === Bond.PATTERN.STEREO.NONE;
 
-    if (sameNotStereo && Math.abs(Vec2.cross(hb1.dir, hb2.dir)) < 0.2) {
+    if (hasSameNonStereoBonds && Math.abs(Vec2.cross(hb1.dir, hb2.dir)) < 0.2) {
       return true;
     }
   }
@@ -1590,7 +1608,7 @@ function isLabelVisible(
   return false;
 }
 
-function displayHydrogen(
+function shouldDisplayHydrogen(
   struct: Struct,
   atom: ReAtom,
   hydrogenLabels: ShowHydrogenLabels,
@@ -1623,9 +1641,9 @@ function shouldHydrogenBeOnLeft(struct: Struct, atom: ReAtom) {
   if (visibleNeighbors.length === 1) {
     const neighbor = visibleNeighbors[0];
     const neighborHalfBond = struct.halfBonds.get(neighbor);
-    const neighborDirX = neighborHalfBond?.dir.x ?? 0;
+    const neighborDirectionX = neighborHalfBond?.dir.x ?? 0;
 
-    return neighborDirX > 0;
+    return neighborDirectionX > 0;
   }
 
   return false;
@@ -1653,10 +1671,21 @@ function getOnlyQueryAttributesCustomQuery(atom: Atom) {
 
 function addTooltip(node: SVGElement, text: string) {
   const tooltip = text.split(/(?<=[;,])/).join(' ');
-  (node.childNodes[0] as SVGElement).setAttribute(
-    'data-tooltip',
-    util.escapeHtml(tooltip),
-  );
+  (node.firstChild as SVGElement).dataset.tooltip = utility.escapeHtml(tooltip);
+}
+
+// Below 100% zoom, browsers round text metrics to whole screen pixels, which
+// inflates the measured size of labels drawn while zoomed out. Measure them
+// without hinting so the layout matches the one drawn at 100%.
+function getTextRelBox(path: Element, options: RenderOptions) {
+  if (options.zoom >= 1) {
+    return utility.relBox(path.getBBox());
+  }
+
+  path.node.setAttribute('text-rendering', 'geometricPrecision');
+  const rbb = utility.relBox(path.getBBox());
+  path.node.removeAttribute('text-rendering');
+  return rbb;
 }
 
 function buildLabel(
@@ -1669,10 +1698,10 @@ function buildLabel(
 ): {
   rightMargin: number;
   leftMargin: number;
-  label: ElemAttr;
+  label: ElementAttribute;
 } {
   const {
-    atomColoring,
+    atomColoring: shouldColorAtoms,
     font,
     fontszInPx,
     currentlySelectedMonomerAttachmentPoint,
@@ -1686,7 +1715,7 @@ function buildLabel(
 
   if (text === atom.a.label) {
     const element = Elements.get(text);
-    if (atomColoring && element) {
+    if (shouldColorAtoms && element) {
       atom.color = ElementColor[text] ?? DEFAULT_ATOM_COLOR;
     }
   }
@@ -1698,7 +1727,7 @@ function buildLabel(
   const isMonomerAttachmentPointUsed =
     connectedMonomerAttachmentPoints?.includes(text) ?? false;
 
-  const { color, fill, stroke } = util.useLabelStyles(
+  const { color, fill, stroke } = utility.useLabelStyles(
     isMonomerAttachmentPointSelected,
     isMonomerAttachmentPointUsed,
     usageInMacromolecule ?? UsageInMacromolecule.MonomerConnectionsModal,
@@ -1747,10 +1776,10 @@ function buildLabel(
     addTooltip(path.node, tooltip);
   }
 
-  const rbb = util.relBox(path.getBBox());
+  const rbb = getTextRelBox(path, options);
   draw.recenterText(path, rbb);
-  let rightMargin = (rbb.width / 2) * Math.min(options.zoom, 1);
-  let leftMargin = (-rbb.width / 2) * Math.min(options.zoom, 1);
+  let rightMargin = rbb.width / 2;
+  let leftMargin = -rbb.width / 2;
 
   if (atom.a.atomList !== null) {
     const xShift =
@@ -1760,7 +1789,7 @@ function buildLabel(
     leftMargin += xShift;
   }
 
-  const label: ElemAttr = { text, path, rbb, background };
+  const label: ElementAttribute = { text, path, rbb, background };
   atom.label = label;
   return { label, rightMargin, leftMargin };
 }
@@ -1797,21 +1826,17 @@ function getLabelText(
     atom.rglabel !== null &&
     sgroup instanceof MonomerMicromolecule
   ) {
-    const isExpandMode = options?.usageInMacromolecule === undefined && sgroup;
+    const expandedSgroup =
+      options?.usageInMacromolecule === undefined && sgroup;
 
-    if (isExpandMode) {
+    if (expandedSgroup) {
       return atom.label;
     }
   }
 
   if (atom.label && atom.rglabel !== null) {
-    let text = '';
-    const rglabelNum = atom.rglabel as unknown as number;
-    for (let rgi = 0; rgi < 32; rgi++) {
-      if (rglabelNum & (1 << rgi)) {
-        text += 'R' + (rgi + 1).toString();
-      }
-    }
+    const rglabelNumber = atom.rglabel as unknown as number;
+    let text = getRGroupAtomLabel(rglabelNumber);
     if (
       sgroup instanceof MonomerMicromolecule &&
       Atom.isSuperatomLeavingGroupAtom(sgroup, atomId)
@@ -1828,7 +1853,7 @@ function showHydroIndex(
   render: Render,
   implh: number,
   rightMargin: number,
-): ElemAttr {
+): ElementAttribute {
   const ps = Scale.modelToCanvas(atom.a.pp, render.options);
   const options = render.options;
   const delta = 0.5 * options.lineWidth;
@@ -1838,7 +1863,7 @@ function showHydroIndex(
     'font-size': options.fontszsubInPx,
     fill: atom.color,
   });
-  const rbb = util.relBox(path.getBBox());
+  const rbb = getTextRelBox(path, options);
   draw.recenterText(path, rbb);
   const labelHeight = atom.label?.rbb.height ?? 0;
 
@@ -1852,14 +1877,17 @@ function showHydroIndex(
   return { text, path, rbb };
 }
 
-function showRadical(atom: ReAtom, render: Render): Omit<ElemAttr, 'text'> {
+function showRadical(
+  atom: ReAtom,
+  render: Render,
+): Omit<ElementAttribute, 'text'> {
   const ps: Vec2 = Scale.modelToCanvas(atom.a.pp, render.options);
   const options = render.options;
   const paper = render.paper;
   let path = paper.set();
   let hshift: number;
   switch (atom.a.radical) {
-    case 1:
+    case 1: {
       path = paper.set();
       hshift = 1.6 * options.lineWidth;
       path.push(
@@ -1868,12 +1896,14 @@ function showRadical(atom: ReAtom, render: Render): Omit<ElemAttr, 'text'> {
       );
       path.attr('fill', atom.color);
       break;
-    case 2:
+    }
+    case 2: {
       path = paper.set();
       path.push(draw.radicalBullet(paper, ps, options));
       path.attr('fill', atom.color);
       break;
-    case 3:
+    }
+    case 3: {
       path = paper.set();
       hshift = 1.6 * options.lineWidth;
       path.push(
@@ -1882,10 +1912,12 @@ function showRadical(atom: ReAtom, render: Render): Omit<ElemAttr, 'text'> {
       );
       path.attr('stroke', atom.color);
       break;
-    default:
+    }
+    default: {
       break;
+    }
   }
-  const rbb = util.relBox(path.getBBox());
+  const rbb = utility.relBox(path.getBBox());
   const labelHeight = atom.label?.rbb.height ?? 0;
   let vshift = -0.5 * (labelHeight + rbb.height);
   if (atom.a.radical === 3) vshift -= options.lineWidth / 2;
@@ -1897,7 +1929,7 @@ function showIsotope(
   atom: ReAtom,
   render: Render,
   leftMargin: number,
-): ElemAttr {
+): ElementAttribute {
   const ps = Scale.modelToCanvas(atom.a.pp, render.options);
   const options = render.options;
   const delta = 0.5 * options.lineWidth;
@@ -1907,7 +1939,7 @@ function showIsotope(
     'font-size': options.fontszsubInPx,
     fill: atom.color,
   });
-  const rbb = util.relBox(path.getBBox());
+  const rbb = getTextRelBox(path, options);
   draw.recenterText(path, rbb);
 
   pathAndRBoxTranslate(
@@ -1924,7 +1956,7 @@ function showCharge(
   atom: ReAtom,
   render: Render,
   rightMargin: number,
-): ElemAttr {
+): ElementAttribute {
   const ps = Scale.modelToCanvas(atom.a.pp, render.options);
   const options = render.options;
   const delta = 0.5 * options.lineWidth;
@@ -1940,7 +1972,7 @@ function showCharge(
     'font-size': options.fontszsubInPx,
     fill: atom.color,
   });
-  const rbb = util.relBox(path.getBBox());
+  const rbb = getTextRelBox(path, options);
   draw.recenterText(path, rbb);
 
   pathAndRBoxTranslate(
@@ -1957,7 +1989,7 @@ function showExplicitValence(
   atom: ReAtom,
   render: Render,
   rightMargin: number,
-): ElemAttr {
+): ElementAttribute {
   const ps = Scale.modelToCanvas(atom.a.pp, render.options);
   const options = render.options;
   const delta = 0.5 * options.lineWidth;
@@ -1971,7 +2003,7 @@ function showExplicitValence(
     'font-size': options.fontszsubInPx,
     fill: atom.color,
   });
-  const rbb = util.relBox(path.getBBox());
+  const rbb = getTextRelBox(path, options);
   draw.recenterText(path, rbb);
 
   pathAndRBoxTranslate(
@@ -1989,18 +2021,18 @@ function showHydrogen(
   render: Render,
   implh: number,
   data: {
-    hydroIndex: ElemAttr | null;
+    hydroIndex: ElementAttribute | null;
     rightMargin: number;
     leftMargin: number;
   },
 ): {
-  hydrogen: ElemAttr;
-  hydroIndex: ElemAttr | null;
+  hydrogen: ElementAttribute;
+  hydroIndex: ElementAttribute | null;
   rightMargin: number;
   leftMargin: number;
 } {
-  let hydroIndex: ElemAttr | null = data.hydroIndex;
-  const hydrogenLeft = atom.hydrogenOnTheLeft;
+  let hydroIndex: ElementAttribute | null = data.hydroIndex;
+  const isHydrogenOnLeft = atom.hydrogenOnTheLeft;
   const ps = Scale.modelToCanvas(atom.a.pp, render.options);
   const options = render.options;
   const delta = 0.5 * options.lineWidth;
@@ -2010,9 +2042,9 @@ function showHydrogen(
     'font-size': options.fontszInPx,
     fill: atom.color,
   });
-  const hydrogenRbb = util.relBox(hydrogenPath.getBBox());
+  const hydrogenRbb = getTextRelBox(hydrogenPath, options);
   draw.recenterText(hydrogenPath, hydrogenRbb);
-  if (!hydrogenLeft) {
+  if (!isHydrogenOnLeft) {
     pathAndRBoxTranslate(
       hydrogenPath,
       hydrogenRbb,
@@ -2028,27 +2060,25 @@ function showHydrogen(
       'font-size': options.fontszsubInPx,
       fill: atom.color,
     });
-    const hydroIndexRbb = util.relBox(hydroIndexPath.getBBox());
+    const hydroIndexRbb = getTextRelBox(hydroIndexPath, options);
     draw.recenterText(hydroIndexPath, hydroIndexRbb);
     hydroIndex = {
       text: hydroIndexText,
       path: hydroIndexPath,
       rbb: hydroIndexRbb,
     };
-    if (!hydrogenLeft) {
+    if (!isHydrogenOnLeft) {
       pathAndRBoxTranslate(
         hydroIndexPath,
         hydroIndexRbb,
-        data.rightMargin +
-          0.15 * hydroIndexRbb.width * Math.min(options.zoom, 1) +
-          delta,
+        data.rightMargin + 0.15 * hydroIndexRbb.width + delta,
         0.2 * (atom.label?.rbb.height ?? 0),
       );
       data.rightMargin += hydroIndexRbb.width + delta;
     }
   }
-  if (hydrogenLeft) {
-    if (hydroIndex != null) {
+  if (isHydrogenOnLeft) {
+    if (hydroIndex != undefined) {
       pathAndRBoxTranslate(
         hydroIndex.path,
         hydroIndex.rbb,
@@ -2060,16 +2090,12 @@ function showHydrogen(
     pathAndRBoxTranslate(
       hydrogenPath,
       hydrogenRbb,
-      data.leftMargin -
-        0.4 *
-          hydrogenRbb.width *
-          (implh > 1 && options.zoom < 1 ? options.zoom : 1) -
-        delta,
+      data.leftMargin - 0.4 * hydrogenRbb.width - delta,
       0,
     );
     data.leftMargin -= hydrogenRbb.width + delta;
   }
-  const hydrogen: ElemAttr = {
+  const hydrogen: ElementAttribute = {
     text: hydrogenText,
     path: hydrogenPath,
     rbb: hydrogenRbb,
@@ -2082,7 +2108,7 @@ function showWarning(
   render: Render,
   leftMargin: number,
   rightMargin: number,
-): Omit<ElemAttr, 'text'> {
+): Omit<ElementAttribute, 'text'> {
   const ps = Scale.modelToCanvas(atom.a.pp, render.options);
   const delta = 0.5 * render.options.lineWidth;
   const labelHeight = atom.label?.rbb.height ?? 0;
@@ -2097,7 +2123,7 @@ function showWarning(
     )
     .attr(render.options.lineattr)
     .attr({ stroke: '#F00' });
-  const rbb = util.relBox(path.getBBox());
+  const rbb = utility.relBox(path.getBBox());
   return { path, rbb };
 }
 
@@ -2118,18 +2144,18 @@ function getAamText(atom: ReAtom) {
   return aamText;
 }
 
-function getRingBondCountAttrText(value: number) {
-  let attrText: string;
+function getRingBondCountAttributeText(value: number) {
+  let attributeText: string;
   if (value > 0) {
-    attrText = 'rb' + value.toString();
+    attributeText = 'rb' + value.toString();
   } else if (value === -1) {
-    attrText = 'rb0';
+    attributeText = 'rb0';
   } else if (value === -2) {
-    attrText = 'rb*';
+    attributeText = 'rb*';
   } else {
     throw new Error('Ring bond count invalid');
   }
-  return attrText;
+  return attributeText;
 }
 
 function getRingConnectivity(value: number) {
@@ -2152,28 +2178,28 @@ function getDegree(value: number) {
   }
 }
 
-function getSubstitutionCountAttrText(value: number) {
-  let attrText: string;
+function getSubstitutionCountAttributeText(value: number) {
+  let attributeText: string;
   if (value > 0) {
-    attrText = 's' + value.toString();
+    attributeText = 's' + value.toString();
   } else if (value === -1) {
-    attrText = 's0';
+    attributeText = 's0';
   } else if (value === -2) {
-    attrText = 's*';
+    attributeText = 's*';
   } else {
     throw new Error('Substitution count invalid');
   }
-  return attrText;
+  return attributeText;
 }
 
 type AtomCustomQueryValue = string | number | boolean;
 
 /**
- * Minimum shape required by getAtomCustomQuery.
- * Satisfied by both a full Atom instance (query-specific fields nested
- * under queryProperties) and the flat Redux form state produced by the
- * Atom dialog (those fields hoisted to top level by fromAtom).
- */
+Minimum shape required by getAtomCustomQuery.
+Satisfied by both a full Atom instance (query-specific fields nested
+under queryProperties) and the flat Redux form state produced by the
+Atom dialog (those fields hoisted to top level by fromAtom).
+*/
 type AtomQueryInput = Partial<
   Pick<
     Atom,
@@ -2191,9 +2217,9 @@ type AtomQueryInput = Partial<
 } & Partial<AtomQueryProperties>; // flat query fields (form state path)
 
 /**
- * Maps atom properties and SMARTS/query-specific atom fields to the textual
- * Molfile query attributes rendered by getAtomCustomQuery().
- */
+Maps atom properties and SMARTS/query-specific atom fields to the textual
+Molfile query attributes rendered by getAtomCustomQuery().
+*/
 type AtomCustomQueryPropertyName =
   | 'aromaticity'
   | 'charge'
@@ -2209,11 +2235,17 @@ type AtomCustomQueryPropertyName =
   | 'substitutionCount'
   | 'unsaturatedAtom';
 type AtomCustomQueryPattern = {
-  /** Atom property name used to determine whether the query attribute applies. */
+  /**
+  Atom property name used to determine whether the query attribute applies.
+  */
   propertyName: AtomCustomQueryPropertyName;
-  /** Reads the raw atom/query-property value before text normalization. */
+  /**
+  Reads the raw atom/query-property value before text normalization.
+  */
   getValue: (atom: AtomQueryInput) => AtomCustomQueryValue | null | undefined;
-  /** Converts a normalized value to its Molfile query attribute representation. */
+  /**
+  Converts a normalized value to its Molfile query attribute representation.
+  */
   format: (value: string) => string;
 };
 
@@ -2246,7 +2278,7 @@ const atomCustomQueryPatterns: readonly AtomCustomQueryPattern[] = [
             regExpResult[1] + regExpResult[3] + regExpResult[2],
           ).toString()
         : value;
-      return !charge.startsWith('-') ? `+${charge}` : charge;
+      return charge.startsWith('-') ? charge : `+${charge}`;
     },
   },
   {
@@ -2257,7 +2289,7 @@ const atomCustomQueryPatterns: readonly AtomCustomQueryPattern[] = [
   {
     propertyName: 'explicitValence',
     getValue: (atom) => atom.explicitValence,
-    format: (value) => (Number(value) !== -1 ? `v${value}` : ''),
+    format: (value) => (Number(value) === -1 ? '' : `v${value}`),
   },
   {
     propertyName: 'ringBondCount',
@@ -2338,17 +2370,17 @@ export function checkIsSmartPropertiesExist(atom: Atom) {
 
 export function getAtomCustomQuery(
   atom: AtomQueryInput,
-  includeOnlyQueryAttributes?: boolean,
+  shouldIncludeOnlyQueryAttributes?: boolean,
 ) {
-  let queryAttrsText = '';
+  let queryAttributesText = '';
 
   const addSemicolon = () => {
-    if (queryAttrsText.length > 0) queryAttrsText += ';';
+    if (queryAttributesText.length > 0) queryAttributesText += ';';
   };
 
   for (const { propertyName, getValue, format } of atomCustomQueryPatterns) {
     if (
-      includeOnlyQueryAttributes &&
+      shouldIncludeOnlyQueryAttributes &&
       EXCLUDED_QUERY_ATTRIBUTES.has(propertyName)
     ) {
       continue;
@@ -2359,42 +2391,42 @@ export function getAtomCustomQuery(
       continue;
     }
 
-    const attrText = format(String(value));
-    if (attrText) {
+    const attributeText = format(String(value));
+    if (attributeText) {
       addSemicolon();
     }
-    queryAttrsText += attrText;
+    queryAttributesText += attributeText;
   }
 
-  return queryAttrsText;
+  return queryAttributesText;
 }
 
-function getQueryAttrsText(atom: ReAtom): string {
-  let queryAttrsText = '';
+function getQueryAttributesText(atom: ReAtom): string {
+  let queryAttributesText = '';
 
   const addSemicolon = () => {
-    if (queryAttrsText.length > 0) queryAttrsText += ';';
+    if (queryAttributesText.length > 0) queryAttributesText += ';';
   };
 
   const { ringBondCount, substitutionCount, unsaturatedAtom, hCount } = atom.a;
 
   if (ringBondCount !== 0) {
-    queryAttrsText += getRingBondCountAttrText(ringBondCount);
+    queryAttributesText += getRingBondCountAttributeText(ringBondCount);
   }
   if (substitutionCount !== 0) {
     addSemicolon();
-    queryAttrsText += getSubstitutionCountAttrText(substitutionCount);
+    queryAttributesText += getSubstitutionCountAttributeText(substitutionCount);
   }
   if (unsaturatedAtom > 0) {
     addSemicolon();
-    if (unsaturatedAtom === 1) queryAttrsText += 'u';
+    if (unsaturatedAtom === 1) queryAttributesText += 'u';
     else throw new Error('Unsaturated atom invalid value');
   }
   if (hCount > 0) {
     addSemicolon();
-    queryAttrsText += 'H' + (hCount - 1).toString();
+    queryAttributesText += 'H' + (hCount - 1).toString();
   }
-  return queryAttrsText;
+  return queryAttributesText;
 }
 
 function pathAndRBoxTranslate(
@@ -2412,23 +2444,27 @@ function newVectorFromAngle(angle: number): Vec2 {
   return new Vec2(Math.cos(angle), Math.sin(angle));
 }
 
-/** Project an axis-aligned box onto AP-local along/perp axes. */
+/**
+Project an axis-aligned box onto AP-local along/perp axes.
+*/
 function projectBoxOnApAxes(
   W: number,
   H: number,
-  apDir: Vec2,
+  apDirection: Vec2,
 ): { halfAlong: number; halfPerp: number } {
-  const ax = Math.abs(apDir.x);
-  const ay = Math.abs(apDir.y);
+  const ax = Math.abs(apDirection.x);
+  const ay = Math.abs(apDirection.y);
   return {
     halfAlong: (W / 2) * ax + (H / 2) * ay,
     halfPerp: (W / 2) * ay + (H / 2) * ax,
   };
 }
 
-/** Count atom-relative visel extents that overlap the candidate canvas-space box. */
-function countExtOverlaps(
-  exts: Box2Abs[],
+/**
+Count atom-relative visel extents that overlap the candidate canvas-space box.
+*/
+function countExtensionOverlaps(
+  extensions: Box2Abs[],
   atomPos: Vec2,
   centerX: number,
   centerY: number,
@@ -2442,8 +2478,8 @@ function countExtOverlaps(
     centerY + H / 2,
   );
   let count = 0;
-  for (const ext of exts) {
-    const ab = ext.translate(atomPos);
+  for (const extension of extensions) {
+    const ab = extension.translate(atomPos);
     if (!(
       box.p1.x <= ab.p0.x ||
       box.p0.x >= ab.p1.x ||
@@ -2457,18 +2493,18 @@ function countExtOverlaps(
 }
 
 /**
- * Returns the perpendicular shift that moves a property label clear of the AP
- * wave glyph when the label's proposed placement overlaps the nominal AP area
- * (#3268).  Returns Vec2(0,0) when no shift is needed.
- */
+Returns the perpendicular shift that moves a property label clear of the AP
+wave glyph when the label's proposed placement overlaps the nominal AP area
+(#3268).  Returns Vec2(0,0) when no shift is needed.
+*/
 function computeLateralApLabelShift(
   atomPos: Vec2,
-  apDir: Vec2,
-  proposedAlongDist: number,
+  apDirection: Vec2,
+  proposedAlongDistribution: number,
   boxWidth: number,
   boxHeight: number,
   microModeScale: number,
-  viselExts: Box2Abs[],
+  viselExtensions: Box2Abs[],
 ): Vec2 {
   const waveHalfPerp = (AP_WAVE_HALF_PERP / AP_PATH_SCALE) * microModeScale;
   const waveFarAlong = (AP_WAVE_FAR_ALONG / AP_PATH_SCALE) * microModeScale;
@@ -2477,24 +2513,28 @@ function computeLateralApLabelShift(
   const { halfAlong, halfPerp } = projectBoxOnApAxes(
     boxWidth,
     boxHeight,
-    apDir,
+    apDirection,
   );
 
-  const intersectsAlong =
-    proposedAlongDist - halfAlong < nominalLength + waveFarAlong &&
-    proposedAlongDist + halfAlong > 0;
+  const hasLongitudinalIntersection =
+    proposedAlongDistribution - halfAlong < nominalLength + waveFarAlong &&
+    proposedAlongDistribution + halfAlong > 0;
 
-  if (!intersectsAlong || halfPerp === 0) return new Vec2(0, 0);
+  if (!hasLongitudinalIntersection || halfPerp === 0) return new Vec2(0, 0);
 
   const shiftMag = waveHalfPerp + halfPerp + 2;
-  const perpDir = new Vec2(-apDir.y, apDir.x);
+  const perpDirection = new Vec2(-apDirection.y, apDirection.x);
 
   const score = (sign: 1 | -1): number =>
-    countExtOverlaps(
-      viselExts,
+    countExtensionOverlaps(
+      viselExtensions,
       atomPos,
-      atomPos.x + apDir.x * proposedAlongDist + perpDir.x * sign * shiftMag,
-      atomPos.y + apDir.y * proposedAlongDist + perpDir.y * sign * shiftMag,
+      atomPos.x +
+        apDirection.x * proposedAlongDistribution +
+        perpDirection.x * sign * shiftMag,
+      atomPos.y +
+        apDirection.y * proposedAlongDistribution +
+        perpDirection.y * sign * shiftMag,
       boxWidth,
       boxHeight,
     );
@@ -2502,7 +2542,7 @@ function computeLateralApLabelShift(
   const posScore = score(1);
   const negScore = score(-1);
   const sign = negScore < posScore ? -1 : 1;
-  return perpDir.scaled(sign * shiftMag);
+  return perpDirection.scaled(sign * shiftMag);
 }
 
 export default ReAtom;

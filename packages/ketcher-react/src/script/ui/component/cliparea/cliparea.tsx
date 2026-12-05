@@ -449,7 +449,12 @@ export function canExecuteClipboardCommand(action: string): boolean {
 
   // In insecure contexts we keep a deprecated but functional fallback
   // to preserve copy/cut/paste behavior in legacy browser setups.
-  if (!isSecureClipboardContext()) {
+  // Safari fills the clipboard from the copy/cut event itself, and only a
+  // native event carries clipboardData: a dispatched ClipboardEvent has none.
+  const needsNativeClipboardEvent =
+    isSafariBrowser() && (action === 'copy' || action === 'cut');
+
+  if (!isSecureClipboardContext() || needsNativeClipboardEvent) {
     const legacyExecCommand = (
       document as Document & {
         execCommand?: (
@@ -462,7 +467,10 @@ export function canExecuteClipboardCommand(action: string): boolean {
 
     if (typeof legacyExecCommand === 'function') {
       try {
-        return legacyExecCommand.call(document, action);
+        const executed = legacyExecCommand.call(document, action);
+        // Safari reports a handled cut as not executed, although the cut
+        // event was fired and handled.
+        return executed || needsNativeClipboardEvent;
       } catch (e) {
         KetcherLogger.error('cliparea.tsx::exec', e);
       }

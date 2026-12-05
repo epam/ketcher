@@ -68,7 +68,10 @@ import {
   NotificationMessages,
   NotificationTypes,
 } from './MonomerCreationWizard.constants';
-import { validateMonomerLeavingGroups } from './MonomerLeavingGroupValidator';
+import {
+  getRnaPresetLeavingGroupWarningMessage,
+  validateMonomerLeavingGroups,
+} from './MonomerLeavingGroupValidator';
 import { useAppContext } from '../../../../../hooks';
 import Editor from '../../../../editor';
 import { isStructureContinuous } from '../../../../editor/utils/structureContinuity';
@@ -1562,6 +1565,7 @@ const MonomerCreationWizardInternal = ({
 
   const validateRnaPresetWizard = (
     assignedAttachmentPointsByMonomer: AssignedAttachmentPointsByMonomerType,
+    skipLeavingGroupWarning = false,
   ) => {
     let canSaveMonomers = true;
     const componentsToValidate: Array<{
@@ -1860,6 +1864,18 @@ const MonomerCreationWizardInternal = ({
       });
     });
 
+    if (canSaveMonomers && !skipLeavingGroupWarning) {
+      const leavingGroupMessage = getRnaPresetLeavingGroupWarningMessage(
+        editor,
+        sugarAttachmentPoints,
+        phosphateAttachmentPoints,
+      );
+      if (leavingGroupMessage) {
+        canSaveMonomers = false;
+        setLeavingGroupDialogMessage(leavingGroupMessage);
+      }
+    }
+
     return canSaveMonomers;
   };
 
@@ -1867,13 +1883,18 @@ const MonomerCreationWizardInternal = ({
     assignedAttachmentPointsByMonomer: AssignedAttachmentPointsByMonomerType,
     monomersToSave: WizardState[],
     localWizardState?: WizardState,
+    skipLeavingGroupWarning = false,
   ) => {
-    return isRnaPresetType
-      ? validateRnaPresetWizard(assignedAttachmentPointsByMonomer)
-      : validateMonomerWizard(
-          assignedAttachmentPointsByMonomer,
-          localWizardState || monomersToSave[0],
-        );
+    if (isRnaPresetType) {
+      return validateRnaPresetWizard(
+        assignedAttachmentPointsByMonomer,
+        skipLeavingGroupWarning,
+      );
+    }
+    return validateMonomerWizard(
+      assignedAttachmentPointsByMonomer,
+      localWizardState || monomersToSave[0],
+    );
   };
 
   const finishMonomerCreation = async (
@@ -1902,7 +1923,7 @@ const MonomerCreationWizardInternal = ({
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (skipLeavingGroupWarning = false) => {
     if (isSaving) {
       return;
     }
@@ -1949,6 +1970,7 @@ const MonomerCreationWizardInternal = ({
       assignedAttachmentPointsByMonomer,
       monomersToSave,
       !isRnaPresetType ? monomersToSave[0] : undefined,
+      skipLeavingGroupWarning,
     );
 
     // save
@@ -2311,7 +2333,7 @@ const MonomerCreationWizardInternal = ({
           </button>
           <button
             className={styles.buttonSubmit}
-            onClick={handleSubmit}
+            onClick={() => handleSubmit()}
             data-testid="submit-button"
             disabled={isSaving}
           >
@@ -2371,6 +2393,12 @@ const MonomerCreationWizardInternal = ({
               params={{
                 onOk: async () => {
                   setLeavingGroupDialogMessage('');
+
+                  if (isRnaPresetType) {
+                    await handleSubmit(true);
+
+                    return;
+                  }
 
                   const selection: Selection = {
                     atoms: [...editor.render.ctab.molecule.atoms.keys()],

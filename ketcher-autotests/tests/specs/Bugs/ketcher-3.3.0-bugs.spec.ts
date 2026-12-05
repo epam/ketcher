@@ -13,6 +13,7 @@ import {
   openFileAndAddToCanvasAsNewProject,
   dragMouseTo,
   takeElementScreenshot,
+  copyContentToClipboard,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 
@@ -73,6 +74,7 @@ test.describe('Ketcher bugs in 3.3.0', () => {
     );
     await selectAllStructuresOnCanvas(page);
     const anySymbol = getSymbolLocator(page, {}).first();
+    await copyContentToClipboard(page, 'PEPTIDE1{A.C}$$$$V2.0');
     await ContextMenu(page, anySymbol).open();
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,

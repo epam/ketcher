@@ -69,9 +69,9 @@ export class SGroupRenderer extends BaseRenderer {
   }
 
   public get labelTooltipText(): string | null {
-    return this.sgroup.type !== SGroup.TYPES.DAT
-      ? null
-      : `${this.sgroup.data.fieldName}=${this.sgroup.data.fieldValue}`;
+    return this.sgroup.type === SGroup.TYPES.DAT
+      ? `${this.sgroup.data.fieldName}=${this.sgroup.data.fieldValue}`
+      : null;
   }
 
   private addLabelElement<ElementType extends SVGElement>(

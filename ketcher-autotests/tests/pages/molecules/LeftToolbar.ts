@@ -41,7 +41,7 @@ export const LeftToolbar = (page: Page) => {
     addImageButton: page.getByTestId('images'),
   };
 
-  return {
+  const pageObject = {
     ...locators,
 
     async chain() {
@@ -68,7 +68,7 @@ export const LeftToolbar = (page: Page) => {
       const rGroupToolbar = page.getByTestId('multi-tool-dropdown');
 
       try {
-        await this.reactionPlusTool();
+        await pageObject.reactionPlusTool();
         await locators.rGroupToolsButton.click({ force: true });
         await page.waitForTimeout(100);
         await locators.rGroupToolsButton.click({ force: true });
@@ -83,7 +83,7 @@ export const LeftToolbar = (page: Page) => {
     },
 
     async selectRGroupTool(rGroupType: RGroupType = RGroupType.RGroupLabel) {
-      await this.expandRGroupToolsDropdown();
+      await pageObject.expandRGroupToolsDropdown();
       await page.getByTestId(rGroupType).first().click();
     },
 
@@ -99,7 +99,7 @@ export const LeftToolbar = (page: Page) => {
       const arrowToolbar = page.getByTestId('multi-tool-dropdown');
 
       try {
-        await this.reactionPlusTool();
+        await pageObject.reactionPlusTool();
         await locators.arrowToolsButton.click();
         await page.waitForTimeout(100);
         await locators.arrowToolsButton.click();
@@ -116,7 +116,7 @@ export const LeftToolbar = (page: Page) => {
     },
 
     async selectArrowTool(arrowType: ArrowTool = ArrowTool.ArrowOpenAngle) {
-      await this.expandArrowToolsDropdown();
+      await pageObject.expandArrowToolsDropdown();
       await page.getByTestId(arrowType).first().click();
     },
 
@@ -137,64 +137,8 @@ export const LeftToolbar = (page: Page) => {
     async selectReactionMappingTool(
       reactionMappingType: ReactionMappingType = ReactionMappingType.ReactionMapping,
     ) {
-      if (
-        (await this.isReactionMappingToolActive()) &&
-        (await this.isReactionMappingToolSelected(reactionMappingType))
-      ) {
-        return;
-      }
-
-      if (
-        !(await this.isReactionMappingToolActive()) &&
-        (await this.isReactionMappingToolSelected(reactionMappingType))
-      ) {
-        await locators.reactionMappingToolButton.click();
-        return;
-      }
-
-      if (
-        (await this.isReactionMappingToolActive()) &&
-        !(await this.isReactionMappingToolSelected(reactionMappingType))
-      ) {
-        await locators.reactionMappingToolButton.click();
-        await locators.reactionMappingToolSelectionPanel.waitFor({
-          state: 'visible',
-          timeout: 5000,
-        });
-        await page
-          .getByTestId(reactionMappingType)
-          .filter({ has: page.locator(':visible') })
-          .first()
-          .click();
-        await locators.reactionMappingToolSelectionPanel.waitFor({
-          state: 'detached',
-          timeout: 5000,
-        });
-        return;
-      }
-
-      if (
-        !(await this.isReactionMappingToolActive()) &&
-        !(await this.isReactionMappingToolSelected(reactionMappingType))
-      ) {
-        await locators.reactionMappingToolButton.click();
-        await page.waitForTimeout(100);
-        await locators.reactionMappingToolButton.click();
-        await locators.reactionMappingToolSelectionPanel.waitFor({
-          state: 'visible',
-          timeout: 5000,
-        });
-        await page
-          .getByTestId(reactionMappingType)
-          .filter({ has: page.locator(':visible') })
-          .first()
-          .click();
-        await locators.reactionMappingToolSelectionPanel.waitFor({
-          state: 'detached',
-          timeout: 5000,
-        });
-        return;
-      }
+      await pageObject.expandReactionMappingToolsDropdown();
+      await page.getByTestId(reactionMappingType).first().click();
     },
 
     async expandShapeToolsDropdown() {
@@ -205,7 +149,7 @@ export const LeftToolbar = (page: Page) => {
     },
 
     async selectShapeTool(shapeType: ShapeType) {
-      await this.expandShapeToolsDropdown();
+      await pageObject.expandShapeToolsDropdown();
       await page.getByTestId(shapeType).first().click();
     },
 
@@ -234,6 +178,8 @@ export const LeftToolbar = (page: Page) => {
       return ccc;
     },
   };
+
+  return pageObject;
 };
 
 export type LeftToolbarType = ReturnType<typeof LeftToolbar>;

@@ -36,8 +36,8 @@ test.describe('Text tools test cases', () => {
 
     const isCorrectlyPositioned = await page.evaluate(() => {
       const textElements = Array.from(
-        document.querySelectorAll('[data-testid="text-label"]'),
-      ) as SVGTextElement[];
+        document.querySelectorAll<SVGTextElement>('[data-testid="text-label"]'),
+      );
 
       const hugeText = textElements.find((el) =>
         el.textContent?.includes('Huge'),

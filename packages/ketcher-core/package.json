@@ -62,7 +62,7 @@
     "svgpath": "^2.3.1"
   },
   "devDependencies": {
-    "@rollup/plugin-strip": "^2.0.0",
+    "@rollup/plugin-strip": "^3.0.4",
     "@types/d3": "^7.4.0",
     "@types/node": "^20.0.0",
     "ajv": "^8.18.0",

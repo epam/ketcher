@@ -208,8 +208,8 @@ export const ALLOWED_HTML_SINKS = [
   'packages/ketcher-react/src/script/ui/state/templates/init-lib.ts',
 ];
 
-const HTML_PROPERTIES = ['innerHTML', 'outerHTML'];
-const HTML_METHODS = ['insertAdjacentHTML'];
+const HTML_PROPERTIES = new Set(['innerHTML', 'outerHTML']);
+const HTML_METHODS = new Set(['insertAdjacentHTML']);
 const R18_MESSAGE =
   'R18: do not write HTML from a string. Build DOM nodes or React elements, or set textContent.';
 
@@ -590,7 +590,7 @@ export const rules = {
       return {
         AssignmentExpression(node) {
           if (
-            HTML_PROPERTIES.includes(propertyName(node.left)) &&
+            HTML_PROPERTIES.has(propertyName(node.left)) &&
             !isEmptyString(node.right)
           ) {
             context.report({ node, message: R18_MESSAGE });
@@ -602,7 +602,7 @@ export const rules = {
             name === 'write' &&
             node.callee.object.type === 'Identifier' &&
             node.callee.object.name === 'document';
-          if (HTML_METHODS.includes(name) || isDocumentWrite) {
+          if (HTML_METHODS.has(name) || isDocumentWrite) {
             context.report({ node, message: R18_MESSAGE });
           }
         },

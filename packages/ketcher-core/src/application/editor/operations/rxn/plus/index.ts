@@ -48,7 +48,7 @@ class RxnPlusAdd extends BaseOperation<Data> {
     }
 
     const { pos } = this.data;
-    const plid = this.data.plid as number;
+    const plid = this.data.plid;
 
     const structRxn = struct.rxnPluses.get(plid);
     if (!structRxn) return;

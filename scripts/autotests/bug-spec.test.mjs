@@ -129,6 +129,38 @@ describe('parseTests', () => {
     assert.ok(tests[0].text.endsWith('/* ) */\n});'));
   });
 
+  it('skips escaped characters and nested template expressions', () => {
+    const text = [
+      "test('Case 1 — a', () => {",
+      String.raw`  const s = 'escaped \' )';`,
+      "  const t = `escaped \\\\ \\${value} ${fn(`inner ${fn(')')}`)}`;",
+      '  /* ) */// }',
+      '});',
+      "test('Case 2 — b', () => {});",
+    ].join('\n');
+    const tests = parseTests(text);
+    assert.deepEqual(
+      tests.map((test) => test.title),
+      ['Case 1 — a', 'Case 2 — b'],
+    );
+    assert.equal(tests[0].text, text.slice(0, text.indexOf('\ntest(')));
+  });
+
+  it('rejects unterminated strings, templates, and comments', () => {
+    for (const body of [
+      "const s = 'unfinished\n",
+      'const t = `unfinished',
+      'const t = `${unfinished',
+      '/* unfinished',
+      '// unfinished',
+    ]) {
+      assert.throws(
+        () => parseTests(`test('Case 1 — a', () => { ${body}`),
+        /Cannot find the end of the test/,
+      );
+    }
+  });
+
   it('stops on a test whose end it cannot find', () => {
     const text = [
       "test('Case 1 — a', async () => {",

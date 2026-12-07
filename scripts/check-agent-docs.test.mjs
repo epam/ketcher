@@ -260,3 +260,20 @@ test('CLI exits 2 when the root is not a git work tree', () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /not a git work tree/);
 });
+
+test('CLI consumes repeated root options and rejects incomplete arguments', () => {
+  const root = join(FIXTURES, 'ok');
+  const repeated = spawnSync(
+    process.execPath,
+    [CLI, '--root', '/', '--root', root],
+    { encoding: 'utf8' },
+  );
+  assert.equal(repeated.status, 0, repeated.stderr);
+  for (const args of [['--root'], ['--root', root, 'extra']]) {
+    const result = spawnSync(process.execPath, [CLI, ...args], {
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /usage: check-agent-docs/);
+  }
+});

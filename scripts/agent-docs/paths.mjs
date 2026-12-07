@@ -49,14 +49,15 @@ function selectFiles(files, names, globs) {
  */
 export function globToRegExp(glob) {
   let source = '';
-  for (let i = 0; i < glob.length; i++) {
+  for (let i = 0, step; i < glob.length; i += step) {
     const char = glob[i];
+    step = 1;
     if (char === '*' && glob[i + 1] === '*') {
-      i++;
-      if (glob[i + 1] === '/') {
-        i++;
+      if (glob[i + 2] === '/') {
+        step = 3;
         source += '(?:.*/)?';
       } else {
+        step = 2;
         source += '.*';
       }
     } else if (char === '*') {

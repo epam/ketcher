@@ -72,6 +72,15 @@ const SIDE_CONNECTION_BODY_ELEMENT_CLASS = 'polymer-bond-body';
 //  - `SnakeModeSideChainBondRenderer` (blue “snake” line)
 //  - `SnakeModeRNABaseAndSugarBondRenderer` (black straight line)
 export class SnakeModePolymerBondRenderer extends BaseRenderer {
+  public static invalidateOuterConnectionLanes(
+    matrix?: CanvasMatrix,
+  ): Iterable<number> {
+    if (!matrix) return [];
+    const lanes = outerConnectionLanes.get(matrix);
+    outerConnectionLanes.delete(matrix);
+    return lanes?.keys() ?? [];
+  }
+
   private readonly editorEvents: typeof editorEvents;
   private isSnakeBond = false; // `SnakeModeBackboneBondRenderer` or `SnakeModeRNABaseAndSugarBondRenderer`.
   // TODO: Specify the types.
@@ -221,7 +230,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       this.polymerBond.isHorizontal;
   }
 
-  public appendBond(rootElement: D3SvgElementSelection<SVGGElement, this>) {
+  public appendBond(rootElement: D3SvgElementSelection<SVGGElement, void>) {
     const editor = provideEditorInstance();
     const matrix = editor.drawingEntitiesManager.canvasMatrix;
     const cells = matrix?.polymerBondToCells.get(this.polymerBond);
@@ -282,7 +291,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   private appendSideConnectionBond(
-    rootElement: D3SvgElementSelection<SVGGElement, this>,
+    rootElement: D3SvgElementSelection<SVGGElement, void>,
     cells: Cell[],
     matrix: CanvasMatrix,
   ) {
@@ -700,13 +709,13 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
           return;
         }
 
-        const outermost = side === 1 ? Math.max : Math.min;
         routes.push({
           id: polymerBond.id,
           side,
           start: cells[0].y,
           end: lastCell.y,
-          edge: outermost(
+          edge: SideChainConnectionBondRendererUtility.getOutermostCoordinate(
+            side,
             this.getSideAnchor(
               firstMonomer,
               Coordinates.modelToCanvas(firstMonomer.position),
@@ -769,15 +778,16 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     const startAnchor = this.getSideAnchor(startMonomer, startPosition, side);
     const endAnchor = this.getSideAnchor(endMonomer, endPosition, side);
     const lane = this.getOuterConnectionLane(matrix);
-    const outermost = side === 1 ? Math.max : Math.min;
-    const outerEdge = outermost(
-      startAnchor.x,
-      endAnchor.x,
-      lane?.baseline.edge ?? startAnchor.x,
-      side === -1
-        ? provideEditorInstance().renderersContainer.leftmostMonomerEdge
-        : -Infinity,
-    );
+    const outerEdge =
+      SideChainConnectionBondRendererUtility.getOutermostCoordinate(
+        side,
+        startAnchor.x,
+        endAnchor.x,
+        lane?.baseline.edge ?? startAnchor.x,
+        side === -1
+          ? provideEditorInstance().renderersContainer.leftmostMonomerEdge
+          : -Infinity,
+      );
 
     const outerX =
       outerEdge +
@@ -851,11 +861,12 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   private appendSideConnectionPath(
-    rootElement: D3SvgElementSelection<SVGGElement, this>,
+    rootElement: D3SvgElementSelection<SVGGElement, void>,
     pathDAttributeValue: string,
   ) {
     this.bodyElement = rootElement
       .append('path')
+      .datum(this)
       .attr('class', `${SIDE_CONNECTION_BODY_ELEMENT_CLASS}`)
       .attr(
         'stroke',
@@ -1267,9 +1278,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       this.sideConnectionBondTurnPoint = undefined;
     }
     this.rootElement = this.rootElement ?? this.appendRootElement();
-    this.appendBond(
-      this.rootElement as unknown as D3SvgElementSelection<SVGGElement, this>,
-    );
+    this.appendBond(this.rootElement);
     this.appendHoverAreaElement();
     this.drawSelection();
   }

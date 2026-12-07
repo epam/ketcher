@@ -4,7 +4,7 @@ import { notifyRenderComplete } from 'application/render/internal';
 import type { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
 import type { FlexModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/FlexModePolymerBondRenderer';
 import { PolymerBondRendererFactory } from 'application/render/renderers/PolymerBondRenderer/PolymerBondRendererFactory';
-import type { SnakeModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/SnakeModePolymerBondRenderer';
+import { SnakeModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/SnakeModePolymerBondRenderer';
 import { assert } from 'utilities';
 import type { HydrogenBond } from 'domain/entities/HydrogenBond';
 import { LinkerSequenceNode } from 'domain/entities/LinkerSequenceNode';
@@ -65,6 +65,7 @@ export class RenderersManager {
   private readonly theme: ThemeType;
   private needRecalculateMonomersEnumeration = false;
   private cachedLeftmostMonomerEdge?: number;
+  private readonly pendingOuterConnectionRedraws = new Set<number>();
 
   public monomers: Map<number, BaseMonomerRenderer | AmbiguousMonomerRenderer> =
     new Map();
@@ -130,7 +131,7 @@ export class RenderersManager {
     monomer: BaseMonomer | AmbiguousMonomer,
     callback?: () => void,
   ) {
-    this.cachedLeftmostMonomerEdge = undefined;
+    this.invalidateMonomerGeometry();
     let monomerRenderer: BaseMonomerRenderer | AmbiguousMonomerRenderer;
 
     if (monomer instanceof AmbiguousMonomer) {
@@ -149,7 +150,7 @@ export class RenderersManager {
   }
 
   public moveMonomer(monomer: BaseMonomer) {
-    this.cachedLeftmostMonomerEdge = undefined;
+    this.invalidateMonomerGeometry();
     monomer.renderer?.move();
     monomer.renderer?.drawSelection();
   }
@@ -167,7 +168,7 @@ export class RenderersManager {
   }
 
   public deleteAllDrawingEntities() {
-    this.cachedLeftmostMonomerEdge = undefined;
+    this.invalidateMonomerGeometry();
     this.monomers.forEach((monomerRenderer) => {
       monomerRenderer.remove();
     });
@@ -180,7 +181,7 @@ export class RenderersManager {
   }
 
   public deleteMonomer(monomer: BaseMonomer) {
-    this.cachedLeftmostMonomerEdge = undefined;
+    this.invalidateMonomerGeometry();
     monomer.renderer?.remove();
     this.monomers.delete(monomer.id);
     this.markForReEnumeration();
@@ -416,8 +417,19 @@ export class RenderersManager {
     monomer.renderer?.updateAttachmentPoints();
   }
 
-  public reinitializeViewModel() {
+  private invalidateMonomerGeometry(): void {
     this.cachedLeftmostMonomerEdge = undefined;
+    const invalidatedRoutes =
+      SnakeModePolymerBondRenderer.invalidateOuterConnectionLanes(
+        provideEditorInstance().drawingEntitiesManager.canvasMatrix,
+      );
+    for (const id of invalidatedRoutes) {
+      this.pendingOuterConnectionRedraws.add(id);
+    }
+  }
+
+  public reinitializeViewModel() {
+    this.invalidateMonomerGeometry();
     const editor = provideEditorInstance();
     const viewModel = editor.viewModel;
     viewModel.initialize([...editor.drawingEntitiesManager.bonds.values()]);
@@ -842,6 +854,14 @@ export class RenderersManager {
   }
 
   public runPostRenderMethods() {
+    // An unselected route can share its baseline with a moved route.
+    // Refresh all invalidated routes after monomer geometry has settled.
+    const outerConnectionsToRedraw = [...this.pendingOuterConnectionRedraws];
+    this.pendingOuterConnectionRedraws.clear();
+    for (const id of outerConnectionsToRedraw) {
+      const renderer = this.polymerBonds.get(id);
+      if (renderer) this.redrawDrawingEntity(renderer.polymerBond);
+    }
     if (this.needRecalculateMonomersEnumeration) {
       this.recalculateMonomersEnumeration();
     }

@@ -478,7 +478,7 @@ test.describe('Side chain connections', () => {
     async () => {
       /*
     /* Case 4.1 In case of R2-R2 bond connecting the last monomers of the chains the connection should be drawn on the right from these monomers
-    /* connection drawn on the right from these monomers 
+    /* connection drawn on the right from these monomers
     /* 
     /* All canvases (7 in total) contain all combinations of all types on mnomers (except unresolved monomer because of bug) 
     /* connected from the right of each chain. 
@@ -504,7 +504,7 @@ test.describe('Side chain connections', () => {
     async () => {
       /*
     /* Case 4.2 In case of R2-R2 bond connecting the last monomers of the chains the connection should be drawn on the right from these monomers
-    /* connection drawn on the right from these monomers 
+    /* connection drawn on the right from these monomers
     /* 
     /* All canvases (7 in total) contain all combinations of all types on mnomers (except unresolved monomer because of bug) 
     /* connected from the right of each chain. 
@@ -528,7 +528,7 @@ test.describe('Side chain connections', () => {
     async () => {
       /*
     /* Case 4.3 In case of R2-R2 bond connecting the last monomers of the chains the connection should be drawn on the right from these monomers
-    /* connection drawn on the right from these monomers 
+    /* connection drawn on the right from these monomers
     /* 
     /* All canvases (7 in total) contain all combinations of all types on mnomers (except unresolved monomer because of bug) 
     /* connected from the right of each chain. 
@@ -554,7 +554,7 @@ test.describe('Side chain connections', () => {
     async () => {
       /*
     /* Case 4.4 In case of R2-R2 bond connecting the last monomers of the chains the connection should be drawn on the right from these monomers
-    /* connection drawn on the right from these monomers 
+    /* connection drawn on the right from these monomers
     /* 
     /* All canvases (7 in total) contain all combinations of all types on mnomers (except unresolved monomer because of bug) 
     /* connected from the right of each chain. 
@@ -578,7 +578,7 @@ test.describe('Side chain connections', () => {
     async () => {
       /*
     /* Case 4.5 In case of R2-R2 bond connecting the last monomers of the chains the connection should be drawn on the right from these monomers
-    /* connection drawn on the right from these monomers 
+    /* connection drawn on the right from these monomers
     /* 
     /* All canvases (7 in total) contain all combinations of all types on mnomers (except unresolved monomer because of bug) 
     /* connected from the right of each chain. 
@@ -602,7 +602,7 @@ test.describe('Side chain connections', () => {
     async () => {
       /*
     /* Case 4.6 In case of R2-R2 bond connecting the last monomers of the chains the connection should be drawn on the right from these monomers
-    /* connection drawn on the right from these monomers 
+    /* connection drawn on the right from these monomers
     /* 
     /* All canvases (7 in total) contain all combinations of all types on mnomers (except unresolved monomer because of bug) 
     /* connected from the right of each chain. 
@@ -626,7 +626,7 @@ test.describe('Side chain connections', () => {
     async () => {
       /*
     /* Case 4.7 In case of R2-R2 bond connecting the last monomers of the chains the connection should be drawn on the right from these monomers
-    /* connection drawn on the right from these monomers 
+    /* connection drawn on the right from these monomers
     /* 
     /* All canvases (7 in total) contain all combinations of all types on mnomers (except unresolved monomer because of bug) 
     /* connected from the right of each chain. 

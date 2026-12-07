@@ -43,6 +43,13 @@ export class SideChainConnectionBondRendererUtility {
   public static readonly cellHeight = 40;
   public static readonly smoothCornerSize = 5;
 
+  public static getOutermostCoordinate(
+    side: -1 | 1,
+    ...coordinates: number[]
+  ): number {
+    return side === 1 ? Math.max(...coordinates) : Math.min(...coordinates);
+  }
+
   // Assign lanes per side, reusing a lane once its previous route has ended.
   public static assignOuterConnectionLanes(
     routes: readonly SideConnectionLaneRoute[],
@@ -69,13 +76,16 @@ export class SideChainConnectionBondRendererUtility {
       // Lanes in the same overlap group share this object so a later, wider
       // route can move their common baseline outward.
       let baseline = { edge: 0 };
-      const outermost = side === 1 ? Math.max : Math.min;
 
       sideRoutes.forEach((route) => {
         if (route.top > groupEnd) {
           baseline = { edge: route.edge };
         } else {
-          baseline.edge = outermost(baseline.edge, route.edge);
+          baseline.edge = this.getOutermostCoordinate(
+            side,
+            baseline.edge,
+            route.edge,
+          );
         }
         groupEnd = Math.max(groupEnd, route.bottom);
 

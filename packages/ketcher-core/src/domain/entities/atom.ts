@@ -32,18 +32,18 @@ import type { BondEndpoint } from './bondEndpoint';
 import { SettingsManager } from 'utilities';
 
 /**
- * Return unions of Pick.
- * Difference with <Partial<Pick<O,P>>>  that this type always require at least one property
- *
- * Example:
- * interface O {
- *   field1 : 1;
- *   field2: 2;
- *   field3: 3
- * }
- * SubsetOfFields<O, 'field1'| 'field2'>
- * @returns Pick<O, "field1"> | Pick<O, "field2">
- */
+Return unions of Pick.
+Difference with <Partial<Pick<O,P>>>  that this type always require at least one property
+
+Example:
+interface O {
+  field1 : 1;
+  field2: 2;
+  field3: 3
+}
+SubsetOfFields<O, 'field1'| 'field2'>
+@returns Pick<O, "field1"> | Pick<O, "field2">
+*/
 type SubsetOfFields<O, P extends keyof O> = P extends P ? Pick<O, P> : never;
 
 export enum AttachmentPoints {
@@ -86,11 +86,11 @@ export interface AtomAttributes {
   queryProperties?: AtomQueryProperties;
   explicitValence?: number;
   /**
-   * Rgroup member attachment points
-   * Its value is indigo-converted `ATTCHPT`
-   * Ref: https://discover.3ds.com/sites/default/files/2020-08/biovia_ctfileformats_2020.pdf P15
-   * Note: value `-1` has been converted to `3` by indigo.
-   */
+  Rgroup member attachment points
+  Its value is indigo-converted `ATTCHPT`
+  Ref: https://discover.3ds.com/sites/default/files/2020-08/biovia_ctfileformats_2020.pdf P15
+  Note: value `-1` has been converted to `3` by indigo.
+  */
   attachmentPoints?: AttachmentPoints | null;
   rglabel?: number | null;
   charge?: number | null;
@@ -185,16 +185,17 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
   }
 
   static getAttrHash(atom: Atom) {
-    const attrs: Partial<Record<keyof typeof Atom.attrlist, unknown>> = {};
-    for (const attr in Atom.attrlist) {
-      if (atom[attr] !== undefined) attrs[attr] = atom[attr];
+    const attributes: Partial<Record<keyof typeof Atom.attrlist, unknown>> = {};
+    for (const attribute in Atom.attrlist) {
+      if (atom[attribute] !== undefined)
+        attributes[attribute] = atom[attribute];
     }
-    return attrs;
+    return attributes;
   }
 
-  static attrGetDefault(attr: string) {
-    if (attr in Atom.attrlist) {
-      return Atom.attrlist[attr];
+  static attrGetDefault(attribute: string) {
+    if (Object.hasOwn(Atom.attrlist, attribute)) {
+      return Atom.attrlist[attribute];
     }
   }
 
@@ -337,10 +338,10 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
 
     Object.defineProperty(this, 'pseudo', {
       enumerable: true,
-      get() {
+      get: () => {
         return getPseudo(this.label);
       },
-      set(value) {
+      set: (value) => {
         if (isCorrectPseudo(value)) {
           this.label = value;
         }
@@ -353,15 +354,15 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
   }
 
   /**
-   * Trick: used for cloned struct for tooltips, for preview, for templates
-   *
-   * Why?
-   * Currently, tooltips are implemented with removing sgroups (wrong implementation)
-   * That's why we need to mark atoms as sgroup attachment points.
-   *
-   * If we change preview approach to flagged (option for showing sgroups without abbreviation),
-   * then we will be able to remove this hack.
-   */
+  Trick: used for cloned struct for tooltips, for preview, for templates
+
+  Why?
+  Currently, tooltips are implemented with removing sgroups (wrong implementation)
+  That's why we need to mark atoms as sgroup attachment points.
+
+  If we change preview approach to flagged (option for showing sgroups without abbreviation),
+  then we will be able to remove this hack.
+  */
   setRGAttachmentPointForDisplayPurpose() {
     this.attachmentPoints = AttachmentPoints.FirstSideOnly;
   }
@@ -372,13 +373,13 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
   }
 
   clone(fidMap?: Map<number, number>): Atom {
-    const ret = new Atom(this);
+    const returnValue = new Atom(this);
     const fragmentId = fidMap?.get(this.fragment);
 
     if (fragmentId !== undefined) {
-      ret.fragment = fragmentId;
+      returnValue.fragment = fragmentId;
     }
-    return ret;
+    return returnValue;
   }
 
   isQuery(): boolean {
@@ -894,7 +895,7 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
   }
 
   private overrideHydrogenCountIfNeeded(hydrogenCount: number): number {
-    return this.implicitHCount !== null ? this.implicitHCount : hydrogenCount;
+    return this.implicitHCount === null ? hydrogenCount : this.implicitHCount;
   }
 
   private applyValenceResult(

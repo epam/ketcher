@@ -115,7 +115,7 @@ export function atomGetAttribute(
   name: AtomAttributeName,
 ) {
   const atom = restruct.molecule.atoms.get(aid);
-  return !atom ? null : atom[name];
+  return atom ? atom[name] : null;
 }
 
 export function atomGetDegree(restruct: ReStruct, aid: number): number {
@@ -173,19 +173,21 @@ export function getSelectionFromStruct(struct: Struct): EditorSelection {
   const selection: EditorSelection = {};
 
   selectionKeys.forEach((entityType) => {
-    if (struct?.[entityType]) {
-      const selected: number[] = [];
-      struct[entityType].forEach((value, key) => {
-        if (
-          typeof value.getInitiallySelected === 'function' &&
-          value.getInitiallySelected()
-        ) {
-          selected.push(key);
-        }
-      });
-      if (selected.length > 0) {
-        selection[entityType] = selected;
+    if (!struct?.[entityType]) {
+      return;
+    }
+
+    const selected: number[] = [];
+    struct[entityType].forEach((value, key) => {
+      if (
+        typeof value.getInitiallySelected === 'function' &&
+        value.getInitiallySelected()
+      ) {
+        selected.push(key);
       }
+    });
+    if (selected.length > 0) {
+      selection[entityType] = selected;
     }
   });
   return selection;

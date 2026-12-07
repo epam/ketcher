@@ -47,18 +47,20 @@ function tmplName(tmpl: Template, i: number): string {
 
 function createKeyDownHandler(callback: () => void) {
   return (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      e.stopPropagation();
-      callback();
+    if (e.key !== 'Enter' && e.key !== ' ') {
+      return;
     }
+
+    e.preventDefault();
+    e.stopPropagation();
+    callback();
   };
 }
 
 /**
- * Memoized individual template item component
- * Prevents unnecessary re-renders when parent selection changes
- */
+Memoized individual template item component
+Prevents unnecessary re-renders when parent selection changes
+*/
 export interface TemplateItemProps {
   tmpl: Template;
   index: number;

@@ -1421,16 +1421,7 @@ function bondHaptic(
   isSnapping: boolean,
   color = '#000',
 ) {
-  const a = halfBond1.p;
-  const b = halfBond2.p;
-  return paper
-    .path(makeStroke(a, b))
-    .attr(options.lineattr)
-    .attr({
-      fill: color,
-      stroke: color,
-    })
-    .attr(isSnapping ? options.bondSnappingStyle : {});
+  return bondSingle(paper, halfBond1, halfBond2, options, isSnapping, color);
 }
 
 function drawArrowSymbol(
@@ -1667,11 +1658,13 @@ function aromaticBondPaths(
 
 function recenterText(path: Element, relativeBox: RelativeBox) {
   // TODO: find a better way
-  if (Raphael.vml) {
-    const gap = relativeBox.height * 0.16;
-    path.translateAbs(0, gap);
-    relativeBox.y += gap;
+  if (!Raphael.vml) {
+    return;
   }
+
+  const gap = relativeBox.height * 0.16;
+  path.translateAbs(0, gap);
+  relativeBox.y += gap;
 }
 
 function rgroupAttachmentPoint(
@@ -1711,7 +1704,7 @@ export const AP_PATH_SCALE = 39.8;
 export const AP_WAVE_HALF_PERP = 13.1;
 export const AP_WAVE_FAR_ALONG = 5.2;
 
-function getSvgCurveShapeAttachmentPoint(
+export function getSvgCurveShapeAttachmentPoint(
   centerPosition: Vec2,
   directionVector: Vec2,
   basicSize: number,

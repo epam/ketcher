@@ -6,9 +6,9 @@ import { select } from 'd3';
 type ElementType = 'text' | 'background' | 'spacer';
 
 /**
- * This class handles all mouse events for sequence
- * so we don't have to add handlers to each sequence item individually.
- */
+This class handles all mouse events for sequence
+so we don't have to add handlers to each sequence item individually.
+*/
 export class SequenceEventDelegationManager {
   private static _instance: SequenceEventDelegationManager | undefined;
   private canvas: D3SvgElementSelection<SVGGElement, void> | undefined;
@@ -44,7 +44,7 @@ export class SequenceEventDelegationManager {
     if (!renderer) return null;
 
     const elementType = this.getElementType(target);
-    return !elementType ? null : { renderer, elementType };
+    return elementType ? { renderer, elementType } : null;
   }
 
   private getElementType(target: SVGElement): ElementType | null {
@@ -74,11 +74,13 @@ export class SequenceEventDelegationManager {
 
     const { renderer, elementType } = result;
 
-    if (elementType === 'text' || elementType === 'background') {
-      renderer.drawBackgroundElementHover();
-      if (elementType === 'text') {
-        editorEvents.mouseOverSequenceItem.dispatch(event);
-      }
+    if (elementType !== 'text' && elementType !== 'background') {
+      return;
+    }
+
+    renderer.drawBackgroundElementHover();
+    if (elementType === 'text') {
+      editorEvents.mouseOverSequenceItem.dispatch(event);
     }
   }
 

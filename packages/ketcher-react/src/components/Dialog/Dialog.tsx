@@ -219,7 +219,7 @@ export const Dialog: FC<PropsWithChildren & Props> = (props) => {
 
   const exit = (mode) => {
     const key = isButtonOk(mode) ? 'onOk' : 'onCancel';
-    if (params && key in params && (key !== 'onOk' || valid())) {
+    if (params && Object.hasOwn(params, key) && (key !== 'onOk' || valid())) {
       params[key]?.(result());
     }
   };
@@ -237,11 +237,13 @@ export const Dialog: FC<PropsWithChildren & Props> = (props) => {
       const { key } = event;
       const active = document.activeElement;
       const isActiveTextarea = active?.tagName === 'TEXTAREA';
-      if (key === 'Escape' || (key === 'Enter' && !isActiveTextarea)) {
-        exit(key === 'Enter' ? 'OK' : 'Cancel');
-        event.preventDefault();
-        event.stopPropagation();
+      if (key !== 'Escape' && (key !== 'Enter' || isActiveTextarea)) {
+        return;
       }
+
+      exit(key === 'Enter' ? 'OK' : 'Cancel');
+      event.preventDefault();
+      event.stopPropagation();
     };
 
     document.addEventListener('keydown', keyDown);

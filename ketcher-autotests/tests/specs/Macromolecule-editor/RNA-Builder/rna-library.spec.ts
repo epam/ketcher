@@ -1374,11 +1374,17 @@ test.describe('RNA Library', () => {
      *  Case 16:
      *    Check that after hiding library panel that there is no residual strip remains (which concealing content on the canvas)
      */
+    // Undo/Redo are greyed out at the ends of the history, which depends on
+    // the tests that ran before on the shared page, and this test is about
+    // the library panel only
+    const { undoButton, redoButton } = CommonTopLeftToolbar(page);
+    const historyButtons = [undoButton, redoButton];
+
     await Library(page).hideLibrary();
-    await takePageScreenshot(page);
+    await takePageScreenshot(page, { mask: historyButtons });
 
     await Library(page).showLibrary();
-    await takePageScreenshot(page);
+    await takePageScreenshot(page, { mask: historyButtons });
   });
 
   test('Check that After reloading the page, monomers added to the Favorites section not disappear', async () => {

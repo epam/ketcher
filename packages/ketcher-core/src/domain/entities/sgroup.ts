@@ -480,9 +480,7 @@ export class SGroup {
       this.isSaltOrSolvent(sgroup.data.name),
     );
     return onlySaltsOrSolvents.some(({ bonds }) =>
-      (bonds ?? []).some(
-        (bondIdInSaltOrSolvent) => bondIdInSaltOrSolvent === bondId,
-      ),
+      (bonds ?? []).includes(bondId),
     );
   }
 
@@ -753,7 +751,7 @@ export class SGroup {
     const atoms = this.getAtoms(mol, sg);
     const bonds: number[] = [];
     mol.bonds.forEach((bond, bid) => {
-      if (atoms.indexOf(bond.begin) >= 0 && atoms.indexOf(bond.end) >= 0) {
+      if (atoms.includes(bond.begin) && atoms.includes(bond.end)) {
         bonds.push(bid);
       }
     });

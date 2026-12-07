@@ -24,6 +24,6 @@
 
 ### Passes without a result
 
-- `performance`
+- `performance`: run ended with error_max_turns
 
 **Feedback:** 👎 an inline comment that is wrong. Better still, reply in its thread with `Dismissed: <why>` — one sentence. For a finding numbered here, comment on the pull request with `Dismissed <n>: <why>`, where `<n>` is its number. A reaction can only be counted, a reason can change a rule or add an accepted pattern. 👍 marks a good catch.

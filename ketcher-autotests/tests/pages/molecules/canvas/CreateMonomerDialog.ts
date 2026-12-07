@@ -11,7 +11,6 @@ import {
 } from '@utils/common/loaders/waitForRender';
 import { LeftToolbar } from '../LeftToolbar';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
-import { clickOnCanvas } from '@utils/clicks';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
 import {
@@ -569,7 +568,6 @@ export async function deselectAtomAndBonds(
   AtomIDsToExclude?: string[],
   BondIDsToExclude?: string[],
 ) {
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await page.keyboard.down('Shift');
   if (AtomIDsToExclude) {
@@ -603,7 +601,6 @@ export async function selectMonomersAndBonds(
 ) {
   await CommonLeftToolbar(page).handTool();
   await CommonLeftToolbar(page).areaSelectionTool();
-  await clickOnCanvas(page, 0, 0);
   await page.keyboard.down('Shift');
   if (options.monomerIds) {
     for (const monomerId of options.monomerIds) {

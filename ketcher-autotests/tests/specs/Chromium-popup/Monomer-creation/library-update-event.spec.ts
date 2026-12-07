@@ -2,7 +2,6 @@ import { Page } from '@playwright/test';
 import { test } from '@fixtures';
 import { pasteFromClipboardAndOpenAsNewProject } from '@utils/files/readFile';
 import { selectAllStructuresOnCanvas } from '@utils/canvas';
-import { clickOnCanvas } from '@utils/index';
 import {
   createMonomer,
   ModificationTypeDropdown,
@@ -71,7 +70,6 @@ test(`1. Check that system sends update on peptide monomer creation`, async () =
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -131,7 +129,6 @@ test(`2. Check that system sends update on base monomer creation`, async () => {
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -169,7 +166,6 @@ test(`3. Check that system sends update on sugar monomer creation`, async () => 
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -206,7 +202,6 @@ test(`4. Check that system sends update on phosphate monomer creation`, async ()
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -243,7 +238,6 @@ test(`5. Check that system sends update on nucleotide monomer creation`, async (
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -279,7 +273,6 @@ test(`6. Check that system sends update on CHEM monomer creation`, async () => {
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -315,7 +308,6 @@ test(`7. Check that system sends update on peptide monomer without modification 
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -353,7 +345,6 @@ test(`8. Check that system sends update on peptide monomer without modification 
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -390,7 +381,6 @@ test(`9. Check that system sends update on base monomer without HELM alias creat
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -427,7 +417,6 @@ test(`10. Check that system sends update on sugar monomer without HELM alias cre
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {
@@ -463,7 +452,6 @@ test(`11. Check that system sends update on phosphate monomer without HELM alias
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const waiter = waitForLibraryUpdate(page).then(async (sdf) => {

@@ -13,7 +13,6 @@ import {
   takeEditorScreenshot,
   takeElementScreenshot,
 } from '@utils/canvas';
-import { clickOnCanvas } from '@utils/clicks';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import {
   bondTwoMonomers,
@@ -3986,7 +3985,6 @@ for (const monomerToCreate of monomersToCreate54) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await clickOnCanvas(page, 0, 0);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
     const monomerOnMicro = getAbbreviationLocator(page, {
       name: monomerToCreate.code,

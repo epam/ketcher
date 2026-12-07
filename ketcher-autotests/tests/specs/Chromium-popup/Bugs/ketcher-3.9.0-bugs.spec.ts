@@ -52,7 +52,6 @@ import { StructureLibraryDialog } from '@tests/pages/molecules/canvas/StructureL
 import { TextEditorDialog } from '@tests/pages/molecules/canvas/TextEditorDialog';
 import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
 import {
-  clickOnCanvas,
   clickInTheMiddleOfTheCanvas,
   copyToClipboardByKeyboard,
   dragMouseTo,
@@ -1041,7 +1040,6 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
       page.getByTestId(AttachmentPointOption.R3).first(),
     ).toBeVisible();
 
-    await clickOnCanvas(page, 0, 0);
     await CreateMonomerDialog(page).discard();
   });
 

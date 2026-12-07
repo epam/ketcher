@@ -11,6 +11,7 @@ import {
   limitComment,
   locationText,
   plain,
+  roundsLine,
   splitForPosting,
 } from './format.mjs';
 import { readMarker } from './state.mjs';
@@ -310,6 +311,68 @@ test('a brief without findings, issue or panel still says so', () => {
     skippedFiles: 0,
   });
   assert.equal(text, fixture('brief-empty.md').trimEnd());
+});
+
+// A round that confirms nothing, from a diff the given lenses apply to.
+const cleanRound = (fields) =>
+  brief({
+    state: { round: 1, head: HEAD, posted: [] },
+    range: { from: 'b'.repeat(40), kind: 'full' },
+    linkedIssue: {
+      number: 123,
+      fixesIssue: 'yes',
+      reason: 'Undo works again.',
+    },
+    prType: 'Bug fix',
+    panel: ['correctness', 'reuse', 'code-quality', 'security'],
+    models: ['claude-sonnet-5-5'],
+    findings: [],
+    overflow: [],
+    outsideDiff: [],
+    failedPasses: [],
+    skippedFiles: 0,
+    ...fields,
+  });
+
+test('a round without findings says the lenses found no problem', () => {
+  assert.equal(cleanRound(), fixture('brief-clean.md').trimEnd());
+});
+
+test('a later round without findings found no new problem', () => {
+  const text = cleanRound({ state: { round: 2, head: HEAD, posted: [] } });
+  assert.ok(
+    text.includes(
+      '**Findings:** none. The lenses ran and found no new problem.',
+    ),
+    text,
+  );
+});
+
+test('a round with a failed pass does not claim it found no problem', () => {
+  const text = cleanRound({ failedPasses: ['security'] });
+  assert.ok(
+    text.includes(
+      '**Findings:** none confirmed. Some passes gave no result, so this round may have missed a problem.',
+    ),
+    text,
+  );
+  assert.ok(!text.includes('found no problem'), text);
+});
+
+test('the brief says the rounds are a budget and the next one is manual', () => {
+  assert.equal(
+    roundsLine(1, 3),
+    'A pull request gets at most 3 review rounds. The next round runs only when someone adds the `Run Claude Review` label again.',
+  );
+  // After the last round, adding the label gets only the limit comment.
+  assert.equal(
+    roundsLine(3, 3),
+    'A pull request gets at most 3 review rounds, and this was the last one.',
+  );
+  const last = cleanRound({ state: { round: 3, head: HEAD, posted: [] } });
+  assert.match(last, /^## Claude review: round 3 of 3$/m);
+  assert.ok(last.includes('this was the last one'), last);
+  assert.ok(!last.includes('label again'), last);
 });
 
 test('the limit comment has no marker', () => {

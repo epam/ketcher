@@ -2,7 +2,7 @@
 // round-limit comment. Every finding follows the output contract in
 // .memory-bank/review-workflow.md. Pure: data in, Markdown out.
 
-import { MAX_INLINE_COMMENTS, MAX_ROUNDS } from './config.mjs';
+import { LABELS, MAX_INLINE_COMMENTS, MAX_ROUNDS } from './config.mjs';
 import { isLineInDiff } from './diff.mjs';
 import { SEVERITIES } from './schemas.mjs';
 import { writeMarker } from './state.mjs';
@@ -275,13 +275,44 @@ function rangeLine(range) {
 /** @param {string[]} items @param {string} none */
 const listOr = (items, none) => (items.length > 0 ? items.join(', ') : none);
 
-/** @param {Finding[]} findings */
-function countLine(findings) {
-  const counts = SEVERITIES.map((severity) => {
-    const count = findings.filter((f) => f.severity === severity).length;
-    return `${count} ${severity}`;
-  });
-  return `**Findings:** ${counts.join(', ')}.`;
+/**
+ * The line under the heading. `round 1 of 3` alone reads like a plan of
+ * three rounds, but the rounds are a budget: the hub takes the label off
+ * after each round, and the next one runs only when someone adds it again.
+ * @param {number} round
+ * @param {number} maxRounds
+ */
+export function roundsLine(round, maxRounds) {
+  const budget = `A pull request gets at most ${maxRounds} review rounds`;
+  if (round >= maxRounds) {
+    return `${budget}, and this was the last one.`;
+  }
+  return `${budget}. The next round runs only when someone adds the \`${LABELS.standard}\` label again.`;
+}
+
+/**
+ * The count of findings per severity. A round without a finding says so in
+ * words, and says why, since a line of zeroes leaves the reader to work out
+ * whether the lenses ran at all. A later round skips the findings an earlier
+ * one posted, so it found no new problem, not no problem.
+ * @param {BriefInput} input
+ */
+function countLine({ findings, panel, failedPasses, state }) {
+  if (findings.length > 0) {
+    const counts = SEVERITIES.map((severity) => {
+      const count = findings.filter((f) => f.severity === severity).length;
+      return `${count} ${severity}`;
+    });
+    return `**Findings:** ${counts.join(', ')}.`;
+  }
+  if (panel.length === 0) {
+    return '**Findings:** none. No lens applies to this diff, so no lens looked for problems.';
+  }
+  if (failedPasses.length > 0) {
+    return '**Findings:** none confirmed. Some passes gave no result, so this round may have missed a problem.';
+  }
+  const problem = state.round > 1 ? 'no new problem' : 'no problem';
+  return `**Findings:** none. The lenses ran and found ${problem}.`;
 }
 
 /**
@@ -365,12 +396,14 @@ export function brief(input, maxRounds = MAX_ROUNDS) {
     '',
     `## Claude review: round ${input.state.round} of ${maxRounds}`,
     '',
+    roundsLine(input.state.round, maxRounds),
+    '',
     linkedIssueLine(input.linkedIssue),
     `**PR type:** ${input.prType ?? 'no PR-type row matches'}.`,
     rangeLine(input.range),
     `**Panel:** ${listOr(input.panel, 'no lens applies')}.`,
     `**Models:** ${listOr(input.models, 'none ran')}.`,
-    countLine(input.findings),
+    countLine(input),
   ];
   if (input.skippedFiles > 0) {
     lines.push(

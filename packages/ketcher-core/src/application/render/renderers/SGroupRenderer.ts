@@ -2,6 +2,8 @@ import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
 import type { D3SvgElementSelection } from 'application/render/types';
 import {
   CANVAS_BACKGROUND_COLOR,
+  HOVER_STROKE,
+  HOVER_STROKE_WIDTH,
   SELECTION_COLOR,
 } from 'application/render/renderers/constants';
 import { Scale } from 'domain/helpers';
@@ -32,8 +34,6 @@ const INDEX_LABEL_VERTICAL_SHIFT = 4;
 // Canvas-pixel margin used to make the hover contour cover both structure and brackets.
 const HOVER_RECT_PADDING = 4;
 const HOVER_RECT_RADIUS = 4;
-const HOVER_STROKE = '#0097A8';
-const HOVER_STROKE_WIDTH = 1.2;
 
 interface BracketParams {
   center: Vec2;
@@ -68,11 +68,9 @@ export class SGroupRenderer extends BaseRenderer {
   }
 
   public get labelTooltipText(): string | null {
-    if (this.sgroup.type !== SGroup.TYPES.DAT) {
-      return null;
-    }
-
-    return `${this.sgroup.data.fieldName}=${this.sgroup.data.fieldValue}`;
+    return this.sgroup.type === SGroup.TYPES.DAT
+      ? `${this.sgroup.data.fieldName}=${this.sgroup.data.fieldValue}`
+      : null;
   }
 
   private addLabelElement<ElementType extends SVGElement>(
@@ -245,15 +243,17 @@ export class SGroupRenderer extends BaseRenderer {
       return;
     }
 
-    if (this.sgroup.pp) {
-      const position = Scale.modelToCanvas(this.sgroup.pp, this.editorSettings);
-
-      this.appendValue(position, (bbox) =>
-        this.sgroup.data.context === SgContexts.Bond
-          ? this.getCenteredDataSGroupLabelShift(position, bbox)
-          : this.getAbsoluteDataSGroupLabelShift(position, bbox),
-      );
+    if (!this.sgroup.pp) {
+      return;
     }
+
+    const position = Scale.modelToCanvas(this.sgroup.pp, this.editorSettings);
+
+    this.appendValue(position, (bbox) =>
+      this.sgroup.data.context === SgContexts.Bond
+        ? this.getCenteredDataSGroupLabelShift(position, bbox)
+        : this.getAbsoluteDataSGroupLabelShift(position, bbox),
+    );
   }
 
   private calculateBracketBox(): Box2Abs | null {
@@ -271,9 +271,9 @@ export class SGroupRenderer extends BaseRenderer {
       );
     });
 
-    const bracketBox = contentBoxes.reduce<Box2Abs | null>(
+    const bracketBox = contentBoxes.reduce<Box2Abs | undefined>(
       (box, contentBox) => (box ? Box2Abs.union(box, contentBox) : contentBox),
-      null,
+      undefined,
     );
 
     if (!bracketBox) {
@@ -590,22 +590,20 @@ export class SGroupRenderer extends BaseRenderer {
   private getAtomHoverPath(atomRenderer: AtomRenderer): PaperPath {
     const contour = atomRenderer.getHoverContour();
 
-    if (contour.type === 'circle') {
-      return new paperjs.Path.Circle(
-        new paperjs.Point(contour.center.x, contour.center.y),
-        contour.radius,
-      );
-    }
-
-    return new paperjs.Path.Rectangle(
-      new paperjs.Rectangle(
-        contour.x,
-        contour.y,
-        contour.width,
-        contour.height,
-      ),
-      new paperjs.Size(contour.radius, contour.radius),
-    );
+    return contour.type === 'circle'
+      ? new paperjs.Path.Circle(
+          new paperjs.Point(contour.center.x, contour.center.y),
+          contour.radius,
+        )
+      : new paperjs.Path.Rectangle(
+          new paperjs.Rectangle(
+            contour.x,
+            contour.y,
+            contour.width,
+            contour.height,
+          ),
+          new paperjs.Size(contour.radius, contour.radius),
+        );
   }
 
   private getBondHoverPath(

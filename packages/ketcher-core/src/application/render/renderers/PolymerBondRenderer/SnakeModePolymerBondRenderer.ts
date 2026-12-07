@@ -73,28 +73,8 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     this.calculateIsSnakeBond();
   }
 
-  // TODO: Delete.
-  public get isSnake(): true {
-    return true;
-  }
-
   private get isHydrogenBond() {
     return this.polymerBond instanceof HydrogenBond;
-  }
-
-  public get rootBBox(): DOMRect | undefined {
-    const rootNode = this.rootElement?.node();
-    if (!rootNode) return undefined;
-
-    return rootNode.getBBox();
-  }
-
-  public get width(): number {
-    return this.rootBBox?.width ?? 0;
-  }
-
-  public get height(): number {
-    return this.rootBBox?.height ?? 0;
   }
 
   private get scaledPosition(): PolymerBondRendererStartAndEndPositions {
@@ -114,6 +94,24 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     };
   }
 
+  // TODO: Delete.
+  public get isSnake(): true {
+    return true;
+  }
+
+  public get rootBBox(): DOMRect | undefined {
+    const rootNode = this.rootElement?.node();
+    return rootNode ? rootNode.getBBox() : undefined;
+  }
+
+  public get width(): number {
+    return this.rootBBox?.width ?? 0;
+  }
+
+  public get height(): number {
+    return this.rootBBox?.height ?? 0;
+  }
+
   public getSideConnectionEndpointAngle(monomer: BaseMonomer): number {
     const editor = provideEditorInstance();
     const matrix = editor.drawingEntitiesManager.canvasMatrix;
@@ -121,9 +119,11 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     const startCellDirection = cells?.[0].connections?.find(
       (connection) => connection.polymerBond === this.polymerBond,
     )?.direction;
-    const endCellDirection = cells?.[cells.length - 1].connections?.find(
-      (connection) => connection.polymerBond === this.polymerBond,
-    )?.direction;
+    const endCellDirection = cells
+      ?.at(-1)
+      ?.connections?.find(
+        (connection) => connection.polymerBond === this.polymerBond,
+      )?.direction;
     const startCellMonomer = cells?.[0].monomer;
     const endpointDirection =
       monomer === startCellMonomer ? startCellDirection : endCellDirection;
@@ -246,10 +246,9 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       (cells.length === 2 ||
         cells.reduce(
           (isStraight: boolean, cell: Cell, index: number): boolean => {
-            if (!isStraight || index === 0 || index === cells.length - 1) {
-              return isStraight;
-            }
-            return cell.x === firstCell.x && !cell.monomer;
+            return !isStraight || index === 0 || index === cells.length - 1
+              ? isStraight
+              : cell.x === firstCell.x && !cell.monomer;
           },
           true,
         )) &&
@@ -305,6 +304,11 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   private appendSideConnectionBond(rootElement: unknown, cells: Cell[]) {
+    // The turn point is shared only between the segments of a single draw.
+    // Reusing the value from a previous draw (e.g. after dragging monomers)
+    // makes the path follow stale geometry and breaks the rounded corners.
+    this.sideConnectionBondTurnPoint = undefined;
+
     const firstCell = cells[0];
     const firstCellConnection = this.getCellConnection(firstCell);
     const isVerticalConnection = firstCellConnection.isVertical;
@@ -1043,7 +1047,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       ) {
         this.selectionElement = this.rootElement
           ?.insert('path', ':first-child')
-          .attr('stroke', '#57FF8F')
+          .attr('stroke', SELECTION_COLOR)
           .attr('stroke-width', 2)
           .attr('fill-opacity', 0)
           .attr('d', this.path)

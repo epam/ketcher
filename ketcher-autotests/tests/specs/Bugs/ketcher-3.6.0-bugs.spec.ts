@@ -107,8 +107,7 @@ test.describe('MacromoleculePropertiesWindow events access', () => {
       );
     }
 
-    const WAIT_TIME_MS = 2000;
-    await page.waitForTimeout(WAIT_TIME_MS);
+    await page.waitForTimeout(2000);
 
     const allErrors = [...consoleErrors, ...pageErrors];
 
@@ -146,11 +145,11 @@ test.describe('Ketcher bugs in 3.6.0', () => {
      * 2. Set the ruler value to 210
      * 3. Verify that the ruler value is set to 210
      */
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor({
-      disableChainLengthRuler: false,
-    });
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Sequence,
+      {
+        disableChainLengthRuler: false,
+      },
     );
     await keyboardTypeOnCanvas(page, 'ACGTUACGTUACGTUACGTU');
     await Ruler(page).setLength('210');
@@ -263,8 +262,9 @@ test.describe('Ketcher bugs in 3.6.0', () => {
       page,
       'KET/Bugs/structure-with-two-a.ket',
     );
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await selectAllStructuresOnCanvas(page);
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
     await clickInTheMiddleOfTheCanvas(page);
@@ -317,11 +317,11 @@ test.describe('Ketcher bugs in 3.6.0', () => {
      * 2. Set the ruler value to 1000
      * 3. Verify that the ruler value is set to 1000
      */
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor({
-      disableChainLengthRuler: false,
-    });
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Sequence,
+      {
+        disableChainLengthRuler: false,
+      },
     );
 
     await keyboardTypeOnCanvas(page, 'ACGTUACGTUACGTUACGTU');
@@ -374,8 +374,9 @@ test.describe('Ketcher bugs in 3.6.0', () => {
     });
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
     await drawBenzeneRing(page);
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await selectAllStructuresOnCanvas(page);
     await CommonLeftToolbar(page).erase();
     await takeEditorScreenshot(page, {
@@ -472,14 +473,11 @@ test.describe('Ketcher bugs in 3.6.0', () => {
   }) => {
     /*
      * Test case: https://github.com/epam/ketcher/issues/7454
-     * Bug: https://github.com/epam/Indigo/issues/1686
      * Description: System not shows positive charge modificator as extra + in addition to charge modified molecule
      * Scenario:
      * 1. Go to Micro mode
      * 2. Open from pptx file
      * 3. Take screenshot
-     * Bug not fixed https://github.com/epam/Indigo/issues/1686
-     * When it will be fixed need to update the screenshot.
      */
     await openPPTXFileAndValidateStructurePreview(page, 'PPTX/Extra.plus.pptx');
     await takeEditorScreenshot(page);
@@ -576,8 +574,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
       'CHEM1{4aPEGMal]}$$$$V2.0',
     ];
     for (const helm of helmCases) {
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-      await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Flex,
       );
       await pasteFromClipboardAndAddToMacromoleculesCanvas(
@@ -620,6 +617,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
     );
     await takeElementScreenshot(page, CalculateVariablesPanel(page).panel);
     await keyboardPressOnCanvas(page, 'Backspace');
+    await page.waitForTimeout(1000);
     await CalculateVariablesPanel(page).setOligonucleotidesValue(
       '99999999999999999999999999999999999999999999999999',
     );

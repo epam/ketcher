@@ -10,7 +10,10 @@ import { MonomerSequenceNode } from 'domain/entities/MonomerSequenceNode';
 import { PolymerBond } from 'domain/entities/PolymerBond';
 import { AttachmentPointName } from 'domain/types';
 import { select } from 'd3';
+import { vi } from 'vitest';
 import type { FlexModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/FlexModePolymerBondRenderer';
+import type { SnakeModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/SnakeModePolymerBondRenderer';
+import { SideChainConnectionBondRendererUtility } from 'application/render/renderers/PolymerBondRenderer/SideChainConnectionBondRendererUtility';
 import { createPolymerEditorCanvas } from '../../../helpers/dom';
 import { getFinishedPolymerBond } from '../../../mock-data';
 
@@ -27,10 +30,10 @@ describe('Polymer Bond Renderer', () => {
     polymerBond.moveToLinkedEntities();
     const polymerBondRenderer =
       polymerBond.renderer as FlexModeOrSnakeModePolymerBondRenderer;
-    globalThis.SVGElement.prototype.getBBox = jest.fn();
-    jest
-      .spyOn(globalThis.SVGElement.prototype, 'getBBox')
-      .mockImplementation(() => ({ width: 30, height: 20 }) as DOMRect);
+    global.SVGElement.prototype.getBBox = vi.fn();
+    vi.spyOn(global.SVGElement.prototype, 'getBBox').mockImplementation(
+      () => ({ width: 30, height: 20 }) as DOMRect,
+    );
     polymerBondRenderer.show();
 
     expect(canvas).toMatchSnapshot();
@@ -97,5 +100,33 @@ describe('Polymer Bond Renderer', () => {
     expect(pathD).toContain('q 5,0 5,-5');
     expect(pathD).toContain('q 0,-5 5,-5');
     expect(pathD).toContain('V 63 q 0,-5 5,-5');
+  });
+
+  it('keeps a vertical side-chain bond in its lane when the bend reverses', () => {
+    createPolymerEditorCanvas();
+    const bond = getFinishedPolymerBond(10, 10, 10, 100);
+    const connection = new Connection(null, 90, true, bond, 0, 0);
+    const cell = new Cell(null, [connection], 0, 0);
+    const route = {
+      cell,
+      connection,
+      horizontal: true,
+      turnPoint: 100,
+      turnPointIsUsed: true,
+    };
+
+    const bendFromRight =
+      SideChainConnectionBondRendererUtility.calculatePathPartAndTurnPoint({
+        ...route,
+        direction: 180,
+      });
+    const bendFromLeft =
+      SideChainConnectionBondRendererUtility.calculatePathPartAndTurnPoint({
+        ...route,
+        direction: 0,
+      });
+
+    expect(bendFromRight.pathPart).toMatch(/^H 105 q .* -5,5 /);
+    expect(bendFromLeft.pathPart).toMatch(/^H 95 q .* 5,5 /);
   });
 });

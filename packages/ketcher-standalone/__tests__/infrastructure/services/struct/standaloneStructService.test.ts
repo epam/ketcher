@@ -131,6 +131,7 @@ describe('StandaloneStructService (IndigoService) convert()', () => {
     ).not.toHaveBeenCalled();
     expect(order).toEqual([]);
     expect(message.data.options.monomerLibrary).toBeUndefined();
+    expect(message.data.options['input-format']).toBeUndefined();
   });
 
   it('sends the monomer library when reading a molfile', async () => {

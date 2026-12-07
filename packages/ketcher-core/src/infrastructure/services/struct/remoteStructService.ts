@@ -331,7 +331,14 @@ export class RemoteStructService implements StructService {
       this.apiPath,
       this.defaultOptions,
       this.customHeaders,
-    )(data, expandedOptions);
+    )(
+      // KET is declared by callers only to decide on the monomer library.
+      // Indigo detects KET itself, so the declaration is not sent on.
+      data.input_format === ChemicalMimeType.KET
+        ? { ...data, input_format: undefined }
+        : data,
+      expandedOptions,
+    );
   }
 
   layout(

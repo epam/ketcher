@@ -30,7 +30,9 @@ describe('RemoteStructService convert()', () => {
     await service.convert(data);
 
     const init = (fetchMock.mock.calls[0] as unknown[])[1] as RequestInit;
-    return JSON.parse(init.body as string).options;
+    const body = JSON.parse(init.body as string);
+    expect(body).not.toHaveProperty('input_format');
+    return body.options;
   };
 
   afterEach(() => {

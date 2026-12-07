@@ -459,7 +459,11 @@ class IndigoService implements StructService {
         'reaction-component-margin-size':
           options?.['reaction-component-margin-size'],
         'image-resolution': options?.['image-resolution'],
-        'input-format': inputFormat,
+        // KET is declared by callers only to decide on the monomer library.
+        // Indigo detects KET itself, and a declared KET changes how it loads
+        // the document for macromolecule output formats.
+        'input-format':
+          inputFormat === ChemicalMimeType.KET ? undefined : inputFormat,
         'molfile-saving-mode': options?.['molfile-saving-mode'],
         'monomer-library-saving-mode': options?.['monomer-library-saving-mode'],
         'molfile-saving-skip-date': options?.['molfile-saving-skip-date'],

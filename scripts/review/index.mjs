@@ -12,12 +12,17 @@
 // pull request checkout that the model runs read. Both default to the
 // current folder, which suits a local run on a checked-out pull request.
 
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { AUTH_MODE } from './config.mjs';
-import { runReview } from './flow.mjs';
+import { NoResultError, runReview } from './flow.mjs';
 import { createGitHub, githubToken } from './github.mjs';
 import { resolveModels } from './models.mjs';
 
@@ -85,6 +90,26 @@ const writeJson = (path, value) =>
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 
 /**
+ * Tells the workflow to leave the review labels on, after a round without a
+ * result: the workflow's last step takes them off after any other end of
+ * the run. Outside GitHub Actions there is no output file and no such step.
+ * @param {NodeJS.ProcessEnv} env
+ */
+export function keepLabels(env) {
+  if (env.GITHUB_OUTPUT) {
+    appendFileSync(env.GITHUB_OUTPUT, 'keep-labels=true\n');
+  }
+}
+
+/**
+ * What the job log shows of an error that ends the run. A round without a
+ * result is an expected end, so its message says all there is to say.
+ * @param {unknown} error
+ */
+export const errorReport = (error) =>
+  error instanceof NoResultError ? error.message : error;
+
+/**
  * Runs one review round and writes the run log, also when the round fails.
  * @param {string[]} args command-line arguments after the script path
  * @param {NodeJS.ProcessEnv} env
@@ -123,6 +148,9 @@ async function main(args, env) {
     }
   } catch (error) {
     log.error = String(error?.stack ?? error);
+    if (error instanceof NoResultError) {
+      keepLabels(env);
+    }
     throw error;
   } finally {
     writeJson(settings.logPath, log);
@@ -133,7 +161,7 @@ async function main(args, env) {
 // realpathSync resolves a start through a symlink.
 if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2), process.env).catch((error) => {
-    console.error(error);
+    console.error(errorReport(error));
     process.exitCode = 1;
   });
 }

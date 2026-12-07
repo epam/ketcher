@@ -8,7 +8,7 @@ import pMap from 'p-map';
 import { CONCURRENCY, RUN_LIMITS } from './config.mjs';
 import { isLineInDiff } from './diff.mjs';
 import { changesText, contextText } from './passes.mjs';
-import { buildArgs, runModel } from './runner.mjs';
+import { buildArgs, failedPass, runModel } from './runner.mjs';
 import { LINKED_ISSUE_SCHEMA, VERDICT_SCHEMA } from './schemas.mjs';
 
 /** @typedef {import('./merge.mjs').MergedFinding} MergedFinding */
@@ -139,12 +139,12 @@ const droppedFinding = (result) => ({
 });
 
 /** @param {VerifierRun} result */
-const failedPass = (result) =>
-  `verifier ${result.finding.file}:${result.finding.line}`;
+const failedVerification = (result) =>
+  failedPass(`verifier ${result.finding.file}:${result.finding.line}`, result);
 
 /**
  * Sorts verifier runs into confirmed findings, dropped findings with the
- * verifier's reason, and the names of runs that gave no verdict.
+ * verifier's reason, and the runs that gave no verdict, with theirs.
  * @param {VerifierRun[]} runs
  */
 export function sortByOutcome(runs) {
@@ -152,7 +152,7 @@ export function sortByOutcome(runs) {
   return {
     confirmed: (groups.get('confirmed') ?? []).map(confirmedFinding),
     dropped: (groups.get('dropped') ?? []).map(droppedFinding),
-    failed: (groups.get('failed') ?? []).map(failedPass),
+    failed: (groups.get('failed') ?? []).map(failedVerification),
   };
 }
 
@@ -304,7 +304,7 @@ export async function runLinkedIssue({
   const input = linkedIssueInput(issue, confirmed, context);
   const result = await run({ args, input, cwd });
   if (!result.ok || !result.output?.fixesIssue) {
-    const failed = [`linked issue #${issue.number}`];
+    const failed = [failedPass(`linked issue #${issue.number}`, result)];
     return { answer: undefined, failed, run: result };
   }
   const { fixesIssue, reason } = result.output;

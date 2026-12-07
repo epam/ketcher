@@ -302,9 +302,7 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
     );
     const interFragmentBond = antisenseCovalentBonds.some((bond) => {
       const monomers = [bond.firstMonomer, bond.secondMonomer];
-      return phosphates.every((phosphate) =>
-        monomers.some((monomer) => monomer === phosphate),
-      );
+      return phosphates.every((phosphate) => monomers.includes(phosphate));
     });
 
     expect(interFragmentBond).toBe(false);

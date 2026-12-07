@@ -15,14 +15,19 @@ describe('isMonomerLibraryNeeded', () => {
     ChemicalMimeType.CDXML,
     ChemicalMimeType.SDF,
     ChemicalMimeType.KET,
-  ])('is false for KET to %s', (outputFormat) => {
+  ])('is false for declared KET to %s', (outputFormat) => {
     expect(
-      isMonomerLibraryNeeded({ struct: ket, output_format: outputFormat }),
+      isMonomerLibraryNeeded({
+        struct: ket,
+        input_format: ChemicalMimeType.KET,
+        output_format: outputFormat,
+      }),
     ).toBe(false);
   });
 
-  it.each([ChemicalMimeType.KET, ChemicalMimeType.UNKNOWN])(
-    'is false for KET with input format %s',
+  // The content is not inspected: only a declared KET input skips the library
+  it.each([undefined, ChemicalMimeType.UNKNOWN])(
+    'is true for KET content with input format %s',
     (inputFormat) => {
       expect(
         isMonomerLibraryNeeded({
@@ -30,18 +35,9 @@ describe('isMonomerLibraryNeeded', () => {
           input_format: inputFormat,
           output_format: ChemicalMimeType.Mol,
         }),
-      ).toBe(false);
+      ).toBe(true);
     },
   );
-
-  it('is false for KET with leading whitespace', () => {
-    expect(
-      isMonomerLibraryNeeded({
-        struct: `  \n${ket}`,
-        output_format: ChemicalMimeType.Mol,
-      }),
-    ).toBe(false);
-  });
 
   it.each([
     ChemicalMimeType.FASTA,
@@ -55,9 +51,13 @@ describe('isMonomerLibraryNeeded', () => {
     ChemicalMimeType.HELM,
     ChemicalMimeType.BILN,
     ChemicalMimeType.MonomerLibrary,
-  ])('is true for KET to %s', (outputFormat) => {
+  ])('is true for declared KET to %s', (outputFormat) => {
     expect(
-      isMonomerLibraryNeeded({ struct: ket, output_format: outputFormat }),
+      isMonomerLibraryNeeded({
+        struct: ket,
+        input_format: ChemicalMimeType.KET,
+        output_format: outputFormat,
+      }),
     ).toBe(true);
   });
 

@@ -122,6 +122,7 @@ describe('StandaloneStructService (IndigoService) convert()', () => {
   it('does not load or send the monomer library for KET to MOL', async () => {
     const message = await convertAndGetWorkerMessage({
       struct: '{"root":{"nodes":[]}}',
+      input_format: ChemicalMimeType.KET,
       output_format: ChemicalMimeType.Mol,
     });
 

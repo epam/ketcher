@@ -35,23 +35,19 @@ const SMALL_MOLECULE_OUTPUT_FORMATS = new Set<string>([
   ChemicalMimeType.RDF,
 ]);
 
-// A full JSON.parse would cost more than this check saves
-const isKetInput = ({ struct, input_format: inputFormat }: ConvertData) =>
-  inputFormat && inputFormat !== ChemicalMimeType.UNKNOWN
-    ? inputFormat === ChemicalMimeType.KET
-    : struct.trimStart().startsWith('{');
-
 /**
  * Tells whether a convert call has to send the monomer library to Indigo.
  * Indigo parses the library on every call. KET carries its own monomer
  * templates, so writing KET to a small molecule format works without it.
- * Every read keeps it: a molfile, sequence or FASTA with monomers is matched
- * against the library.
+ * The caller has to declare KET as the input format: the content is not
+ * inspected, so a call without it keeps the library. Every read keeps it too:
+ * a molfile, sequence or FASTA with monomers is matched against the library.
  *
  * @internal Shared by the standalone and remote struct services.
  */
 export function isMonomerLibraryNeeded(data: ConvertData): boolean {
   return !(
-    isKetInput(data) && SMALL_MOLECULE_OUTPUT_FORMATS.has(data.output_format)
+    data.input_format === ChemicalMimeType.KET &&
+    SMALL_MOLECULE_OUTPUT_FORMATS.has(data.output_format)
   );
 }

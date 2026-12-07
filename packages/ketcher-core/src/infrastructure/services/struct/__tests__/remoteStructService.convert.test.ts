@@ -41,6 +41,7 @@ describe('RemoteStructService convert()', () => {
   it('does not load or send the monomer library for KET to MOL', async () => {
     const options = await convertAndGetRequestOptions({
       struct: '{"root":{"nodes":[]}}',
+      input_format: ChemicalMimeType.KET,
       output_format: ChemicalMimeType.Mol,
     });
 
@@ -53,6 +54,7 @@ describe('RemoteStructService convert()', () => {
   it('sends the monomer library when writing HELM', async () => {
     const options = await convertAndGetRequestOptions({
       struct: '{"root":{"nodes":[]}}',
+      input_format: ChemicalMimeType.KET,
       output_format: ChemicalMimeType.HELM,
     });
 

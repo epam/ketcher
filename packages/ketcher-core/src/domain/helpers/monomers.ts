@@ -198,10 +198,10 @@ export function isChemMonomer(monomer: BaseMonomer): boolean {
 }
 
 export function isLinearChem(monomer?: BaseMonomer): boolean {
-  return !monomer
-    ? false
-    : isChemMonomer(monomer) &&
-        monomer.usedAttachmentPointsNamesList.length <= 2;
+  return monomer
+    ? isChemMonomer(monomer) &&
+        monomer.usedAttachmentPointsNamesList.length <= 2
+    : false;
 }
 
 function getOrientedChemNeighbors(chem: BaseMonomer): {

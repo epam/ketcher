@@ -22,7 +22,7 @@ import ReObject from './reobject';
 import type ReStruct from './restruct';
 import type { Render } from '../raphaelRender';
 import type { RenderOptions } from '../render.types';
-import { Scale } from 'domain/helpers';
+import { Scale, getRGroupLogicText } from 'domain/helpers';
 import draw from '../draw';
 import utility from '../util';
 
@@ -134,7 +134,7 @@ class ReRGroup extends ReObject {
       fill: 'black',
     };
 
-    const logic = [rLogicToString(key, this.item)];
+    const logic = [getRGroupLogicText(key, this.item)];
 
     let shift = labelBox.height / 2 + options.lineWidth / 2;
     for (const logicItem of logic) {
@@ -245,27 +245,6 @@ function rGroupdrawBrackets(
   );
 
   set.push(leftBracket, rightBracket);
-}
-
-function rLogicToString(id: number | null, rLogic: RGroup): string {
-  const ifThen = rLogic.ifthen > 0 ? 'IF ' : '';
-
-  const hasRangeOperator =
-    rLogic.range.startsWith('>') ||
-    rLogic.range.startsWith('<') ||
-    rLogic.range.startsWith('=');
-
-  let range: string;
-  if (rLogic.range.length > 0) {
-    range = hasRangeOperator ? rLogic.range : '=' + rLogic.range;
-  } else {
-    range = '>0';
-  }
-
-  const restH = rLogic.resth ? ' (RestH)' : '';
-  const nextRg = rLogic.ifthen > 0 ? '\nTHEN R' + rLogic.ifthen.toString() : '';
-
-  return `${ifThen}R${String(id)}${range}${restH}${nextRg}`;
 }
 
 export default ReRGroup;

@@ -107,11 +107,11 @@ export const getReferencingCustomPresets = (
   );
   return customPresets.filter((preset) =>
     [preset.sugar, preset.base, preset.phosphate].some((component) => {
-      return !component
-        ? false
-        : setMonomerTemplatePrefix(
+      return component
+        ? setMonomerTemplatePrefix(
             component.props.id || getMonomerUniqueKey(component),
-          ) === ref;
+          ) === ref
+        : false;
     }),
   );
 };

@@ -773,7 +773,6 @@ test.describe('Functional Groups', () => {
     /*
     Test case: EPMLSOPKET-12988
     Description: After pressing hotkey 'N' it can be placed on canvas.
-    Test working not properly. We have open bug https://github.com/epam/ketcher/issues/2591
     */
     await BottomToolbar(page).structureLibrary();
     await StructureLibraryDialog(page).selectFunctionalGroup(

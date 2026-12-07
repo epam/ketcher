@@ -1222,9 +1222,9 @@ function getVisibleNeighborLineShift(
   halfBond: HalfBond,
   side: 'left' | 'right',
 ): number {
-  let neighborId =
-    side === 'left' ? halfBond.leftNeighbor : halfBond.rightNeighbor;
-  let neighbor = struct.halfBonds.get(neighborId);
+  const getNeighborId = (hb: HalfBond): number =>
+    side === 'left' ? hb.leftNeighbor : hb.rightNeighbor;
+  let neighbor = struct.halfBonds.get(getNeighborId(halfBond));
 
   if (!neighbor || !isHiddenHydrogenBond(struct, neighbor)) {
     return side === 'left'
@@ -1232,11 +1232,12 @@ function getVisibleNeighborLineShift(
       : getBondLineShift(halfBond.rightCos, halfBond.rightSin);
   }
 
-  while (neighbor && neighbor !== halfBond) {
-    if (!isHiddenHydrogenBond(struct, neighbor)) break;
-    neighborId =
-      side === 'left' ? neighbor.leftNeighbor : neighbor.rightNeighbor;
-    neighbor = struct.halfBonds.get(neighborId);
+  while (
+    neighbor &&
+    neighbor !== halfBond &&
+    isHiddenHydrogenBond(struct, neighbor)
+  ) {
+    neighbor = struct.halfBonds.get(getNeighborId(neighbor));
   }
 
   if (!neighbor) return 0;

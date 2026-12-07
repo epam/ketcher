@@ -4,7 +4,6 @@ import {
   getMonomerTemplateReferenceFromMonomerItem,
   type IKetMonomerGroupTemplate,
   type IKetMonomerTemplate,
-  type IKetTemplateConnection,
   type IRnaLabeledPreset,
   isAmbiguousMonomerLibraryItem,
   KETCHER_SAVED_SETTINGS_KEY,
@@ -12,6 +11,7 @@ import {
   type Ketcher,
   KetTemplateType,
   type MonomerItemType,
+  normalizePresetConnections,
   type RnaPresetCreationWizardRequest,
   provideEditorInstance,
   SettingsManager,
@@ -54,23 +54,6 @@ const readCachedPresets = (): CachedPreset[] => {
   }
   return value;
 };
-
-export const normalizePresetConnections = (
-  connections: readonly IKetTemplateConnection[],
-) =>
-  connections
-    .map(({ connectionType, endpoint1, endpoint2 }) =>
-      JSON.stringify({
-        connectionType,
-        endpoints: [endpoint1, endpoint2]
-          .map(
-            ({ templateId, attachmentPointId }) =>
-              `${templateId}:${attachmentPointId}`,
-          )
-          .sort(),
-      }),
-    )
-    .sort();
 
 export const getCachedRnaPresetSource = (
   request: RnaPresetCreationWizardRequest,

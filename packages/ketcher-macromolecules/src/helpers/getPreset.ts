@@ -131,7 +131,7 @@ export const getPresets = (
           connections,
         }),
         favorite: rnaPresetsTemplate.favorite,
-        default: isDefault || rnaPresetsTemplate.default,
+        default: rnaPresetsTemplate.default ?? (isDefault || undefined),
       };
 
       const presetWithAliases: IRnaPreset = {

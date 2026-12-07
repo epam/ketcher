@@ -7,6 +7,7 @@ import {
   type RnaPresetLibraryUpdateContext,
   prepareRnaPresetLibraryConversion,
   prepareRnaPresetLibraryUpdates,
+  prepareWizardPresetBuilderEdit,
 } from 'application/editor/rnaPresetLibrary';
 import {
   type IKetMacromoleculesContent,
@@ -428,6 +429,66 @@ describe('RNA preset component ownership', () => {
       ),
     ).toThrow('RNA preset alias collision: sR.');
   });
+});
+
+describe('RNA Builder edits to wizard presets', () => {
+  it.each([
+    [AttachmentPointName.R2, AttachmentPointName.R1, true],
+    [AttachmentPointName.R1, AttachmentPointName.R2, false],
+  ] as const)(
+    'keeps the edited group distinct when sugar %s connects to phosphate %s',
+    (sugarPoint, phosphatePoint, matchesBundledPreset) => {
+      const phosphateRef = { $ref: 'monomerTemplate-phosphate' };
+      const original = group('Custom', 'owned');
+      const defaultGroup = group('A', 'ribose');
+      const bundled = {
+        ...defaultGroup,
+        templates: [...defaultGroup.templates, phosphateRef],
+        connections: undefined,
+      };
+      const canonical = {
+        ...library(
+          template('owned', 'dR'),
+          template('ribose', 'R'),
+          template('base', 'A', KetMonomerClass.Base),
+          template('phosphate', 'P', KetMonomerClass.Phosphate),
+          original,
+          defaultGroup,
+        ),
+        'monomerGroupTemplate-A': bundled,
+      };
+      const { group: edited, component } = prepareWizardPresetBuilderEdit(
+        canonical,
+        original,
+        {
+          ...original,
+          templates: bundled.templates,
+          connections: [
+            ...defaultGroup.connections,
+            {
+              connectionType: KetConnectionType.SINGLE,
+              endpoint1: {
+                templateId: 'monomerTemplate-ribose',
+                attachmentPointId: sugarPoint,
+              },
+              endpoint2: {
+                templateId: phosphateRef.$ref,
+                attachmentPointId: phosphatePoint,
+              },
+            },
+          ],
+        },
+        new Set(['monomerTemplate-owned']),
+        [],
+      );
+
+      expect(edited.id).toBe(original.id);
+      expect(Boolean(component)).toBe(matchesBundledPreset);
+      const sugarRef = component?.ref ?? 'monomerTemplate-ribose';
+      expect(edited.templates[0].$ref).toBe(sugarRef);
+      expect(edited.connections?.[1].endpoint1.templateId).toBe(sugarRef);
+    },
+  );
 });
 
 describe('RNA preset sources and persistence', () => {

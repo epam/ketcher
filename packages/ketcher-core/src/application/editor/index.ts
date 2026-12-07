@@ -31,8 +31,10 @@ export * from './shared/customEvents';
 export * from './editor.types';
 export * from './Editor';
 export {
+  createRnaPresetId,
   getRnaPresetCopyCode,
   isValidRnaPresetCopyCode,
+  normalizePresetConnections,
 } from './rnaPresetLibrary';
 export type {
   RnaPresetLibraryUpdate,

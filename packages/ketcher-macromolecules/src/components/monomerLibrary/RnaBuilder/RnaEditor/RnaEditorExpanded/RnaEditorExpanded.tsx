@@ -19,7 +19,11 @@ import {
   BASE_MODIFICATION_DISABLED_IN_SYNC_MODE,
   buildRnaPresetConnections,
   getRnaPresetPhosphatePosition,
+  type IRnaPreset,
+  KetTemplateType,
   RnaPhosphatePosition,
+  setMonomerGroupTemplatePrefix,
+  SettingsManager,
 } from 'ketcher-core';
 import { MonomerGroups } from 'src/constants';
 import { GroupBlock } from './GroupBlock';
@@ -35,7 +39,7 @@ import {
   StyledButton,
 } from './styles';
 import { IRnaEditorExpandedProps } from 'components/monomerLibrary/RnaBuilder/RnaEditor/RnaEditorExpanded/types';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useStore } from 'react-redux';
 import {
   monomerGroupToPresetGroup,
   RnaBuilderPresetsItem,
@@ -59,14 +63,17 @@ import {
   selectPresetBeforeDuplicate,
   recalculateRnaBuilderValidations,
   setActiveMonomerKey,
+  selectRnaBuilderSlice,
 } from 'state/rna-builder';
+import { transformRnaPresetToRnaLabeledPreset } from 'state/rna-builder/rnaBuilderSlice.helper';
+import type { RootState } from 'state/store';
 import { useAppSelector, useIsCompactView, useLayoutMode } from 'hooks';
 import {
   scrollToSelectedMonomer,
   scrollToSelectedPreset,
 } from 'components/monomerLibrary/RnaBuilder/RnaEditor/RnaEditorScroll';
 import { getMonomerUniqueKey } from 'state/library';
-import { getRnaPresetKey } from 'helpers/getPreset';
+import { getPresets, getRnaPresetKey } from 'helpers/getPreset';
 import { selectEditor, isRnaBuilderSequenceEditMode } from 'state/common';
 import {
   ChangeEvent,
@@ -83,7 +90,7 @@ import {
   isUpdateSequenceConfirmationNeeded,
   resetRnaBuilderAfterSequenceUpdate,
 } from 'components/monomerLibrary/RnaBuilder/RnaEditor/RnaEditorExpanded/helpers';
-import { openModal } from 'state/modal';
+import { openErrorModal, openModal } from 'state/modal';
 import {
   getCountOfMirroredNucleoelements,
   getCountOfNucleoelements,
@@ -108,6 +115,7 @@ export const RnaEditorExpanded = ({
   onDuplicate,
 }: IRnaEditorExpandedProps) => {
   const { t } = useTranslation(['macromoleculesDialogs', 'common']);
+  const { getState } = useStore<RootState>();
   const groupsData = [
     {
       groupName: MonomerGroups.SUGARS,
@@ -139,6 +147,7 @@ export const RnaEditorExpanded = ({
   );
   const [newPreset, setNewPreset] = useState(activePreset);
   const [prevActivePreset, setPrevActivePreset] = useState(activePreset);
+  const presetSaveRequest = useRef(0);
   const pendingScrollTimeouts = useRef(
     new Set<ReturnType<typeof setTimeout>>(),
   );
@@ -407,6 +416,7 @@ export const RnaEditorExpanded = ({
     }
 
     const newPresetName = event.target.value;
+    presetSaveRequest.current += 1;
     setNewPreset({
       ...newPreset,
       name: newPresetName.trim(),
@@ -415,6 +425,7 @@ export const RnaEditorExpanded = ({
   };
 
   const setPhosphatePosition = (position?: RnaPhosphatePosition) => {
+    presetSaveRequest.current += 1;
     setSelectedPhosphatePosition(position);
     dispatch(
       recalculateRnaBuilderValidations({
@@ -600,18 +611,87 @@ export const RnaEditorExpanded = ({
       dispatch(setUniqueNameError(presetName));
       return;
     }
-    dispatch(savePreset(presetToSave));
-    dispatch(setActivePreset(presetToSave));
-    if (!isSequenceMode) {
-      editor?.events.selectPreset.dispatch(presetToSave);
+    const finishSave = (savedPreset: IRnaPreset = presetToSave) => {
+      dispatch(setActivePreset(savedPreset));
+      if (!isSequenceMode) {
+        editor?.events.selectPreset.dispatch(savedPreset);
+      }
+      scheduleLibraryScroll(() => {
+        scrollToSelectedPreset(presetName, savedPreset.id);
+      }, 0);
+      resetRnaBuilder(dispatch);
+    };
+
+    const presetRef = presetToSave.id
+      ? setMonomerGroupTemplatePrefix(presetToSave.id)
+      : undefined;
+    const original = presetRef
+      ? editor?.monomersLibraryParsedJson[presetRef]
+      : undefined;
+    if (
+      editor &&
+      presetRef &&
+      original?.type === KetTemplateType.MONOMER_GROUP_TEMPLATE
+    ) {
+      const request = ++presetSaveRequest.current;
+      const preset = transformRnaPresetToRnaLabeledPreset(presetToSave);
+      const components = preset.templates.map(({ $ref }) => ({
+        ref: $ref,
+        template: editor.monomersLibraryParsedJson[$ref],
+      }));
+      void SettingsManager.withMonomerLibraryLock(() => {
+        const state = getState();
+        const rnaBuilder = selectRnaBuilderSlice(state);
+        if (
+          request !== presetSaveRequest.current ||
+          selectEditor(state) !== editor ||
+          !rnaBuilder.isEditMode ||
+          selectActivePreset(state) !== activePreset ||
+          selectActivePresetMonomerGroup(state) !== activePresetMonomerGroup
+        ) {
+          return;
+        }
+
+        const library = editor.monomersLibraryParsedJson;
+        if (
+          library[presetRef] !== original ||
+          components.some(({ ref, template }) => library[ref] !== template)
+        ) {
+          throw new Error('The original RNA preset has changed.');
+        }
+        const group = editor.updateWizardRnaPresetFromBuilder(
+          preset,
+          rnaBuilder.presetsCustom.map(transformRnaPresetToRnaLabeledPreset),
+        );
+        const [savedPreset] = getPresets(
+          editor.monomersLibrary,
+          [
+            {
+              ...group,
+              default: presetToSave.default,
+              favorite: presetToSave.favorite,
+            },
+          ],
+          false,
+          library,
+        );
+        finishSave({ ...presetToSave, ...savedPreset });
+      }).catch((error: unknown) => {
+        if (request !== presetSaveRequest.current) return;
+        dispatch(
+          openErrorModal(
+            error instanceof Error ? error.message : String(error),
+          ),
+        );
+      });
+    } else {
+      dispatch(savePreset(presetToSave));
+      finishSave();
     }
-    scheduleLibraryScroll(() => {
-      scrollToSelectedPreset(presetName, presetToSave.id);
-    }, 0);
-    resetRnaBuilder(dispatch);
   };
 
   const onCancel = useCallback(() => {
+    presetSaveRequest.current += 1;
     if (isSequenceEditInRNABuilderMode) {
       // Keep the canvas selection in place when cancelling modification.
       resetRnaBuilderAfterSequenceUpdate(dispatch, editor, false);

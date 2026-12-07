@@ -4,10 +4,12 @@ import {
   type IKetMacromoleculesContent,
   type IKetMonomerGroupTemplate,
   type IKetMonomerTemplate,
+  type IKetTemplateConnection,
   KetMonomerGroupTemplateClass,
   KetNodeType,
   KetTemplateType,
 } from 'application/formatters/types/ket';
+import { KetMonomerClass } from 'domain/constants/monomers';
 import {
   ChemicalMimeType,
   type ConvertData,
@@ -17,7 +19,7 @@ import {
   setMonomerGroupTemplatePrefix,
   setMonomerTemplatePrefix,
 } from 'domain/serializers/ket/helpers';
-import type { MonomerItemType } from 'domain/types';
+import { AttachmentPointName, type MonomerItemType } from 'domain/types';
 import {
   getDisallowedModificationTypes,
   getTooLongIdtAliasEntries,
@@ -70,6 +72,192 @@ export type RnaPresetLibraryMetadata = {
   componentOwners: Set<string>;
   lineages: Map<string, string>;
   aliasOwners?: Map<string, ReadonlyMap<string, string>>;
+};
+
+export const createRnaPresetId = (): string => {
+  if (crypto.randomUUID) return crypto.randomUUID();
+
+  // HTTP contexts expose getRandomValues but may omit randomUUID.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join('-');
+};
+
+export const normalizePresetConnections = (
+  connections: readonly IKetTemplateConnection[],
+) =>
+  connections
+    .map(({ connectionType, endpoint1, endpoint2 }) =>
+      JSON.stringify({
+        connectionType,
+        endpoints: [endpoint1, endpoint2]
+          .map(
+            ({ templateId, attachmentPointId }) =>
+              `${templateId}:${attachmentPointId}`,
+          )
+          .sort(),
+      }),
+    )
+    .sort();
+
+type PresetComposition = Pick<
+  IKetMonomerGroupTemplate,
+  'templates' | 'connections'
+>;
+
+const isSugarTemplate = (
+  template: IKetMacromoleculesContent[string] | undefined,
+): template is IKetMonomerTemplate =>
+  template?.type === KetTemplateType.MONOMER_TEMPLATE &&
+  template.class === KetMonomerClass.Sugar;
+
+const hasFivePrimePhosphate = (
+  preset: PresetComposition,
+  library: IKetMacromoleculesContent,
+) =>
+  preset.connections?.some(({ endpoint1, endpoint2 }) =>
+    [endpoint1, endpoint2].some(
+      ({ attachmentPointId, templateId }) =>
+        attachmentPointId === AttachmentPointName.R1 &&
+        templateId !== undefined &&
+        isSugarTemplate(library[templateId]),
+    ),
+  );
+
+const samePresetComposition = (
+  first: PresetComposition,
+  second: PresetComposition,
+  library: IKetMacromoleculesContent,
+) =>
+  isEqual(
+    new Set(first.templates.map(({ $ref }) => $ref)),
+    new Set(second.templates.map(({ $ref }) => $ref)),
+  ) &&
+  (first.connections && second.connections
+    ? isEqual(
+        normalizePresetConnections(first.connections),
+        normalizePresetConnections(second.connections),
+      )
+    : !hasFivePrimePhosphate(first, library) &&
+      !hasFivePrimePhosphate(second, library));
+
+const sugarDefinition = ({
+  id: _id,
+  hidden: _hidden,
+  root: _root,
+  ...definition
+}: IKetMonomerTemplate) => definition;
+
+export const prepareWizardPresetBuilderEdit = (
+  library: IKetMacromoleculesContent,
+  original: IKetMonomerGroupTemplate,
+  edited: IKetMonomerGroupTemplate,
+  ownedComponents: ReadonlySet<string>,
+  cachedPresets: readonly PresetComposition[],
+): {
+  group: IKetMonomerGroupTemplate;
+  component?: { ref: string; template: IKetMonomerTemplate };
+} => {
+  if (samePresetComposition(original, edited, library)) {
+    return { group: edited };
+  }
+
+  const competingPresets = [
+    ...cachedPresets,
+    ...library.root.templates.flatMap(({ $ref }) => {
+      const preset = library[$ref];
+      return preset?.type === KetTemplateType.MONOMER_GROUP_TEMPLATE &&
+        preset.class === KetMonomerGroupTemplateClass.RNA &&
+        preset !== original &&
+        !preset.hidden
+        ? [preset]
+        : [];
+    }),
+  ];
+  const hasCompetingComposition = (group: IKetMonomerGroupTemplate) =>
+    competingPresets.some((preset) =>
+      samePresetComposition(group, preset, library),
+    );
+
+  if (!hasCompetingComposition(edited)) return { group: edited };
+
+  const sugarRef = edited.templates.find(({ $ref }) =>
+    isSugarTemplate(library[$ref]),
+  )?.$ref;
+  const sugar = sugarRef ? library[sugarRef] : undefined;
+  if (!sugarRef || !isSugarTemplate(sugar)) return { group: edited };
+
+  const withSugarRef = (ref: string) => {
+    const remapEndpoint = (endpoint: IKetTemplateConnection['endpoint1']) =>
+      endpoint.templateId === sugarRef
+        ? { ...endpoint, templateId: ref }
+        : endpoint;
+    return {
+      ...edited,
+      templates: edited.templates.map((template) =>
+        template.$ref === sugarRef ? { $ref: ref } : template,
+      ),
+      connections: edited.connections?.map((connection) => ({
+        ...connection,
+        endpoint1: remapEndpoint(connection.endpoint1),
+        endpoint2: remapEndpoint(connection.endpoint2),
+      })),
+    };
+  };
+
+  const definition = sugarDefinition(sugar);
+  const ownedSugar = original.templates.find(({ $ref }) => {
+    const template = library[$ref];
+    return (
+      ownedComponents.has($ref) &&
+      isSugarTemplate(template) &&
+      isEqual(sugarDefinition(template), definition)
+    );
+  });
+  if (ownedSugar) {
+    const group = withSugarRef(ownedSugar.$ref);
+    if (!hasCompetingComposition(group)) return { group };
+  }
+
+  const template = {
+    ...cloneDeep(sugar),
+    id: createRnaPresetId(),
+    hidden: true,
+  };
+  const ref = setMonomerTemplatePrefix(template.id);
+  return { group: withSugarRef(ref), component: { ref, template } };
+};
+
+export const readWizardPresetBuilderComponent = (
+  saved: IKetMacromoleculesContent,
+  groupRef: string,
+) => {
+  const componentRefs = saved.root.templates.filter(
+    ({ $ref }) => $ref !== groupRef,
+  );
+  if (!componentRefs.length) return undefined;
+  const ref = componentRefs[0].$ref;
+  const template = saved[ref];
+  if (
+    componentRefs.length !== 1 ||
+    !isSugarTemplate(template) ||
+    !template.hidden ||
+    !template.id ||
+    ref !== setMonomerTemplatePrefix(template.id)
+  ) {
+    throw new Error('The saved RNA preset has an invalid sugar component.');
+  }
+  return { ref, template };
 };
 
 /** Projects preset references for sequence conversion without changing the library. */

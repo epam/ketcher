@@ -73,6 +73,34 @@ describe('AtomRenderer.labelText', () => {
       'Q',
     );
   });
+
+  it('returns the R-group label for a single-R-group placeholder atom', () => {
+    expect(
+      callGetter(
+        'labelText',
+        mockAtom('R#' as GenericAtomLabel, { rglabel: 1 }),
+      ),
+    ).toBe('R1');
+  });
+
+  it('returns the concatenated R-group label for a multi-R-group placeholder atom', () => {
+    // bit 0 (R1) and bit 3 (R4) set: 1 | 8 = 9
+    expect(
+      callGetter(
+        'labelText',
+        mockAtom('R#' as GenericAtomLabel, { rglabel: 9 }),
+      ),
+    ).toBe('R1R4');
+  });
+
+  it('prefers alias over rglabel', () => {
+    expect(
+      callGetter(
+        'labelText',
+        mockAtom('R#' as GenericAtomLabel, { rglabel: 1, alias: 'MyAlias' }),
+      ),
+    ).toBe('MyAlias');
+  });
 });
 
 describe('AtomRenderer.isGenericLabel', () => {
@@ -143,6 +171,64 @@ describe('AtomRenderer.isLabelVisible', () => {
     expect(getIsLabelVisible({ ...plainCarbon, hasBadValence: true }, 6)).toBe(
       true,
     );
+  });
+
+  it('hides the label of a terminal carbon that owns an R-group attachment point, matching micro mode', () => {
+    // Micro mode's `isLabelVisible` (reatom.ts) never labels a plain carbon
+    // that owns an R-group attachment point, regardless of degree - the
+    // attachment-point stub itself marks the site.
+    const atom = { ...plainCarbon, hasBadValence: false };
+    const halfEdges = [{ direction: { x: 1, y: 0 } }];
+
+    (provideEditorInstance as Mock).mockReturnValue({
+      viewModel: { atomsToHalfEdges: new Map([[atom, halfEdges]]) },
+    });
+
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AtomRenderer.prototype,
+      'isLabelVisible',
+    );
+    if (!descriptor?.get) {
+      throw new Error('No getter found for isLabelVisible');
+    }
+
+    expect(
+      descriptor.get.call({
+        atom,
+        isAtomTerminal: true,
+        hasRGroupAttachmentPoint: true,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('AtomRenderer.hasRGroupAttachmentPoint', () => {
+  // Reads `Atom.rgroupAttachmentPoint` directly - a back-reference
+  // `DrawingEntitiesManager` keeps in sync - rather than asking the editor
+  // singleton to search `drawingEntitiesManager.rgroupAttachmentPoints` for
+  // a match, so no `provideEditorInstance` mock is needed here.
+  const getHasRGroupAttachmentPoint = (atom: Partial<Atom>) => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AtomRenderer.prototype,
+      'hasRGroupAttachmentPoint',
+    );
+    if (!descriptor?.get) {
+      throw new Error('No getter found for hasRGroupAttachmentPoint');
+    }
+
+    return descriptor.get.call({ atom });
+  };
+
+  it('is true when the atom owns an R-group attachment point', () => {
+    expect(
+      getHasRGroupAttachmentPoint({
+        rgroupAttachmentPoint: {} as Atom['rgroupAttachmentPoint'],
+      }),
+    ).toBe(true);
+  });
+
+  it('is false when the atom owns no R-group attachment point', () => {
+    expect(getHasRGroupAttachmentPoint({})).toBe(false);
   });
 });
 

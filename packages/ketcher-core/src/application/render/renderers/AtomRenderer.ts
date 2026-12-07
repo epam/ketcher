@@ -23,7 +23,7 @@ import {
   SELECTION_COLOR,
   SELECTION_HOVERED_COLOR,
 } from 'application/render/renderers/constants';
-import { isGenericAtom } from 'domain/helpers';
+import { getRGroupAtomLabel, isGenericAtom } from 'domain/helpers';
 
 // Extra clearance in canvas units that keeps labels away from the atom bbox.
 const LABEL_CLEARANCE_OFFSET = 5;
@@ -307,9 +307,16 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   public get labelText() {
-    return this.atom.properties.atomList
-      ? this.atom.properties.atomList.label()
-      : (this.atom.properties.alias ?? this.atom.label);
+    if (this.atom.properties.atomList) {
+      return this.atom.properties.atomList.label();
+    }
+    if (this.atom.properties.alias) {
+      return this.atom.properties.alias;
+    }
+    if (this.atom.properties.rglabel) {
+      return getRGroupAtomLabel(this.atom.properties.rglabel);
+    }
+    return this.atom.label;
   }
 
   /**
@@ -357,6 +364,17 @@ export class AtomRenderer extends BaseRenderer {
     return (atomNeighborsHalfEdges?.length ?? 0) + monomerBondsCount <= 1;
   }
 
+  // Matches micro mode's `isLabelVisible` (reatom.ts): a plain carbon that
+  // owns an R-group attachment point is never labeled, regardless of degree -
+  // the attachment-point stub itself marks the site, so a "C" label would be
+  // redundant and inconsistent with molecules mode. Read directly off the
+  // atom's own back-reference (kept in sync by `DrawingEntitiesManager`,
+  // the same way it maintains `Atom.bonds`) instead of asking the editor to
+  // search the model for it.
+  private get hasRGroupAttachmentPoint() {
+    return Boolean(this.atom.rgroupAttachmentPoint);
+  }
+
   public get isLabelVisible() {
     const editor = provideEditorInstance();
     const viewModel = editor.viewModel;
@@ -371,6 +389,10 @@ export class AtomRenderer extends BaseRenderer {
     const hasExplicitValence = this.atom.hasExplicitValence;
     const hasExplicitIsotope = this.atom.hasExplicitIsotope;
     const hasBadValence = this.atom.hasBadValence;
+
+    if (isCarbon && this.hasRGroupAttachmentPoint) {
+      return false;
+    }
 
     if (
       isCarbon &&

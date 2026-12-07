@@ -152,6 +152,14 @@ class ReBond extends ReObject {
   }
 
   getSelectionPoints(render: Render, isHighlight = false) {
+    return this.getContourPoints(render, isHighlight, false);
+  }
+
+  private getContourPoints(
+    render: Render,
+    isHighlight: boolean,
+    trimEnds: boolean,
+  ) {
     // please refer to: ketcher-core/docs/data/hover_selection_1.png
     const bond: Bond = this.b;
     const { ctab: restruct, options } = render;
@@ -181,18 +189,6 @@ class ReBond extends ReObject {
     const stereoPadding = isStereoBond ? 0 : -2;
     const addPadding = highlightPadding + stereoPadding;
 
-    // find the points on the line where we will be drawing the curves
-    const contourStart = Vec2.getLinePoint(
-      halfBondEnd,
-      halfBondStart,
-      addPadding,
-    );
-    const contourEnd = Vec2.getLinePoint(
-      halfBondStart,
-      halfBondEnd,
-      addPadding,
-    );
-
     const stereoBondStartHeightCoef = 0.5;
     const bondPadding = 0.5;
     const highlightBondPadding = isHighlight ? 0 : 2;
@@ -206,6 +202,28 @@ class ReBond extends ReObject {
         ? stereoBondWidth +
           (regularSelectionThikness * stereoBondEndHeightCoef) / stereoBondWidth
         : regularSelectionThikness + bondPadding) + highlightBondPadding;
+
+    // The rounded end cap reaches 0.75 * its padding beyond the contour point
+    // (the Bezier midpoint). Moving the point inwards by that much puts the
+    // cap tip on the bond end, so the plate does not cover the atom.
+    const maxTrim = Math.max(
+      0,
+      (Vec2.dist(halfBondStart, halfBondEnd) + 2 * addPadding) * 0.45,
+    );
+    const trimStart = trimEnds ? Math.min(0.75 * addEnd, maxTrim) : 0;
+    const trimEnd = trimEnds ? Math.min(0.75 * addStart, maxTrim) : 0;
+
+    // find the points on the line where we will be drawing the curves
+    const contourStart = Vec2.getLinePoint(
+      halfBondEnd,
+      halfBondStart,
+      addPadding - trimStart,
+    );
+    const contourEnd = Vec2.getLinePoint(
+      halfBondStart,
+      halfBondEnd,
+      addPadding - trimEnd,
+    );
 
     const contourPaddedStart = Vec2.getLinePoint(
       contourStart,
@@ -274,7 +292,11 @@ class ReBond extends ReObject {
 
   getSelectionContour(render: Render, isHighlight: boolean) {
     const { paper } = render;
-    const selectionPoints = this.getSelectionPoints(render, isHighlight);
+    const selectionPoints = this.getContourPoints(
+      render,
+      isHighlight,
+      !isHighlight,
+    );
     if (selectionPoints.length === 0) return null;
     const [
       startPadTop,

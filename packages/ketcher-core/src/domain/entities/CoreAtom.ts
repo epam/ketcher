@@ -10,6 +10,7 @@ import { MonomerToAtomBond } from './MonomerToAtomBond';
 import type { AtomCIP } from './types';
 import type { AtomList } from 'domain/entities/atomList';
 import { isGenericAtom } from 'domain/helpers/isGenericAtom';
+import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
 
 export enum AtomRadical {
   None,
@@ -27,11 +28,18 @@ export interface AtomProperties {
   cip?: AtomCIP | null;
   stereoLabel?: string | null;
   atomList?: AtomList | null;
+  rglabel?: number | null;
 }
 
 export class Atom extends DrawingEntity {
   public bonds: Array<Bond | MonomerToAtomBond> = [];
   public renderer: AtomRenderer | undefined = undefined;
+  // The R-group attachment point this atom hosts, if any - kept in sync by
+  // `DrawingEntitiesManager` (which owns `rgroupAttachmentPoints`) the same
+  // way it maintains `bonds` via `addBond`/`deleteBond`, so renderers can
+  // read it directly off the atom instead of reaching into the editor to
+  // search the model for it.
+  public rgroupAttachmentPoint?: RGroupAttachmentPointDrawingEntity;
 
   constructor(
     position: Vec2,
@@ -172,6 +180,16 @@ export class Atom extends DrawingEntity {
 
   public deleteBond(bondId: number) {
     this.bonds = this.bonds.filter((bond) => bond.id !== bondId);
+  }
+
+  public setRGroupAttachmentPoint(
+    rgroupAttachmentPoint: RGroupAttachmentPointDrawingEntity,
+  ) {
+    this.rgroupAttachmentPoint = rgroupAttachmentPoint;
+  }
+
+  public clearRGroupAttachmentPoint() {
+    this.rgroupAttachmentPoint = undefined;
   }
 
   public setRenderer(renderer: AtomRenderer) {

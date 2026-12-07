@@ -2,6 +2,8 @@ import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
 import type { D3SvgElementSelection } from 'application/render/types';
 import {
   CANVAS_BACKGROUND_COLOR,
+  HOVER_STROKE,
+  HOVER_STROKE_WIDTH,
   SELECTION_COLOR,
 } from 'application/render/renderers/constants';
 import { Scale } from 'domain/helpers';
@@ -32,8 +34,6 @@ const INDEX_LABEL_VERTICAL_SHIFT = 4;
 // Canvas-pixel margin used to make the hover contour cover both structure and brackets.
 const HOVER_RECT_PADDING = 4;
 const HOVER_RECT_RADIUS = 4;
-const HOVER_STROKE = '#0097A8';
-const HOVER_STROKE_WIDTH = 1.2;
 
 interface BracketParams {
   center: Vec2;

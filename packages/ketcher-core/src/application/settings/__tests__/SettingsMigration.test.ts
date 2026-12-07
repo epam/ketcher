@@ -3,6 +3,7 @@
  * Tests migration from namespaced format back to flat format
  */
 
+import { vi } from 'vitest';
 import { SettingsMigration } from '../SettingsMigration';
 
 describe('SettingsMigration', () => {
@@ -17,6 +18,21 @@ describe('SettingsMigration', () => {
       const migrated = SettingsMigration.migrate(flatFormat);
 
       expect(migrated).toEqual(flatFormat);
+    });
+
+    it('ignores inherited category keys when detecting flat settings', () => {
+      const flatFormat = Object.assign(
+        Object.create({ editor: { rotationStep: 30 } }),
+        { resetToSelect: false },
+      );
+
+      expect(SettingsMigration.migrate(flatFormat)).toBe(flatFormat);
+    });
+
+    it('does not treat an inherited flat key as stored settings', () => {
+      const stored = Object.create({ resetToSelect: false });
+
+      expect(SettingsMigration.migrate(stored)).toEqual({});
     });
 
     it('should migrate namespaced format to flat format', () => {
@@ -308,11 +324,11 @@ describe('SettingsMigration', () => {
 
       Object.defineProperty(globalThis, 'localStorage', {
         value: {
-          getItem: jest.fn((key: string) => mockLocalStorage[key] || null),
-          setItem: jest.fn((key: string, value: string) => {
+          getItem: vi.fn((key: string) => mockLocalStorage[key] || null),
+          setItem: vi.fn((key: string, value: string) => {
             mockLocalStorage[key] = value;
           }),
-          removeItem: jest.fn((key: string) => {
+          removeItem: vi.fn((key: string) => {
             delete mockLocalStorage[key];
           }),
         },

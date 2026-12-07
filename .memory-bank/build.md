@@ -93,6 +93,11 @@ means check `dist/` by hand after changing it.
     `./package.json`.
   - `ketcher-standalone` `main` is `dist/cjs/main.js`, `module` is `dist/main.js`, matching the `.`
     export.
+- **The four packages share one version and pin each other to it.** Every `ketcher-*` dependency
+  of a package equals that version exactly. A range such as `*` lets a consumer's npm pair a new
+  package with an older published one (for example `ketcher-macromolecules@latest` next to a
+  prerelease `ketcher-core`), and the older code imports exports that no longer exist. Guard:
+  `check:package-metadata`.
 - **Every library build sets `build.lib`.** Without it Vite builds an app: standalone's public API is
   tree-shaken away, and dynamic `import()` is wrapped in a browser-only preload helper that breaks
   Node consumers (`example-ssr`). `modulePreload: false` goes with it. Guard: `example-ssr` build.
@@ -126,7 +131,8 @@ script.
 
 - `npm run check:package-metadata` packs the four libraries and checks metadata, `exports`, and
   declaration resolution with publint and Are The Types Wrong. It fails when a runtime `.d.ts` has
-  lost its `.js`. See [testing/testing.md](./testing/testing.md).
+  lost its `.js`, and, before packing, when the packages' versions differ or a `ketcher-*`
+  dependency does not pin that version. See [testing/testing.md](./testing/testing.md).
 - `node scripts/check-standalone-consumer.mjs` installs packed `ketcher-core` and `ketcher-standalone`
   tarballs into Vite and webpack 5 consumers in an OS temp directory, asserts each emits a worker
   file and a matching `.wasm` for both binaryWasm variants, then loads each bundle in jsdom. The

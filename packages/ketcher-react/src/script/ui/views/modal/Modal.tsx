@@ -120,7 +120,7 @@ function ModalContent({ modal, ketcherId, ...rest }: ModalContentProps) {
 function Modal(props: Props) {
   const { modal, ...rest } = props;
 
-  return !modal ? null : <ModalContent modal={modal} {...rest} />;
+  return modal ? <ModalContent modal={modal} {...rest} /> : null;
 }
 
 export type { ModalProps };

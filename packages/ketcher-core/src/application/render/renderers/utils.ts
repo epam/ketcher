@@ -45,12 +45,7 @@ function getBoundingBoxPoints(drawingEntity: DrawingEntity): Vec2[] {
     renderer instanceof MultitailArrowRenderer ||
     renderer instanceof RxnPlusRenderer
   ) {
-    // The same points that selection uses (see DrawingEntity).
-    return (
-      renderer.selectionPoints ?? [
-        Coordinates.modelToCanvas(drawingEntity.center),
-      ]
-    );
+    return drawingEntity.selectionPoints;
   }
 
   return [];

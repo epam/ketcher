@@ -87,11 +87,13 @@ export function fromAtomsAttributes(
     const atom = restruct.molecule.atoms.get(atomId);
     assert(atom != undefined);
 
-    let resultingLabel: string | undefined = atom.label;
+    let resultingLabel: string | undefined;
     if ('label' in atomAttributes) {
       resultingLabel = atomAttributes.label;
     } else if (reset) {
       resultingLabel = Atom.attrGetDefault('label');
+    } else {
+      resultingLabel = atom.label;
     }
     if (resultingLabel !== atom.label) {
       if (

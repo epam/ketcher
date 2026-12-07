@@ -6,6 +6,7 @@ import { Preset } from '@tests/pages/constants/monomers/Presets';
 import { expect, Page, test } from '@fixtures';
 import {
   copyToClipboardByKeyboard,
+  getIdt,
   MacroFileType,
   moveMouseAway,
   openFile,
@@ -375,7 +376,9 @@ test.describe('Import-Saving .idt Files', () => {
     await ContextMenu(page, symbolG).click(SequenceSymbolOption.EditSequence);
     await keyboardTypeOnCanvas(page, 'ttt');
     await keyboardPressOnCanvas(page, 'Escape');
-    await takeEditorScreenshot(page);
+    expect(await getIdt(page)).toBe(
+      'A*C*G*rTrTrTC*G*C*G*A*C*T*A*T*A*C*G*C*G*C*C*T',
+    );
   });
 
   test('Verify export of sequences with modifications from IDT format using API (getIdt)', async () => {

@@ -6,6 +6,7 @@ import {
   LayoutMode,
 } from '../constants/macromoleculesTopToolbar/Constants';
 import { waitForCalculateProperties } from '@utils/common/loaders/waitForCalculateProperties';
+import { waitForLayoutModeSwitch } from '@utils/common/loaders/waitForLayoutModeSwitch';
 
 type MacromoleculesTopToolbarLocators = {
   arrangeAsRingButton: Locator;
@@ -46,7 +47,7 @@ export const MacromoleculesTopToolbar = (page: Page) => {
     arrowScrollRightButton: page.getByTestId('arrow-scroll-right-button'),
   };
 
-  return {
+  const pageObject = {
     ...locators,
 
     async createAntisenseStrand() {
@@ -87,7 +88,7 @@ export const MacromoleculesTopToolbar = (page: Page) => {
     async selectAntisenseStrand(
       antisenseStrandType: AntisenseStrandType = AntisenseStrandType.RNA,
     ) {
-      await this.expandCreateAntisenseStrandDropdown();
+      await pageObject.expandCreateAntisenseStrandDropdown();
       await waitForRender(page, async () => {
         await page.getByTestId(antisenseStrandType).first().click();
       });
@@ -155,13 +156,29 @@ export const MacromoleculesTopToolbar = (page: Page) => {
         return;
       }
 
-      const switchLayoutModeDropdown = page.getByTestId('multi-tool-dropdown');
+      const layoutOption = page.getByTestId(layoutMode);
+      const switchLayoutModeDropdown = page
+        .getByTestId('multi-tool-dropdown')
+        .filter({ has: layoutOption });
       const layoutModeButton = switchLayoutModeDropdown.getByTestId(layoutMode);
       if (!(await layoutModeButton.isVisible())) {
-        await this.expandSwitchLayoutModeDropdown();
+        await pageObject.expandSwitchLayoutModeDropdown();
       }
-      await layoutModeButton.click();
-      await switchLayoutModeDropdown.waitFor({ state: 'hidden' });
+      const ketcherId = await locators.switchLayoutModeDropdownButton.evaluate(
+        (element) =>
+          element.closest<HTMLElement>('[data-ketcher-editor]')?.dataset
+            .ketcherId,
+      );
+      if (!ketcherId) {
+        throw new Error('Cannot identify the active Ketcher editor.');
+      }
+      await waitForLayoutModeSwitch(
+        page,
+        () => layoutModeButton.click(),
+        layoutMode,
+        ketcherId,
+      );
+      await switchLayoutModeDropdown.waitFor({ state: 'detached' });
     },
 
     async getActiveLayoutMode(): Promise<LayoutMode | null> {
@@ -201,6 +218,8 @@ export const MacromoleculesTopToolbar = (page: Page) => {
       return locators.arrowScrollRightButton.click();
     },
   };
+
+  return pageObject;
 };
 
 export type MacromoleculesTopToolbarType = ReturnType<

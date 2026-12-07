@@ -382,7 +382,9 @@ test.describe('Hot keys', () => {
       getAbbreviationLocator(page, { name: 'formic acid' }),
     );
     await selectAllStructuresOnCanvas(page);
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 4 }).hover({
+    // The carbon sits at the centre of the selection, under the rotation
+    // centre handle, so start the drag from an oxygen instead
+    await getAtomLocator(page, { atomLabel: 'O', atomId: 7 }).hover({
       force: true,
     });
     await page.keyboard.down('ControlOrMeta');

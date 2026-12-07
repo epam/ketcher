@@ -186,6 +186,46 @@ describe('RNA Builder resulting nucleotide selection', () => {
     },
   );
 
+  it('restores both selected nodes when terminal phosphate insertion shifts the next chain', () => {
+    const first = Nucleoside.createOnCanvas('C', new Vec2(0, 0))?.node;
+    const second = Nucleoside.createOnCanvas('A', new Vec2(0, 5))?.node;
+    if (!first || !second) throw new Error('Could not create nucleosides');
+    editor.drawingEntitiesManager.selectDrawingEntities([
+      ...first.monomers,
+      ...second.monomers,
+    ]);
+    mode.initialize(false, false, false);
+    mode.turnOnSequenceEditInRNABuilderMode();
+    const selection = SequenceRenderer.selections.flat();
+    expect(selection.map(({ node }) => node.senseNode?.monomer)).toEqual([
+      first.sugar,
+      second.sugar,
+    ]);
+    mode.modifySequenceInRnaBuilder(
+      selection.map(({ nodeIndexOverall }) => ({
+        type: Entities.Nucleoside,
+        nodeIndexOverall,
+        strandType: STRAND_TYPE.SENSE,
+        baseLabel: 'N',
+        phosphateLabel: 'P',
+      })),
+    );
+    mode.turnOffSequenceEditInRNABuilderMode(false);
+    const restored = SequenceRenderer.selections.flat();
+    expect(restored.map(({ node }) => node.senseNode?.monomer)).toEqual([
+      first.sugar,
+      second.sugar,
+    ]);
+    expect(restored[1].nodeIndexOverall).toBeGreaterThan(
+      selection[1].nodeIndexOverall,
+    );
+    for (const { sugar } of [first, second]) {
+      const node = nodeForAnchor(sugar) as Nucleoside;
+      expect(node.rnaBase.label).toBe('N');
+      expect(node.monomers.every((monomer) => monomer.selected)).toBe(true);
+    }
+  });
+
   it('keeps unrelated pre-existing selection when the update payload covers only one nucleotide', () => {
     const first = Nucleotide.createOnCanvas('C', new Vec2(0, 0))!.node;
     const unrelated = Nucleoside.createOnCanvas('A', new Vec2(4, 0))!.node;

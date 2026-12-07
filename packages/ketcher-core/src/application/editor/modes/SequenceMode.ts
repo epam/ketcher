@@ -685,19 +685,16 @@ export class SequenceMode extends BaseMode {
     // Refresh UI
     modelChanges.addOperation(new ReinitializeModeOperation(false, false));
     editor.renderersContainer.update(modelChanges);
-    // Bond changes can deselect endpoints, and replacement creates new bases.
-    // Resolve fresh nodes through their surviving backbone anchors after layout.
-    const anchors = new Set(selectionAnchors);
+    // A terminal phosphate can add a sequence position. Use each surviving
+    // monomer's refreshed renderer to find its node on the edited strand.
     const resultingMonomers = new Set<BaseMonomer>();
-    SequenceRenderer.forEachNode(({ twoStrandedNode }) => {
-      [twoStrandedNode.senseNode, twoStrandedNode.antisenseNode].forEach(
-        (node) => {
-          if (node?.monomers.some((monomer) => anchors.has(monomer))) {
-            node.monomers.forEach((monomer) => resultingMonomers.add(monomer));
-          }
-        },
-      );
-    });
+    for (const { renderer } of selectionAnchors) {
+      if (renderer instanceof BaseSequenceItemRenderer) {
+        renderer.node.monomers.forEach((monomer) =>
+          resultingMonomers.add(monomer),
+        );
+      }
+    }
     const selectionChanges =
       editor.drawingEntitiesManager.addDrawingEntitiesToSelection(
         [...resultingMonomers].filter((monomer) => !monomer.selected),

@@ -34,6 +34,7 @@ import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocato
 import { ContextMenu } from '@tests/pages/common/ContextMenu';
 import { MonomerWizardOption } from '@tests/pages/constants/contextMenu/Constants';
 import { NotificationBannerOnMicro } from '@tests/pages/molecules/canvas/NotificationBannerOnMicro';
+import { pageReloadMicro } from '@utils/common/helpers';
 
 // Default component codes are derived from the preset name (e.g. "<name>S")
 // and preset names must be unique, since all tests share one page.
@@ -77,6 +78,11 @@ test.afterAll(async ({ closePage }) => {
 test.beforeEach(async ({ MoleculesCanvas: _ }) => {});
 
 test.describe('Hidden components in nucleotide preset wizard', () => {
+  test.beforeEach(async () => {
+    // The canvas fixture clears storage, so reload the editor's library journal.
+    await pageReloadMicro(page);
+  });
+
   test('Components saved but hidden in Library', async () => {
     /*
      * Test task: https://github.com/epam/ketcher/issues/8857

@@ -12,7 +12,6 @@ import { AttachmentPointName } from 'domain/types';
 import { select } from 'd3';
 import { vi } from 'vitest';
 import type { FlexModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/FlexModePolymerBondRenderer';
-import type { SnakeModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/SnakeModePolymerBondRenderer';
 import { SideChainConnectionBondRendererUtility } from 'application/render/renderers/PolymerBondRenderer/SideChainConnectionBondRendererUtility';
 import { createPolymerEditorCanvas } from '../../../helpers/dom';
 import { getFinishedPolymerBond } from '../../../mock-data';
@@ -113,6 +112,8 @@ describe('Polymer Bond Renderer', () => {
       horizontal: true,
       turnPoint: 100,
       turnPointIsUsed: true,
+      bendYDirection: 1 as const,
+      currentY: 0,
     };
 
     const bendFromRight =

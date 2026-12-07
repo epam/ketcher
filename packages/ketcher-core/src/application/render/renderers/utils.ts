@@ -14,9 +14,9 @@ import { isMonomerSgroupWithAttachmentPoints } from '../../../utilities/monomers
 
 /*
  * Canvas points that outline an entity for the structures bounding box.
- * Monomers and atoms contribute their position; arrows contribute their ends
- * (or every reference point for a multitail arrow) so the whole arrow fits;
- * a plus contributes its center. Entities that are not rendered contribute
+ * Monomers and atoms contribute their position; a reaction arrow contributes
+ * both ends so the whole arrow fits; multitail arrows and pluses contribute
+ * their selection points. Entities that are not rendered contribute
  * nothing. Arrow and plus points come from the model: their root `<g>` carries
  * a `translate`, so `rootBBox` would be relative to the arrow start.
  */
@@ -41,12 +41,16 @@ function getBoundingBoxPoints(drawingEntity: DrawingEntity): Vec2[] {
     );
   }
 
-  if (renderer instanceof MultitailArrowRenderer) {
-    return renderer.selectionPoints;
-  }
-
-  if (renderer instanceof RxnPlusRenderer) {
-    return [Coordinates.modelToCanvas(renderer.rxnPlus.position)];
+  if (
+    renderer instanceof MultitailArrowRenderer ||
+    renderer instanceof RxnPlusRenderer
+  ) {
+    // The same points that selection uses (see DrawingEntity).
+    return (
+      renderer.selectionPoints ?? [
+        Coordinates.modelToCanvas(drawingEntity.center),
+      ]
+    );
   }
 
   return [];

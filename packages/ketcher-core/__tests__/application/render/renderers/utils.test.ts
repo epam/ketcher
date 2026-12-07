@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { getRenderedStructuresBbox } from 'application/render/renderers/utils';
-import { provideEditorInstance } from 'application/editor/editorSingleton';
+import type { CoreEditor } from 'application/editor/Editor';
+import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import { RxnArrowRenderer } from 'application/render/renderers/RxnArrowRenderer';
 import { MultitailArrowRenderer } from 'application/render/renderers/MultitailArrowRenderer';
 import { RxnPlusRenderer } from 'application/render/renderers/RxnPlusRenderer';
@@ -13,8 +14,11 @@ import { Pool } from 'domain/entities/pool';
 import { FixedPrecisionCoordinates } from 'domain/entities/fixedPrecision';
 import { createPolymerEditorCanvas } from '../../../helpers/dom';
 
+// getRenderedStructuresBbox reads only the drawing entities manager.
+let mockEditorInstance: Pick<CoreEditor, 'drawingEntitiesManager'>;
+
 vi.mock('application/editor/editorSingleton', () => ({
-  provideEditorInstance: vi.fn(),
+  provideEditorInstance: () => mockEditorInstance,
 }));
 
 // provideEditorSettings().macroModeScale
@@ -25,19 +29,19 @@ function mockEditor({
   multitailArrows = [] as MultitailArrow[],
   rxnPluses = [] as RxnPlus[],
 } = {}) {
-  const toMap = <T>(items: T[]) =>
-    new Map(items.map((item, index) => [index, item]));
+  const drawingEntitiesManager = new DrawingEntitiesManager();
 
-  vi.mocked(provideEditorInstance).mockReturnValue({
-    drawingEntitiesManager: {
-      monomers: new Map(),
-      atoms: new Map(),
-      polymerBonds: new Map(),
-      rxnArrows: toMap(rxnArrows),
-      multitailArrows: toMap(multitailArrows),
-      rxnPluses: toMap(rxnPluses),
-    },
-  } as never);
+  rxnArrows.forEach((arrow, index) =>
+    drawingEntitiesManager.rxnArrows.set(index, arrow),
+  );
+  multitailArrows.forEach((arrow, index) =>
+    drawingEntitiesManager.multitailArrows.set(index, arrow),
+  );
+  rxnPluses.forEach((plus, index) =>
+    drawingEntitiesManager.rxnPluses.set(index, plus),
+  );
+
+  mockEditorInstance = { drawingEntitiesManager };
 }
 
 function renderedRxnArrow(start: Vec2, end: Vec2) {

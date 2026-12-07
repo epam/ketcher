@@ -86,7 +86,10 @@
   },
   "overrides": {
     "nth-check": "^2.1.1",
-    "eslint": "10.9.0"
+    "eslint": "10.9.0",
+    "@fission-ai/openspec": {
+      "cross-spawn": "7.1.2"
+    }
   },
   "dependencies": {
     "@playwright/test": "^1.65.0",

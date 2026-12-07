@@ -137,13 +137,13 @@ export function isAttachmentGroupWithHapticBond(
   struct: Struct,
   attachmentGroupId: number,
 ) {
-  return !struct.attachmentGroups.has(attachmentGroupId)
-    ? false
-    : struct.bonds.some(
+  return struct.attachmentGroups.has(attachmentGroupId)
+    ? struct.bonds.some(
         (bond) =>
           bond.type === HAPTIC_BOND_TYPE &&
           (bond.begin === attachmentGroupId || bond.end === attachmentGroupId),
-      );
+      )
+    : false;
 }
 
 export function isAtomPartOfAttachmentGroup(struct: Struct, atomId: number) {

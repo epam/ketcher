@@ -88,6 +88,9 @@ function main() {
   rmSync(packageDir, { recursive: true, force: true });
   mkdirSync(packageDir, { recursive: true });
 
+  log('Checking internal dependencies pin the release version...');
+  checkInternalDependencyVersions();
+
   try {
     for (const packageName of PACKAGE_NAMES) {
       const pkgDir = join(repoRoot, 'packages', packageName);
@@ -326,6 +329,47 @@ function declaresRuntimeReexport(source) {
     }
   }
   return false;
+}
+
+// The four packages ship together, so each must depend on the others at the
+// exact version it is published with. A range such as "*" lets npm resolve a
+// consumer's install to a different published version, for example
+// ketcher-macromolecules@latest next to ketcher-core@3.23.0-dev.2, and the
+// older package then imports exports that no longer exist.
+function checkInternalDependencyVersions() {
+  const manifests = PACKAGE_NAMES.map((packageName) =>
+    readJson(join(repoRoot, 'packages', packageName, 'package.json')),
+  );
+  const versions = new Set(manifests.map((manifest) => manifest.version));
+  if (versions.size !== 1) {
+    throw new Error(
+      `The packages must share one version, found: ${[...versions].join(', ')}.`,
+    );
+  }
+  const [version] = versions;
+  const problems = [];
+
+  for (const manifest of manifests) {
+    for (const field of [
+      'dependencies',
+      'peerDependencies',
+      'optionalDependencies',
+    ]) {
+      for (const [dependency, range] of Object.entries(manifest[field] ?? {})) {
+        if (PACKAGE_NAMES.includes(dependency) && range !== version) {
+          problems.push(
+            `${manifest.name} ${field}.${dependency} is "${range}", expected "${version}"`,
+          );
+        }
+      }
+    }
+  }
+
+  if (problems.length) {
+    throw new Error(
+      `Internal dependencies must pin the release version:\n  ${problems.join('\n  ')}`,
+    );
+  }
 }
 
 function run(command, args) {

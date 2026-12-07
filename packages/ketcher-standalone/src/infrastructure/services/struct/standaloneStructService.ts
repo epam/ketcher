@@ -69,6 +69,7 @@ import {
   CalculateMacromoleculePropertiesData,
   CalculateMacromoleculePropertiesResult,
   provideEditorInstance,
+  isMonomerLibraryNeeded,
 } from 'ketcher-core';
 
 import EventEmitter from 'events';
@@ -415,8 +416,11 @@ class IndigoService implements StructService {
     const format = convertMimeTypeToOutputFormat(outputFormat);
     const timeout = options?.['request-timeout'] as number | undefined;
 
-    // Without this, the worker gets no monomer library if macromolecules mode was never opened.
-    await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    const needsMonomerLibrary = isMonomerLibraryNeeded(data);
+    if (needsMonomerLibrary) {
+      // Without this, the worker gets no monomer library if macromolecules mode was never opened.
+      await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    }
 
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
@@ -443,9 +447,9 @@ class IndigoService implements StructService {
         timeout,
       );
 
-      const monomerLibrary = JSON.stringify(
-        provideEditorInstance()?.monomersLibraryParsedJson,
-      );
+      const monomerLibrary = needsMonomerLibrary
+        ? JSON.stringify(provideEditorInstance()?.monomersLibraryParsedJson)
+        : undefined;
       const commandOptions: CommandOptions = {
         ...this.getStandardServerOptions(options),
         'bond-length-unit': options?.['bond-length-unit'],

@@ -79,9 +79,9 @@ describe('StandaloneStructService (IndigoService) convert()', () => {
     void service
       .convert(
         {
-          struct: 'C',
-          input_format: ChemicalMimeType.Mol,
-          output_format: ChemicalMimeType.Mol,
+          struct: 'PEPTIDE1{A}$$V2.0',
+          input_format: ChemicalMimeType.HELM,
+          output_format: ChemicalMimeType.KET,
         },
         { 'request-timeout': 0 },
       )
@@ -99,5 +99,47 @@ describe('StandaloneStructService (IndigoService) convert()', () => {
     await flushMicrotasks();
 
     expect(order).toEqual(['default-library-loaded', 'monomer-library-read']);
+  });
+
+  const convertAndGetWorkerMessage = async (
+    data: Parameters<StandaloneStructService['convert']>[0],
+  ) => {
+    const service = new StandaloneStructService({});
+    service.addKetcherId('ketcher-id');
+    const { worker } = service as unknown as {
+      worker: { postMessage: ReturnType<typeof vi.fn> };
+    };
+
+    void service.convert(data, { 'request-timeout': 0 }).catch(() => undefined);
+    await flushMicrotasks();
+    resolveDefaultLoad();
+    await flushMicrotasks();
+
+    expect(worker.postMessage).toHaveBeenCalledTimes(1);
+    return worker.postMessage.mock.calls[0][0];
+  };
+
+  it('does not load or send the monomer library for KET to MOL', async () => {
+    const message = await convertAndGetWorkerMessage({
+      struct: '{"root":{"nodes":[]}}',
+      output_format: ChemicalMimeType.Mol,
+    });
+
+    expect(
+      fakeEditor.ensureDefaultMonomersLibraryLoaded,
+    ).not.toHaveBeenCalled();
+    expect(order).toEqual([]);
+    expect(message.data.options.monomerLibrary).toBeUndefined();
+  });
+
+  it('sends the monomer library when reading a molfile', async () => {
+    const message = await convertAndGetWorkerMessage({
+      struct: 'molfile',
+      input_format: ChemicalMimeType.Mol,
+      output_format: ChemicalMimeType.KET,
+    });
+
+    expect(fakeEditor.ensureDefaultMonomersLibraryLoaded).toHaveBeenCalled();
+    expect(message.data.options.monomerLibrary).toBe('{}');
   });
 });

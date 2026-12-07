@@ -426,11 +426,11 @@ describe('RnaPresetTabs - applyHighlights function', () => {
 
     // Get the last call to create
     const createCalls = mockEditor.highlights.create.mock.calls;
-    const lastCall = createCalls[createCalls.length - 1];
+    const lastCall = createCalls.at(-1);
 
     // Should only have one highlight (for base)
-    expect(lastCall.length).toBe(1);
-    expect(lastCall[0]).toMatchObject({
+    expect(lastCall?.length).toBe(1);
+    expect(lastCall?.[0]).toMatchObject({
       atoms: [1, 2, 3],
       bonds: [1, 2],
     });

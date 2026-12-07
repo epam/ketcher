@@ -11,6 +11,7 @@ Today, in molecules mode, the highlight of a selected bond is a capsule whose ro
 - The hover highlight of a bond takes the same shape, so hovering a bond does not make its atoms look hovered.
 - Which item a click or hover targets does not change. The bond's clickable area stays as it is today.
 - The right-click colour highlight and the RNA preset highlight outline keep their current shape (the mockups do not cover them).
+- The band is about half as wide as before (about a quarter of the bond length), an unlabelled atom's circle shrinks with it, and a selected atom or bond gets a thin darker-green outline, as in the mockup. The click area of a bond keeps its width.
 - Macromolecules mode is not affected.
 
 ## Capabilities

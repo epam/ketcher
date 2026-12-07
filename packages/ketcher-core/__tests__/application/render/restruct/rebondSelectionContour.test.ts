@@ -153,6 +153,19 @@ describe('ReBond selection contour', () => {
       expect(max).toBeCloseTo(38, 1);
     });
 
+    it('is half as wide as the click hit area', () => {
+      const { render, path } = createFakeRender();
+      const reBond = createReBond();
+
+      reBond.getSelectionContour(render, false);
+
+      // M startTop: the y offset from the bond axis is the half width
+      const [, drawnHalfWidth] = pathNumbers(path.mock.calls[0][0]);
+      const [, hitAreaTop] = reBond.getSelectionPoints(render);
+      expect(drawnHalfWidth).toBeCloseTo(5.25);
+      expect(drawnHalfWidth).toBeCloseTo(hitAreaTop.y / 2);
+    });
+
     it('does not reach beyond the bond end points for a stereo bond', () => {
       const { render, path } = createFakeRender();
 

@@ -42,6 +42,20 @@ In molecules mode, the system SHALL draw the hover highlight of a bond in the sa
 - **WHEN** the user moves the pointer over a bond with a selection tool
 - **THEN** the hover highlight covers the bond between its end points, and the atoms at its ends do not look hovered
 
+### Requirement: Selection and hover highlight is narrow and outlined
+
+In molecules mode, the system SHALL draw the highlight of a bond as a band about a quarter as wide as the bond is long (at the default bond settings), and the highlight of an unlabelled atom as a circle about 1.6 times as wide as that band. A selected atom or bond SHALL have a thin outline in a darker green than its fill.
+
+#### Scenario: Bond selected
+
+- **WHEN** a bond is selected
+- **THEN** its highlight is a narrow band with a thin darker-green outline
+
+#### Scenario: Hovering a bond or an atom
+
+- **WHEN** the user moves the pointer over a bond or an unlabelled atom with a selection tool
+- **THEN** the hover highlight has the same narrow shape, with the hover outline colour
+
 ### Requirement: A bond can be selected anywhere within its outline
 
 The system SHALL let the user select a bond by clicking anywhere within its full outline, including the rounded ends that reach past the drawn highlight.

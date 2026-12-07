@@ -62,6 +62,10 @@ import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import { type AttachmentPointName, attachmentPointNames } from 'domain/types';
 import { getAttachmentPointLabel } from 'domain/helpers/attachmentPointCalculations';
 import { VALENCE_MAP } from 'application/render/restruct/constants';
+import {
+  ATOM_BOND_SELECTION_STROKE,
+  ATOM_BOND_SELECTION_STROKE_WIDTH,
+} from 'application/render/renderers/constants';
 import { getAttachmentPointTooltip } from 'domain/helpers/attachmentPointTooltips';
 import { ShowHydrogenLabels } from './showHydrogenLabels';
 import type { ReBondEndpoint } from './rebondEndpoint';
@@ -77,6 +81,8 @@ const StereoLabelMinOpacity = 0.3;
 const DEFAULT_ATOM_COLOR = '#000';
 const DEFAULT_STEREO_COLOR = '#000';
 const MAX_LABEL_LENGTH = 8;
+// The drawn selection and hover circle of an unlabelled atom is smaller than its hit radius.
+const UNLABELED_PLATE_RADIUS_SCALE = 0.65;
 const monomerAttachmentPointNames = new Set(attachmentPointNames);
 
 export enum ShowHydrogenLabelNames {
@@ -345,18 +351,22 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     );
   }
 
-  getUnlabeledSelectionContour(render: Render, highlightPadding = 0) {
+  getUnlabeledSelectionContour(
+    render: Render,
+    highlightPadding = 0,
+    radiusScale = 1,
+  ) {
     const { paper, options } = render;
     const { atomSelectionPlateRadius } = options;
     const ps = Scale.modelToCanvas(this.a.pp, options);
     return paper.circle(
       ps.x,
       ps.y,
-      atomSelectionPlateRadius + highlightPadding,
+      atomSelectionPlateRadius * radiusScale + highlightPadding,
     );
   }
 
-  getSelectionContour(render: Render, highlightPadding = 0) {
+  getSelectionContour(render: Render, highlightPadding = 0, radiusScale = 1) {
     const hasLabel =
       (this.a.pseudo?.length > 1 && !getQueryAttributesText(this)) ||
       (this.showLabel && this.a.implicitH !== 0) ||
@@ -364,7 +374,11 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
     return hasLabel
       ? this.getLabeledSelectionContour(render, highlightPadding)
-      : this.getUnlabeledSelectionContour(render, highlightPadding);
+      : this.getUnlabeledSelectionContour(
+          render,
+          highlightPadding,
+          radiusScale,
+        );
   }
 
   private readonly isPlateShouldBeHidden = (atom: Atom, render: Render) => {
@@ -401,7 +415,11 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       return null;
     }
 
-    return this.getSelectionContour(render).attr(
+    return this.getSelectionContour(
+      render,
+      0,
+      UNLABELED_PLATE_RADIUS_SCALE,
+    ).attr(
       shouldDrawOutline
         ? options.hoverStyle
         : { fill: options.hoverStyle.fill, stroke: 'none' },
@@ -415,7 +433,11 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
     return this.isPlateShouldBeHidden(atom, render)
       ? null
-      : this.getSelectionContour(render).attr(options.selectionStyle);
+      : this.getSelectionContour(render, 0, UNLABELED_PLATE_RADIUS_SCALE).attr({
+          ...options.selectionStyle,
+          stroke: ATOM_BOND_SELECTION_STROKE,
+          'stroke-width': ATOM_BOND_SELECTION_STROKE_WIDTH,
+        });
   }
 
   // Keep atom available in DOM for tests even when the label is hidden

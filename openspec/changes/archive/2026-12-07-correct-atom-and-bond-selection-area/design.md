@@ -21,7 +21,7 @@ Molecules mode draws with Raphael. Each atom and bond has a selection plate and 
 
 - Macromolecules mode (D3 renderers) is not touched.
 - The colour highlight and the RNA preset highlight outline keep their shape.
-- Colours, the atom plate size, and the hover colours stay as they are, unless the mockup comparison in the verify step shows a mismatch.
+- The hover colours and the colour highlight stay as they are.
 - No new SVG library. The plates stay Raphael paths.
 
 ## Decisions
@@ -40,8 +40,8 @@ The half-bond points already stop at the label's edge for a labelled atom and si
 **4. Apply the new shape to hover too.**
 The selection and hover plate share one contour today, and the issue asks for a change to how atoms and bonds are "hovered and highlighted". A hover plate that still covered the atom would contradict the selection plate under it.
 
-**5. Keep the thickness of the bond highlight for now.**
-The mockup suggests a thinner band, but its size cannot be read from the images. The first implementation changes only the ends. The thickness is tuned in the verify step against the mockup and the design owners' answer, and is one constant.
+**5. Match the mockup's band width and outline.**
+Measured on the mockup, the old band is about 0.5 and the new band about 0.27 of the bond length, and a selected atom's lobe is about 1.6 times the band width. The drawn bond plate is therefore half as wide as the hit area (one constant), the circle of an unlabelled atom is scaled to 0.65 of its hit radius (one constant), and the selection plate of an atom or a bond gets a thin darker-green outline. The outline is set on these two plates only, because the selection style is shared with arrows, pluses, S-groups and other objects that keep the flat style. The sizes are measured from the images and still need the design owners' confirmation. Labelled atoms keep their rounded rectangle.
 
 ## Risks / Trade-offs
 

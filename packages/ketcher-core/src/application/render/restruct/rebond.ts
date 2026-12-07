@@ -23,6 +23,10 @@ import type { Struct } from 'domain/entities/struct';
 import { Vec2 } from 'domain/entities/vec2';
 import { LayerMap, StereoColoringType } from './generalEnumTypes';
 import { getColorFromStereoLabel } from './reatom';
+import {
+  ATOM_BOND_SELECTION_STROKE,
+  ATOM_BOND_SELECTION_STROKE_WIDTH,
+} from 'application/render/renderers/constants';
 
 import ReObject from './reobject';
 import type ReStruct from './restruct';
@@ -45,6 +49,9 @@ import type { Element, RaphaelPaper, RaphaelSet } from 'raphael';
 type FragmentSelectionPreviewOptions = {
   disabled?: boolean;
 };
+
+// The drawn selection and hover plate is half as wide as the click hit area.
+const DRAWN_PLATE_WIDTH_SCALE = 0.5;
 
 class ReBond extends ReObject {
   static isSelectable() {
@@ -189,19 +196,24 @@ class ReBond extends ReObject {
     const stereoPadding = isStereoBond ? 0 : -2;
     const addPadding = highlightPadding + stereoPadding;
 
+    const widthScale = trimEnds ? DRAWN_PLATE_WIDTH_SCALE : 1;
     const stereoBondStartHeightCoef = 0.5;
     const bondPadding = 0.5;
     const highlightBondPadding = isHighlight ? 0 : 2;
     const addStart =
-      (isStereoBond
+      widthScale *
+      ((isStereoBond
         ? stereoBondWidth * stereoBondStartHeightCoef
-        : regularSelectionThikness + bondPadding) + highlightBondPadding;
+        : regularSelectionThikness + bondPadding) +
+        highlightBondPadding);
     const stereoBondEndHeightCoef = 1;
     const addEnd =
-      (isStereoBond
+      widthScale *
+      ((isStereoBond
         ? stereoBondWidth +
           (regularSelectionThikness * stereoBondEndHeightCoef) / stereoBondWidth
-        : regularSelectionThikness + bondPadding) + highlightBondPadding;
+        : regularSelectionThikness + bondPadding) +
+        highlightBondPadding);
 
     // The rounded end cap reaches 0.75 * its depth beyond the contour point
     // (the Bezier midpoint). Moving the point inwards by that much puts the
@@ -356,7 +368,13 @@ class ReBond extends ReObject {
     }
 
     const rect = this.getSelectionContour(restruct.render, false);
-    return rect ? rect.attr(options.selectionStyle) : null;
+    return rect
+      ? rect.attr({
+          ...options.selectionStyle,
+          stroke: ATOM_BOND_SELECTION_STROKE,
+          'stroke-width': ATOM_BOND_SELECTION_STROKE_WIDTH,
+        })
+      : null;
   }
 
   private readonly isPlateShouldBeHidden = (

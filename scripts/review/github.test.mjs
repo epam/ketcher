@@ -57,14 +57,19 @@ function fakeExec(rules = []) {
 const github = (answers, rules, secrets = []) => {
   const fake = fakeOctokit(answers);
   const git = fakeExec(rules);
+  const logLines = [];
   const gh = createGitHub({
     repo: 'epam/ketcher',
     prDir: '/pr',
     secrets,
     octokit: fake.octokit,
     exec: git.exec,
+    logger: {
+      info: (line) => logLines.push(['info', line]),
+      warn: (line) => logLines.push(['warn', line]),
+    },
   });
-  return { gh, calls: fake.calls, gitCalls: git.calls };
+  return { gh, calls: fake.calls, gitCalls: git.calls, logLines };
 };
 
 test('the pull request gives its title, body, commits and labels', async () => {
@@ -200,6 +205,36 @@ test('git runs in the pull request checkout', async () => {
     assert.equal(call.command, 'git');
     assert.deepEqual(call.args.slice(0, 2), ['-C', '/pr']);
   }
+});
+
+test('a previous head that is no longer an ancestor logs one info line', async () => {
+  const { gh, logLines } = github({}, [['--is-ancestor', { exitCode: 1 }]]);
+  assert.equal(await gh.isAncestor('f7196432abc', 'H'), false);
+  assert.deepEqual(logLines, [
+    [
+      'info',
+      'f719643 is no longer on the branch; reviewing the whole pull request.',
+    ],
+  ]);
+});
+
+test('a git failure in the ancestor check logs one warning and falls back', async () => {
+  const { gh, logLines } = github({}, [
+    [
+      '--is-ancestor',
+      {
+        exitCode: 128,
+        stderr: 'fatal: Not a valid commit name f7196432\nmore detail',
+      },
+    ],
+  ]);
+  assert.equal(await gh.isAncestor('f7196432', 'H'), false);
+  assert.deepEqual(logLines, [
+    [
+      'warn',
+      'git merge-base --is-ancestor failed (exit code 128): fatal: Not a valid commit name f7196432; reviewing the whole pull request.',
+    ],
+  ]);
 });
 
 test('the token comes from the environment, or else from the gh login', async () => {

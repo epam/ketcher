@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { ReSimpleObject, ReStruct, Render } from 'application/render';
 import type { RenderOptions } from 'application/render/render.types';
+import Visel from 'application/render/restruct/visel';
 import {
   Atom,
   Bond,
@@ -47,6 +48,63 @@ describe('show selection', () => {
   it('should show selection simple objects correctly when unselected', () => {
     restruct.showItemSelection(reSimpleObject, false);
     expect(reSimpleObject.hidePoints).toHaveBeenCalled();
+  });
+});
+
+describe('selection outline layer', () => {
+  const option = {
+    microModeScale: 20,
+    width: 100,
+    height: 100,
+  } as RenderOptions;
+  const render = new Render(document as unknown as HTMLElement, option);
+  const restruct = new ReStruct(new Struct(), render);
+
+  const createItem = () => {
+    const outline = render.paper.rect(0, 0, 10, 10);
+    outline.node.setAttribute('data-kind', 'outline');
+    const plate = render.paper.rect(5, 5, 10, 10);
+    plate.node.setAttribute('data-kind', 'plate');
+    return {
+      visel: new Visel('atom'),
+      selected: false,
+      selectionPlate: null,
+      selectionOutline: null,
+      makeSelectionPlate: () => plate,
+      makeSelectionOutline: () => outline,
+    };
+  };
+  const drawnKinds = () =>
+    Array.from(
+      (render.paper.canvas as unknown as Element).querySelectorAll(
+        '[data-kind]',
+      ),
+    ).map((node) => node.getAttribute('data-kind'));
+
+  it('draws every outline under every fill, so no outline shows across overlapping plates', () => {
+    const items = [createItem(), createItem(), createItem()];
+
+    // the second and third item are created after the first plate is drawn
+    items.forEach((item) => restruct.showItemSelection(item, true));
+
+    expect(drawnKinds()).toEqual([
+      'outline',
+      'outline',
+      'outline',
+      'plate',
+      'plate',
+      'plate',
+    ]);
+  });
+
+  it('hides and shows the outline together with the plate', () => {
+    const item = createItem();
+    restruct.showItemSelection(item, true);
+    const hide = vi.spyOn(item.selectionOutline as never, 'hide');
+
+    restruct.showItemSelection(item, false);
+
+    expect(hide).toHaveBeenCalled();
   });
 });
 

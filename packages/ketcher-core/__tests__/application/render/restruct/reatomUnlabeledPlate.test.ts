@@ -3,6 +3,7 @@ import ReAtom from 'application/render/restruct/reatom';
 import type { Render } from 'application/render/raphaelRender';
 import type { RenderOptions } from 'application/render/render.types';
 import { Atom, Struct, Vec2 } from 'domain/entities';
+import { ATOM_BOND_SELECTION_OUTLINE_STYLE } from 'application/render/renderers/constants';
 
 const fontszInPx = 13;
 const selectionStyle = { fill: '#57FF8F', stroke: '#57FF8F' };
@@ -34,7 +35,7 @@ function createAtomAndRender() {
 }
 
 describe('ReAtom plate of an unlabelled atom', () => {
-  it('draws the selection circle smaller than the hit radius, with an outline', () => {
+  it('draws the selection circle smaller than the hit radius, without an outline', () => {
     const { reatom, render, circle, attr } = createAtomAndRender();
 
     reatom.makeSelectionPlate(render.ctab as never);
@@ -42,11 +43,18 @@ describe('ReAtom plate of an unlabelled atom', () => {
     const [, , radius] = circle.mock.calls[0] as unknown as number[];
     expect(radius).toBeGreaterThan(0);
     expect(radius).toBeLessThan(fontszInPx);
-    expect(attr).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fill: selectionStyle.fill,
-        stroke: expect.not.stringMatching(/^#57FF8F$/i),
-      }),
+    expect(attr).toHaveBeenCalledWith({ ...selectionStyle, stroke: 'none' });
+  });
+
+  it('draws the outline under the selection circle: same circle, darker and wider stroke', () => {
+    const plate = createAtomAndRender();
+    plate.reatom.makeSelectionPlate(plate.render.ctab as never);
+    const outline = createAtomAndRender();
+    outline.reatom.makeSelectionOutline(outline.render.ctab as never);
+
+    expect(outline.circle.mock.calls[0]).toEqual(plate.circle.mock.calls[0]);
+    expect(outline.attr).toHaveBeenCalledWith(
+      ATOM_BOND_SELECTION_OUTLINE_STYLE,
     );
   });
 

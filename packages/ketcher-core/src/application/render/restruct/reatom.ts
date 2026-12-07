@@ -62,10 +62,7 @@ import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import { type AttachmentPointName, attachmentPointNames } from 'domain/types';
 import { getAttachmentPointLabel } from 'domain/helpers/attachmentPointCalculations';
 import { VALENCE_MAP } from 'application/render/restruct/constants';
-import {
-  ATOM_BOND_SELECTION_STROKE,
-  ATOM_BOND_SELECTION_STROKE_WIDTH,
-} from 'application/render/renderers/constants';
+import { ATOM_BOND_SELECTION_OUTLINE_STYLE } from 'application/render/renderers/constants';
 import { getAttachmentPointTooltip } from 'domain/helpers/attachmentPointTooltips';
 import { ShowHydrogenLabels } from './showHydrogenLabels';
 import type { ReBondEndpoint } from './rebondEndpoint';
@@ -435,9 +432,19 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       ? null
       : this.getSelectionContour(render, 0, UNLABELED_PLATE_RADIUS_SCALE).attr({
           ...options.selectionStyle,
-          stroke: ATOM_BOND_SELECTION_STROKE,
-          'stroke-width': ATOM_BOND_SELECTION_STROKE_WIDTH,
+          stroke: 'none',
         });
+  }
+
+  makeSelectionOutline(restruct: ReStruct) {
+    const atom = this.a;
+    const { render } = restruct;
+
+    return this.isPlateShouldBeHidden(atom, render)
+      ? null
+      : this.getSelectionContour(render, 0, UNLABELED_PLATE_RADIUS_SCALE).attr(
+          ATOM_BOND_SELECTION_OUTLINE_STYLE,
+        );
   }
 
   // Keep atom available in DOM for tests even when the label is hidden

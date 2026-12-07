@@ -51,6 +51,11 @@ In molecules mode, the system SHALL draw the highlight of a bond as a band about
 - **WHEN** a bond is selected
 - **THEN** its highlight is a narrow band with a thin darker-green outline
 
+#### Scenario: Joined highlights
+
+- **WHEN** several selected atoms and bonds touch each other
+- **THEN** their highlights form one joined shape, and the outline runs only along the outer edge of that shape, with no line across the overlaps
+
 #### Scenario: Hovering a bond or an atom
 
 - **WHEN** the user moves the pointer over a bond or an unlabelled atom with a selection tool

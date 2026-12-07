@@ -23,10 +23,7 @@ import type { Struct } from 'domain/entities/struct';
 import { Vec2 } from 'domain/entities/vec2';
 import { LayerMap, StereoColoringType } from './generalEnumTypes';
 import { getColorFromStereoLabel } from './reatom';
-import {
-  ATOM_BOND_SELECTION_STROKE,
-  ATOM_BOND_SELECTION_STROKE_WIDTH,
-} from 'application/render/renderers/constants';
+import { ATOM_BOND_SELECTION_OUTLINE_STYLE } from 'application/render/renderers/constants';
 
 import ReObject from './reobject';
 import type ReStruct from './restruct';
@@ -369,12 +366,21 @@ class ReBond extends ReObject {
 
     const rect = this.getSelectionContour(restruct.render, false);
     return rect
-      ? rect.attr({
-          ...options.selectionStyle,
-          stroke: ATOM_BOND_SELECTION_STROKE,
-          'stroke-width': ATOM_BOND_SELECTION_STROKE_WIDTH,
-        })
+      ? rect.attr({ ...options.selectionStyle, stroke: 'none' })
       : null;
+  }
+
+  makeSelectionOutline(
+    restruct: ReStruct,
+    _paper: RaphaelPaper,
+    options: RenderOptions,
+  ) {
+    if (this.isPlateShouldBeHidden(restruct, options)) {
+      return null;
+    }
+
+    const rect = this.getSelectionContour(restruct.render, false);
+    return rect ? rect.attr(ATOM_BOND_SELECTION_OUTLINE_STYLE) : null;
   }
 
   private readonly isPlateShouldBeHidden = (

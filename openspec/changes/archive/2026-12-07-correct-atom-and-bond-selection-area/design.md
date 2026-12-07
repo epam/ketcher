@@ -42,6 +42,7 @@ The selection and hover plate share one contour today, and the issue asks for a 
 
 **5. Match the mockup's band width and outline.**
 Measured on the mockup, the old band is about 0.5 and the new band about 0.27 of the bond length, and a selected atom's lobe is about 1.6 times the band width. The drawn bond plate is therefore half as wide as the hit area (one constant), the circle of an unlabelled atom is scaled to 0.65 of its hit radius (one constant), and the selection plate of an atom or a bond gets a thin darker-green outline. The outline is set on these two plates only, because the selection style is shared with arrows, pluses, S-groups and other objects that keep the flat style. The sizes are measured from the images and still need the design owners' confirmation. Labelled atoms keep their rounded rectangle.
+The outline is a second, wider shape under the fill, in its own layer below the selection plates, so every outline lies under every fill and only the outer edge of the joined highlight shows. Alternative: one path that unites all plates. Rejected: it needs a path boolean library and a redraw of the union on every selection change.
 
 ## Risks / Trade-offs
 

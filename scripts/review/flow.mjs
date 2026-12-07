@@ -19,11 +19,13 @@ import {
   brief,
   inlineComment,
   limitComment,
+  reasonText,
   splitForPosting,
 } from './format.mjs';
 import { ranModels, reviewLabels } from './models.mjs';
 import { readRolePrompt, runFinderPasses } from './passes.mjs';
 import { prType } from './pr-type.mjs';
+import { redact, secretValues } from './redact.mjs';
 import { rulesText, selectRules } from './rules.mjs';
 import { DEEPENING_LENSES } from './schemas.mjs';
 import { filterDiff, reviewRange } from './scope.mjs';
@@ -36,6 +38,7 @@ import { runLinkedIssue, runVerification } from './verify.mjs';
 /** @typedef {import('./diff.mjs').DiffFile} DiffFile */
 /** @typedef {import('./passes.mjs').ReviewContext} ReviewContext */
 /** @typedef {import('./passes.mjs').RunSettings} RunSettings */
+/** @typedef {import('./runner.mjs').FailedPass} FailedPass */
 /** @typedef {import('./github.mjs').PullRequest} PullRequest */
 /** @typedef {ReturnType<import('./github.mjs').createGitHub>} GitHub */
 
@@ -54,6 +57,9 @@ import { runLinkedIssue, runVerification } from './verify.mjs';
  * @property {LensFinding[]} [savedFindings] finder output of an earlier run
  * @property {typeof import('./runner.mjs').runModel} [run] replaced in tests
  * @property {(text: string) => void} [print] where a dry run writes
+ * @property {(line: string) => void} [warn] where the job log gets each
+ *   failed pass
+ * @property {NodeJS.ProcessEnv} [env] its secret values stay out of the log
  * @property {Record<string, unknown>} [log] filled while the round runs
  */
 
@@ -64,6 +70,7 @@ import { runLinkedIssue, runVerification } from './verify.mjs';
  * @property {import('./scope.mjs').Range} range
  * @property {string} base the merge base
  * @property {DiffFile[]} files every file of the reviewed range
+ * @property {DiffFile[]} prFiles every file of the whole pull request
  * @property {ReturnType<typeof filterDiff>} diff the files the runs see
  * @property {string[]} lenses the panel
  * @property {ReviewContext} context
@@ -157,6 +164,20 @@ const panelLenses = (files) =>
   pickPanel(panelFiles(files)).map((item) => item.lens);
 
 /**
+ * The files of the whole pull request, for the PR type and the linked
+ * issue. A full round already has them, so the diff is not read twice.
+ * @param {GitHub} github
+ * @param {PullRequest} pr
+ * @param {{ base: string, range: import('./scope.mjs').Range, files: DiffFile[] }} round
+ */
+async function pullRequestFiles(github, pr, { base, range, files }) {
+  if (range.kind === 'full') {
+    return files;
+  }
+  return parseDiff(await github.diff(base, pr.headSha));
+}
+
+/**
  * Reads everything the round reviews: the range, the diff, the panel, the
  * context and the linked issues.
  * @param {ReviewOptions} options
@@ -167,6 +188,7 @@ const panelLenses = (files) =>
 async function readRound({ github, baseDir, prNumber }, pr, plan) {
   const { base, range } = await roundRange(github, pr, plan);
   const files = parseDiff(await github.diff(range.from, range.to));
+  const prFiles = await pullRequestFiles(github, pr, { base, range, files });
   const diff = filterDiff(files);
   const { context, ruleErrors } = reviewContext(baseDir, diff);
   const linkedIssues = await github.linkedIssues(prNumber);
@@ -176,6 +198,7 @@ async function readRound({ github, baseDir, prNumber }, pr, plan) {
     range,
     base,
     files,
+    prFiles,
     diff,
     lenses,
     context,
@@ -224,6 +247,20 @@ async function finderFindings(savedFindings, pass) {
 }
 
 /**
+ * What the linked-issue run reads: the diff of the whole pull request, not
+ * of the round. Whether the pull request fixes its issue is a question about
+ * all of its commits, and a later round's range can hold a single small
+ * commit, or none, which no issue is fixed by.
+ * @param {ReviewContext} context
+ * @param {DiffFile[]} prFiles
+ * @returns {ReviewContext}
+ */
+function linkedIssueContext(context, prFiles) {
+  const whole = filterDiff(prFiles);
+  return { ...context, files: whole.reviewed, diffText: whole.text };
+}
+
+/**
  * The linked-issue answer for the brief. The first linked issue is asked
  * about. A run without an answer still names the issue, so the brief says
  * that the check gave no answer.
@@ -250,7 +287,10 @@ async function linkedIssueStep({ github, baseDir }, step) {
  * @param {ReviewOptions} options
  * @param {RoundInput} input
  */
-async function runModels(options, { lenses, context, plan, linkedIssues }) {
+async function runModels(
+  options,
+  { lenses, context, plan, linkedIssues, prFiles },
+) {
   const settings = roleSettings(options);
   const prompts = lensPrompts(options.baseDir, lenses);
   const verifierPrompt = readRolePrompt(options.baseDir, VERIFIER_ROLE);
@@ -292,7 +332,7 @@ async function runModels(options, { lenses, context, plan, linkedIssues }) {
   const linked = await linkedIssueStep(options, {
     linkedIssues,
     confirmed,
-    context,
+    context: linkedIssueContext(context, prFiles),
     settings: settings.verifier,
   });
   const { duplicates } = prepared;
@@ -316,8 +356,10 @@ function allRuns({ finders, duplicates, verification, deepening, linked }) {
 }
 
 /**
- * The passes that gave no result, for the brief.
+ * The passes that gave no result, with the reason, for the log and the
+ * brief. Each failed pass is one run of `allRuns`.
  * @param {ModelResults} results
+ * @returns {FailedPass[]}
  */
 function failedPasses({
   finders,
@@ -336,17 +378,73 @@ function failedPasses({
 }
 
 /**
- * The files of the whole pull request, for the PR type. A full round already
- * has them, so the diff is not read twice.
- * @param {GitHub} github
- * @param {PullRequest} pr
- * @param {RoundInput} input
+ * Why the round has no result to post, or undefined when it has one.
+ *
+ * A round has no result when its finder passes ran and none answered, when
+ * findings went to verification and no verifier answered, or when it made
+ * model runs and none answered. A brief of such a round would read as a
+ * clean review of code that nobody reviewed, and an account out of usage
+ * fails every run the same way. A linked-issue answer alone is not a
+ * result: it says nothing about the code. A round that needed no model run,
+ * because no lens applies and no issue is linked, has nothing to miss.
+ * @param {ModelResults} results
  */
-async function pullRequestFiles(github, pr, { base, range, files }) {
-  if (range.kind === 'full') {
-    return files;
+function missingResult(results) {
+  const stages = [
+    ['no finder pass gave a result', results.finders],
+    ['no verifier run gave a verdict', results.verification],
+    [
+      'no model run gave a result',
+      { runs: allRuns(results), failed: failedPasses(results) },
+    ],
+  ];
+  const empty = stages.find(
+    ([, stage]) =>
+      stage.runs.length > 0 && stage.failed.length === stage.runs.length,
+  );
+  return empty?.[0];
+}
+
+/**
+ * The error of a round that has no result. The round posts nothing, so it
+ * writes no marker and does not count against the round limit, and the
+ * review labels stay on the pull request, since the review is still due.
+ * The message names each distinct reason, so the job log says why.
+ */
+export class NoResultError extends Error {
+  /**
+   * @param {number} round
+   * @param {string} why from missingResult
+   * @param {string[]} reasons the reasons of the failed passes, safe to log
+   */
+  constructor(round, why, reasons) {
+    super(
+      [
+        `Round ${round} has no result: ${why}. It posted no brief and is not counted, and the review label stays on the pull request. Take the label off and add it again to run the round once more.`,
+        `Reasons: ${unique(reasons).join('; ')}`,
+      ].join('\n'),
+    );
+    this.name = 'NoResultError';
   }
-  return parseDiff(await github.diff(base, pr.headSha));
+}
+
+/**
+ * Writes the reason of every failed pass to the job log: a round that
+ * failed only in part posts its brief, and the log is where a maintainer
+ * looks for the cause. Each line has the pass and the run's error, cut to
+ * one line and without a secret value; never the run's input or answer, so
+ * neither the pull request nor a finding reaches the log. Gives back the
+ * reasons as logged.
+ * @param {ReviewOptions & { warn: (line: string) => void }} options
+ * @param {FailedPass[]} failed
+ */
+function logFailedPasses({ warn, env = process.env }, failed) {
+  const secrets = secretValues(env);
+  return failed.map(({ pass, reason }) => {
+    const text = redact(reasonText(reason), secrets);
+    warn(`Pass without a result: ${pass}: ${text}`);
+    return text;
+  });
 }
 
 /**
@@ -358,7 +456,6 @@ async function pullRequestFiles(github, pr, { base, range, files }) {
  */
 async function roundOutput(options, pr, input, results) {
   const split = splitForPosting(results.confirmed, input.diff.reviewed);
-  const files = await pullRequestFiles(options.github, pr, input);
   const posted = unique([
     ...input.plan.posted,
     ...fingerprints(results.confirmed),
@@ -374,7 +471,7 @@ async function roundOutput(options, pr, input, results) {
     linkedIssue: results.linked.answer,
     prType: prType({
       linkedIssues: input.linkedIssues,
-      files,
+      files: input.prFiles,
       labels: pr.labels,
     }),
     panel: input.lenses,
@@ -516,8 +613,9 @@ function roundLog(input, results, models) {
 
 /**
  * The round between reading the pull request and removing the labels.
- * After the last round it posts the limit comment and runs no model.
- * @param {ReviewOptions & { log: Record<string, unknown> }} options
+ * After the last round it posts the limit comment and runs no model. A
+ * round without a result throws NoResultError before it posts anything.
+ * @param {ReviewOptions & { log: Record<string, unknown>, warn: (line: string) => void }} options
  * @param {PullRequest} pr
  */
 async function reviewRound(options, pr) {
@@ -540,8 +638,14 @@ async function reviewRound(options, pr) {
   }
   const input = await readRound(options, pr, plan);
   const results = await runModels(options, input);
-  const output = await roundOutput(options, pr, input, results);
   Object.assign(log, roundLog(input, results, models));
+  const reasons = logFailedPasses(options, failedPasses(results));
+  const missing = missingResult(results);
+  if (missing) {
+    log.noResult = missing;
+    throw new NoResultError(plan.round, missing, reasons);
+  }
+  const output = await roundOutput(options, pr, input, results);
   await publish(options, pr, output);
 }
 
@@ -565,17 +669,30 @@ async function removeLabels({ github, prNumber, dryRun, log }, labels) {
 
 /**
  * Runs one review round. The review labels come off at the end, also when
- * the round fails, so adding a label again starts the next round.
+ * the round fails, so adding a label again starts the next round. A round
+ * without a result leaves them on: nothing was reviewed, and the label shows
+ * that the review is still due.
  * @param {ReviewOptions} options
  * @returns {Promise<Record<string, unknown>>} the run log
  */
 export async function runReview(options) {
   const log = options.log ?? {};
-  const settings = { ...options, print: options.print ?? console.log, log };
+  const settings = {
+    ...options,
+    print: options.print ?? console.log,
+    warn: options.warn ?? console.warn,
+    log,
+  };
+  let keepLabels = false;
   try {
     await reviewRound(settings, options.pr);
+  } catch (error) {
+    keepLabels = error instanceof NoResultError;
+    throw error;
   } finally {
-    await removeLabels(settings, reviewLabels(options.pr.labels));
+    if (!keepLabels) {
+      await removeLabels(settings, reviewLabels(options.pr.labels));
+    }
   }
   return log;
 }

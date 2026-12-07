@@ -119,7 +119,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
 
   public get rootBBox(): DOMRect | undefined {
     const rootNode = this.rootElement?.node();
-    return !rootNode ? undefined : rootNode.getBBox();
+    return rootNode ? rootNode.getBBox() : undefined;
   }
 
   public get width(): number {
@@ -286,6 +286,11 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     cells: Cell[],
     matrix: CanvasMatrix,
   ) {
+    // The turn point is shared only between the segments of a single draw.
+    // Reusing the value from a previous draw (e.g. after dragging monomers)
+    // makes the path follow stale geometry and breaks the rounded corners.
+    this.sideConnectionBondTurnPoint = undefined;
+
     const firstCell = cells[0];
     const isFirstMonomerOfBondInFirstCell = firstCell.node?.monomers.includes(
       this.polymerBond.firstMonomer,

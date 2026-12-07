@@ -151,6 +151,44 @@ describe('SequenceRenderer', () => {
     },
   );
 
+  it('keeps the caret visible when starting a sequence after existing monomers', () => {
+    const command = editor.drawingEntitiesManager.addMonomer(
+      peptideMonomerItem,
+      new Vec2(0, 0),
+    );
+    editor.renderersContainer.update(command);
+    const chains = ChainsCollection.fromMonomers([
+      ...editor.drawingEntitiesManager.monomers.values(),
+    ]);
+    chains.rearrange();
+    SequenceRenderer.show(chains);
+    const mode = editor.mode;
+    if (!(mode instanceof SequenceMode)) {
+      throw new Error('Expected Sequence mode');
+    }
+    mode.isEditMode = true;
+    SequenceRenderer.setCaretPosition(0);
+    const scroll = vi
+      .spyOn(editor.zoomTool, 'scrollBy')
+      .mockImplementation(() => {});
+    const bounds = vi
+      .spyOn(SVGElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: SVGElement) {
+        return this === canvas
+          ? new DOMRect(50, 54, 952, 666)
+          : new DOMRect(88.5, 723, 0, 22);
+      });
+
+    try {
+      mode.startNewSequence();
+
+      expect(scroll).toHaveBeenCalledWith(0, -25);
+    } finally {
+      bounds.mockRestore();
+      scroll.mockRestore();
+    }
+  });
+
   it.each([
     ['left of the canvas', -598, -749, 648, 803],
     ['right of the canvas', 1100, 400, -98, 0],

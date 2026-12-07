@@ -441,15 +441,13 @@ export class SequenceMode extends BaseMode {
 
     SequenceRenderer.startNewSequence(indexOfRowBefore);
 
-    if (SequenceRenderer.caretPosition !== -1) {
-      return;
-    }
+    if (SequenceRenderer.caretPosition === -1) {
+      const lastTwoStrandedNode =
+        SequenceRenderer.sequenceViewModel.lastTwoStrandedNode;
 
-    const lastTwoStrandedNode =
-      SequenceRenderer.sequenceViewModel.lastTwoStrandedNode;
-
-    if (lastTwoStrandedNode) {
-      SequenceRenderer.setCaretPositionByNode(lastTwoStrandedNode);
+      if (lastTwoStrandedNode) {
+        SequenceRenderer.setCaretPositionByNode(lastTwoStrandedNode);
+      }
     }
 
     this.keepCaretInViewport();

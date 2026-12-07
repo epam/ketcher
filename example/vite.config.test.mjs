@@ -4,10 +4,9 @@ import { test } from 'node:test';
 import { createServer, resolveConfig } from 'vite';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-// Vite normalizes resolved ids to forward slashes, so match that on Windows.
 const standaloneSource = fileURLToPath(
   new URL('../packages/ketcher-standalone/src/index.ts', import.meta.url),
-).replaceAll('\\', '/');
+);
 const binaryWasmImport = 'ketcher-standalone/dist/binaryWasm';
 
 test('example development resolves the binaryWasm entry to source without a library build', async () => {

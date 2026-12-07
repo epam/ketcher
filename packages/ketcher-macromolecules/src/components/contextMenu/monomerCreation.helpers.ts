@@ -111,18 +111,19 @@ export const getMonomerCreationMenuState = (
   };
 };
 
-// Marks the monomers with the same indicator as Modify amino acids (#12191)
+// Marks the monomers "Edit all" will change, in their own transient view
+// drawn with the Modify amino acids styles (#12191)
 export const highlightMonomers = (
   editor: CoreEditor,
   monomers: BaseMonomer[],
 ) => {
-  editor.transientDrawingView.showModifyAminoAcidsView({
-    monomersToModify: monomers,
+  editor.transientDrawingView.showEditAllMonomersView({
+    monomersToEdit: monomers,
   });
   editor.transientDrawingView.update();
 
   return () => {
-    editor.transientDrawingView.hideModifyAminoAcidsView();
+    editor.transientDrawingView.hideEditAllMonomersView();
     editor.transientDrawingView.update();
   };
 };

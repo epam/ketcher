@@ -160,27 +160,38 @@ describe('macromolecule monomer creation menu', () => {
     ).toBe(true);
   });
 
-  it('marks the monomers with the Modify amino acids indicator (#12191)', () => {
+  it('marks the monomers in the Edit all view (#12191)', () => {
     const monomer = createMonomer();
     const transientDrawingView = {
+      showEditAllMonomersView: vi.fn(),
+      hideEditAllMonomersView: vi.fn(),
       showModifyAminoAcidsView: vi.fn(),
       hideModifyAminoAcidsView: vi.fn(),
       update: vi.fn(),
     };
-    const editor = { transientDrawingView } as unknown as CoreEditor;
+    const editor: CoreEditor = Object.assign(Object.create(null), {
+      transientDrawingView,
+    });
 
     const clear = highlightMonomers(editor, [monomer]);
-    expect(transientDrawingView.showModifyAminoAcidsView).toHaveBeenCalledWith({
-      monomersToModify: [monomer],
+    expect(transientDrawingView.showEditAllMonomersView).toHaveBeenCalledWith({
+      monomersToEdit: [monomer],
     });
     expect(transientDrawingView.update).toHaveBeenCalledTimes(1);
     expect(monomer.hovered).toBe(false);
 
     clear();
-    expect(transientDrawingView.hideModifyAminoAcidsView).toHaveBeenCalledTimes(
+    expect(transientDrawingView.hideEditAllMonomersView).toHaveBeenCalledTimes(
       1,
     );
     expect(transientDrawingView.update).toHaveBeenCalledTimes(2);
     expect(monomer.selected).toBe(true);
+    // Modify amino acids keeps its own view
+    expect(
+      transientDrawingView.showModifyAminoAcidsView,
+    ).not.toHaveBeenCalled();
+    expect(
+      transientDrawingView.hideModifyAminoAcidsView,
+    ).not.toHaveBeenCalled();
   });
 });

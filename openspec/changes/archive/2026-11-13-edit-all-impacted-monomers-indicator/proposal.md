@@ -20,6 +20,6 @@ None.
 
 ## Impact
 
-- **`ketcher-macromolecules`**: the Edit All hover helper in the context menu shows the existing transient view instead of setting hover state.
-- **`ketcher-core`**: none. The transient view used by _Modify amino acids_ is reused unchanged.
+- **`ketcher-macromolecules`**: the Edit All hover helper in the context menu shows a transient view instead of setting hover state.
+- **`ketcher-core`**: a separate _Edit All_ transient view; its drawing is shared with the _Modify amino acids_ view rather than copied.
 - No format, API or saved-state change. One E2E screenshot baseline (the Edit All hover test of the monomer-editing spec) changes.

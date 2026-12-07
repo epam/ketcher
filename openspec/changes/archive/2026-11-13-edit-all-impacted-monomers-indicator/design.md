@@ -15,21 +15,16 @@ _Modify amino acids_ marks its monomers through the transient drawing layer: `tr
 
 - Changing which monomers _Edit All_ targets, or when the item is enabled.
 - Changing the indicator itself or how _Modify amino acids_ uses it.
-- Renaming the transient view to a generic name.
 
 ## Decisions
 
-### Decision 1: Reuse the existing transient view
+### Decision 1: A separate transient view with shared drawing
 
-`highlightMonomers` takes the editor and shows the existing view, returning a function that hides it. The caller keeps the returned clean-up as before, so the hide paths do not change.
+_Edit All_ gets its own view, `EditAllMonomersView`, with its own `showEditAllMonomersView({ monomersToEdit })` / `hideEditAllMonomersView()` pair on the manager. The ring and tile drawing moves unchanged from `ModifyAminoAcidsView` into one function, `drawMonomersHighlight`, which both views call, so the two indicators share the styles without duplicated code. `highlightMonomers` takes the editor and shows the new view, returning a function that hides it. The caller keeps the returned clean-up as before, so the hide paths do not change.
 
-**Alternative considered**: a new transient view for _Edit All_. Rejected: the requirement is the same indicator, and a second view would duplicate its drawing code.
-
-### Decision 2: Keep the view's name
-
-The view stays `ModifyAminoAcidsView`. A generic name would read better now that two items use it, but renaming moves the change into `ketcher-core` (class, params type, manager methods, editor call site) for no behaviour change.
+**Alternative considered**: reusing `ModifyAminoAcidsView` for _Edit All_. Dropped in review: the two menu items would share one view under one name, so hiding one could clear the other, and the view's name would no longer say what it shows.
 
 ## Risks / Trade-offs
 
-- Both menu items show the view under one name. Only one menu item can be hovered at a time, and every path hides the view on leave or close, so they do not overwrite each other.
+- The two views draw the same markup; a change to the indicator's look is made once, in the shared drawing function.
 - In Sequence mode the tile covers the symbol, as it already does for _Modify amino acids_.

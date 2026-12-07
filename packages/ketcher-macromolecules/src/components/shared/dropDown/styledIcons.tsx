@@ -42,7 +42,7 @@ const ChevronIcon = ({ className }) => (
 );
 
 const CheckMarkIcon = ({ isSelected }: { isSelected: boolean }) => {
-  return !isSelected ? null : <CheckMarkStyled name="check" />;
+  return isSelected ? <CheckMarkStyled name="check" /> : null;
 };
 
 export { ChevronIcon, CheckMarkIcon };

@@ -98,7 +98,7 @@ passthrough. `t` is required (not optional) so a call site can't
 silently skip translation by omitting it.
 */
 export function resolveTranslatableText<T>(value: T, t: TFunction): T {
-  return typeof value !== 'string' ? value : (t(value) as unknown as T);
+  return typeof value === 'string' ? (t(value) as unknown as T) : value;
 }
 
 export const getSelectOptionsFromSchema = (

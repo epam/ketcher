@@ -35,7 +35,7 @@ Alternative: make the bond plate keep or drop its rounded end according to wheth
 Alternative: trim `getSelectionPoints` for every use. Rejected: it would shrink the clickable area of the bond next to each atom, and the ketcher-react hit tests and `Bond.test.ts` read it.
 
 **3. Trim at the half-bond end point.**
-The half-bond points already stop at the label's edge for a labelled atom and sit at the atom position for an unlabelled one. Trimming there gives the right result for both, without new geometry for labels. The existing 2-unit inset stays. Stereo bonds use the same rule on their own (wedge) contour. On a short span (for example between two wide labels) both caps are made shallower, so the plate still fits inside the bond.
+The half-bond points already stop at the label's edge for a labelled atom and sit at the atom position for an unlabelled one. Trimming there gives the right result for both, without new geometry for labels. The drawn plate ends exactly on the half-bond end point (the hit area keeps its 2-unit inset), so the plates of two bonds that share an atom meet there instead of leaving a gap. Stereo bonds use the same rule on their own (wedge) contour. On a short span (for example between two wide labels) both caps are made shallower, so the plate still fits inside the bond.
 
 **4. Apply the new shape to hover too.**
 The selection and hover plate share one contour today, and the issue asks for a change to how atoms and bonds are "hovered and highlighted". A hover plate that still covered the atom would contradict the selection plate under it.

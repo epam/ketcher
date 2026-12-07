@@ -148,9 +148,10 @@ describe('ReBond selection contour', () => {
       const { min, max } = drawnXRange(path.mock.calls[0][0]);
       expect(min).toBeGreaterThanOrEqual(0);
       expect(max).toBeLessThanOrEqual(bondLength);
-      // the rounded tip still ends at the bond (minus the 2 px inset)
-      expect(min).toBeCloseTo(2, 1);
-      expect(max).toBeCloseTo(38, 1);
+      // the rounded tip ends exactly on the bond end point, so the plates of
+      // two bonds sharing an atom meet there
+      expect(min).toBeCloseTo(0, 1);
+      expect(max).toBeCloseTo(bondLength, 1);
     });
 
     it('is half as wide as the click hit area', () => {

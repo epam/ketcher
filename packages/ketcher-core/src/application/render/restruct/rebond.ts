@@ -191,7 +191,9 @@ class ReBond extends ReObject {
 
     const highlightPadding = isHighlight ? -1 : 0;
     const stereoPadding = isStereoBond ? 0 : -2;
-    const addPadding = highlightPadding + stereoPadding;
+    // The drawn plate ends on the bond end point, so the plates of two bonds
+    // that share an atom meet there. The hit area keeps its 2 px inset.
+    const addPadding = trimEnds ? 0 : highlightPadding + stereoPadding;
 
     const widthScale = trimEnds ? DRAWN_PLATE_WIDTH_SCALE : 1;
     const stereoBondStartHeightCoef = 0.5;

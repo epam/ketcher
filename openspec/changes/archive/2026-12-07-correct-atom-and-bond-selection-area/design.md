@@ -6,19 +6,21 @@ Molecules mode draws with Raphael. Each atom and bond has a selection plate and 
 
 - **Bond plate** (`restruct/rebond.ts`, `getSelectionPoints` and `getSelectionContour`): an eight-point contour built from the two half-bond points. The straight sides sit at `bondSpacing + bondThickness + 0.5 (+ 2)` from the bond line. The ends are Bezier curves whose control points lie `addStart` / `addEnd` beyond the end points, so the end is a half-disc about that wide that reaches past the end point. See `docs/data/hover_selection_3.png` and `hover_selection_exp.png`.
 - **Atom plate** (`restruct/reatom.ts`, `getSelectionContour`): a circle of radius `atomSelectionPlateRadius` for an atom without a label, a rounded rectangle around the label otherwise. It does not depend on the atom's bonds.
-- The same bond contour is used as the bond's hit area in `ketcher-react/src/script/editor/shared/closest.ts` (`findClosestBond`), by the lasso preview (`restruct.ts`, with `isHighlight = true`) and by the right-click colour highlight.
+- The same bond contour is used as the bond's hit area in `ketcher-react/src/script/editor/shared/closest.ts` (`findClosestBond`), by the right-click colour highlight and by the highlight outline of an RNA preset (`restruct.ts`, with `isHighlight = true`).
 - A selection plate is created once, then shown and hidden (`showItemSelection`). It is not redrawn when a neighbouring item changes its selection state.
 
 ## Goals / Non-Goals
 
 **Goals:**
+
 - The bond plate no longer reaches past the bond's end points.
 - The result is the same whatever the selection state of the end atoms, so no plate needs to be redrawn when an atom is selected or unselected.
 - The clickable area of a bond does not change.
 
 **Non-Goals:**
+
 - Macromolecules mode (D3 renderers) is not touched.
-- The lasso preview and the colour highlight keep their shape.
+- The colour highlight and the RNA preset highlight outline keep their shape.
 - Colours, the atom plate size, and the hover colours stay as they are, unless the mockup comparison in the verify step shows a mismatch.
 - No new SVG library. The plates stay Raphael paths.
 
@@ -26,14 +28,14 @@ Molecules mode draws with Raphael. Each atom and bond has a selection plate and 
 
 **1. Trim the ends of the drawn plate; do not read the neighbour atoms' selection state.**
 The plate always ends at the bond's end points. The rounded end at a selected atom then comes from that atom's own plate, which is a circle or a rounded rectangle and already overlaps the bond end. This matches the mockups (rounded lobes only at selected atoms) and needs no redraw when an atom is selected.
-Alternative: make the bond plate keep or drop its rounded end according to whether each atom is selected. Rejected: the plate is cached, so every change of an atom's selection would have to rebuild its bonds' plates, and a lasso or marquee changes many atoms at once.
+Alternative: make the bond plate keep or drop its rounded end according to whether each atom is selected. Rejected: a plate is built once and then shown or hidden, so every change of an atom's selection would have to rebuild its bonds' plates, and a lasso or marquee changes many atoms at once.
 
 **2. Separate the drawn contour from the hit area.**
 `getSelectionPoints(render, isHighlight)` keeps its result and stays the hit area and the highlight contour. The contour code is extracted into a private function with a parameter that trims the ends. `getSelectionContour` takes the trimmed version for the selection plate and the hover plate only.
 Alternative: trim `getSelectionPoints` for every use. Rejected: it would shrink the clickable area of the bond next to each atom, and the ketcher-react hit tests and `Bond.test.ts` read it.
 
 **3. Trim at the half-bond end point.**
-The half-bond points already stop at the label's edge for a labelled atom and sit at the atom position for an unlabelled one. Trimming there gives the right result for both, without new geometry for labels. The existing 2-unit inset stays. Stereo bonds use the same rule on their own (wedge) contour.
+The half-bond points already stop at the label's edge for a labelled atom and sit at the atom position for an unlabelled one. Trimming there gives the right result for both, without new geometry for labels. The existing 2-unit inset stays. Stereo bonds use the same rule on their own (wedge) contour. On a short span (for example between two wide labels) both caps are made shallower, so the plate still fits inside the bond.
 
 **4. Apply the new shape to hover too.**
 The selection and hover plate share one contour today, and the issue asks for a change to how atoms and bonds are "hovered and highlighted". A hover plate that still covered the atom would contradict the selection plate under it.

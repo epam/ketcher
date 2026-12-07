@@ -126,14 +126,14 @@ In molecules mode, the system SHALL draw the hover highlight of a bond in the sa
 - **WHEN** the user moves the pointer over a bond with a selection tool
 - **THEN** the hover highlight covers the bond between its end points, and the atoms at its ends do not look hovered
 
-### Requirement: Highlight shape does not change what a click selects
+### Requirement: A bond can be selected anywhere within its outline
 
-The system SHALL select the same atom or bond for a given click or hover position as before the highlight shape changed.
+The system SHALL let the user select a bond by clicking anywhere within its full outline, including the rounded ends that reach past the drawn highlight.
 
 #### Scenario: Clicking near the end of a bond
 
-- **WHEN** the user clicks on a bond near one of its atoms, at a position that selected the bond before this change
-- **THEN** the same bond is selected
+- **WHEN** the user clicks on a bond within its rounded end, past the end of the drawn highlight
+- **THEN** that bond is selected
 
 ## User interaction
 

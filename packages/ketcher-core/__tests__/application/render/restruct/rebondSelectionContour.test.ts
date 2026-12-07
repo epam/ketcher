@@ -163,15 +163,25 @@ describe('ReBond selection contour', () => {
       expect(max).toBeLessThanOrEqual(bondLength + 1e-6);
     });
 
-    it('does not turn inside out on a very short bond', () => {
-      const { render, path } = createFakeRender();
-      render.ctab.molecule.halfBonds.set(1, { p: new Vec2(10, 0) } as never);
+    // e.g. a bond between two wide labels: the half-bond points are close
+    it.each([10, 15, 17, 25])(
+      'stays inside a short bond of length %i without turning inside out',
+      (length) => {
+        const { render, path } = createFakeRender();
+        render.ctab.molecule.halfBonds.set(1, {
+          p: new Vec2(length, 0),
+        } as never);
 
-      createReBond().getSelectionContour(render, false);
+        createReBond().getSelectionContour(render, false);
 
-      const { min, max } = drawnXRange(path.mock.calls[0][0]);
-      expect(max).toBeGreaterThan(min);
-    });
+        const { min, max } = drawnXRange(path.mock.calls[0][0]);
+        expect(min).toBeGreaterThanOrEqual(-1e-6);
+        expect(max).toBeLessThanOrEqual(length + 1e-6);
+        // the straight sides keep a positive length: M startTop L endTop
+        const [startTopX, , endTopX] = pathNumbers(path.mock.calls[0][0]);
+        expect(startTopX).toBeGreaterThan(endTopX);
+      },
+    );
 
     it('draws the highlight plate with the full rounded end, as before', () => {
       const { render, path } = createFakeRender();

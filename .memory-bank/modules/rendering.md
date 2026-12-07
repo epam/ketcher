@@ -38,7 +38,7 @@ The render object owns the paper, viewBox, zoom, and connection table. There are
 
 Selection is drawn on dedicated selection/info layers. The layer map fixes z-order from low to high: background, images, selection plate, selection points, hovering, atoms, bond skeleton, warnings, data, additional info, indices.
 
-The selection plate and the hover plate of a bond end at the bond's end points, so the rounded end of a selected region comes only from the plate of a selected atom. The bond's click hit area (its selection points) keeps the full, untrimmed contour, as do the lasso preview and the colour highlight. A selection plate is created once and then shown or hidden, so a plate's shape never depends on the selection state of other items.
+The selection plate and the hover plate of a bond end at the bond's end points, so the rounded end of a selected region comes only from the plate of a selected atom. The bond's click hit area (its selection points), the colour highlight, and the highlight outline of an RNA preset keep the full, untrimmed contour. A selection plate is built when it is missing and then shown or hidden; its shape depends only on its own bond, never on the selection state of other items.
 
 ### Editor integration
 

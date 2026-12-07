@@ -203,15 +203,22 @@ class ReBond extends ReObject {
           (regularSelectionThikness * stereoBondEndHeightCoef) / stereoBondWidth
         : regularSelectionThikness + bondPadding) + highlightBondPadding;
 
-    // The rounded end cap reaches 0.75 * its padding beyond the contour point
+    // The rounded end cap reaches 0.75 * its depth beyond the contour point
     // (the Bezier midpoint). Moving the point inwards by that much puts the
-    // cap tip on the bond end, so the plate does not cover the atom.
-    const maxTrim = Math.max(
+    // cap tip on the bond end, so the plate does not cover the atom. On a
+    // short bond (e.g. between two wide labels) both caps are made shallower
+    // so they fit, leaving 10% of the span between the two contour points.
+    const span = Math.max(
       0,
-      (Vec2.dist(halfBondStart, halfBondEnd) + 2 * addPadding) * 0.45,
+      Vec2.dist(halfBondStart, halfBondEnd) + 2 * addPadding,
     );
-    const trimStart = trimEnds ? Math.min(0.75 * addEnd, maxTrim) : 0;
-    const trimEnd = trimEnds ? Math.min(0.75 * addStart, maxTrim) : 0;
+    const capScale = trimEnds
+      ? Math.min(1, (0.9 * span) / (0.75 * (addEnd + addStart)))
+      : 1;
+    const depthStart = addEnd * capScale;
+    const depthEnd = addStart * capScale;
+    const trimStart = trimEnds ? 0.75 * depthStart : 0;
+    const trimEnd = trimEnds ? 0.75 * depthEnd : 0;
 
     // find the points on the line where we will be drawing the curves
     const contourStart = Vec2.getLinePoint(
@@ -228,12 +235,12 @@ class ReBond extends ReObject {
     const contourPaddedStart = Vec2.getLinePoint(
       contourStart,
       contourEnd,
-      addEnd,
+      depthStart,
     );
     const contourPaddedEnd = Vec2.getLinePoint(
       contourEnd,
       contourStart,
-      addStart,
+      depthEnd,
     );
 
     // we need four points for each bezier curve

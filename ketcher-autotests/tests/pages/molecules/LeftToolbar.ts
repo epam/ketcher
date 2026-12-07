@@ -158,7 +158,7 @@ export const LeftToolbar = (page: Page) => {
       await pageObject.expandShapeToolsDropdown();
       await page
         .getByTestId(shapeType)
-        .filter({ has: page.locator(':visible') })
+        .filter({ visible: true })
         .first()
         .click();
     },

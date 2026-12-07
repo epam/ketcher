@@ -113,7 +113,7 @@ describe('parseTests', () => {
   it('is not misled by brackets in strings, templates, and comments', () => {
     const text = [
       "test('Case 1 — a', async () => {",
-      "  const s = 'it\\'s )}';",
+      String.raw`  const s = 'it\'s )}';`,
       '  const t = `${f(")")} )`;',
       '  // )',
       '  /* ) */',

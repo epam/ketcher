@@ -1,5 +1,8 @@
 import { BaseOperation } from 'application/editor/operations/BaseOperation';
-import type { ImageReferenceName } from 'domain/entities/image';
+import type {
+  ImageReferenceName,
+  ImageReferencePositions,
+} from 'domain/entities/image';
 import { Vec2 } from 'domain/entities/vec2';
 import type { ReStruct } from 'application/render';
 import { OperationType } from 'application/editor/operations/OperationType';
@@ -28,6 +31,14 @@ const moveBottomPositions = new Set<ImageReferenceName>([
   'bottomRightPosition',
 ]);
 
+const oppositeCorners: Partial<Record<ImageReferenceName, ImageReferenceName>> =
+  {
+    topLeftPosition: 'bottomRightPosition',
+    topRightPosition: 'bottomLeftPosition',
+    bottomRightPosition: 'topLeftPosition',
+    bottomLeftPosition: 'topRightPosition',
+  };
+
 interface ImageBounds {
   topLeftPosition: Vec2;
   bottomRightPosition: Vec2;
@@ -39,7 +50,8 @@ export class ImageResize extends BaseOperation {
     private readonly id: number,
     private readonly position: Vec2,
     private readonly referencePositionName: ImageReferenceName,
-    private readonly bounds?: ImageBounds,
+    private bounds?: ImageBounds,
+    private readonly preserveAspectRatio = false,
   ) {
     super(OperationType.IMAGE_RESIZE);
   }
@@ -56,10 +68,6 @@ export class ImageResize extends BaseOperation {
       topLeftPosition: new Vec2(referencePositions.topLeftPosition),
       bottomRightPosition: new Vec2(referencePositions.bottomRightPosition),
     };
-    const diff = Vec2.diff(
-      this.position,
-      referencePositions[this.referencePositionName],
-    );
     const topLeftPosition = new Vec2(
       this.bounds?.topLeftPosition ?? referencePositions.topLeftPosition,
     );
@@ -69,6 +77,13 @@ export class ImageResize extends BaseOperation {
     );
 
     if (!this.bounds) {
+      const position = this.preserveAspectRatio
+        ? this.constrainCornerPosition(referencePositions)
+        : this.position;
+      const diff = Vec2.diff(
+        position,
+        referencePositions[this.referencePositionName],
+      );
       if (moveTopPositions.has(this.referencePositionName)) {
         topLeftPosition.add_(new Vec2(0, diff.y));
       } else if (moveBottomPositions.has(this.referencePositionName)) {
@@ -79,12 +94,41 @@ export class ImageResize extends BaseOperation {
       } else if (moveRightPositions.has(this.referencePositionName)) {
         bottomRightPosition.add_(new Vec2(diff.x, 0));
       }
+      // Redo reuses this operation, so retain the complete bounds it applied.
+      this.bounds = { topLeftPosition, bottomRightPosition };
     }
 
     item.resize(topLeftPosition, bottomRightPosition);
     const next = renderItem.visel.paths[0].next;
     reStruct.clearVisel(renderItem.visel);
     renderItem.show(reStruct, reStruct.render.options, next);
+  }
+
+  private constrainCornerPosition(positions: ImageReferencePositions): Vec2 {
+    const oppositeCorner = oppositeCorners[this.referencePositionName];
+    if (!oppositeCorner) return this.position;
+
+    const size = positions.bottomRightPosition.sub(positions.topLeftPosition);
+    if (!(size.x > 0 && size.y > 0)) return this.position;
+
+    const anchor = positions[oppositeCorner];
+    const displacement = this.position.sub(anchor);
+    const originalDisplacement =
+      positions[this.referencePositionName].sub(anchor);
+    const scale = Math.max(
+      Math.abs(displacement.x) / size.x,
+      Math.abs(displacement.y) / size.y,
+    );
+    return anchor.add(
+      new Vec2(
+        (Math.sign(displacement.x) || Math.sign(originalDisplacement.x)) *
+          size.x *
+          scale,
+        (Math.sign(displacement.y) || Math.sign(originalDisplacement.y)) *
+          size.y *
+          scale,
+      ),
+    );
   }
 
   invert(): BaseOperation {

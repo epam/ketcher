@@ -305,6 +305,7 @@ class SelectTool implements Tool {
           selectionDragCtx.item.id,
           position,
           selectionDragCtx.item.ref,
+          event.shiftKey,
         );
         editor.update(selectionDragCtx.action, true);
         return true;

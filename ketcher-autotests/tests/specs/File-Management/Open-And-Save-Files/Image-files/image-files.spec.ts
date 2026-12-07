@@ -68,11 +68,11 @@ test.describe('Image files', () => {
   });
 
   for (const tool of ['selection', 'image'] as const) {
-    test(`Image corner resizing preserves the drag-start ratio with the ${tool} tool #5569`, async () => {
+    test(`Image corner resizing constrains the drag-start ratio only with Shift in the ${tool} tool #5569`, async () => {
       /*
        * Test case: #5569
-       * Description: Middle handles can distort images; corner handles preserve
-       * that ratio at non-default zoom, including undo and redo.
+       * Description: Toggle Shift during a corner drag at non-default zoom and
+       * verify the drag-start ratio and the final Undo/Redo bounds.
        */
       const image = await openImageAndAddToCanvas(page, 'Images/image-png.png');
       const readBounds = async () => {
@@ -93,14 +93,14 @@ test.describe('Image files', () => {
         if (!node) throw new Error('Expected an image in the exported KET');
         return node.boundingBox;
       };
-      const dragHandle = async (handle: Locator, dx: number, dy: number) => {
+      const moveToHandle = async (handle: Locator) => {
         await handle.hover({ force: true });
         const box = await handle.boundingBox();
         if (!box) throw new Error('Image resize handle has no bounding box');
         const x = box.x + box.width / 2;
         const y = box.y + box.height / 2;
         await page.mouse.move(x, y);
-        await dragMouseTo(page, x + dx, y + dy);
+        return { x, y };
       };
       const ZOOM = 1.25;
       const DISTORT_X = 60;
@@ -116,12 +116,50 @@ test.describe('Image files', () => {
         if (tool === 'image') await LeftToolbar(page).image();
 
         const original = await readBounds();
-        await dragHandle(image.rightMiddleHandle, DISTORT_X, 0);
+        const middle = await moveToHandle(image.rightMiddleHandle);
+        await page.keyboard.down('Shift');
+        try {
+          await dragMouseTo(page, middle.x + DISTORT_X, middle.y + CORNER_Y);
+        } finally {
+          await page.keyboard.up('Shift');
+        }
         const before = await readBounds();
         expect(before.width).toBeGreaterThan(original.width);
         expect(before.height).toBeCloseTo(original.height);
 
-        await dragHandle(image.bottomRightHandle, CORNER_X, CORNER_Y);
+        const corner = await moveToHandle(image.bottomRightHandle);
+        const x = corner.x + CORNER_X;
+        const y = corner.y + CORNER_Y;
+        await page.mouse.down();
+        try {
+          await page.mouse.move(x, y);
+          const free = await readBounds();
+          expect(free.width).toBeGreaterThan(before.width);
+          expect(free.height).toBeGreaterThan(before.height);
+          expect(free.width / free.height).not.toBeCloseTo(
+            before.width / before.height,
+          );
+
+          await page.keyboard.down('Shift');
+          await page.mouse.move(x + 1, y);
+          const constrained = await readBounds();
+          expect(constrained.width / constrained.height).toBeCloseTo(
+            before.width / before.height,
+          );
+
+          await page.keyboard.up('Shift');
+          await page.mouse.move(x, y);
+          expect(await readBounds()).toEqual(free);
+
+          await page.keyboard.down('Shift');
+          await page.mouse.move(x + 1, y);
+          expect(await readBounds()).toEqual(constrained);
+        } finally {
+          await waitForRender(page, async () => {
+            await page.mouse.up();
+          });
+          await page.keyboard.up('Shift');
+        }
         const after = await readBounds();
         expect(after.width / after.height).toBeCloseTo(
           before.width / before.height,

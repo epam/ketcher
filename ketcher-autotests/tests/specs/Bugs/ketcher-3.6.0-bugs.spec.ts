@@ -473,14 +473,11 @@ test.describe('Ketcher bugs in 3.6.0', () => {
   }) => {
     /*
      * Test case: https://github.com/epam/ketcher/issues/7454
-     * Bug: https://github.com/epam/Indigo/issues/1686
      * Description: System not shows positive charge modificator as extra + in addition to charge modified molecule
      * Scenario:
      * 1. Go to Micro mode
      * 2. Open from pptx file
      * 3. Take screenshot
-     * Bug not fixed https://github.com/epam/Indigo/issues/1686
-     * When it will be fixed need to update the screenshot.
      */
     await openPPTXFileAndValidateStructurePreview(page, 'PPTX/Extra.plus.pptx');
     await takeEditorScreenshot(page);

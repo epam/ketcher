@@ -123,7 +123,7 @@ describe('ReBond selection contour', () => {
       );
     });
 
-    it('keeps the highlight contour (right-click colour, lasso preview)', () => {
+    it('keeps the highlight contour (right-click colour, RNA preset outline)', () => {
       const { render } = createFakeRender();
 
       expectPoints(createReBond().getSelectionPoints(render, true), [

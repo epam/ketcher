@@ -7,7 +7,7 @@ Molecules mode draws with Raphael. Each atom and bond has a selection plate and 
 - **Bond plate** (`restruct/rebond.ts`, `getSelectionPoints` and `getSelectionContour`): an eight-point contour built from the two half-bond points. The straight sides sit at `bondSpacing + bondThickness + 0.5 (+ 2)` from the bond line. The ends are Bezier curves whose control points lie `addStart` / `addEnd` beyond the end points, so the end is a half-disc about that wide that reaches past the end point. See `docs/data/hover_selection_3.png` and `hover_selection_exp.png`.
 - **Atom plate** (`restruct/reatom.ts`, `getSelectionContour`): a circle of radius `atomSelectionPlateRadius` for an atom without a label, a rounded rectangle around the label otherwise. It does not depend on the atom's bonds.
 - The same bond contour is used as the bond's hit area in `ketcher-react/src/script/editor/shared/closest.ts` (`findClosestBond`), by the right-click colour highlight and by the highlight outline of an RNA preset (`restruct.ts`, with `isHighlight = true`).
-- A selection plate is created once, then shown and hidden (`showItemSelection`). It is not redrawn when a neighbouring item changes its selection state.
+- A selection plate is built when it is missing, then shown and hidden (`showItemSelection`). It is rebuilt only when its own item is redrawn, not when a neighbouring item changes its selection state.
 
 ## Goals / Non-Goals
 
@@ -28,7 +28,7 @@ Molecules mode draws with Raphael. Each atom and bond has a selection plate and 
 
 **1. Trim the ends of the drawn plate; do not read the neighbour atoms' selection state.**
 The plate always ends at the bond's end points. The rounded end at a selected atom then comes from that atom's own plate, which is a circle or a rounded rectangle and already overlaps the bond end. This matches the mockups (rounded lobes only at selected atoms) and needs no redraw when an atom is selected.
-Alternative: make the bond plate keep or drop its rounded end according to whether each atom is selected. Rejected: a plate is built once and then shown or hidden, so every change of an atom's selection would have to rebuild its bonds' plates, and a lasso or marquee changes many atoms at once.
+Alternative: make the bond plate keep or drop its rounded end according to whether each atom is selected. Rejected: a plate is built when missing and then shown or hidden, so every change of an atom's selection would have to rebuild its bonds' plates, and a lasso or marquee changes many atoms at once.
 
 **2. Separate the drawn contour from the hit area.**
 `getSelectionPoints(render, isHighlight)` keeps its result and stays the hit area and the highlight contour. The contour code is extracted into a private function with a parameter that trims the ends. `getSelectionContour` takes the trimmed version for the selection plate and the hover plate only.

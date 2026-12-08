@@ -3000,11 +3000,13 @@ export class CoreEditor {
       struct,
       'macroToMicro',
     );
+    const zoomLevel = zoomTool.getZoomLevel();
 
     this.drawingEntitiesManager.clearCanvas();
     zoomTool.resetZoom();
     struct.applyMonomersTransformations(scaleFactor);
     this.micromoleculesEditor.render.setMolecule(struct);
+    this.micromoleculesEditor.zoom(zoomLevel);
 
     this._type = EditorType.Micromolecules;
     this.drawingEntitiesManager = new DrawingEntitiesManager();
@@ -3084,8 +3086,13 @@ export class CoreEditor {
       this.renderersContainer.update(modelChanges);
     }
 
+    const zoomLevel = this.micromoleculesEditor?.zoom();
+
     this.micromoleculesEditor?.render.setMolecule(new Struct());
     this.micromoleculesEditor?.zoom(1);
+    if (zoomLevel) {
+      this.zoomTool.zoomTo(zoomLevel);
+    }
     this._type = EditorType.Macromolecules;
     this.micromoleculesEditor?.addHistoryAction(
       new EditorHistoryAction(restorePreviousMode, this.captureModeState()),

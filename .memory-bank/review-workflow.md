@@ -34,8 +34,8 @@ Checked for every PR, whatever flow the author used. The author ticks nothing: t
 | ----------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Bug fix                       | Linked issue, a regression test                                  | AI review brief. Danger warns when the PR changes no unit or E2E test                                                                                                   |
 | Feature                       | An OpenSpec change (or a spec in the same format), tests         | `openspec validate --all --strict` in CI. Danger fails the PR without a file in `openspec/changes/`, and warns when it changes no unit or E2E test (backmerges skipped) |
-| Refactor                      | Tests that pin today's behavior, committed before the code moves | `/review-pr` brief. The CI hub's brief does not name this type: no file list shows whether behavior changes                                                             |
-| Small change                  | No behavior change; existing tests and the type check hold it    | `/review-pr` brief. The CI hub's brief does not name this type: no file list shows whether behavior changes                                                             |
+| Refactor                      | Tests that pin today's behavior, committed before the code moves | The human reviewer. The AI review brief does not name this type: no file list shows whether behavior changes                                                            |
+| Small change                  | No behavior change; existing tests and the type check hold it    | The human reviewer. The AI review brief does not name this type: no file list shows whether behavior changes                                                            |
 | Large-scale change            | The large-scale change protocol sections                         | Danger fails the PR when a section is missing or still holds the template text. Planned: the codemod replay check (Phase 3, task 3.8)                                   |
 | Archive of an OpenSpec change | No unchecked tasks                                               | `openspec validate --archived` in CI                                                                                                                                    |
 
@@ -89,7 +89,7 @@ Both roles run on `claude-sonnet-5-5`, and the `Claude Review: Opus` label runs 
 
 A model run can fail, for example when the account has run out of usage. The hub prints the reason of every failed run to the job log, one line per run, without a secret value and without the run's input or answer. A round has no result when its finder passes ran and none answered, when findings went to verification and no verifier answered, or when it made model runs and none answered. A linked-issue answer alone is not a result, since it says nothing about the code. A round without a result posts no brief and no inline comment, so it writes no round marker: it does not count against the three rounds, and the next run repeats it on the same range. It fails the job with the reasons, and the review label stays on the PR, so the PR shows that its review is still due. To run the round again, take the label off and add it again. A round that fails only in part posts its brief, which names each pass without a result and its reason. A round that needs no model run, because no lens applies and no issue is linked, posts its brief as before.
 
-`/review-pr` is the same review by hand, for local and agent runs. It shares the panel script, the lens files and the role prompts with the hub, and it posts nothing without approval.
+`/review-pr` runs the same hub on a developer's machine, with `--local`. A local review is not a round: it reads no round state and reviews the whole pull request, in a temporary worktree of its head, so the model runs read the pull request's files whatever branch the checkout is on. It writes nothing to GitHub. Its brief has no marker and no round number, and holds every finding, since a person posts it as one comment with `gh pr comment`; a brief posted from a person's account never counts as a round, because the hub reads markers only from its own. The prompts, rules and documents come from the local checkout, not from the base branch. A local run needs `CLAUDE_CODE_OAUTH_TOKEN` in the shell, since the model runs use safe mode, which reads no interactive login, and a GitHub token or a `gh` login. A model run never inherits `CLAUDECODE` or `CLAUDE_CODE_ENTRYPOINT`, so the hub can start from inside a Claude Code session. `--dry-run` is different: it prints what the next CI round would post, rounds and marker included.
 
 Planned:
 
@@ -107,7 +107,7 @@ Planned:
 
 ## Output contract
 
-Applies to every AI reviewer, including `/review-pr` and the review lenses. Other documents link here instead of restating it.
+Applies to every AI reviewer, including the review hub, `/review-pr`, and the review lenses. Other documents link here instead of restating it.
 
 1. **Order.** The first pass reads the diff without the PR description. Then fetch the linked issue and answer one question: does the diff fix it? The answer goes in the brief.
 2. **Severity.**

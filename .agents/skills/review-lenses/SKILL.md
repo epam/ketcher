@@ -1,6 +1,6 @@
 ---
 name: review-lenses
-description: Review a Ketcher diff for correctness, reuse, security, performance, code-quality, or documentation-accuracy defects, one lens per reviewer, and verify findings with the verifier role. Run via /review-pr, the review hub, a ketcher-flow review round, or directly when asked for one of these reviews of changed code.
+description: Review a Ketcher diff for correctness, reuse, security, performance, code-quality, or documentation-accuracy defects, one lens per reviewer, and verify findings with the verifier role. Read by the review hub (which /review-pr runs), a ketcher-flow review round, or directly when asked for one of these reviews of changed code.
 ---
 
 Review a diff through one **lens**. Each lens is its own file: [correctness](correctness.md), [reuse](reuse.md), [security](security.md), [performance](performance.md), [code-quality](code-quality.md), [documentation-accuracy](documentation-accuracy.md). One lens per reviewer, on a diff the reviewer did not write. The [verifier](verifier.md) role checks each finding in a separate run before it is posted. The [linked-issue](linked-issue.md) role answers whether the diff fixes the issue the pull request links.

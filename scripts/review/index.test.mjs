@@ -23,6 +23,15 @@ test('the command line gives the settings of a run', () => {
   assert.equal(settings.logPath, 'review-run.json');
 });
 
+test('a local run saves its brief, by default next to the run log', () => {
+  const settings = parseCommandLine(['--pr', '7', '--local']);
+  assert.equal(settings.local, true);
+  assert.equal(settings.dryRun, false);
+  assert.equal(settings.briefPath, 'review-brief.md');
+  const other = parseCommandLine(['--pr', '7', '--local', '--brief', 'b.md']);
+  assert.equal(other.briefPath, 'b.md');
+});
+
 test('a run without a pull request number does not start', () => {
   assert.throws(() => parseCommandLine([]), /--pr <number> is required/);
   assert.throws(() => parseCommandLine(['--pr', 'abc']), /--pr <number>/);

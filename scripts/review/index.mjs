@@ -3,14 +3,21 @@
 // git, picks the models, runs one review round and writes the run log.
 //
 // Usage:
-//   node scripts/review/index.mjs --pr <N> [--dry-run]
+//   node scripts/review/index.mjs --pr <N> [--dry-run | --local]
 //     [--repo <owner/name>] [--base-dir <dir>] [--pr-dir <dir>]
 //     [--finder-model <id>] [--verifier-model <id>]
 //     [--save-findings <file>] [--findings-from <file>] [--log <file>]
+//     [--brief <file>]
 //
 // --base-dir is the base checkout (prompts, rules, documents), --pr-dir the
 // pull request checkout that the model runs read. Both default to the
-// current folder, which suits a local run on a checked-out pull request.
+// current folder.
+//
+// --dry-run prints what the next round would post, and posts nothing.
+// --local is the review /review-pr runs: outside the rounds, on the whole
+// pull request, in a temporary worktree of its head (in place of --pr-dir),
+// with every finding in the brief. It writes nothing to GitHub, prints the
+// brief and saves it to --brief, for a person to post.
 
 import {
   appendFileSync,
@@ -22,12 +29,14 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { AUTH_MODE } from './config.mjs';
+import { prCheckout } from './checkout.mjs';
 import { NoResultError, runReview } from './flow.mjs';
 import { createGitHub, githubToken } from './github.mjs';
 import { resolveModels } from './models.mjs';
 
 const DEFAULT_REPO = 'epam/ketcher';
 const DEFAULT_LOG = 'review-run.json';
+const DEFAULT_BRIEF = 'review-brief.md';
 
 const OPTIONS = {
   pr: { type: 'string' },
@@ -35,6 +44,8 @@ const OPTIONS = {
   'base-dir': { type: 'string', default: '.' },
   'pr-dir': { type: 'string', default: '.' },
   'dry-run': { type: 'boolean', default: false },
+  local: { type: 'boolean', default: false },
+  brief: { type: 'string', default: DEFAULT_BRIEF },
   'finder-model': { type: 'string' },
   'verifier-model': { type: 'string' },
   'save-findings': { type: 'string' },
@@ -60,6 +71,8 @@ export function parseCommandLine(args, env = {}) {
     baseDir: resolve(values['base-dir']),
     prDir: resolve(values['pr-dir']),
     dryRun: values['dry-run'],
+    local: values.local,
+    briefPath: values.brief,
     flags: {
       finderModel: values['finder-model'],
       verifierModel: values['verifier-model'],
@@ -117,34 +130,43 @@ export const errorReport = (error) =>
 async function main(args, env) {
   const settings = parseCommandLine(args, env);
   const token = await githubToken({ env });
-  const github = createGitHub({
-    repo: settings.repo,
-    prDir: settings.prDir,
-    token,
-  });
-  const pr = await github.pullRequest(settings.prNumber);
+  const connect = (prDir) =>
+    createGitHub({ repo: settings.repo, prDir, token });
+  const pr = await connect(settings.prDir).pullRequest(settings.prNumber);
   const models = resolveModels({
     env,
     flags: settings.flags,
     labels: pr.labels,
   });
-  const log = { startedAt: new Date().toISOString(), dryRun: settings.dryRun };
+  const checkout = settings.local
+    ? await prCheckout({ repoDir: settings.baseDir, repo: settings.repo, pr })
+    : undefined;
+  const prDir = checkout?.dir ?? settings.prDir;
+  const log = {
+    startedAt: new Date().toISOString(),
+    dryRun: settings.dryRun,
+    local: settings.local,
+  };
   try {
     await runReview({
       prNumber: settings.prNumber,
       pr,
-      github,
+      github: connect(prDir),
       repo: settings.repo,
       baseDir: settings.baseDir,
-      prDir: settings.prDir,
+      prDir,
       models,
       authMode: AUTH_MODE,
       dryRun: settings.dryRun,
+      local: settings.local,
       savedFindings: readSavedFindings(settings.findingsFrom),
       log,
     });
     if (settings.saveFindings) {
       writeJson(settings.saveFindings, log.findings ?? []);
+    }
+    if (settings.local) {
+      writeFileSync(settings.briefPath, `${log.brief}\n`);
     }
   } catch (error) {
     log.error = String(error?.stack ?? error);
@@ -153,6 +175,7 @@ async function main(args, env) {
     }
     throw error;
   } finally {
+    await checkout?.remove();
     writeJson(settings.logPath, log);
   }
 }

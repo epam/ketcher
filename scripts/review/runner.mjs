@@ -60,10 +60,15 @@ const ISOLATION_FLAGS = {
 };
 
 /**
- * Variables a run does not get. The model has no use for them, and a run that
- * reads untrusted pull request content should hold no token that can write.
+ * Variables a run does not get. The first two mark the hub as started from
+ * inside a Claude Code session, as /review-pr does, and a nested `claude`
+ * must not take itself for part of that session. The model has no use for
+ * the rest, and a run that reads untrusted pull request content should hold
+ * no token that can write.
  */
 const HIDDEN_ENV = [
+  'CLAUDECODE',
+  'CLAUDE_CODE_ENTRYPOINT',
   'GITHUB_TOKEN',
   'GH_TOKEN',
   'ACTIONS_RUNTIME_TOKEN',

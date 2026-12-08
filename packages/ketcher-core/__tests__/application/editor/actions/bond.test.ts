@@ -1,4 +1,5 @@
-import * as utils from 'application/editor/actions/utils';
+import { vi } from 'vitest';
+import * as utils from 'application/editor/actions/utilities';
 
 import {
   type Action,
@@ -87,12 +88,12 @@ describe.skip('Bond Addition', () => {
   });
 
   test('function `atomForNewBond` will be called if `endAtomPos` is `undefined`', () => {
-    const spy = jest.spyOn(utils, 'atomForNewBond');
+    const spy = vi.spyOn(utils, 'atomForNewBond');
     fromBondAddition(reStruct, singleBond, 3, { label: 'C' });
     expect(spy).toHaveBeenCalled();
   });
-  test('function `atomGetAttr` will be called', () => {
-    const spy = jest.spyOn(utils, 'atomGetAttr');
+  test('function `atomGetAttribute` will be called', () => {
+    const spy = vi.spyOn(utils, 'atomGetAttribute');
     fromBondAddition(reStruct, singleBond, 5, 1);
     expect(spy).toHaveBeenCalled();
   });
@@ -138,12 +139,8 @@ describe('atomForNewBond', () => {
       type: Bond.PATTERN.TYPE.TRIPLE,
     });
 
-    expect((tripleResult.pos as Vec2).x).toBeCloseTo(
-      (doubleResult.pos as Vec2).x,
-    );
-    expect((tripleResult.pos as Vec2).y).toBeCloseTo(
-      (doubleResult.pos as Vec2).y,
-    );
+    expect(tripleResult.pos.x).toBeCloseTo(doubleResult.pos.x);
+    expect(tripleResult.pos.y).toBeCloseTo(doubleResult.pos.y);
   });
 
   it('still places a Triple bond 180 deg opposite an existing Single bond when the atom has only one neighbor', () => {
@@ -156,8 +153,8 @@ describe('atomForNewBond', () => {
       type: Bond.PATTERN.TYPE.TRIPLE,
     });
 
-    expect((tripleResult.pos as Vec2).x).toBeCloseTo(1);
-    expect((tripleResult.pos as Vec2).y).toBeCloseTo(0);
+    expect(tripleResult.pos.x).toBeCloseTo(1);
+    expect(tripleResult.pos.y).toBeCloseTo(0);
   });
 
   it.each([

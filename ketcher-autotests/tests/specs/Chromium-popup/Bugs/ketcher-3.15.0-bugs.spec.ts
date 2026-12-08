@@ -550,6 +550,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     });
 
     await dialog.submit();
+    await dialog.waitForSavedMonomersOnCanvas(2);
     await takeElementScreenshot(page, getAtomLocator(page, { atomId: 3 }), {
       padding: 100,
     });

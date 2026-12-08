@@ -465,6 +465,7 @@ test.describe('Bugs: ketcher-3.13.0 — Small molecules positioning rule', () =>
 
     // Step 5: Submit wizard
     await dialog.submit();
+    await dialog.waitForSavedMonomersOnCanvas(3);
 
     await clickOnCanvas(page, 0, 0);
 

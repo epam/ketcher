@@ -4,6 +4,7 @@ import { Sugar } from '@tests/pages/constants/monomers/Sugars';
 import { Page, test, expect } from '@fixtures';
 import {
   takeEditorScreenshot,
+  copyContentToClipboard,
   pasteFromClipboardAndAddToMacromoleculesCanvas,
   MacroFileType,
   clickInTheMiddleOfTheCanvas,
@@ -75,6 +76,7 @@ test.describe('Ketcher bugs in 3.3.0', () => {
     await selectAllStructuresOnCanvas(page);
     await copyContentToClipboard(page, '');
     const anySymbol = getSymbolLocator(page, {}).first();
+    await copyContentToClipboard(page, '');
     const contextMenu = ContextMenu(page, anySymbol);
     await contextMenu.open();
     await expect(

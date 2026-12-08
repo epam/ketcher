@@ -2271,9 +2271,10 @@ export class SequenceMode extends BaseMode {
     );
   }
 
+  // Pass null to keep every side connection regardless of monomer type.
   private preserveSideChainConnections(
     selectedNode: SequenceNode,
-    newMonomerItem?: MonomerItemType,
+    newMonomerItem: MonomerItemType | null,
   ) {
     const allMonomers = selectedNode.monomers;
     const hasAnySideConnection = allMonomers.some(
@@ -3033,8 +3034,12 @@ export class SequenceMode extends BaseMode {
     const hasNextNodeInChain =
       selectedNode.lastMonomerInNode.attachmentPointsToBonds.R2;
 
-    const sideChainConnections =
-      this.preserveSideChainConnections(selectedNode);
+    // Presets replace monomers role by role (see
+    // getPresetMonomerForPreservedSideChainConnection), so no type filter.
+    const sideChainConnections = this.preserveSideChainConnections(
+      selectedNode,
+      null,
+    );
     const preservedHydrodenBonds = selectedNode.monomers.reduce(
       (acc, monomer) => {
         return [

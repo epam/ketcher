@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import {
   screen,
   fireEvent,
@@ -192,7 +194,7 @@ describe('SRU S-Group defaults', () => {
 
 describe('Remove S-Group button', () => {
   it('should remove an existing S-group', () => {
-    const onOk = jest.fn();
+    const onOk = vi.fn();
     renderWithMockStore(<SGroup type="MUL" canRemove onOk={onOk} />);
 
     fireEvent.click(screen.getByTestId('remove-sgroup-button'));

@@ -56,10 +56,9 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
   }
 
   getVBoxObj(render: Render): Box2Abs | null {
-    if (this.visel.boundingBox) {
-      return super.getVBoxObj(render);
-    }
-    return new Box2Abs(this.a.pp, this.a.pp);
+    return this.visel.boundingBox
+      ? super.getVBoxObj(render)
+      : new Box2Abs(this.a.pp, this.a.pp);
   }
 
   getShiftedSegmentPosition(
@@ -125,11 +124,8 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
     this.a.recalculatePosition(restruct.molecule.atoms);
 
     const isConnected = isAttachmentGroupWithHapticBond(restruct.molecule, id);
-    const markerState = isConnected
-      ? 'connectedSelected'
-      : this.selected
-        ? 'selected'
-        : 'default';
+    const unconnectedState = this.selected ? 'selected' : 'default';
+    const markerState = isConnected ? 'connectedSelected' : unconnectedState;
     if (!isConnected || this.selected) {
       const markerPosition = Scale.modelToCanvas(
         this.a.pp,

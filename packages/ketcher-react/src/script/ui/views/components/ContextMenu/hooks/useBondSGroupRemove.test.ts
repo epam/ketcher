@@ -1,3 +1,5 @@
+import { vi, type Mock } from 'vitest';
+
 import { act, renderHook } from '@testing-library/react';
 import { Pile, fromSgroupDeletion, ketcherProvider } from 'ketcher-core';
 import useBondSGroupRemove from './useBondSGroupRemove';
@@ -6,14 +8,14 @@ import type {
   ItemEventParams,
 } from '../contextMenu.types';
 
-jest.mock('src/hooks', () => ({
+vi.mock('src/hooks', () => ({
   useAppContext: () => ({ ketcherId: 'ketcher-id' }),
 }));
 
-jest.mock('ketcher-core', () => ({
-  ...jest.requireActual('ketcher-core'),
-  ketcherProvider: { getKetcher: jest.fn() },
-  fromSgroupDeletion: jest.fn(() => 'remove-sgroup-action'),
+vi.mock('ketcher-core', async () => ({
+  ...(await vi.importActual<typeof import('ketcher-core')>('ketcher-core')),
+  ketcherProvider: { getKetcher: vi.fn() },
+  fromSgroupDeletion: vi.fn(() => 'remove-sgroup-action'),
   FunctionalGroup: {
     isFunctionalGroup: (sGroup: { isFunctionalGroup?: boolean }) =>
       sGroup.isFunctionalGroup === true,
@@ -64,12 +66,12 @@ const setUp = (
   };
   const editor = {
     render: { ctab },
-    update: jest.fn(),
-    selection: jest.fn(),
-    focusCliparea: jest.fn(),
+    update: vi.fn(),
+    selection: vi.fn(),
+    focusCliparea: vi.fn(),
     isMonomerCreationWizardActive: monomerWizardActive,
   };
-  (ketcherProvider.getKetcher as jest.Mock).mockReturnValue({ editor });
+  (ketcherProvider.getKetcher as Mock).mockReturnValue({ editor });
   const [handler, disabled, hidden] = renderHook(() => useBondSGroupRemove())
     .result.current;
 
@@ -92,7 +94,7 @@ const showMenu = (
 };
 
 describe('Remove S-Group in the bond context menu', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it('is shown and enabled for a bond in one S-group', () => {
     const { disabled, hidden } = setUp([DATA_SGROUP]);

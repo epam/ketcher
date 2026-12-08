@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import pMap from 'p-map';
 import { CONCURRENCY, PROMPT_DIR, RUN_LIMITS } from './config.mjs';
 import { filePath } from './diff.mjs';
-import { buildArgs, runModel } from './runner.mjs';
+import { buildArgs, failedPass, runModel } from './runner.mjs';
 import { FINDINGS_SCHEMA } from './schemas.mjs';
 
 /** @typedef {import('./diff.mjs').DiffFile} DiffFile */
@@ -190,7 +190,8 @@ async function runOnePass(lens, { prompt, context, settings }) {
 
 /**
  * Runs one finder pass per lens, at most CONCURRENCY at a time. A failed
- * pass does not stop the others; its lens is listed in `failed`.
+ * pass does not stop the others; its lens is named in `failed`, with the
+ * reason.
  * @param {object} options
  * @param {string[]} options.lenses the panel, or the lens of an extra pass
  * @param {Record<string, string>} options.prompts role prompt per lens
@@ -213,6 +214,6 @@ export async function runFinderPasses({
   const findings = runs.flatMap(lensFindings);
   const failed = runs
     .filter((result) => !result.ok)
-    .map((result) => result.lens);
+    .map((result) => failedPass(result.lens, result));
   return { findings, failed, runs };
 }

@@ -71,6 +71,7 @@ test.describe('Open Ketcher', () => {
     await expect(
       page.getByTestId(SaltsAndSolventsTabItems.TwoEthylhexanol).locator('svg'),
     ).toBeVisible();
+    await page.waitForTimeout(3000);
     await takeEditorScreenshot(page);
   });
 

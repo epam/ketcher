@@ -32,6 +32,7 @@ import {
 import {
   Elements,
   KetcherLogger,
+  SGroup,
   type Atom,
   type Bond,
   type EditMonomerPayload,
@@ -81,6 +82,16 @@ export default function initEditor(
       }
     }
     return sgroupType === 'COP' ? Math.max(2, count) : count;
+  };
+
+  // An order is suggested only for a new S-group. An existing one has a type,
+  // and a component that is being edited keeps its own order.
+  const getNextComponentOrder = (
+    sgroupType: string | undefined,
+  ): number | null => {
+    const editor = getState().editor;
+    if (!editor?.struct || sgroupType) return null;
+    return SGroup.getNextComponentOrder(editor.struct().sgroups.values());
   };
 
   const resetToSelect =
@@ -254,6 +265,7 @@ export default function initEditor(
       const res = await openDialog(dispatch, 'sgroup', {
         ...fromSgroup(sgroup),
         selectedSruCount: getSelectedSruCount(sgroup.type),
+        nextComponentOrder: getNextComponentOrder(sgroup.type),
       });
       return toSgroup(res as SGroupFormData);
     },

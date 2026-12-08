@@ -383,6 +383,10 @@ function shouldStopAfterProcessingMPropertyLine(
       sGroup.applySGroupProp(sGroups, 'label', propertyData, true);
       break;
     }
+    case 'SNC': {
+      sGroup.applySGroupProp(sGroups, 'componentOrder', propertyData, true);
+      break;
+    }
     case 'SPL': {
       sGroup.applySGroupProp(sGroups, 'parent', propertyData, true, true);
       break;

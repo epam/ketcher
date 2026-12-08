@@ -24,12 +24,7 @@ import {
 } from 'state/common';
 import { modalComponentList } from 'components/modal/modalContainer';
 import { openModal, selectIsSettingsPanelOpen } from 'state/modal';
-import {
-  BaseMonomer,
-  EditorHistory,
-  ketcherProvider,
-  shortcutStr,
-} from 'ketcher-core';
+import { BaseMonomer, EditorHistory, shortcutStr } from 'ketcher-core';
 import {
   hasOnlyDeoxyriboseSugars,
   hasOnlyRiboseSugars,
@@ -38,24 +33,31 @@ import {
   isAntisenseOptionVisible,
   isCycleExistsForSelectedMonomers,
 } from 'components/contextMenu/SelectedMonomersContextMenu/helpers';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { IconName } from 'ketcher-react';
 import { CalculateMacromoleculePropertiesButton } from 'components/macromoleculeProperties';
 import { hotkeysShortcuts } from 'components/ZoomControls/helpers';
 import { useTranslation } from 'react-i18next';
 import { createMenuItemHandlers, MenuItemName } from './menuItemHandlers';
 
+const EMPTY_HISTORY_SNAPSHOT = Object.freeze({
+  historyPointer: 0,
+  historyStackLength: 0,
+});
+const subscribeToEmptyHistory = () => () => {};
+const getEmptyHistorySnapshot = () => EMPTY_HISTORY_SNAPSHOT;
+
 export function getUndoRedoDisabledState(
-  history: EditorHistory | undefined,
+  historySnapshot: ReturnType<EditorHistory['getSnapshot']> | undefined,
   isMenuDisabled: boolean,
 ) {
-  if (isMenuDisabled || !history) {
+  if (isMenuDisabled || !historySnapshot) {
     return { undo: true, redo: true };
   }
 
   return {
-    undo: history.historyPointer === 0,
-    redo: history.historyPointer === history.historyStack.length,
+    undo: historySnapshot.historyPointer === 0,
+    redo: historySnapshot.historyPointer === historySnapshot.historyStackLength,
   };
 }
 
@@ -80,27 +82,16 @@ export function TopMenuComponent() {
     selectLastSelectedSelectionMenuItem,
   );
   const isFlexMode = layoutMode === 'flex-layout-mode';
-  const [, setHistoryVersion] = useState(0);
-
-  useEffect(() => {
-    const updateHistoryState = () => {
-      setHistoryVersion((version) => version + 1);
-    };
-
-    const changeEvent =
-      editor && ketcherProvider.getKetcher(editor.ketcherId)?.changeEvent;
-
-    editor?.events.modelChange.add(updateHistoryState);
-    changeEvent?.add(updateHistoryState);
-
-    return () => {
-      editor?.events.modelChange.remove(updateHistoryState);
-      changeEvent?.remove(updateHistoryState);
-    };
-  }, [editor]);
-
   const history = editor ? EditorHistory.getInstance(editor) : undefined;
-  const undoRedoDisabledState = getUndoRedoDisabledState(history, isDisabled);
+  const historySnapshot = useSyncExternalStore(
+    history?.subscribe ?? subscribeToEmptyHistory,
+    history?.getSnapshot ?? getEmptyHistorySnapshot,
+    getEmptyHistorySnapshot,
+  );
+  const undoRedoDisabledState = getUndoRedoDisabledState(
+    historySnapshot,
+    isDisabled,
+  );
 
   const selectedMonomers = selectedEntities.filter(
     (entity) => entity && typeof entity.forEachBond === 'function',

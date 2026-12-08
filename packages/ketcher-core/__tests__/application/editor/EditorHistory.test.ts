@@ -63,6 +63,36 @@ describe('EditorHistory', () => {
     expect(history.historyPointer).toEqual(1);
   });
 
+  it('returns a stable snapshot until the history changes', () => {
+    const initialSnapshot = history.getSnapshot();
+
+    expect(history.getSnapshot()).toBe(initialSnapshot);
+
+    history.update(new Command());
+
+    const updatedSnapshot = history.getSnapshot();
+    expect(updatedSnapshot).not.toBe(initialSnapshot);
+    expect(updatedSnapshot).toEqual({
+      historyPointer: 1,
+      historyStackLength: 1,
+    });
+    expect(history.getSnapshot()).toBe(updatedSnapshot);
+  });
+
+  it('notifies subscribers on model changes and supports unsubscribing', () => {
+    let callCount = 0;
+    const unsubscribe = history.subscribe(() => {
+      callCount += 1;
+    });
+
+    editor.events.modelChange.dispatch();
+    expect(callCount).toBe(1);
+
+    unsubscribe();
+    editor.events.modelChange.dispatch();
+    expect(callCount).toBe(1);
+  });
+
   it('should have stack maximum size equal 32 commands', () => {
     for (let i = 0; i < 40; i++) {
       history.update(new Command());

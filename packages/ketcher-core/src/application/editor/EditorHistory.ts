@@ -24,6 +24,11 @@ const HISTORY_SIZE = 32; // put me to options
 
 export type HistoryOperationType = 'undo' | 'redo';
 
+type HistorySnapshot = Readonly<{
+  historyPointer: number;
+  historyStackLength: number;
+}>;
+
 export class EditorHistory {
   private static readonly instances = new WeakMap<CoreEditor, EditorHistory>();
 
@@ -38,11 +43,41 @@ export class EditorHistory {
 
   private readonly commands: Command[] = [];
   private pointer = 0;
+  private snapshot?: HistorySnapshot;
   editor!: CoreEditor;
 
   constructor(editor: CoreEditor) {
     this.editor = editor;
   }
+
+  subscribe = (listener: () => void) => {
+    const changeEvent = ketcherProvider.getKetcher(
+      this.editor.ketcherId,
+    )?.changeEvent;
+
+    this.editor.events.modelChange.add(listener);
+    changeEvent?.add(listener);
+
+    return () => {
+      this.editor.events.modelChange.remove(listener);
+      changeEvent?.remove(listener);
+    };
+  };
+
+  getSnapshot = (): HistorySnapshot => {
+    const historyPointer = this.historyPointer;
+    const historyStackLength = this.historyStack.length;
+
+    if (
+      !this.snapshot ||
+      this.snapshot.historyPointer !== historyPointer ||
+      this.snapshot.historyStackLength !== historyStackLength
+    ) {
+      this.snapshot = { historyPointer, historyStackLength };
+    }
+
+    return this.snapshot;
+  };
 
   private get moleculesEditor() {
     return ketcherProvider.getKetcher(this.editor.ketcherId)?.editor;

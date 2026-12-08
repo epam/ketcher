@@ -6,8 +6,6 @@ import { TopRightToolbar } from '@tests/pages/molecules/TopRightToolbar';
 import {
   openFileAndAddToCanvas,
   takeEditorScreenshot,
-  dragMouseTo,
-  getCoordinatesOfTheMiddleOfTheScreen,
   clickInTheMiddleOfTheCanvas,
   MolFileFormat,
 } from '@utils';

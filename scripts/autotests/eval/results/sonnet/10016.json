@@ -8,9 +8,7 @@
     "costUsd": 0.3557387,
     "durationMs": 63972,
     "turns": 21,
-    "models": [
-      "claude-sonnet-5-5"
-    ],
+    "models": ["claude-sonnet-5-5"],
     "testDataReport": ""
   },
   "files": [

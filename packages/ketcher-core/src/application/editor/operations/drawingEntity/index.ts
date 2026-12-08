@@ -85,6 +85,10 @@ export class DrawingEntityMoveOperation implements Operation {
     ) {
       renderersManager.rerenderSGroups();
     }
+
+    if (this.drawingEntity instanceof Atom) {
+      renderersManager.rerenderRGroups();
+    }
   }
 
   public invertAfterAllOperations(renderersManager: RenderersManager) {

@@ -205,6 +205,11 @@ function sgroupToKet(struct: Struct, source: SGroup): KetSGroupNode {
       ifDef(result, 'mul', source.data.mul || 1);
       break;
     }
+    case 'COM': {
+      // A component without an order has no componentOrder property.
+      ifDef(result, 'componentOrder', SGroup.getComponentOrder(source));
+      break;
+    }
     case 'SRU': {
       ifDef(result, 'subscript', source.data.subscript || 'n');
       ifDef(

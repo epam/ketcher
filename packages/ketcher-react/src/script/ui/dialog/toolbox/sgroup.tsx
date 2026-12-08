@@ -24,6 +24,8 @@ import classes from './sgroup.module.less';
 import SGroupFieldset from './SGroupFieldset';
 import { useMemo } from 'react';
 
+const COMPONENT_TYPE = 'COM';
+
 interface SgroupFormResult {
   type: string;
   context?: string;
@@ -42,6 +44,8 @@ interface SgroupFormState {
 interface SgroupOwnProps extends DialogParams {
   type?: string;
   selectedSruCount?: number;
+  /** Order suggested for a new component; absent when there is none. */
+  nextComponentOrder?: number | null;
   [key: string]: unknown;
 }
 
@@ -55,6 +59,27 @@ function Sgroup({ formState, ...props }: Readonly<SgroupProps>) {
 
   const type = result.type;
   const availableSchemes = schemes;
+  const { nextComponentOrder } = props;
+
+  // The suggested order is the default of the field, so it is filled in when
+  // the user selects Component and can be changed or cleared afterwards.
+  const schema = useMemo(() => {
+    const typeSchema = schemes[type];
+    if (type !== COMPONENT_TYPE || !nextComponentOrder) {
+      return typeSchema;
+    }
+
+    return {
+      ...typeSchema,
+      properties: {
+        ...typeSchema.properties,
+        componentOrder: {
+          ...typeSchema.properties.componentOrder,
+          default: nextComponentOrder,
+        },
+      },
+    };
+  }, [type, nextComponentOrder]);
 
   const serialize = useMemo(
     () =>
@@ -83,7 +108,7 @@ function Sgroup({ formState, ...props }: Readonly<SgroupProps>) {
       params={props}
     >
       <Form
-        schema={schemes[type]}
+        schema={schema}
         init={props}
         result={formState.result}
         errors={formState.errors as Record<string, string>}

@@ -20,6 +20,7 @@ import {
   AtomList,
   Bond,
   Elements,
+  SGroup,
   StereoLabel,
   getAtomType,
 } from 'ketcher-core';
@@ -124,6 +125,8 @@ export interface SGroupFormData {
   name?: string;
   nucleotideComponent?: string;
   subscript?: string;
+  componentOrder?: number | null;
+  nextComponentOrder?: number | null;
   expanded?: boolean;
   showUnits?: boolean;
   nCharsToDisplay?: number;
@@ -571,7 +574,22 @@ export function fromSgroup(ssgroup: SGroupInput) {
 }
 
 export function toSgroup(sgroup: SGroupFormData) {
-  const { type, radiobuttons, ...props } = sgroup;
+  if (sgroup.type === SGroup.TYPES.COM) {
+    // A component has no properties besides its optional order; an empty
+    // field means no order. There is no context, so the group covers the
+    // selected atoms as one S-group.
+    const { componentOrder } = sgroup;
+    return {
+      type: sgroup.type,
+      attrs:
+        componentOrder === undefined || componentOrder === null
+          ? {}
+          : { componentOrder },
+    };
+  }
+
+  // nextComponentOrder is a parameter of the dialog, not a property.
+  const { type, radiobuttons, nextComponentOrder: _unused, ...props } = sgroup;
   const attrs = { ...props };
 
   const absolute = 'absolute';

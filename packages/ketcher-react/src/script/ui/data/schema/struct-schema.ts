@@ -17,7 +17,7 @@
 import { mapOf } from './schema-helper';
 import { range } from 'lodash/fp';
 import { sdataCustomSchema } from './sdata-schema';
-import { CUSTOM_QUERY_MAX_LENGTH } from 'ketcher-core';
+import { CUSTOM_QUERY_MAX_LENGTH, SGroup } from 'ketcher-core';
 import i18n from 'src/i18n/i18n';
 
 export { CUSTOM_QUERY_MAX_LENGTH } from 'ketcher-core';
@@ -521,6 +521,22 @@ const sgroup: Omit<StructSchema, 'properties'> & {
         },
       },
       required: ['name'],
+    },
+    {
+      key: 'COM',
+      title: 'dialogs:toolbox.structSchema.sgroup.variantComponent',
+      type: 'object',
+      properties: {
+        type: { enum: ['COM'] },
+        // Optional. There is no default here: the dialog suggests the next
+        // order when the canvas has ordered components.
+        componentOrder: {
+          title: 'dialogs:toolbox.structSchema.sgroup.componentOrder.title',
+          type: 'integer',
+          minimum: 1,
+          maximum: SGroup.MAX_COMPONENT_ORDER,
+        },
+      },
     },
     {
       key: 'queryComponent',

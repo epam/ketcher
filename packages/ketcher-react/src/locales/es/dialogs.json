@@ -406,6 +406,10 @@
           "title": "Nombre",
           "invalidMessage": "Proporciona un nombre para el superátomo"
         },
+        "variantComponent": "Componente",
+        "componentOrder": {
+          "title": "Orden del componente"
+        },
         "variantQueryComponent": "Componente de consulta",
         "variantNucleotideComponent": "Componente de nucleótido",
         "component": {

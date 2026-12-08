@@ -88,6 +88,9 @@ interface SGroupData {
   context?: SGroupContext;
   subtype?: string;
   class?: SUPERATOM_CLASS | string;
+  // Place of a component (type COM) in an ordered mixture. Absent when the
+  // component has no order.
+  componentOrder?: number;
 }
 
 type AtomIdRemap = Record<number, number> | number[];
@@ -99,6 +102,10 @@ type RenderableSGroupAtom =
       pp?: Vec2;
       getVBoxObj?: (render: Render) => Box2Abs | null;
     };
+
+const COMPONENT_ABBREVIATION = 'c';
+// The component number field of a Molfile V2000 `M  SNC` line has 3 characters.
+const MAX_COMPONENT_ORDER = 999;
 
 export class SGroup {
   static readonly TYPES = {
@@ -917,6 +924,63 @@ export class SGroup {
 
   static isCOPGroup(sGroup: SGroup): boolean {
     return sGroup.type === this.TYPES.COP;
+  }
+
+  static readonly MAX_COMPONENT_ORDER = MAX_COMPONENT_ORDER;
+
+  static isComponentSGroup(sGroup: Pick<SGroup, 'type'>): boolean {
+    return sGroup.type === SGroup.TYPES.COM;
+  }
+
+  /**
+   * The order of a component, or null when it has none or the stored value is
+   * not a whole number from 1 to MAX_COMPONENT_ORDER.
+   */
+  static getComponentOrder(sGroup: {
+    data: Pick<SGroupData, 'componentOrder'>;
+  }): number | null {
+    const order = Number(sGroup.data.componentOrder);
+
+    return Number.isInteger(order) && order >= 1 && order <= MAX_COMPONENT_ORDER
+      ? order
+      : null;
+  }
+
+  /**
+   * The order suggested for the next component: the highest order among the
+   * given S-groups plus one. Null when no component has an order, or when the
+   * next order would not fit a Molfile.
+   */
+  static getNextComponentOrder(
+    sGroups: Iterable<{
+      type: string;
+      data: Pick<SGroupData, 'componentOrder'>;
+    }>,
+  ): number | null {
+    let highestOrder: number | null = null;
+
+    for (const sGroup of sGroups) {
+      const order = SGroup.isComponentSGroup(sGroup)
+        ? SGroup.getComponentOrder(sGroup)
+        : null;
+      if (order !== null && (highestOrder === null || order > highestOrder)) {
+        highestOrder = order;
+      }
+    }
+
+    return highestOrder === null || highestOrder >= MAX_COMPONENT_ORDER
+      ? null
+      : highestOrder + 1;
+  }
+
+  /**
+   * The text drawn at the lower right of a component's closing bracket: "c",
+   * followed by the order when the component has one.
+   */
+  static getComponentAbbreviation(sGroup: {
+    data: Pick<SGroupData, 'componentOrder'>;
+  }): string {
+    return `${COMPONENT_ABBREVIATION}${SGroup.getComponentOrder(sGroup) ?? ''}`;
   }
 }
 

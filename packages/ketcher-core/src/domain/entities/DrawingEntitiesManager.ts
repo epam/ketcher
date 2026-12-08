@@ -106,6 +106,7 @@ import {
   StandardAmbiguousRnaBase,
 } from 'domain/constants/monomers';
 import type { Chain } from 'domain/entities/monomer-chains/Chain';
+import { areSingleNucleotidesPairedAtBaseAndPhosphate } from 'domain/helpers/chains';
 import { ReinitializeModeOperation } from 'application/editor/operations/modes';
 import { SnakeLayoutModel } from './snake-layout-model/SnakeLayoutModel';
 import {
@@ -2192,6 +2193,7 @@ export class DrawingEntitiesManager {
         ...this.monomers.values(),
       ]);
       chainsCollection.rearrange();
+      const monomerToChain = chainsCollection.monomerToChain;
 
       const snakeLayoutModel = new SnakeLayoutModel(
         chainsCollection,
@@ -2294,8 +2296,16 @@ export class DrawingEntitiesManager {
               }
 
               if (antisenseNode) {
+                // Leave room between facing phosphates by shifting the whole paired strand.
+                const antisenseOffset =
+                  areSingleNucleotidesPairedAtBaseAndPhosphate(
+                    twoStrandedSnakeLayoutNode.chain,
+                    monomerToChain.get(antisenseNode.monomers[0]),
+                  )
+                    ? SnakeLayoutCellWidth * 0.7
+                    : 0;
                 const antisensePosition = new Vec2(
-                  newSenseNodePosition.x,
+                  newSenseNodePosition.x + antisenseOffset,
                   newSenseNodePosition.y + SnakeLayoutCellWidth * 3,
                 );
                 if (antisenseNode instanceof SugarWithBaseSnakeLayoutNode) {

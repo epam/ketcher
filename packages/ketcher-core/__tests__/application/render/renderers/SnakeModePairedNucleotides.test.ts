@@ -126,8 +126,34 @@ describe('Snake mode paired single nucleotides', () => {
     }
   });
 
+  it('keeps regular strand alignment when only the bases are paired', () => {
+    const sense = Nucleotide.createOnCanvas('A', new Vec2(0, 0));
+    const antisense = Nucleotide.createOnCanvas('A', new Vec2(4, 4));
+    if (!sense || !antisense) {
+      throw new Error('Unable to create nucleotide fixtures');
+    }
+    const manager = editor.drawingEntitiesManager;
+    editor.renderersContainer.update(sense.modelChanges);
+    editor.renderersContainer.update(antisense.modelChanges);
+    editor.renderersContainer.update(
+      manager.createPolymerBond(
+        sense.node.rnaBase,
+        antisense.node.rnaBase,
+        AttachmentPointName.R1,
+        AttachmentPointName.R1,
+        MACROMOLECULES_BOND_TYPES.HYDROGEN,
+      ),
+    );
+    editor.setMode(new SnakeMode());
+    editor.renderersContainer.update(manager.applySnakeLayout(true));
+
+    expect(antisense.node.rnaBase.position.x).toBeCloseTo(
+      sense.node.rnaBase.position.x,
+    );
+  });
+
   it.each([false, true])(
-    'preserves strand spacing and routes phosphate gaps when the sense base is ambiguous: %s',
+    'staggers paired strands and routes phosphate gaps when the sense base is ambiguous: %s',
     (ambiguous) => {
       const sense = Nucleotide.createOnCanvas('A', new Vec2(0, 0));
       const antisense = Nucleotide.createOnCanvas('A', new Vec2(4, 4));
@@ -173,8 +199,22 @@ describe('Snake mode paired single nucleotides', () => {
       editor.renderersContainer.update(baseConnection);
       editor.renderersContainer.update(phosphateConnection);
       editor.setMode(new SnakeMode());
+      const originalPositions = [...manager.monomers.values()].map(
+        (monomer) => new Vec2(monomer.position),
+      );
       const command = manager.applySnakeLayout(true);
       editor.renderersContainer.update(command);
+      const laidOutPositions = [...manager.monomers.values()].map(
+        (monomer) => new Vec2(monomer.position),
+      );
+      command.invert(editor.renderersContainer);
+      expect(
+        [...manager.monomers.values()].map((monomer) => monomer.position),
+      ).toEqual(originalPositions);
+      command.execute(editor.renderersContainer);
+      expect(
+        [...manager.monomers.values()].map((monomer) => monomer.position),
+      ).toEqual(laidOutPositions);
 
       const sensePosition = Coordinates.modelToCanvas(
         sense.node.phosphate.position,
@@ -182,7 +222,15 @@ describe('Snake mode paired single nucleotides', () => {
       const antisensePosition = Coordinates.modelToCanvas(
         antisense.node.phosphate.position,
       );
-      expect(antisensePosition.x - sensePosition.x).toBeCloseTo(0);
+      expect(antisensePosition.x - sensePosition.x).toBeCloseTo(42);
+      expect(
+        Coordinates.modelToCanvas(antisense.node.sugar.position).x -
+          Coordinates.modelToCanvas(sense.node.sugar.position).x,
+      ).toBeCloseTo(162);
+      expect(
+        Coordinates.modelToCanvas(antisense.node.rnaBase.position).x -
+          Coordinates.modelToCanvas(senseBase.position).x,
+      ).toBeCloseTo(162);
       const phosphateBond = [...manager.polymerBonds.values()].find(
         (bond) =>
           bond instanceof HydrogenBond &&
@@ -200,19 +248,19 @@ describe('Snake mode paired single nucleotides', () => {
         throw new Error('Missing phosphate renderer');
       const startX =
         senseRenderer.scaledMonomerPosition.x + senseRenderer.monomerSize.width;
-      const endX =
-        antisenseRenderer.scaledMonomerPosition.x +
-        antisenseRenderer.monomerSize.width;
-      expect(path).toMatch(new RegExp(`^M ${startX},`));
-      expect(path).toMatch(
-        new RegExp(`L ${endX},${antisenseRenderer.center.y}$`),
+      const endX = antisenseRenderer.scaledMonomerPosition.x;
+      const startY = senseRenderer.center.y;
+      const endY = antisenseRenderer.center.y;
+      const turnX = (startX + endX) / 2;
+      expect(path).toBe(
+        `M ${startX},${startY} L ${turnX - 5},${startY} q 5,0 5,5 L ${turnX},${endY - 5} q 0,5 5,5 L ${endX},${endY}`,
       );
       expect(
         renderer.getSideConnectionEndpointAngle(sense.node.phosphate),
       ).toBe(Math.PI);
       expect(
         renderer.getSideConnectionEndpointAngle(antisense.node.phosphate),
-      ).toBe(Math.PI);
+      ).toBe(0);
 
       for (const [dx, dy] of [
         [2, 2],

@@ -446,17 +446,15 @@ describe('RNA Builder edits to wizard presets', () => {
         templates: [...defaultGroup.templates, phosphateRef],
         connections: undefined,
       };
-      const canonical = {
-        ...library(
-          template('owned', 'dR'),
-          template('ribose', 'R'),
-          template('base', 'A', KetMonomerClass.Base),
-          template('phosphate', 'P', KetMonomerClass.Phosphate),
-          original,
-          defaultGroup,
-        ),
-        'monomerGroupTemplate-A': bundled,
-      };
+      const canonical = library(
+        template('owned', 'dR'),
+        template('ribose', 'R'),
+        template('base', 'A', KetMonomerClass.Base),
+        template('phosphate', 'P', KetMonomerClass.Phosphate),
+        original,
+        defaultGroup,
+      );
+      canonical['monomerGroupTemplate-A'] = bundled;
       const { group: edited, component } = prepareWizardPresetBuilderEdit(
         canonical,
         original,

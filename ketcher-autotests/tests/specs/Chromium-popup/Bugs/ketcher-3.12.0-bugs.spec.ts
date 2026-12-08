@@ -618,6 +618,8 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     });
 
     await dialog.submit();
+    await dialog.waitForSavedMonomersOnCanvas(3);
+    await clickOnCanvas(page, 5, 5);
     await selectAllStructuresOnCanvas(page);
     const atom = getAtomLocator(page, { atomId: 15 });
     await collapseMonomers(page, atom);

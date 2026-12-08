@@ -2167,6 +2167,7 @@ for (const monomerToCreate of monomersToCreate29) {
       ...monomerToCreate,
     });
 
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await verifyFileExport(
       page,
       `SDF-V2000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
@@ -2247,6 +2248,7 @@ for (const monomerToCreate of monomersToCreate30) {
       ...monomerToCreate,
     });
 
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await verifyFileExport(
       page,
       `SDF-V3000/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.sdf`,
@@ -2328,6 +2330,7 @@ for (const monomerToCreate of monomersToCreate31) {
       ...monomerToCreate,
     });
 
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await verifyFileExport(
       page,
       `CML/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.cml`,
@@ -3986,6 +3989,7 @@ for (const monomerToCreate of monomersToCreate54) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await clickOnCanvas(page, 0, 0);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
     const monomerOnMicro = getAbbreviationLocator(page, {

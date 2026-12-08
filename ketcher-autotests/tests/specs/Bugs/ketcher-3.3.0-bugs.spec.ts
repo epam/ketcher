@@ -14,7 +14,6 @@ import {
   openFileAndAddToCanvasAsNewProject,
   dragMouseTo,
   takeElementScreenshot,
-  copyContentToClipboard,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 

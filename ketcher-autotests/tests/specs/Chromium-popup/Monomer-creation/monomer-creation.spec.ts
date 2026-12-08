@@ -1841,6 +1841,7 @@ for (const monomerToCreate of monomersToCreate25) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
     await getAtomLocator(page, { atomId: 0 }).click();
     await CommonLeftToolbar(page).erase();
@@ -2549,6 +2550,7 @@ for (const monomerToCreate of monomersToCreate34) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
 
     await verifyFileExport(
       page,
@@ -2713,6 +2715,7 @@ for (const monomerToCreate of monomersToCreate37) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
     await verifyFileExport(
       page,
@@ -2961,6 +2964,7 @@ for (const monomerToCreate of monomersToCreate40) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
 
     await verifyFileExport(
@@ -3124,6 +3128,7 @@ for (const monomerToCreate of monomersToCreate42) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
 
     await verifySVGExport(page);
@@ -3194,6 +3199,7 @@ for (const monomerToCreate of monomersToCreate43) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
 
     await verifyPNGExport(page);
@@ -3267,6 +3273,7 @@ for (const monomerToCreate of monomersToCreate44) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
     await verifyFileExport(
       page,

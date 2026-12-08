@@ -961,6 +961,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
     await createMonomerDialog.setCode('qeg');
     await createMonomerDialog.setName('gly');
     await createMonomerDialog.submit();
+    await createMonomerDialog.waitForSavedMonomersOnCanvas(1);
 
     const hAtom = getAtomLocator(page, { atomLabel: 'H' }).first();
     expect(await hAtom.count()).toBe(0);

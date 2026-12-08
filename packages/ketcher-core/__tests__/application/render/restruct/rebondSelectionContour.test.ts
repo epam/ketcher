@@ -154,7 +154,7 @@ describe('ReBond selection contour', () => {
     });
 
     it.each([40, 80])(
-      'leaves a gap of a fifth of the bond length between the plates of two bonds sharing an atom (bond length %i)',
+      'stops a tenth of its length short of each end, so two bonds of length %i sharing an atom leave a gap of a fifth of it',
       (length) => {
         const { render, path } = createFakeRender();
         render.ctab.molecule.halfBonds.set(1, {

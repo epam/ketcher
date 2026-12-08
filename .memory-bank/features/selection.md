@@ -133,7 +133,7 @@ In molecules mode, the system SHALL draw the hover highlight of a bond in the sa
 
 ### Requirement: Selection and hover highlight is narrow and outlined
 
-In molecules mode, the system SHALL draw the highlight of a bond as a band about a quarter as wide as the bond is long (at the default bond settings), and the highlight of an unlabelled atom as a circle about 1.6 times as wide as that band. A selected atom or bond SHALL have a thin outline in a darker green than its fill.
+In molecules mode, the system SHALL draw the highlight of a bond as a band about a quarter as wide as the bond is long (at the default bond and font settings), and the highlight of an unlabelled atom as a circle about 1.6 times as wide as that band. A selected atom or bond SHALL have a thin outline in a darker green than its fill.
 
 #### Scenario: Bond selected
 

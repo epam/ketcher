@@ -100,7 +100,7 @@ describe('selection outline layer', () => {
   it('hides and shows the outline together with the plate', () => {
     const item = createItem();
     restruct.showItemSelection(item, true);
-    const hide = vi.spyOn(item.selectionOutline as never, 'hide');
+    const hide = vi.spyOn(item.makeSelectionOutline(), 'hide');
 
     restruct.showItemSelection(item, false);
 

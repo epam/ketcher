@@ -62,7 +62,6 @@ import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import { type AttachmentPointName, attachmentPointNames } from 'domain/types';
 import { getAttachmentPointLabel } from 'domain/helpers/attachmentPointCalculations';
 import { VALENCE_MAP } from 'application/render/restruct/constants';
-import { ATOM_BOND_SELECTION_OUTLINE_STYLE } from 'application/render/renderers/constants';
 import { getAttachmentPointTooltip } from 'domain/helpers/attachmentPointTooltips';
 import { ShowHydrogenLabels } from './showHydrogenLabels';
 import type { ReBondEndpoint } from './rebondEndpoint';
@@ -397,12 +396,15 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     restruct: ReStruct,
     style: RenderOptionStyles,
     highlightPadding = -2,
+    radiusScale = 1,
   ) => {
     const atom = this.a;
     const { render } = restruct;
     return this.isPlateShouldBeHidden(atom, render)
       ? null
-      : this.getSelectionContour(render, highlightPadding).attr(style);
+      : this.getSelectionContour(render, highlightPadding, radiusScale).attr(
+          style,
+        );
   };
 
   makeHoverPlate(render: Render, shouldDrawOutline = true) {
@@ -424,27 +426,21 @@ class ReAtom extends ReObject implements ReBondEndpoint {
   }
 
   makeSelectionPlate(restruct: ReStruct) {
-    const atom = this.a;
-    const { render } = restruct;
-    const { options } = render;
-
-    return this.isPlateShouldBeHidden(atom, render)
-      ? null
-      : this.getSelectionContour(render, 0, UNLABELED_PLATE_RADIUS_SCALE).attr({
-          ...options.selectionStyle,
-          stroke: 'none',
-        });
+    return this.makeHighlightePlate(
+      restruct,
+      { ...restruct.render.options.selectionStyle, stroke: 'none' },
+      0,
+      UNLABELED_PLATE_RADIUS_SCALE,
+    );
   }
 
   makeSelectionOutline(restruct: ReStruct) {
-    const atom = this.a;
-    const { render } = restruct;
-
-    return this.isPlateShouldBeHidden(atom, render)
-      ? null
-      : this.getSelectionContour(render, 0, UNLABELED_PLATE_RADIUS_SCALE).attr(
-          ATOM_BOND_SELECTION_OUTLINE_STYLE,
-        );
+    return this.makeHighlightePlate(
+      restruct,
+      restruct.render.options.selectionOutlineStyle,
+      0,
+      UNLABELED_PLATE_RADIUS_SCALE,
+    );
   }
 
   // Keep atom available in DOM for tests even when the label is hidden

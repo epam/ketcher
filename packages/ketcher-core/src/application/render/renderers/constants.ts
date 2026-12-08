@@ -12,12 +12,8 @@ export const SELECTION_HOVERED_COLOR = '#CCFFDD';
 // Outline of the selected atom and bond plates (not shared by other selectable
 // objects, which keep the flat selection style). It is drawn as a wider shape
 // under all the fills, so only the outer half of the stroke (1 px) shows and
-// no line crosses the joined highlight.
-export const ATOM_BOND_SELECTION_OUTLINE_STYLE = {
-  fill: '#2FD06A',
-  stroke: '#2FD06A',
-  'stroke-width': 2,
-};
+// no line crosses the joined highlight (see selectionOutlineStyle in options).
+export const ATOM_BOND_SELECTION_OUTLINE_COLOR = '#2FD06A';
 // Outline of the rectangle/lasso area while a selection is being dragged,
 // shared by both modes so the tools look the same everywhere.
 export const SELECTION_OUTLINE_COLOR = 'gray';

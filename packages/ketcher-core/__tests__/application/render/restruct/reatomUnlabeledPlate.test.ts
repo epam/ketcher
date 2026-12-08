@@ -1,12 +1,17 @@
 import { vi } from 'vitest';
 import ReAtom from 'application/render/restruct/reatom';
 import type { Render } from 'application/render/raphaelRender';
+import type { ReStruct } from 'application/render';
 import type { RenderOptions } from 'application/render/render.types';
 import { Atom, Struct, Vec2 } from 'domain/entities';
-import { ATOM_BOND_SELECTION_OUTLINE_STYLE } from 'application/render/renderers/constants';
 
 const fontszInPx = 13;
 const selectionStyle = { fill: '#57FF8F', stroke: '#57FF8F' };
+const selectionOutlineStyle = {
+  fill: '#2FD06A',
+  stroke: '#2FD06A',
+  'stroke-width': 2,
+};
 const hoverStyle = { fill: '#CCFFDD', stroke: '#0097A8', 'stroke-width': 1.2 };
 
 function createAtomAndRender() {
@@ -15,32 +20,32 @@ function createAtomAndRender() {
   struct.atoms.add(atom);
 
   const attr = vi.fn();
-  const circle = vi.fn(() => ({ attr }));
-  const options = {
+  const circle = vi.fn((_x: number, _y: number, _radius: number) => ({
+    attr,
+  }));
+  const options: Partial<RenderOptions> = {
     microModeScale: 1,
     fontszInPx,
     radiusScaleFactor: 0.38,
     atomSelectionPlateRadius: fontszInPx,
     selectionStyle,
+    selectionOutlineStyle,
     hoverStyle,
-  } as unknown as RenderOptions;
-  const render = {
-    options,
-    paper: { circle },
-    ctab: { sgroups: new Map(), molecule: struct },
-  } as unknown as Render;
-  (render.ctab as unknown as { render: Render }).render = render;
+  };
+  const ctab = { sgroups: new Map(), molecule: struct } as unknown as ReStruct;
+  const render = { options, paper: { circle }, ctab } as unknown as Render;
+  Object.assign(ctab, { render });
 
-  return { reatom: new ReAtom(atom), render, circle, attr };
+  return { reatom: new ReAtom(atom), render, ctab, circle, attr };
 }
 
 describe('ReAtom plate of an unlabelled atom', () => {
   it('draws the selection circle smaller than the hit radius, without an outline', () => {
-    const { reatom, render, circle, attr } = createAtomAndRender();
+    const { reatom, ctab, circle, attr } = createAtomAndRender();
 
-    reatom.makeSelectionPlate(render.ctab as never);
+    reatom.makeSelectionPlate(ctab);
 
-    const [, , radius] = circle.mock.calls[0] as unknown as number[];
+    const [, , radius] = circle.mock.calls[0];
     expect(radius).toBeGreaterThan(0);
     expect(radius).toBeLessThan(fontszInPx);
     expect(attr).toHaveBeenCalledWith({ ...selectionStyle, stroke: 'none' });
@@ -48,19 +53,17 @@ describe('ReAtom plate of an unlabelled atom', () => {
 
   it('draws the outline under the selection circle: same circle, darker and wider stroke', () => {
     const plate = createAtomAndRender();
-    plate.reatom.makeSelectionPlate(plate.render.ctab as never);
+    plate.reatom.makeSelectionPlate(plate.ctab);
     const outline = createAtomAndRender();
-    outline.reatom.makeSelectionOutline(outline.render.ctab as never);
+    outline.reatom.makeSelectionOutline(outline.ctab);
 
     expect(outline.circle.mock.calls[0]).toEqual(plate.circle.mock.calls[0]);
-    expect(outline.attr).toHaveBeenCalledWith(
-      ATOM_BOND_SELECTION_OUTLINE_STYLE,
-    );
+    expect(outline.attr).toHaveBeenCalledWith(selectionOutlineStyle);
   });
 
   it('draws the hover circle as small as the selection circle', () => {
     const selected = createAtomAndRender();
-    selected.reatom.makeSelectionPlate(selected.render.ctab as never);
+    selected.reatom.makeSelectionPlate(selected.ctab);
     const hovered = createAtomAndRender();
     hovered.reatom.makeHoverPlate(hovered.render);
 

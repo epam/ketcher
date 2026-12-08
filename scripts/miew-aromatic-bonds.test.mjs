@@ -48,13 +48,18 @@ function loadGroups(bundle) {
     'groups/BondsLinesGroup',
     'processors/BondsProcessor',
   ].map((name) => {
-    const marker = `;// CONCATENATED MODULE: ./src/gfx/modes/${name}.js`;
+    const markers = [
+      `;// CONCATENATED MODULE: ./src/gfx/modes/${name}.js`,
+      `;// ./src/gfx/modes/${name}.js`,
+    ];
+    const marker = markers.find((candidate) => source.includes(candidate));
+    assert.ok(marker, `Missing ${name} in ${bundle}`);
     const start = source.indexOf(marker);
-    assert.notEqual(start, -1, `Missing ${name} in ${bundle}`);
-    return source.slice(
-      start,
+    const endMarkers = [
       source.indexOf(';// CONCATENATED MODULE:', start + marker.length),
-    );
+      source.indexOf(';// ./src/', start + marker.length),
+    ].filter((index) => index !== -1);
+    return source.slice(start, Math.min(...endMarkers));
   });
   return runInNewContext(
     `${modules.join('\n')}\n({ BondsLinesGroup, BondsCylinderGroup, BondsProcessor })`,

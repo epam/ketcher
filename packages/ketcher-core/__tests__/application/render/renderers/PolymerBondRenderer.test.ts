@@ -45,6 +45,10 @@ const renderSnakeSideConnectionPath = (
     overlappingRoute = false,
     moveX = 0,
     moveOverlappingOnly = false,
+    neighborRows = [0, 2],
+    refreshOnly = false,
+    deleteNeighbor = false,
+    hydrogenNeighbor = false,
   }: {
     chainsHaveBackbones?: boolean;
     atChainStart?: boolean;
@@ -53,6 +57,10 @@ const renderSnakeSideConnectionPath = (
     overlappingRoute?: boolean;
     moveX?: number;
     moveOverlappingOnly?: boolean;
+    neighborRows?: [number, number];
+    refreshOnly?: boolean;
+    deleteNeighbor?: boolean;
+    hydrogenNeighbor?: boolean;
   } = {},
 ) => {
   const canvas = createPolymerEditorCanvas();
@@ -122,13 +130,26 @@ const renderSnakeSideConnectionPath = (
   ]);
 
   if (overlappingRoute) {
-    const neighborBond = getFinishedPolymerBond(15, y1, 15, y2);
+    const neighborCovalent = getFinishedPolymerBond(15, y1, 15, y2);
+    const neighborBond = hydrogenNeighbor
+      ? new HydrogenBond(
+          neighborCovalent.firstMonomer,
+          neighborCovalent.secondMonomer,
+        )
+      : neighborCovalent;
+    if (hydrogenNeighbor) {
+      PolymerBondRendererFactory.createInstance(neighborBond);
+      neighborBond.firstMonomer.hydrogenBonds.push(neighborBond);
+      neighborBond.secondMonomer?.hydrogenBonds.push(neighborBond);
+    }
     const { firstMonomer, secondMonomer } = neighborBond;
     if (!secondMonomer) {
       throw new Error('Expected a finished overlapping bond');
     }
-    firstMonomer.attachmentPointsToBonds.R2 = neighborBond;
-    secondMonomer.attachmentPointsToBonds.R2 = neighborBond;
+    if (!hydrogenNeighbor) {
+      firstMonomer.attachmentPointsToBonds.R2 = neighborBond;
+      secondMonomer.attachmentPointsToBonds.R2 = neighborBond;
+    }
     const nodes = [firstMonomer, secondMonomer].map((monomer) => {
       const node = new MonomerSequenceNode(monomer);
       monomerToChain.set(monomer, createChain(node, 2));
@@ -136,8 +157,8 @@ const renderSnakeSideConnectionPath = (
     });
     const connection = new Connection(null, 90, true, neighborBond, 0, 0);
     polymerBondToCells.set(neighborBond, [
-      new Cell(nodes[0], [connection], 2, 0, firstMonomer),
-      new Cell(nodes[1], [connection], 2, 2, secondMonomer),
+      new Cell(nodes[0], [connection], 2, neighborRows[0], firstMonomer),
+      new Cell(nodes[1], [connection], 2, neighborRows[1], secondMonomer),
     ]);
   }
 
@@ -166,7 +187,7 @@ const renderSnakeSideConnectionPath = (
 
   const polymerBondRenderer =
     polymerBond.renderer as SnakeModePolymerBondRenderer;
-  if (moveX) {
+  if (moveX || refreshOnly || deleteNeighbor) {
     for (const bond of polymerBondToCells.keys()) {
       for (const monomer of [bond.firstMonomer, bond.secondMonomer]) {
         if (monomer) editor.renderersContainer.addMonomer(monomer);
@@ -184,8 +205,24 @@ const renderSnakeSideConnectionPath = (
     polymerBondRenderer.show();
   }
   const path = polymerBondRenderer.bodyElement?.attr('d');
+  const bodyElement = polymerBondRenderer.bodyElement?.node();
+  const preservedBodyElements: boolean[] = [];
   const movementPaths: Array<string | undefined> = [];
-  if (moveX) {
+  const deletionPaths: Array<string | undefined> = [];
+  let lanePlansDuringRefresh = 0;
+  if (refreshOnly) {
+    const planLanes = vi.spyOn(
+      SideChainConnectionBondRendererUtility,
+      'assignOuterConnectionLanes',
+    );
+    editor.renderersContainer.update();
+    lanePlansDuringRefresh = planLanes.mock.calls.length;
+    planLanes.mockRestore();
+    preservedBodyElements.push(
+      bodyElement === polymerBondRenderer.bodyElement?.node(),
+    );
+  }
+  if (moveX || deleteNeighbor) {
     const manager = editor.drawingEntitiesManager;
     for (const bond of polymerBondToCells.keys()) {
       manager.polymerBonds.set(bond.id, bond);
@@ -196,13 +233,38 @@ const renderSnakeSideConnectionPath = (
         }
       }
     }
+  }
+  if (moveX) {
+    const manager = editor.drawingEntitiesManager;
     const move = manager.moveSelectedDrawingEntities(new Vec2(moveX, 0));
     editor.renderersContainer.update(move);
     movementPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    preservedBodyElements.push(
+      bodyElement === polymerBondRenderer.bodyElement?.node(),
+    );
     move.invert(editor.renderersContainer);
     movementPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    preservedBodyElements.push(
+      bodyElement === polymerBondRenderer.bodyElement?.node(),
+    );
     move.execute(editor.renderersContainer);
     movementPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    preservedBodyElements.push(
+      bodyElement === polymerBondRenderer.bodyElement?.node(),
+    );
+  }
+  if (deleteNeighbor) {
+    const neighbor = [...polymerBondToCells.keys()].find(
+      (bond) => bond !== polymerBond,
+    );
+    if (!neighbor) throw new Error('Expected a neighboring route');
+    const deletion = editor.drawingEntitiesManager.deletePolymerBond(neighbor);
+    editor.renderersContainer.update(deletion);
+    deletionPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    deletion.invert(editor.renderersContainer);
+    deletionPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    deletion.execute(editor.renderersContainer);
+    deletionPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
   }
   const endpointAngles = [
     polymerBondRenderer.getSideConnectionEndpointAngle(
@@ -219,7 +281,14 @@ const renderSnakeSideConnectionPath = (
     throw new Error('Expected the polymer bond path to be rendered');
   }
 
-  return { path, endpointAngles, movementPaths };
+  return {
+    path,
+    endpointAngles,
+    movementPaths,
+    preservedBodyElements,
+    lanePlansDuringRefresh,
+    deletionPaths,
+  };
 };
 
 // TODO: Split to two test files.
@@ -289,6 +358,66 @@ describe('Polymer Bond Renderer', () => {
     );
     expect(movementPaths).toEqual([updatedBaseline, path, updatedBaseline]);
   });
+
+  it('preserves outer route SVG elements on a view-model refresh without geometry changes', () => {
+    const { preservedBodyElements, lanePlansDuringRefresh } =
+      renderSnakeSideConnectionPath(10, 10, 10, 100, 'R2', 'R2', {
+        refreshOnly: true,
+      });
+    expect(preservedBodyElements).toEqual([true]);
+    expect(lanePlansDuringRefresh).toBe(0);
+  });
+
+  it('preserves a disjoint outer route during movement and undo/redo of another group', () => {
+    const { path, movementPaths, preservedBodyElements } =
+      renderSnakeSideConnectionPath(10, 10, 10, 100, 'R2', 'R2', {
+        moveX: -0.2,
+        overlappingRoute: true,
+        moveOverlappingOnly: true,
+        neighborRows: [4, 6],
+      });
+    expect(movementPaths).toEqual([path, path, path]);
+    expect(preservedBodyElements).toEqual([true, true, true]);
+  });
+
+  it('updates a left route when a monomer outside its overlap group moves the canvas edge', () => {
+    const { path, movementPaths } = renderSnakeSideConnectionPath(
+      10,
+      10,
+      10,
+      100,
+      'R1',
+      'R1',
+      {
+        atChainStart: true,
+        moveX: -10,
+        overlappingRoute: true,
+        moveOverlappingOnly: true,
+        neighborRows: [4, 6],
+      },
+    );
+    expect(movementPaths[0]).not.toBe(path);
+    expect(movementPaths[1]).toBe(path);
+    expect(movementPaths[2]).toBe(movementPaths[0]);
+  });
+
+  it.each([false, true])(
+    'updates shared lanes after deleting a route (hydrogen %s) and undo/redo',
+    (hydrogenNeighbor) => {
+      const { path, deletionPaths } = renderSnakeSideConnectionPath(
+        10,
+        10,
+        10,
+        100,
+        'R2',
+        'R2',
+        { overlappingRoute: true, deleteNeighbor: true, hydrogenNeighbor },
+      );
+      const singleRoute =
+        'M 400,400 L 402,400 q 5,0 5,5 L 407,3995 q 0,5 -5,5 L 400,4000';
+      expect(deletionPaths).toEqual([singleRoute, path, singleRoute]);
+    },
+  );
 
   it.each(['R1', 'R3'] as const)(
     'routes %s connections at chain starts to the left with matching bends and clearance',

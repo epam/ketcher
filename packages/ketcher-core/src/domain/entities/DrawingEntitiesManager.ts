@@ -106,7 +106,6 @@ import {
   StandardAmbiguousRnaBase,
 } from 'domain/constants/monomers';
 import type { Chain } from 'domain/entities/monomer-chains/Chain';
-import { areSingleNucleotidesPairedAtBaseAndPhosphate } from 'domain/helpers/chains';
 import { ReinitializeModeOperation } from 'application/editor/operations/modes';
 import { SnakeLayoutModel } from './snake-layout-model/SnakeLayoutModel';
 import {
@@ -823,6 +822,8 @@ export class DrawingEntitiesManager {
         drawingEntity.firstMonomer.selected ||
         drawingEntity.secondMonomer?.selected
       ) {
+        // Recompute the bond from its moved endpoints without translating it again;
+        // the reversible move command also refreshes its geometry on undo and redo.
         command.merge(
           this.createDrawingEntityMovingCommand(drawingEntity, zeroOffset),
         );
@@ -2143,25 +2144,6 @@ export class DrawingEntitiesManager {
     return command;
   }
 
-  private getSnakeAntisensePosition(
-    sensePosition: Vec2,
-    senseChain: Chain,
-    antisenseChain: Chain | undefined,
-  ): Vec2 {
-    // Shift the whole antisense strand to leave room for the phosphate bond's side exits.
-    const offset = areSingleNucleotidesPairedAtBaseAndPhosphate(
-      senseChain,
-      antisenseChain,
-    )
-      ? SnakeLayoutCellWidth * 0.7
-      : 0;
-
-    return new Vec2(
-      sensePosition.x + offset,
-      sensePosition.y + SnakeLayoutCellWidth * 3,
-    );
-  }
-
   public applySnakeLayout(
     isSnakeMode: boolean,
     shouldRedrawBonds = true,
@@ -2210,7 +2192,6 @@ export class DrawingEntitiesManager {
         ...this.monomers.values(),
       ]);
       chainsCollection.rearrange();
-      const monomerToChain = chainsCollection.monomerToChain;
 
       const snakeLayoutModel = new SnakeLayoutModel(
         chainsCollection,
@@ -2313,10 +2294,9 @@ export class DrawingEntitiesManager {
               }
 
               if (antisenseNode) {
-                const antisensePosition = this.getSnakeAntisensePosition(
-                  newSenseNodePosition,
-                  twoStrandedSnakeLayoutNode.chain,
-                  monomerToChain.get(antisenseNode.monomers[0]),
+                const antisensePosition = new Vec2(
+                  newSenseNodePosition.x,
+                  newSenseNodePosition.y + SnakeLayoutCellWidth * 3,
                 );
                 if (antisenseNode instanceof SugarWithBaseSnakeLayoutNode) {
                   command.merge(

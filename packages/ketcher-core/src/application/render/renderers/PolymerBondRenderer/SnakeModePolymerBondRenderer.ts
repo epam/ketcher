@@ -56,6 +56,9 @@ const RNA_SENSE_CHAIN_VERTICAL_LINE_LENGTH = 210;
 const OUTER_CONNECTION_BASE_OFFSET =
   LINE_FROM_MONOMER_LENGTH + CORNER_LENGTH - 12;
 const OUTER_CONNECTION_LANE_SPACING = 8;
+// Give phosphate fallbacks extra clearance, using half the cell-based detour spacing.
+const PHOSPHATE_CONNECTION_MARGIN =
+  (LINE_FROM_MONOMER_LENGTH + CORNER_LENGTH + SnakeLayoutCellWidth / 2) / 2;
 
 type OuterConnectionSide = -1 | 1;
 
@@ -155,6 +158,28 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     );
 
     if (outerSide !== undefined) {
+      const { firstMonomer, secondMonomer } = this.polymerBond;
+      if (
+        this.isHydrogenBond &&
+        secondMonomer &&
+        firstMonomer instanceof Phosphate &&
+        secondMonomer instanceof Phosphate &&
+        areSingleNucleotidesPairedAtBaseAndPhosphate(
+          monomerToChain.get(firstMonomer),
+          monomerToChain.get(secondMonomer),
+        )
+      ) {
+        const facing = this.getFacingPhosphateRoute(
+          firstMonomer,
+          secondMonomer,
+          this.scaledPosition.startPosition,
+          this.scaledPosition.endPosition,
+        );
+        if (facing) {
+          const side = monomer === firstMonomer ? facing.side : -facing.side;
+          return side === 1 ? Math.PI : 0;
+        }
+      }
       return outerSide === -1 ? 0 : Math.PI;
     }
 
@@ -295,6 +320,25 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     cells: Cell[],
     matrix: CanvasMatrix,
   ) {
+    return this.appendSideConnectionPath(
+      rootElement,
+      this.buildSideConnectionPath(cells, matrix),
+    );
+  }
+
+  public hasStaleSideConnectionPath(matrix?: CanvasMatrix): boolean {
+    const cells = matrix?.polymerBondToCells.get(this.polymerBond);
+    return !!(
+      matrix &&
+      cells &&
+      this.bodyElement
+        ?.attr('class')
+        ?.includes(SIDE_CONNECTION_BODY_ELEMENT_CLASS) &&
+      this.path !== this.buildSideConnectionPath(cells, matrix)
+    );
+  }
+
+  private buildSideConnectionPath(cells: Cell[], matrix: CanvasMatrix): string {
     // The turn point is shared only between the segments of a single draw.
     // Reusing the value from a previous draw (e.g. after dragging monomers)
     // makes the path follow stale geometry and breaks the rounded corners.
@@ -333,7 +377,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
           monomerToChain.get(startMonomer),
           monomerToChain.get(endMonomer),
         );
-      const pathDAttributeValue = this.buildOuterConnectionPath(
+      return this.buildOuterConnectionPath(
         startMonomer,
         endMonomer,
         startPosition,
@@ -342,17 +386,14 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
         matrix,
         connectAcrossColumns,
       );
-
-      return this.appendSideConnectionPath(rootElement, pathDAttributeValue);
     }
 
-    const pathDAttributeValue = this.buildCellBasedConnectionPath(
+    return this.buildCellBasedConnectionPath(
       cells,
       startPosition,
       endPosition,
       monomerToChain,
     );
-    return this.appendSideConnectionPath(rootElement, pathDAttributeValue);
   }
 
   private buildCellBasedConnectionPath(
@@ -619,6 +660,10 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
 
     // Standalone R2–R2 pairs and eligible pairs of backbone ends share the right exit.
     const isHydrogenBond = polymerBond instanceof HydrogenBond;
+    // Erasing a bond can leave its entry in the current layout matrix.
+    if (isHydrogenBond && !startMonomer.hydrogenBonds.includes(polymerBond)) {
+      return undefined;
+    }
     const isR2ToR2 =
       startAttachmentPoint === 'R2' && endAttachmentPoint === 'R2';
     const isR2ToR3 =
@@ -687,7 +732,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     return undefined;
   }
 
-  // Compute lane assignments once per canvas matrix so overlapping routes share a baseline.
+  // Cache lane assignments until routing geometry is invalidated so overlapping routes share a baseline.
   private getOuterConnectionLane(
     matrix: CanvasMatrix,
   ): OuterConnectionLane | undefined {
@@ -740,6 +785,35 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     return lanes.get(this.polymerBond.id);
   }
 
+  private getFacingPhosphateRoute(
+    startMonomer: BaseMonomer,
+    endMonomer: BaseMonomer,
+    startPosition: Vec2,
+    endPosition: Vec2,
+  ): { start: Vec2; end: Vec2; side: OuterConnectionSide } | undefined {
+    const facingSide = startPosition.x <= endPosition.x ? 1 : -1;
+    const facingStart = this.getSideAnchor(
+      startMonomer,
+      startPosition,
+      facingSide,
+    );
+    const facingEnd = this.getSideAnchor(
+      endMonomer,
+      endPosition,
+      facingSide === 1 ? -1 : 1,
+    );
+    // Both gaps must fit two corner radii so neither bend reverses into a straight segment.
+    const minimumGap =
+      2 * SideChainConnectionBondRendererUtility.smoothCornerSize;
+    if (
+      facingSide * (facingEnd.x - facingStart.x) >= minimumGap &&
+      Math.abs(facingEnd.y - facingStart.y) >= minimumGap
+    ) {
+      return { start: facingStart, end: facingEnd, side: facingSide };
+    }
+    return undefined;
+  }
+
   // Draw horizontal lead-ins and rounded bends around the assigned outer lane.
   private buildOuterConnectionPath(
     startMonomer: BaseMonomer,
@@ -751,26 +825,19 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     connectAcrossColumns: boolean,
   ): string {
     if (connectAcrossColumns) {
-      const facingSide = startPosition.x <= endPosition.x ? 1 : -1;
-      const facingStart = this.getSideAnchor(
+      const facing = this.getFacingPhosphateRoute(
         startMonomer,
-        startPosition,
-        facingSide,
-      );
-      const facingEnd = this.getSideAnchor(
         endMonomer,
+        startPosition,
         endPosition,
-        facingSide === 1 ? -1 : 1,
       );
-      const minimumGap =
-        2 * SideChainConnectionBondRendererUtility.smoothCornerSize;
-      if (facingSide * (facingEnd.x - facingStart.x) >= minimumGap) {
+      if (facing) {
         return this.buildRoundedConnectionPath(
-          facingStart,
-          facingEnd,
-          (facingStart.x + facingEnd.x) / 2,
-          facingSide,
-          facingSide,
+          facing.start,
+          facing.end,
+          (facing.start.x + facing.end.x) / 2,
+          facing.side,
+          facing.side,
         );
       }
     }
@@ -789,11 +856,85 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
           : -Infinity,
       );
 
+    const margin = connectAcrossColumns
+      ? PHOSPHATE_CONNECTION_MARGIN
+      : OUTER_CONNECTION_BASE_OFFSET;
     const outerX =
       outerEdge +
-      side *
-        (OUTER_CONNECTION_BASE_OFFSET +
-          (lane?.index ?? 0) * OUTER_CONNECTION_LANE_SPACING);
+      side * (margin + (lane?.index ?? 0) * OUTER_CONNECTION_LANE_SPACING);
+    const cornerSize = SideChainConnectionBondRendererUtility.smoothCornerSize;
+    if (
+      connectAcrossColumns &&
+      Math.abs(endAnchor.y - startAnchor.y) < 2 * cornerSize
+    ) {
+      // Nearly level endpoints need a full loop above them so the corners
+      // cannot fold backwards into each other.
+      const startsInside = side * startAnchor.x < side * endAnchor.x;
+      const departure = startsInside ? startAnchor : endAnchor;
+      const arrival = startsInside ? endAnchor : startAnchor;
+      const arrivalMonomer = startsInside ? endMonomer : startMonomer;
+      const arrivalInnerEdge = this.getSideAnchor(
+        arrivalMonomer,
+        arrival,
+        side === 1 ? -1 : 1,
+      );
+      const gap = side * (arrivalInnerEdge.x - departure.x);
+      // Turn inside a narrow positive gap instead of crossing the neighboring symbol.
+      const radius = gap > 0 ? Math.min(cornerSize, gap / 2) : cornerSize;
+      const departureX =
+        gap > 0 ? departure.x + side * Math.min(margin, gap / 2) : outerX;
+      const topY =
+        Math.min(
+          startMonomer.renderer?.scaledMonomerPosition.y ?? startAnchor.y,
+          endMonomer.renderer?.scaledMonomerPosition.y ?? endAnchor.y,
+        ) - margin;
+      const returnX = gap > 0 ? outerX : outerX + side * 2 * radius;
+      return [
+        SVGPathDAttributeUtility.generateMoveTo(departure.x, departure.y),
+        SVGPathDAttributeUtility.generateAbsoluteLine(
+          departureX - side * radius,
+          departure.y,
+        ),
+        SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
+          side * radius,
+          0,
+          side * radius,
+          -radius,
+        ),
+        SVGPathDAttributeUtility.generateAbsoluteLine(
+          departureX,
+          topY + radius,
+        ),
+        SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
+          0,
+          -radius,
+          side * radius,
+          -radius,
+        ),
+        SVGPathDAttributeUtility.generateAbsoluteLine(
+          returnX - side * radius,
+          topY,
+        ),
+        SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
+          side * radius,
+          0,
+          side * radius,
+          radius,
+        ),
+        SVGPathDAttributeUtility.generateAbsoluteLine(
+          returnX,
+          arrival.y - radius,
+        ),
+        SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
+          0,
+          radius,
+          -side * radius,
+          radius,
+        ),
+        SVGPathDAttributeUtility.generateAbsoluteLine(arrival.x, arrival.y),
+      ].join(' ');
+    }
+
     return this.buildRoundedConnectionPath(
       startAnchor,
       endAnchor,

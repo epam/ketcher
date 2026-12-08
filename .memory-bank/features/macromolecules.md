@@ -182,7 +182,9 @@ In Snake mode, the system SHALL route R2–R2 bonds and hydrogen bonds between t
 #### Scenario: Two single-nucleotide strands paired at both bases and phosphates
 
 - **WHEN** a sense strand and an antisense strand each contain one nucleotide and both their bases and their phosphates are paired by hydrogen bonds
-- **THEN** Snake layout staggers the antisense strand to the right and routes the phosphate link through the gap between the facing edges of the two phosphates with rounded bends
+- **THEN** Snake layout preserves the regular strand alignment
+- **AND** the phosphate link uses facing edges and rounded bends when the horizontal and vertical gaps each fit both bends
+- **AND** otherwise the phosphate link uses a right-side outer route; nearly level endpoints use a loop above them
 - **AND** the base link follows the regular cell-based route
 
 #### Scenario: Hydrogen bond with a nonterminal endpoint

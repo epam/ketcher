@@ -7,7 +7,7 @@ import type { Chain } from 'domain/entities/monomer-chains/Chain';
 import type { SubChainNode } from 'domain/entities/monomer-chains/types';
 import { isRnaBaseOrAmbiguousRnaBase } from 'domain/helpers/monomers';
 
-// Lets Snake mode stagger paired strands and route the phosphate bond through the gap.
+// Identifies phosphate bonds eligible to route through the gap between paired nucleotides.
 export function areSingleNucleotidesPairedAtBaseAndPhosphate(
   firstChain: Chain | undefined,
   secondChain: Chain | undefined,

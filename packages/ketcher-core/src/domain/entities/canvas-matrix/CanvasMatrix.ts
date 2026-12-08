@@ -26,6 +26,7 @@ export class CanvasMatrix {
       initialMatrix: new Matrix<Cell>(),
     },
   ) {
+    // Build the monomer-to-chain lookup once for this layout and reuse it when routing bonds.
     this.monomerToChain = chainsCollection.monomerToChain;
     this.matrix = new Matrix<Cell>();
     this.initialMatrixWidth = this.matrixConfig.initialMatrix.width;

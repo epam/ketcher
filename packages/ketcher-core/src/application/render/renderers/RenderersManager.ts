@@ -13,7 +13,7 @@ import { Nucleoside } from 'domain/entities/Nucleoside';
 import { Nucleotide } from 'domain/entities/Nucleotide';
 import { UnsplitNucleotide } from 'domain/entities/UnsplitNucleotide';
 import { Vec2 } from 'domain/entities/vec2';
-import type { BaseMonomer } from 'domain/entities/BaseMonomer';
+import { BaseMonomer } from 'domain/entities/BaseMonomer';
 import type { Command } from 'domain/entities/Command';
 import type { DrawingEntity } from 'domain/entities/DrawingEntity';
 import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
@@ -103,6 +103,9 @@ export class RenderersManager {
   }
 
   public moveDrawingEntity(drawingEntity: DrawingEntity) {
+    if (drawingEntity instanceof BaseMonomer) {
+      this.invalidateRoutingGeometry();
+    }
     assert(drawingEntity.baseRenderer);
     drawingEntity.baseRenderer.moveSelection();
 
@@ -131,7 +134,7 @@ export class RenderersManager {
     monomer: BaseMonomer | AmbiguousMonomer,
     callback?: () => void,
   ) {
-    this.invalidateMonomerGeometry();
+    this.invalidateRoutingGeometry();
     let monomerRenderer: BaseMonomerRenderer | AmbiguousMonomerRenderer;
 
     if (monomer instanceof AmbiguousMonomer) {
@@ -150,7 +153,7 @@ export class RenderersManager {
   }
 
   public moveMonomer(monomer: BaseMonomer) {
-    this.invalidateMonomerGeometry();
+    this.invalidateRoutingGeometry();
     monomer.renderer?.move();
     monomer.renderer?.drawSelection();
   }
@@ -160,6 +163,9 @@ export class RenderersManager {
     shouldForce = false,
     shouldRecalculateEnumeration = false,
   ) {
+    if (drawingEntity instanceof BaseMonomer) {
+      this.invalidateRoutingGeometry();
+    }
     drawingEntity.baseRenderer?.remove();
     drawingEntity.baseRenderer?.show(this.theme, shouldForce);
     if (shouldRecalculateEnumeration) {
@@ -168,7 +174,7 @@ export class RenderersManager {
   }
 
   public deleteAllDrawingEntities() {
-    this.invalidateMonomerGeometry();
+    this.invalidateRoutingGeometry();
     this.monomers.forEach((monomerRenderer) => {
       monomerRenderer.remove();
     });
@@ -181,7 +187,7 @@ export class RenderersManager {
   }
 
   public deleteMonomer(monomer: BaseMonomer) {
-    this.invalidateMonomerGeometry();
+    this.invalidateRoutingGeometry();
     monomer.renderer?.remove();
     this.monomers.delete(monomer.id);
     this.markForReEnumeration();
@@ -191,6 +197,7 @@ export class RenderersManager {
     polymerBond: PolymerBond | HydrogenBond,
     shouldRedrawAttachmentPoints = true,
   ): void {
+    this.pendingOuterConnectionRedraws.add(polymerBond.id);
     const polymerBondRenderer =
       PolymerBondRendererFactory.createInstance(polymerBond);
     this.polymerBonds.set(polymerBond.id, polymerBondRenderer);
@@ -224,6 +231,7 @@ export class RenderersManager {
     shouldRecalculateEnumeration = true,
     shouldRedrawAttachmentPoints = true,
   ) {
+    this.pendingOuterConnectionRedraws.add(polymerBond.id);
     polymerBond.renderer?.remove();
     if (shouldRedrawAttachmentPoints) {
       polymerBond?.firstMonomer?.renderer?.redrawAttachmentPoints?.();
@@ -417,7 +425,8 @@ export class RenderersManager {
     monomer.renderer?.updateAttachmentPoints();
   }
 
-  private invalidateMonomerGeometry(): void {
+  private invalidateRoutingGeometry(): void {
+    // Defer dependent route updates until all monomer positions have settled, avoiding intermediate geometry.
     this.cachedLeftmostMonomerEdge = undefined;
     const invalidatedRoutes =
       SnakeModePolymerBondRenderer.invalidateOuterConnectionLanes(
@@ -429,7 +438,7 @@ export class RenderersManager {
   }
 
   public reinitializeViewModel() {
-    this.invalidateMonomerGeometry();
+    this.cachedLeftmostMonomerEdge = undefined;
     const editor = provideEditorInstance();
     const viewModel = editor.viewModel;
     viewModel.initialize([...editor.drawingEntitiesManager.bonds.values()]);
@@ -855,12 +864,22 @@ export class RenderersManager {
 
   public runPostRenderMethods() {
     // An unselected route can share its baseline with a moved route.
-    // Refresh all invalidated routes after monomer geometry has settled.
+    // Compare final geometry so unrelated overlap groups keep their SVG elements.
+    if (this.pendingOuterConnectionRedraws.size) {
+      this.invalidateRoutingGeometry();
+    }
     const outerConnectionsToRedraw = [...this.pendingOuterConnectionRedraws];
     this.pendingOuterConnectionRedraws.clear();
     for (const id of outerConnectionsToRedraw) {
       const renderer = this.polymerBonds.get(id);
-      if (renderer) this.redrawDrawingEntity(renderer.polymerBond);
+      if (
+        renderer instanceof SnakeModePolymerBondRenderer &&
+        renderer.hasStaleSideConnectionPath(
+          provideEditorInstance().drawingEntitiesManager.canvasMatrix,
+        )
+      ) {
+        this.redrawDrawingEntity(renderer.polymerBond);
+      }
     }
     if (this.needRecalculateMonomersEnumeration) {
       this.recalculateMonomersEnumeration();

@@ -145,6 +145,7 @@ import { prepareRnaPresetWizard } from '../ui/views/components/MonomerCreationWi
 import type { PreparedRnaPresetSave } from '../ui/views/components/MonomerCreationWizard/MonomerCreationWizard.presetSave';
 import { prepareRnaPresetCanvas } from '../ui/views/components/MonomerCreationWizard/MonomerCreationWizard.presetCanvas';
 import { saveLibraryPreset } from '../ui/views/components/MonomerCreationWizard/MonomerCreationWizard.library';
+import { KETCHER_ROOT_NODE_CSS_SELECTOR } from '../../constants';
 
 const SCALE = provideEditorSettings().microModeScale;
 const HISTORY_SIZE = 32; // put me to options
@@ -2919,7 +2920,7 @@ class Editor implements KetcherEditor {
     }
   }
 
-  finishNewMonomersCreation(
+  async finishNewMonomersCreation(
     monomersData: FinishNewMonomersCreationData[],
     {
       rnaPresetName,
@@ -2939,44 +2940,7 @@ class Editor implements KetcherEditor {
     const editAllInitialValues =
       this.monomerCreationState?.editInstanceInitialValues;
 
-    const libraryItems = monomersData.map((monomerData) => {
-      const {
-        monomer,
-        monomerTemplate,
-        monomerRef,
-        monomerStructureInWizard,
-        atomIdMap,
-      } = monomerData;
-      const reversedAtomIdMap = new Map();
-
-      for (const [key, value] of atomIdMap.entries()) {
-        reversedAtomIdMap.set(value, key);
-      }
-      const sGroupAttachmentPoints =
-        MacromoleculesConverter.convertMonomerAttachmentPointsToSGroupAttachmentPoints(
-          monomer,
-          reversedAtomIdMap,
-        );
-
-      const action = fromSgroupAddition(
-        this.render.ctab,
-        SGroup.TYPES.SUP,
-        monomerStructureInWizard.atoms,
-        { expanded: true },
-        this.render.ctab.molecule.sgroups.newId(),
-        sGroupAttachmentPoints,
-        editAllInitialValues?.position ?? monomer.position,
-        true,
-        monomer.monomerItem.props.MonomerName,
-        null,
-        monomer,
-      );
-
-      this.render.ctab.molecule.clearFragments();
-      this.render.ctab.molecule.markFragments();
-
-      this.update(action);
-
+    const libraryItems = monomersData.map(({ monomerTemplate, monomerRef }) => {
       const { root: templateRoot, ...templateData } = monomerTemplate;
       const libraryItem = {
         root: {
@@ -3078,10 +3042,53 @@ class Editor implements KetcherEditor {
       ket.root.templates.push(getKetRef(templateRef));
       ket[templateRef] = libraryItem[templateRef];
     }
-    ketcher.updateMonomersLibrary(JSON.stringify(ket), {
-      format: 'ket',
-      shouldPersist: true,
-      needDispatchLibraryUpdateEvent: true,
+    const editorRoot = this.render.clientArea.closest<HTMLElement>(
+      KETCHER_ROOT_NODE_CSS_SELECTOR,
+    );
+    const wasInert = editorRoot?.inert ?? false;
+    // Keep the submitted structure and attachment points stable until the
+    // library write settles. A failed write leaves the wizard ready to edit.
+    if (editorRoot) editorRoot.inert = true;
+    try {
+      await ketcher.updateMonomersLibrary(JSON.stringify(ket), {
+        format: 'ket',
+        shouldPersist: true,
+        needDispatchLibraryUpdateEvent: true,
+      });
+    } finally {
+      if (editorRoot) editorRoot.inert = wasInert;
+    }
+
+    monomersData.forEach(({ monomer, monomerStructureInWizard, atomIdMap }) => {
+      const reversedAtomIdMap = new Map<number, number>();
+
+      for (const [key, value] of atomIdMap.entries()) {
+        reversedAtomIdMap.set(value, key);
+      }
+      const sGroupAttachmentPoints =
+        MacromoleculesConverter.convertMonomerAttachmentPointsToSGroupAttachmentPoints(
+          monomer,
+          reversedAtomIdMap,
+        );
+
+      const action = fromSgroupAddition(
+        this.render.ctab,
+        SGroup.TYPES.SUP,
+        monomerStructureInWizard.atoms,
+        { expanded: true },
+        this.render.ctab.molecule.sgroups.newId(),
+        sGroupAttachmentPoints,
+        editAllInitialValues?.position ?? monomer.position,
+        true,
+        monomer.monomerItem.props.MonomerName,
+        null,
+        monomer,
+      );
+
+      this.render.ctab.molecule.clearFragments();
+      this.render.ctab.molecule.markFragments();
+
+      this.update(action);
     });
 
     // Collect external bonds (bonds crossing the selection boundary)
@@ -3375,7 +3382,6 @@ class Editor implements KetcherEditor {
         });
       }
     });
-    return undefined;
   }
 
   /**

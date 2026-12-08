@@ -30,7 +30,7 @@ export const test = mergeTests(utils, pageObjects).extend<
     }
     await CommonTopLeftToolbar(page).clearCanvas();
     await resetZoomLevelToDefault(page);
-    await clearLocalStorage(page);
+    await clearLocalStorage(page, LayoutMode.Snake);
     await resetClipboard(page);
   },
   initSnakeCanvas: [

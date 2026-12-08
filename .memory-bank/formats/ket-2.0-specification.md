@@ -301,7 +301,7 @@ All fields from description of "atom" type except label.
 | Field | Required | Type | Value | Description |
 |---|---|---|---|---|
 | sgroups | no | array of objects | | |
-| • type | yes | string | GEN, MUL, SRU, SUP, DAT | "GEN" - generic S-group, "MUL" - multiple S-group, "SRU" - S-group repetition unit, "SUP" - superatom, "DAT" - data S-group |
+| • type | yes | string | GEN, MUL, SRU, SUP, DAT, COM | "GEN" - generic S-group, "MUL" - multiple S-group, "SRU" - S-group repetition unit, "SUP" - superatom, "DAT" - data S-group, "COM" - component |
 | • atoms | yes | array of integers | integer >= 0 | Indices of atoms that belong to this group. |
 
 #### Fields for "MUL" type
@@ -341,6 +341,12 @@ All fields from description of "atom" type except label.
 | • bonds | no | array of integers | integer >= 0 | |
 | • x | no | float | | data label position x coord. With `placement: false` it is an offset from the centre of the group's atoms. `x: 0, y: 0` means no position |
 | • y | no | float | | data label position y coord, y axis up |
+
+#### Fields for "COM" type
+
+| Field | Required | Type | Value | Description |
+|---|---|---|---|---|
+| • componentOrder | no | integer | integer >= 1 | order of the component; absent for a component without an order |
 
 ## R-Group Object Properties
 

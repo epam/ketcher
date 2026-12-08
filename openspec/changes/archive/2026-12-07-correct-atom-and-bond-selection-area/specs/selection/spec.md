@@ -9,6 +9,11 @@ In molecules mode, the system SHALL draw the highlight of a selected bond only b
 - **WHEN** a bond is selected and one of its atoms is not
 - **THEN** the highlight stops at that end of the bond, and the unselected atom and the end of the bond line stay visible and do not look selected
 
+#### Scenario: Two bonds share an unselected atom
+
+- **WHEN** two selected bonds share an atom that is not selected
+- **THEN** a visible gap, about a fifth of the bond length, remains between their highlights at that atom
+
 #### Scenario: Bond selected at a small zoom level
 
 - **WHEN** bonds of a ring are selected, one atom of the ring is not, and the canvas is zoomed out

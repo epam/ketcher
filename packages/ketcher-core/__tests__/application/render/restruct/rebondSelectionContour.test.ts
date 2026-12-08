@@ -148,11 +148,29 @@ describe('ReBond selection contour', () => {
       const { min, max } = drawnXRange(path.mock.calls[0][0]);
       expect(min).toBeGreaterThanOrEqual(0);
       expect(max).toBeLessThanOrEqual(bondLength);
-      // the rounded tip ends exactly on the bond end point, so the plates of
-      // two bonds sharing an atom meet there
-      expect(min).toBeCloseTo(0, 1);
-      expect(max).toBeCloseTo(bondLength, 1);
+      // the rounded tip stops a tenth of the bond length short of each end
+      expect(min).toBeCloseTo(0.1 * bondLength, 1);
+      expect(max).toBeCloseTo(0.9 * bondLength, 1);
     });
+
+    it.each([40, 80])(
+      'leaves a gap of a fifth of the bond length between the plates of two bonds sharing an atom (bond length %i)',
+      (length) => {
+        const { render, path } = createFakeRender();
+        render.ctab.molecule.halfBonds.set(1, {
+          p: new Vec2(length, 0),
+        } as never);
+
+        createReBond().getSelectionContour(render, false);
+
+        const { min, max } = drawnXRange(path.mock.calls[0][0]);
+        // the plate stops `min` short of the atom at x = 0 and `length - max`
+        // short of the atom at x = length; two bonds meeting at one atom add
+        // up to the visible gap
+        const gapAtAtom = min + (length - max);
+        expect(gapAtAtom).toBeCloseTo(0.2 * length, 1);
+      },
+    );
 
     it('is half as wide as the click hit area', () => {
       const { render, path } = createFakeRender();

@@ -49,6 +49,9 @@ type FragmentSelectionPreviewOptions = {
 
 // The drawn selection and hover plate is half as wide as the click hit area.
 const DRAWN_PLATE_WIDTH_SCALE = 0.5;
+// The drawn plate stops this share of the bond length short of each end, so
+// two plates that meet at an unselected atom leave a visible gap.
+const DRAWN_PLATE_END_INSET_RATIO = 0.1;
 
 class ReBond extends ReObject {
   static isSelectable() {
@@ -191,9 +194,9 @@ class ReBond extends ReObject {
 
     const highlightPadding = isHighlight ? -1 : 0;
     const stereoPadding = isStereoBond ? 0 : -2;
-    // The drawn plate ends on the bond end point, so the plates of two bonds
-    // that share an atom meet there. The hit area keeps its 2 px inset.
-    const addPadding = trimEnds ? 0 : highlightPadding + stereoPadding;
+    const addPadding = trimEnds
+      ? -DRAWN_PLATE_END_INSET_RATIO * Vec2.dist(halfBondStart, halfBondEnd)
+      : highlightPadding + stereoPadding;
 
     const widthScale = trimEnds ? DRAWN_PLATE_WIDTH_SCALE : 1;
     const stereoBondStartHeightCoef = 0.5;

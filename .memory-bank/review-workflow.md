@@ -76,7 +76,7 @@ Planned:
 
 The `Run Claude Review` label starts `claude-review.yml`, which runs the review hub, `scripts/review/`. The `Claude Review: Opus` label starts it too and runs both roles on the stronger model. The hub is deterministic code, not an agent: it decides every step, and each model run is an isolated, read-only `claude -p` call that answers with a JSON schema. The prompts and the rules come from the base branch, so a PR cannot change its own review.
 
-1. **Panel.** `scripts/review-panel.mjs` picks the code-review lenses the diff needs from its changed paths and the lines it adds to source code. A diff that no lens applies to gets only the linked-issue check and the brief.
+1. **Panel.** `scripts/review-panel.mjs` picks the review lenses the diff needs from its changed paths and the lines it adds to source code. A diff that no lens applies to gets only the linked-issue check and the brief.
 2. **Finders.** One run per lens on the panel reads the diff, without the PR description, with a suspicion stance.
 3. **Merge and duplicates.** Findings of the same file and rule close to each other are merged in code. Findings that describe the same defect in different words are merged by one model run, and only when it answers with high confidence.
 4. **Verifier.** Each finding is checked against the code before it is posted, and is confirmed, dropped or re-rated. When the verifier asks for it, an extra pass deepens the security or the reuse lens: at most one per lens per round, so at most two. The extra findings go through the same merge and duplicates step, and one that repeats a finding of the round is dropped.
@@ -107,7 +107,7 @@ Planned:
 
 ## Output contract
 
-Applies to every AI reviewer, including `/review-pr` and the code-review lenses. Other documents link here instead of restating it.
+Applies to every AI reviewer, including `/review-pr` and the review lenses. Other documents link here instead of restating it.
 
 1. **Order.** The first pass reads the diff without the PR description. Then fetch the linked issue and answer one question: does the diff fix it? The answer goes in the brief.
 2. **Severity.**

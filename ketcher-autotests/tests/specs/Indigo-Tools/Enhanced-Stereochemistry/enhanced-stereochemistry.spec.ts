@@ -35,6 +35,7 @@ import {
 import { EnhancedStereochemistryRadio } from '@tests/pages/constants/EnhancedStereochemistry/Constants';
 import { BottomToolbar } from '@tests/pages/molecules/BottomToolbar';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
+import { selectAtomAndBonds } from '@tests/pages/molecules/canvas/CreateMonomerDialog';
 
 let page: Page;
 test.describe('Enhanced Stereochemistry Tool', () => {
@@ -191,8 +192,10 @@ test.describe('Enhanced Stereochemistry Tool', () => {
       page,
       'Molfiles-V2000/two-stereostructures.mol',
     );
-    const { x, y } = await getCoordinatesOfTheMiddleOfTheScreen(page);
-    await dragMouseTo(page, x + 300, y - 600);
+    await selectAtomAndBonds(page, {
+      atomIds: [60, 61, 62, 63, 64, 65, 66, 70, 71],
+      bondIds: [65, 66, 67, 68, 69, 70, 71, 74, 75],
+    });
     await applyEnhancedStereochemistry(page, {
       selectRadioButton: EnhancedStereochemistryRadio.CreateNewOrGroup,
     });

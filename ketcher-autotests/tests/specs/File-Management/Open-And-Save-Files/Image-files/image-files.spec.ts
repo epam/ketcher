@@ -850,7 +850,7 @@ test.describe('Image files', () => {
     await CommonLeftToolbar(page).areaSelectionTool(
       SelectionToolType.Rectangle,
     );
-    await page.mouse.move(100, 100);
+    await page.mouse.move(110, 110);
     await dragMouseTo(page, 800, 800);
     await takeEditorScreenshot(page);
   });
@@ -866,9 +866,9 @@ test.describe('Image files', () => {
       SelectionToolType.Rectangle,
     );
     await page.keyboard.press('Shift+Tab');
-    await selectWithLasso(page, 100, 100, [
+    await selectWithLasso(page, 110, 110, [
       { x: 800, y: 800 },
-      { x: 100, y: 800 },
+      { x: 110, y: 800 },
     ]);
     await takeEditorScreenshot(page);
   });

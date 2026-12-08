@@ -61,7 +61,6 @@ export enum SupportedFormat {
 }
 
 export interface MolfileReadOptions {
-  badHeaderRecover: boolean;
   // sent to Indigo as ignore-no-chiral-flag
   ignoreChiralFlag: boolean;
 }

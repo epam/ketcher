@@ -4214,7 +4214,7 @@
         "connections": [],
         "templates": []
       },
-      "header": { "moleculeName": "Bicyclo[4-2-1]nonane" },
+      "header": { "moleculeName": "Bicyclo[4-2-1]nonane(1)" },
       "mol0": {
         "type": "molecule",
         "atoms": [
@@ -4252,7 +4252,7 @@
         "connections": [],
         "templates": []
       },
-      "header": { "moleculeName": "Bicyclo[4-2-1]nonane" },
+      "header": { "moleculeName": "Bicyclo[4-2-1]nonane(2)" },
       "mol0": {
         "type": "molecule",
         "atoms": [
@@ -4290,7 +4290,7 @@
         "connections": [],
         "templates": []
       },
-      "header": { "moleculeName": "Bicyclo[4-2-1]nonane" },
+      "header": { "moleculeName": "Bicyclo[4-2-1]nonane(3)" },
       "mol0": {
         "type": "molecule",
         "atoms": [

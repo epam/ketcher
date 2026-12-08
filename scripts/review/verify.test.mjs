@@ -129,7 +129,9 @@ test('each finding gets its own run; only confirmed findings are kept', async ()
     result.dropped.map((d) => [d.finding.line, d.reason]),
     [[3, 'Guarded.']],
   );
-  assert.deepEqual(result.failed, ['verifier src/Editor.ts:1']);
+  assert.deepEqual(result.failed, [
+    { pass: 'verifier src/Editor.ts:1', reason: 'boom' },
+  ]);
 });
 
 test('the verifier never sees the finder prompt or other findings', async () => {
@@ -242,5 +244,7 @@ test('a failed linked-issue run gives no answer and is named', async () => {
     settings: settingsWith(run),
   });
   assert.equal(result.answer, undefined);
-  assert.deepEqual(result.failed, ['linked issue #123']);
+  assert.deepEqual(result.failed, [
+    { pass: 'linked issue #123', reason: 'boom' },
+  ]);
 });

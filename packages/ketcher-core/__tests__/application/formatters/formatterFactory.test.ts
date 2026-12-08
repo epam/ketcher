@@ -127,100 +127,18 @@ describe('FormatterFactory: MDL Molfile V2000', () => {
     });
   });
 
-  it('sends ignoreChiralFlag as an Indigo option and keeps the reader options out', async () => {
+  it('sends ignoreChiralFlag as an Indigo option', async () => {
     const { convert, structService } = createStructServiceMock();
     convert.mockResolvedValue({ struct: EMPTY_KET });
 
     const formatter = new FormatterFactory(structService).create(
       SupportedFormat.mol,
-      {
-        ignoreChiralFlag: true,
-        badHeaderRecover: true,
-      },
+      { ignoreChiralFlag: true },
     );
     await formatter.getStructureFromStringAsync(MOLFILE);
 
     expect(convert.mock.calls[0][1]).toEqual({
       'ignore-no-chiral-flag': true,
     });
-  });
-});
-
-describe('FormatterFactory: molfile header recovery', () => {
-  function createFailingService(acceptedText: string) {
-    const convert = vi.fn(({ struct }: { struct: string }) =>
-      struct === acceptedText
-        ? Promise.resolve({ struct: EMPTY_KET })
-        : Promise.reject(new Error(`rejected ${JSON.stringify(struct)}`)),
-    );
-
-    return {
-      convert,
-      structService: { convert, layout: vi.fn() } as unknown as StructService,
-    };
-  }
-
-  function createRecoveringFormatter(structService: StructService) {
-    return new FormatterFactory(structService).create(SupportedFormat.mol, {
-      badHeaderRecover: true,
-    });
-  }
-
-  it('asks once for a molfile that is read at the first attempt', async () => {
-    const { convert, structService } = createFailingService(MOLFILE);
-
-    await createRecoveringFormatter(structService).getStructureFromStringAsync(
-      MOLFILE,
-    );
-
-    expect(convert).toHaveBeenCalledTimes(1);
-  });
-
-  it('reads a molfile with an extra line on top', async () => {
-    const { convert, structService } = createFailingService(MOLFILE);
-
-    const struct = await createRecoveringFormatter(
-      structService,
-    ).getStructureFromStringAsync(`\n${MOLFILE}`);
-
-    expect(struct).toBeInstanceOf(Struct);
-    expect(convert).toHaveBeenCalledTimes(2);
-  });
-
-  it('reads a molfile without its first line', async () => {
-    const { convert, structService } = createFailingService(MOLFILE);
-    const withoutFirstLine = MOLFILE.split('\n').slice(1).join('\n');
-
-    const struct =
-      await createRecoveringFormatter(
-        structService,
-      ).getStructureFromStringAsync(withoutFirstLine);
-
-    expect(struct).toBeInstanceOf(Struct);
-    expect(convert).toHaveBeenCalledTimes(3);
-  });
-
-  it('reports the error of the unchanged text when no attempt works', async () => {
-    const { convert, structService } = createFailingService(MOLFILE);
-
-    await expect(
-      createRecoveringFormatter(structService).getStructureFromStringAsync(
-        'not a molfile',
-      ),
-    ).rejects.toThrow('Convert error!\nrejected "not a molfile"');
-    expect(convert).toHaveBeenCalledTimes(3);
-  });
-
-  it('does not retry unless the caller asks for it', async () => {
-    const { convert, structService } = createFailingService(MOLFILE);
-    const formatter = new FormatterFactory(structService).create(
-      SupportedFormat.mol,
-      {},
-    );
-
-    await expect(
-      formatter.getStructureFromStringAsync(`\n${MOLFILE}`),
-    ).rejects.toThrow('Convert error!');
-    expect(convert).toHaveBeenCalledTimes(1);
   });
 });

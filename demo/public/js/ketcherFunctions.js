@@ -1,32 +1,35 @@
 const KetcherAPI = (ketcherInstance) => {
   return {
     // Accepts CTAB as string
-    renderFromCtab: function (str) {
-      ketcherInstance.setMolecule(str);
+    renderFromCtab(string_) {
+      ketcherInstance.setMolecule(string_);
     },
 
-    clearSelection: function () {
-      ketcherInstance.editor.selection(null);
+    clearSelection() {
+      // Explicit argument on purpose: selection() with none is the getter,
+      // since the API branches on arguments.length. undefined here is what
+      // clears the selection.
+      ketcherInstance.editor.selection(undefined);
     },
 
-    selectAll: function () {
+    selectAll() {
       ketcherInstance.editor.selection('all');
     },
 
     // Accepts IDs of atoms as an array of integers
-    selectAtomsById: function (ids) {
+    selectAtomsById(ids) {
       ketcherInstance.editor.selection({ atoms: ids });
     },
 
     // Returns Promise<string>
-    exportCtab: function () {
+    exportCtab() {
       return ketcherInstance.getMolfile();
     },
 
-    getSelectedAtomId: function () {
+    getSelectedAtomId() {
       const selection = ketcherInstance.editor.selection();
       if (!selection?.atoms) {
-        return null;
+        return;
       }
 
       let atoms = selection.atoms.join(', ');
@@ -35,7 +38,7 @@ const KetcherAPI = (ketcherInstance) => {
     },
 
     // Accepts color as a string
-    highlightSelection: function (color) {
+    highlightSelection(color) {
       const selection = ketcherInstance.editor.selection() || {};
       const { atoms, bonds } = selection;
       ketcherInstance.editor.highlights.create({ atoms, bonds, color });
@@ -51,11 +54,11 @@ const KetcherAPI = (ketcherInstance) => {
       };
     },
 
-    clearHighlights: function () {
+    clearHighlights() {
       ketcherInstance.editor.highlights.clear();
     },
 
-    getAllHighlights: function () {
+    getAllHighlights() {
       const highlights = ketcherInstance.editor.highlights.getAll();
       return highlights;
     },

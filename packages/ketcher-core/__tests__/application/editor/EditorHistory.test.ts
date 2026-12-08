@@ -4,6 +4,8 @@ import {
   createRenderersManager,
 } from '../../helpers/dom';
 import { Command } from 'domain/entities/Command';
+import { EditorHistoryAction } from 'application/editor/EditorHistoryAction';
+import { Action } from 'application/editor/actions/action';
 
 describe('EditorHistory', () => {
   let canvas;
@@ -45,6 +47,35 @@ describe('EditorHistory', () => {
     history.update(new Command());
     history.update(new Command());
     expect(history.historyStack.length).toEqual(2);
+  });
+
+  it('returns the previous command only for command history entries', () => {
+    const command = new Command();
+    history.update(command);
+    expect(history.previousCommand).toBe(command);
+
+    const stack = vi.spyOn(history, 'historyStack', 'get');
+    vi.spyOn(history, 'historyPointer', 'get').mockReturnValue(1);
+
+    stack.mockReturnValue([
+      new EditorHistoryAction(
+        () => {},
+        () => {},
+        command,
+      ),
+    ]);
+    expect(history.previousCommand).toBe(command);
+    stack.mockReturnValue([
+      new EditorHistoryAction(
+        () => {},
+        () => {},
+      ),
+    ]);
+    expect(history.previousCommand).toBeUndefined();
+    stack.mockReturnValue([new Action()]);
+    expect(history.previousCommand).toBeUndefined();
+    stack.mockReturnValue([]);
+    expect(history.previousCommand).toBeUndefined();
   });
 
   it('should move pointer when undo/redo methods called', () => {

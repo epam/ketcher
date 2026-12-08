@@ -45,16 +45,15 @@ function assertCustomQueryLength(customQuery: string, context: string): void {
 }
 
 function fromRlabel(rg: number): number[] {
-  const res: number[] = [];
+  const result: number[] = [];
   let rgi;
-  let val;
   for (rgi = 0; rgi < 32; rgi++) {
     if (rg & (1 << rgi)) {
-      val = rgi + 1;
-      res.push(val); // push the string
+      const value = rgi + 1;
+      result.push(value); // push the string
     }
   }
-  return res;
+  return result;
 }
 
 export interface MoleculesSelection {
@@ -69,8 +68,9 @@ export function moleculeToKet(
   const body: Omit<KetMoleculeNode, 'type'> = {
     atoms: [...struct.atoms.values()].map((atom) => {
       // For the monomers we need to serialize leaving groups as usual atom label like H, O, etc
-      if (!monomer && atom.label === 'R#') return rglabelToKet(atom);
-      return atomToKet(atom, monomer);
+      return !monomer && atom.label === 'R#'
+        ? rglabelToKet(atom)
+        : atomToKet(atom, monomer);
     }),
   };
 
@@ -86,7 +86,7 @@ export function moleculeToKet(
 
   const fragment = struct.frags.get(0);
   if (fragment) {
-    ifDef(body, 'stereoFlagPosition', fragment.stereoFlagPosition, null);
+    ifDef(body, 'stereoFlagPosition', fragment.stereoFlagPosition);
     if (fragment.properties) {
       body.properties = fragment.properties;
     }
@@ -131,7 +131,7 @@ function atomToKet(source: Atom, monomer?: BaseMonomer): KetAtomNode {
   ifDef(result, 'cip', source.cip, '');
   ifDef(result, 'selected', source.getInitiallySelected());
   // stereo
-  ifDef(result, 'stereoLabel', source.stereoLabel, null);
+  ifDef(result, 'stereoLabel', source.stereoLabel);
   ifDef(result, 'stereoParity', source.stereoParity, 0);
   // query
   ifDef(result, 'ringBondCount', source.ringBondCount, 0);
@@ -167,10 +167,10 @@ function rglabelToKet(source: Atom): KetRgLabelNode {
   ifDef(result, 'location', [position.x, position.y, position.z]);
   ifDef(result, 'attachmentPoints', source.attachmentPoints, 0);
 
-  const refsToRGroups = fromRlabel(source.rglabel ?? 0).map(
+  const referencesToRGroups = fromRlabel(source.rglabel ?? 0).map(
     (rgnumber) => `rg-${rgnumber}`,
   );
-  ifDef(result, '$refs', refsToRGroups);
+  ifDef(result, '$refs', referencesToRGroups);
   ifDef(result, 'selected', source.getInitiallySelected());
 
   return result;
@@ -218,7 +218,7 @@ function sgroupToKet(struct: Struct, source: SGroup): KetSGroupNode {
       ifDef(
         result,
         'subtype',
-        source.data.subtype ? source.data.subtype.toUpperCase() : null,
+        source.data.subtype ? source.data.subtype.toUpperCase() : undefined,
       );
       ifDef(
         result,
@@ -252,8 +252,9 @@ function sgroupToKet(struct: Struct, source: SGroup): KetSGroupNode {
     }
     case 'GEN':
     case 'queryComponent':
-    default:
+    default: {
       break;
+    }
   }
 
   return result;

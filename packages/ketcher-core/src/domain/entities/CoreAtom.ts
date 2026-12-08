@@ -10,6 +10,8 @@ import { MonomerToAtomBond } from './MonomerToAtomBond';
 import type { AtomCIP } from './types';
 import type { AtomList } from 'domain/entities/atomList';
 import type { AtomQueryProperties } from 'domain/entities/atom';
+import { isGenericAtom } from 'domain/helpers/isGenericAtom';
+import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
 
 export enum AtomRadical {
   None,
@@ -33,11 +35,18 @@ export interface AtomProperties {
   hCount?: number;
   implicitHCount?: number | null;
   queryProperties?: AtomQueryProperties;
+  rglabel?: number | null;
 }
 
 export class Atom extends DrawingEntity {
   public bonds: Array<Bond | MonomerToAtomBond> = [];
   public renderer: AtomRenderer | undefined = undefined;
+  // The R-group attachment point this atom hosts, if any - kept in sync by
+  // `DrawingEntitiesManager` (which owns `rgroupAttachmentPoints`) the same
+  // way it maintains `bonds` via `addBond`/`deleteBond`, so renderers can
+  // read it directly off the atom instead of reaching into the editor to
+  // search the model for it.
+  public rgroupAttachmentPoint?: RGroupAttachmentPointDrawingEntity;
 
   constructor(
     position: Vec2,
@@ -57,25 +66,28 @@ export class Atom extends DrawingEntity {
         connectionsAmount += 1;
       } else {
         switch (bond.type) {
-          case BondType.Single:
+          case BondType.Single: {
             connectionsAmount += 1;
             break;
-          case BondType.Double:
+          }
+          case BondType.Double: {
             connectionsAmount += 2;
             break;
-          case BondType.Triple:
+          }
+          case BondType.Triple: {
             connectionsAmount += 3;
             break;
+          }
           case BondType.Dative:
-          case BondType.Hydrogen:
+          case BondType.Hydrogen: {
             break;
-          case BondType.Aromatic:
-            if (this.bonds.length === 1) {
-              return -1;
-            }
-            return this.bonds.length;
-          default:
+          }
+          case BondType.Aromatic: {
+            return this.bonds.length === 1 ? -1 : this.bonds.length;
+          }
+          default: {
             return -1;
+          }
         }
       }
     }
@@ -86,12 +98,15 @@ export class Atom extends DrawingEntity {
   private get radicalAmount() {
     switch (this.properties.radical) {
       case AtomRadical.Single:
-      case AtomRadical.Triplet:
+      case AtomRadical.Triplet: {
         return 2;
-      case AtomRadical.Doublet:
+      }
+      case AtomRadical.Doublet: {
         return 1;
-      default:
+      }
+      default: {
         return 0;
+      }
     }
   }
 
@@ -174,6 +189,16 @@ export class Atom extends DrawingEntity {
     this.bonds = this.bonds.filter((bond) => bond.id !== bondId);
   }
 
+  public setRGroupAttachmentPoint(
+    rgroupAttachmentPoint: RGroupAttachmentPointDrawingEntity,
+  ) {
+    this.rgroupAttachmentPoint = rgroupAttachmentPoint;
+  }
+
+  public clearRGroupAttachmentPoint() {
+    this.rgroupAttachmentPoint = undefined;
+  }
+
   public setRenderer(renderer: AtomRenderer) {
     this.renderer = renderer;
     super.setBaseRenderer(renderer as BaseRenderer);
@@ -226,6 +251,13 @@ export class Atom extends DrawingEntity {
     );
   }
 
+  // Atom lists and generic atoms (A, Q, X, …) match several elements, so they
+  // have no implicit hydrogens and no bad valence, the same as `Atom.isQuery`
+  // in molecules mode.
+  public get isQueryAtom() {
+    return Boolean(this.properties.atomList) || isGenericAtom(this.label);
+  }
+
   public get hasBadValence() {
     const { hydrogenAmount } = this.calculateValence();
     return hydrogenAmount < 0;
@@ -236,6 +268,15 @@ export class Atom extends DrawingEntity {
   }
 
   calculateValence() {
+    if (this.isQueryAtom) {
+      return {
+        valence: this.hasExplicitValence
+          ? (this.properties.explicitValence as number)
+          : this.calculateConnections(),
+        hydrogenAmount: 0,
+      };
+    }
+
     if (this.hasQueryProperties) {
       return {
         valence: this.calculateConnections(),

@@ -39,7 +39,7 @@ Splits records on the record separator, parses each MOL block via the MOL serial
 A formatter exposes async methods to get a string from a structure and a structure from a string. A factory chooses the implementation per format:
 
 - **KET** → local KET formatter.
-- **MOL V2000** → the server formatter. A structure over the V2000 limit of 999 atoms or bonds is sent in auto mode, which writes V3000. When the Open dialog asks for it, a molfile that Indigo rejects is retried once without its first line and once with an empty line added, because pasted molfiles often gain or lose the header line.
+- **MOL V2000** → the server formatter. A structure over the V2000 limit of 999 atoms or bonds is sent in auto mode, which writes V3000. The text is sent as it is: a molfile that lost its first line or gained an empty line on top is rejected by Indigo and not repaired.
 - **Everything else** (V3000, SMILES/SMARTS variants, RXN, InChI, CML, CDX/CDXML, SDF, FASTA, sequence, IDT, HELM, BILN, AxoLabs, …) → the server formatter (Indigo).
 
 So only **KET** is local; all other formats require Indigo.

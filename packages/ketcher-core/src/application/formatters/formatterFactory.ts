@@ -24,7 +24,6 @@ import type { StructService, StructServiceOptions } from 'domain/services';
 import type { Struct } from 'domain/entities/struct';
 import { KetFormatter } from './ketFormatter';
 import { ServerFormatter } from './serverFormatter';
-import { MolfileHeaderRecoveryFormatter } from './molfileHeaderRecoveryFormatter';
 import { isMolfileV2000LimitExceeded } from './constants';
 
 export class FormatterFactory {
@@ -34,25 +33,20 @@ export class FormatterFactory {
     this.#structService = structService;
   }
 
-  private separateOptions(options?: FormatterFactoryOptions): {
-    shouldRecoverHeader: boolean;
-    structServiceOptions: Partial<StructServiceOptions>;
-  } {
+  private separateOptions(
+    options?: FormatterFactoryOptions,
+  ): Partial<StructServiceOptions> {
     if (!options) {
-      return { shouldRecoverHeader: false, structServiceOptions: {} };
+      return {};
     }
 
-    const { badHeaderRecover, ignoreChiralFlag, ...structServiceOptions } =
-      options;
+    const { ignoreChiralFlag, ...structServiceOptions } = options;
 
     if (typeof ignoreChiralFlag === 'boolean') {
       structServiceOptions['ignore-no-chiral-flag'] = ignoreChiralFlag;
     }
 
-    return {
-      shouldRecoverHeader: badHeaderRecover === true,
-      structServiceOptions,
-    };
+    return structServiceOptions;
   }
 
   create(
@@ -60,8 +54,7 @@ export class FormatterFactory {
     options?: FormatterFactoryOptions,
     struct?: Struct,
   ): StructFormatter {
-    const { shouldRecoverHeader, structServiceOptions } =
-      this.separateOptions(options);
+    const structServiceOptions = this.separateOptions(options);
 
     let formatter: StructFormatter;
 
@@ -76,15 +69,12 @@ export class FormatterFactory {
         // hold it, auto mode makes Indigo write V3000
         const isOversized =
           struct !== undefined && isMolfileV2000LimitExceeded(struct);
-        const serverFormatter = new ServerFormatter(
+        formatter = new ServerFormatter(
           this.#structService,
           new KetSerializer(),
           isOversized ? SupportedFormat.molAuto : format,
           structServiceOptions,
         );
-        formatter = shouldRecoverHeader
-          ? new MolfileHeaderRecoveryFormatter(serverFormatter)
-          : serverFormatter;
         break;
       }
 

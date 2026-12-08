@@ -300,8 +300,19 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
     void (async () => {
       const res = await this.changeType(
         this.isRxn ? SupportedFormat.rxn : SupportedFormat.mol,
+        { silent: true },
       );
-      if (res instanceof Error) this.setState({ disableControls: true });
+      if (!(res instanceof Error)) return;
+      // The default format cannot hold this structure (for example an
+      // unresolved or ambiguous monomer). Open on KET, so that the error does
+      // not stand between the user and the other formats.
+      const { formState } = this.props;
+      this.props.onResetForm({
+        ...formState,
+        result: { ...formState.result, format: SupportedFormat.ket },
+      });
+      const ketRes = await this.changeType(SupportedFormat.ket);
+      if (ketRes instanceof Error) this.setState({ disableControls: true });
     })();
   }
 
@@ -320,6 +331,7 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
 
   changeType = async (
     type: SupportedFormat | OutputFormatType,
+    { silent = false }: { silent?: boolean } = {},
   ): Promise<Error | void> => {
     const { struct, server, options, formState, ignoreChiralFlag } = this.props;
 
@@ -396,8 +408,10 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
           structStr,
         });
       } catch (e) {
-        errorHandler((e as Error).message);
-        this.props.onResetForm(formState);
+        if (!silent) {
+          errorHandler((e as Error).message);
+          this.props.onResetForm(formState);
+        }
         result = e as Error;
       } finally {
         this.setState({

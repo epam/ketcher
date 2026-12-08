@@ -53,6 +53,13 @@ const ChevronIcon = ({ className }) => (
 // Safari reports `position: fixed` boxes shifted by the visual viewport offset
 // when the page is zoomed, which displaces the MUI menu from its anchor.
 const measureFixedOriginShift = () => {
+    const { visualViewport } = window;
+    if(visualViewport) {
+        const { offsetLeft : left, offsetTop: top } = visualViewport;
+        return left || top ? { left, top } : undefined;
+    }
+    const probe = document.createElement('div');
+    ....
   const probe = document.createElement('div');
   probe.style.cssText =
     'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none';

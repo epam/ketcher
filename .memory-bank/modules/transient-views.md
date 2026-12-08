@@ -27,7 +27,7 @@ Rendering is **pull-based**:
 2. **`update()`** clears both layers, then re-runs every active view's `show` into its chosen layer (top or default), invokes each `onShow`, and re-raises the top layer.
 3. Paired **`showX` / `hideX`** methods register or remove a view; **both require a following `update()`** to take visual effect. `clear()` removes all views.
 
-Layer updates remove direct children rather than recursively removing every descendant, so a retained structure-preview subtree can be reattached intact. Tools are destroyed before their replacements are constructed, preventing the outgoing tool from clearing the incoming preview. Placement removes the preview before rendering live entities, so renderer descendant queries cannot accidentally match preview monomers.
+Layer updates remove direct children rather than recursively removing every descendant, so a retained structure-preview subtree can be reattached intact. New tools are constructed before old tools are destroyed, so the outgoing tool's `destroy()` cannot clear a preview already registered by its successor — the `preview !== this.structurePreview` guard in `hideStructurePreview` enforces this. Placement removes the preview before rendering live entities, so renderer descendant queries cannot accidentally match preview monomers.
 
 `CoreEditor.cancelPaste()` cancels clipboard work and the placement tool before layout or document changes. `BaseMode` uses an abort signal across clipboard reads, text extraction, and conversion; cancelled requests cannot create a preview or report stale errors. Clearing an old request never clears the controller for a newer request.
 

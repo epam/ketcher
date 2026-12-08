@@ -2614,7 +2614,7 @@ export class CoreEditor {
   }
 
   public onSelectHistory(name: HistoryOperationType) {
-    this.mode.cancelPaste();
+    this.cancelPaste();
     this.tool?.cancel?.();
     const history = EditorHistory.getInstance(this);
     if (name === 'undo') {
@@ -3258,7 +3258,7 @@ export class CoreEditor {
   }
 
   public destroy() {
-    this.mode.cancelPaste();
+    this.cancelPaste();
     if (isBaseTool(this.selectedTool)) {
       this.selectedTool.destroy();
     }

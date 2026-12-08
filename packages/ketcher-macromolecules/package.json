@@ -87,7 +87,6 @@
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "autoprefixer": "^10.5.4",
-    "vitest-mock-extended": "^6.0.1",
     "cross-env": "^7.0.3",
     "dotenv": "^10.0.0",
     "eslint": "10.15.0",
@@ -105,7 +104,8 @@
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
     "vite-plugin-svgr": "^4.5.0",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "vitest-mock-extended": "^6.0.1"
   },
   "files": [
     "dist"

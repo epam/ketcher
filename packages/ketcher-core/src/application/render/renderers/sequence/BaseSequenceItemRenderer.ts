@@ -486,7 +486,6 @@ export abstract class BaseSequenceItemRenderer extends BaseSequenceRenderer {
     );
   }
 
-  // in snake/flex layout mode is represented as % in hexagon
   private get currentNodeNearBreakingNode() {
     return this.nodeRenderMetadata?.isNearBreakingNode ?? false;
   }

@@ -4571,10 +4571,7 @@ export class DrawingEntitiesManager {
     });
     // Long sequences stay in Sequence mode, so generating snake coordinates
     // would add substantial work without changing their visible layout.
-    if (
-      editor.mode.modeName !== 'sequence-layout-mode' ||
-      !isLongSequenceMonomerCount(this.monomers.size)
-    ) {
+    if (!editor.isSequenceMode || !editor.isLongSequence) {
       command.merge(this.applySnakeLayout(true, true));
     }
 

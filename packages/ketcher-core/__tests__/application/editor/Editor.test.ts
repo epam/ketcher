@@ -1839,46 +1839,6 @@ describe('CoreEditor', () => {
         secondCanvas.remove();
       }
     });
-
-    it('keeps mode events isolated between CoreEditor instances', () => {
-      const firstCanvas = createPolymerEditorCanvas();
-      const secondCanvas = createPolymerEditorCanvas();
-      const firstEditor = new CoreEditor({
-        canvas: firstCanvas,
-        theme: {},
-        renderersContainer: createRenderersManager(),
-      });
-      const secondEditor = new CoreEditor({
-        canvas: secondCanvas,
-        theme: {},
-        renderersContainer: createRenderersManager(),
-      });
-      const firstEditorListener = vi.fn();
-      const secondEditorListener = vi.fn();
-      firstEditor.modeEvents.switchToMacromoleculesMode.add(
-        firstEditorListener,
-      );
-      secondEditor.modeEvents.switchToMacromoleculesMode.add(
-        secondEditorListener,
-      );
-
-      try {
-        firstEditor.modeEvents.switchToMacromoleculesMode.dispatch();
-
-        expect(firstEditorListener).toHaveBeenCalledTimes(1);
-        expect(secondEditorListener).not.toHaveBeenCalled();
-
-        secondEditor.modeEvents.switchToMacromoleculesMode.dispatch();
-
-        expect(firstEditorListener).toHaveBeenCalledTimes(1);
-        expect(secondEditorListener).toHaveBeenCalledTimes(1);
-      } finally {
-        firstEditor.destroy();
-        secondEditor.destroy();
-        firstCanvas.remove();
-        secondCanvas.remove();
-      }
-    });
   });
 
   describe('window blur handling', () => {

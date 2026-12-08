@@ -51,7 +51,6 @@ import type { Loop } from '../view-model/Loop';
 import type { DeepPartial } from 'types';
 import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import { SGroupRenderer } from 'application/render/renderers/SGroupRenderer';
-import { isLongSequenceMonomerCount } from 'domain/constants';
 import type { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
 import { RGroupRenderer } from 'application/render/renderers/RGroupRenderer';
 import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
@@ -381,8 +380,7 @@ export class RenderersManager {
     ];
     const editor = provideEditorInstance();
     const shouldSkipRendererCreation =
-      editor.mode.modeName === 'sequence-layout-mode' &&
-      isLongSequenceMonomerCount(editor.drawingEntitiesManager.monomers.size);
+      editor.isSequenceMode && editor.isLongSequence;
 
     if (shouldSkipRendererCreation) {
       if (this.shouldDeferPolymerBondEndpointRedraws) {

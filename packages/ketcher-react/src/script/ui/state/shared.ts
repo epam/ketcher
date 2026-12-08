@@ -19,13 +19,12 @@ import {
   type Editor,
   type CoreEditor,
   FormatterFactory,
-  type ChemicalMimeType,
+  ChemicalMimeType,
   SGroup,
   identifyStructFormat,
   isMolfileWithQueryFeatures,
   SupportedFormat,
   isLongSequenceMonomerCount,
-  macromoleculesFilesInputFormats,
   ketcherProvider,
   withEditorInstance,
   parseAndAddMacromoleculesOnCanvas,
@@ -82,14 +81,11 @@ export function isLongSequenceFasta(struct: string): boolean {
 export function getFastaSequenceInputFormat(struct: string): ChemicalMimeType {
   const sequence = getFastaSequence(struct);
   if (!isNucleotideFasta(sequence)) {
-    return macromoleculesFilesInputFormats.fasta.peptide as ChemicalMimeType;
+    return ChemicalMimeType.PeptideFasta;
   }
 
-  const sequenceType =
-    /U/i.test(sequence) && !/T/i.test(sequence) ? 'rna' : 'dna';
-  return macromoleculesFilesInputFormats.fasta[
-    sequenceType
-  ] as ChemicalMimeType;
+  const isRna = /U/i.test(sequence) && !/T/i.test(sequence);
+  return isRna ? ChemicalMimeType.RNAFasta : ChemicalMimeType.DNAFasta;
 }
 
 function getFastaSequence(struct: string): string {

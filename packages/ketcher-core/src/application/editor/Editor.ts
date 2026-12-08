@@ -2320,8 +2320,7 @@ export class CoreEditor {
 
     modelChanges.setUndoOperationsByPriority();
     const isLongSequenceInSequenceMode =
-      this.mode.modeName === 'sequence-layout-mode' &&
-      isLongSequenceMonomerCount(this.drawingEntitiesManager.monomers.size);
+      this.isSequenceMode && this.isLongSequence;
     this.renderersContainer.update(modelChanges, isLongSequenceInSequenceMode);
     history.update(modelChanges);
     if (!isLongSequenceInSequenceMode) {

@@ -599,9 +599,9 @@ export class Ketcher {
 
         if (options?.needZoom !== false) {
           withEditorInstance(macromoleculesEditor, () => {
-            macromoleculesEditor?.zoomToStructuresIfNeeded();
-            if (!macromoleculesEditor?.isLongSequence) {
-              macromoleculesEditor?.mode.initialize();
+            macromoleculesEditor.zoomToStructuresIfNeeded();
+            if (!macromoleculesEditor.isLongSequence) {
+              macromoleculesEditor.mode.initialize();
             }
           });
         }

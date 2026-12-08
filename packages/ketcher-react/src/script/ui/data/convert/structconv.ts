@@ -588,8 +588,15 @@ export function toSgroup(sgroup: SGroupFormData) {
     };
   }
 
-  // nextComponentOrder is a parameter of the dialog, not a property.
-  const { type, radiobuttons, nextComponentOrder: _unused, ...props } = sgroup;
+  // Only a component keeps an order. nextComponentOrder is a parameter of the
+  // dialog, not a property.
+  const {
+    type,
+    radiobuttons,
+    componentOrder: _componentOrder,
+    nextComponentOrder: _nextComponentOrder,
+    ...props
+  } = sgroup;
   const attrs = { ...props };
 
   const absolute = 'absolute';

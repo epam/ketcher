@@ -81,4 +81,10 @@ describe('component S-groups in the S-group dialog', () => {
       toSgroup({ type: 'MUL', mul: 2, nextComponentOrder: 4 }).attrs,
     ).not.toHaveProperty('nextComponentOrder');
   });
+
+  it('drops the order when a component is changed to another type', () => {
+    expect(
+      toSgroup({ type: 'MUL', mul: 2, componentOrder: 3 }).attrs,
+    ).not.toHaveProperty('componentOrder');
+  });
 });

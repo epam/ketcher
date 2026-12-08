@@ -231,12 +231,6 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     return this.bodyElement;
   }
 
-  private getCellConnection(cell: Cell): Connection {
-    return cell.connections.find((connection: Connection): boolean => {
-      return connection.polymerBond === this.polymerBond;
-    }) as Connection;
-  }
-
   private isStraightVerticalConnection(
     cells: Cell[],
     isVerticalConnection: boolean,
@@ -292,7 +286,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   } {
     const lastCell = cells.at(-1) as Cell;
     const firstCell = cells[0];
-    const lastCellConnection = this.getCellConnection(lastCell);
+    const lastCellConnection = this.getPolymerBondConnection(lastCell);
     const lastCellBeforeEndpoint =
       cells
         .slice(0, -1)
@@ -310,7 +304,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     this.sideConnectionBondTurnPoint = undefined;
 
     const firstCell = cells[0];
-    const firstCellConnection = this.getCellConnection(firstCell);
+    const firstCellConnection = this.getPolymerBondConnection(firstCell);
     const isVerticalConnection = firstCellConnection.isVertical;
     const isStraightVerticalConnection = this.isStraightVerticalConnection(
       cells,

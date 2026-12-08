@@ -1,19 +1,20 @@
-import type { CoreEditor } from 'application/editor';
-import {
-  resetEditorInstance,
-  setEditorInstance,
-} from 'application/editor/editorSingleton';
+import { CoreEditor } from 'application/editor';
+import { resetEditorInstance } from 'application/editor/editorSingleton';
 import { SnakeModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/SnakeModePolymerBondRenderer';
+import { CanvasMatrix } from 'domain/entities/canvas-matrix/CanvasMatrix';
 import { Cell } from 'domain/entities/canvas-matrix/Cell';
 import { Connection } from 'domain/entities/canvas-matrix/Connection';
+import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
 import { MonomerSequenceNode } from 'domain/entities/MonomerSequenceNode';
-import { PolymerBond } from 'domain/entities/PolymerBond';
 import { AttachmentPointName } from 'domain/types';
 import { select } from 'd3';
 import { vi } from 'vitest';
 import type { FlexModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/FlexModePolymerBondRenderer';
+import {
+  createPolymerEditorCanvas,
+  createRenderersManager,
+} from '../../../helpers/dom';
 import { SideChainConnectionBondRendererUtility } from 'application/render/renderers/PolymerBondRenderer/SideChainConnectionBondRendererUtility';
-import { createPolymerEditorCanvas } from '../../../helpers/dom';
 import { getFinishedPolymerBond } from '../../../mock-data';
 
 type FlexModeOrSnakeModePolymerBondRenderer =
@@ -40,11 +41,13 @@ describe('Polymer Bond Renderer', () => {
 
   it('follows local cell rows when routing side-connection corners', () => {
     const canvas = createPolymerEditorCanvas();
-    const polymerBondToCells = new Map<PolymerBond, Cell[]>();
-    setEditorInstance({
-      mode: { modeName: 'snake-layout-mode' },
-      drawingEntitiesManager: { canvasMatrix: { polymerBondToCells } },
-    } as unknown as CoreEditor);
+    const editor = new CoreEditor({
+      canvas,
+      theme: {},
+      renderersContainer: createRenderersManager(),
+    });
+    const canvasMatrix = new CanvasMatrix(ChainsCollection.fromMonomers([]));
+    editor.drawingEntitiesManager.canvasMatrix = canvasMatrix;
 
     const polymerBond = getFinishedPolymerBond(22.25, 1.25, 35.65, 2.525);
     const firstMonomer = polymerBond.firstMonomer;
@@ -90,7 +93,7 @@ describe('Polymer Bond Renderer', () => {
         secondMonomer,
       ),
     ];
-    polymerBondToCells.set(polymerBond, cells);
+    canvasMatrix.polymerBondToCells.set(polymerBond, cells);
 
     const renderer = new SnakeModePolymerBondRenderer(polymerBond);
     const path = renderer.appendBond(select(canvas).append('g'));

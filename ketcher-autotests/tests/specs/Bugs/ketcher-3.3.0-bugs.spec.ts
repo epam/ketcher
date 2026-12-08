@@ -5,6 +5,7 @@ import { Page, test, expect } from '@fixtures';
 import {
   takeEditorScreenshot,
   pasteFromClipboardAndAddToMacromoleculesCanvas,
+  copyContentToClipboard,
   MacroFileType,
   clickInTheMiddleOfTheCanvas,
   takeMonomerLibraryScreenshot,
@@ -73,11 +74,21 @@ test.describe('Ketcher bugs in 3.3.0', () => {
     );
     await selectAllStructuresOnCanvas(page);
     const anySymbol = getSymbolLocator(page, {}).first();
-    await ContextMenu(page, anySymbol).open();
-    await takeEditorScreenshot(page, {
-      hideMonomerPreview: true,
-      hideMacromoleculeEditorScrollBars: true,
-    });
+    const contextMenu = ContextMenu(page, anySymbol);
+    // The import dialog does not populate the browser clipboard.
+    await copyContentToClipboard(page, 'PEPTIDE1{A.G.C}$$$$');
+    try {
+      await contextMenu.open();
+      await expect(
+        contextMenu.getOptionLocator(SequenceSymbolOption.Paste),
+      ).toBeEnabled();
+      await takeEditorScreenshot(page, {
+        hideMonomerPreview: true,
+        hideMacromoleculeEditorScrollBars: true,
+      });
+    } finally {
+      await copyContentToClipboard(page, '');
+    }
   });
 
   test('Case 2: Check correct name for sugar in the library for fR', async ({

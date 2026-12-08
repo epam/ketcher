@@ -92,7 +92,7 @@ exports[`Save modal > renders correctly 1`] = `
                   </label>
                 </div>
                 <div
-                  class="MuiFormControl-root e1mrd8ci2 e10m00l60 css-s28b7q-MuiFormControl-root-StyledFormControl-StyledDropdown"
+                  class="MuiFormControl-root e1mrd8ci2 eastnt70 css-s28b7q-MuiFormControl-root-StyledFormControl-StyledDropdown"
                 >
                   <label
                     for="fileformat"
@@ -100,7 +100,7 @@ exports[`Save modal > renders correctly 1`] = `
                     File format:
                   </label>
                   <div
-                    class="MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-fullWidth MuiInputBase-formControl e10m00l61 css-1o09dki-MuiInputBase-root-MuiOutlinedInput-root-MuiSelect-root-DropDownSelect"
+                    class="MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-fullWidth MuiInputBase-formControl eastnt71 css-1o09dki-MuiInputBase-root-MuiOutlinedInput-root-MuiSelect-root-DropDownSelect"
                     data-testid="file-format-list"
                   >
                     <div

@@ -72,6 +72,7 @@ The system SHALL ensure that results are shown immediately and the chosen check 
 - Formats differ in expressiveness; e.g. reaction/multi-step/multi-tailed features degrade in non-KET formats (see [reactions](./reactions.md)).
 - InChIKey, PNG, and SVG are effectively export-only representations.
 - A structure with an unresolved or an ambiguous monomer cannot be saved as Molfile or SDF: Indigo does not write these monomers.
+- A file with an S-group of a type the editor does not support (for example a formulation or a component group in a Molfile) opens only after a confirmation, and without that group.
 - IDT and AxoLabs encode modifications in vendor-specific ways.
 
 ## Related

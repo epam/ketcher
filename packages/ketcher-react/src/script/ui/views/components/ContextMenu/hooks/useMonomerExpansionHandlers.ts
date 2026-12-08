@@ -31,11 +31,6 @@ export const canExpandMonomer = (functionalGroup: FunctionalGroup) => {
 
 const GAP_BETWEEN_EXPANDED_STRUCTURES = 1;
 
-/**
- * Expanding only moves structures bonded to a monomer, so unbonded monomers
- * that sat close together overlap once expanded. Moves each overlapping
- * structure down below the ones above it.
- */
 const fromExpandedStructuresSeparation = (
   restruct: ReStruct,
   sGroupIds: number[],
@@ -51,16 +46,13 @@ const fromExpandedStructuresSeparation = (
       return;
     }
 
-    const atomIds: number[] = [];
-    const queue = [startAtomId];
+    const atomIds = [startAtomId];
     visitedAtomIds.add(startAtomId);
-    while (queue.length > 0) {
-      const atomId = queue.shift() as number;
-      atomIds.push(atomId);
+    for (const atomId of atomIds) {
       struct.atomGetNeighbors(atomId)?.forEach(({ aid }) => {
         if (!visitedAtomIds.has(aid)) {
           visitedAtomIds.add(aid);
-          queue.push(aid);
+          atomIds.push(aid);
         }
       });
     }

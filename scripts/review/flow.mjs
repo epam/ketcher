@@ -10,6 +10,7 @@ import { panelFiles, pickPanel } from '../review-panel.mjs';
 import {
   DUPLICATES_ROLE,
   LINKED_ISSUE_ROLE,
+  MAX_INLINE_COMMENTS,
   VERIFIER_ROLE,
 } from './config.mjs';
 import { runDeepening } from './deepen.mjs';
@@ -54,6 +55,9 @@ import { runLinkedIssue, runVerification } from './verify.mjs';
  * @property {Models} models
  * @property {string} authMode
  * @property {boolean} dryRun print instead of posting, change no label
+ * @property {boolean} [local] a review outside the rounds, for /review-pr:
+ *   the whole pull request whatever the earlier rounds reviewed, every
+ *   finding in the brief, no marker, and nothing posted
  * @property {LensFinding[]} [savedFindings] finder output of an earlier run
  * @property {typeof import('./runner.mjs').runModel} [run] replaced in tests
  * @property {(text: string) => void} [print] where a dry run writes
@@ -413,17 +417,17 @@ function missingResult(results) {
  */
 export class NoResultError extends Error {
   /**
-   * @param {number} round
+   * @param {number | undefined} round undefined for a local review, which
+   *   has no round and no label
    * @param {string} why from missingResult
    * @param {string[]} reasons the reasons of the failed passes, safe to log
    */
   constructor(round, why, reasons) {
-    super(
-      [
-        `Round ${round} has no result: ${why}. It posted no brief and is not counted, and the review label stays on the pull request. Take the label off and add it again to run the round once more.`,
-        `Reasons: ${unique(reasons).join('; ')}`,
-      ].join('\n'),
-    );
+    const what =
+      round === undefined
+        ? `The local review has no result: ${why}. Nothing was written; run it again once the reason is fixed.`
+        : `Round ${round} has no result: ${why}. It posted no brief and is not counted, and the review label stays on the pull request. Take the label off and add it again to run the round once more.`;
+    super([what, `Reasons: ${unique(reasons).join('; ')}`].join('\n'));
     this.name = 'NoResultError';
   }
 }
@@ -455,7 +459,13 @@ function logFailedPasses({ warn, env = process.env }, failed) {
  * @param {ModelResults} results
  */
 async function roundOutput(options, pr, input, results) {
-  const split = splitForPosting(results.confirmed, input.diff.reviewed);
+  // A local review posts no inline comment, so every finding goes in the
+  // brief, which is the one comment a person can post by hand.
+  const split = splitForPosting(
+    results.confirmed,
+    input.diff.reviewed,
+    options.local ? 0 : MAX_INLINE_COMMENTS,
+  );
   const posted = unique([
     ...input.plan.posted,
     ...fingerprints(results.confirmed),
@@ -466,6 +476,7 @@ async function roundOutput(options, pr, input, results) {
   /** @type {import('./format.mjs').BriefInput} */
   const briefInput = {
     state: { round: input.plan.round, head: pr.headSha, posted },
+    local: options.local,
     source,
     range: input.range,
     linkedIssue: results.linked.answer,
@@ -495,23 +506,25 @@ async function roundOutput(options, pr, input, results) {
 }
 
 /**
- * Posts the round, or prints it on a dry run. The brief is written after the
- * inline review, so that it can name a review GitHub refused and carry the
- * findings that got no inline comment.
+ * Posts the round, or prints it on a dry run, and keeps the brief in the
+ * log. The brief is written after the inline review, so that it can name a
+ * review GitHub refused and carry the findings that got no inline comment.
  * @param {ReviewOptions} options
  * @param {PullRequest} pr
  * @param {{ comments: { path: string, line: number, body: string }[], briefText: (inlineFailure?: string) => string }} output
  */
-async function publish({ github, prNumber, dryRun, print }, pr, output) {
+async function publish({ github, prNumber, dryRun, print, log }, pr, output) {
   if (dryRun) {
     for (const comment of output.comments) {
       print(`--- ${comment.path}:${comment.line}\n${comment.body}\n`);
     }
-    print(output.briefText());
+    log.brief = output.briefText();
+    print(log.brief);
     return;
   }
   const failure = await postInline(github, prNumber, pr, output);
-  await github.postComment(prNumber, output.briefText(failure));
+  log.brief = output.briefText(failure);
+  await github.postComment(prNumber, log.brief);
 }
 
 /** @typedef {{ error: string, findings: MergedFinding[] }} InlineFailure */
@@ -620,7 +633,11 @@ function roundLog(input, results, models) {
  */
 async function reviewRound(options, pr) {
   const { github, prNumber, models, log } = options;
-  const plan = nextRound(latestState(await github.comments(prNumber)));
+  // A local review reads no round state: it is not one of the rounds.
+  const previous = options.local
+    ? undefined
+    : latestState(await github.comments(prNumber));
+  const plan = nextRound(previous);
   Object.assign(log, {
     pr: prNumber,
     head: pr.headSha,
@@ -643,7 +660,11 @@ async function reviewRound(options, pr) {
   const missing = missingResult(results);
   if (missing) {
     log.noResult = missing;
-    throw new NoResultError(plan.round, missing, reasons);
+    throw new NoResultError(
+      options.local ? undefined : plan.round,
+      missing,
+      reasons,
+    );
   }
   const output = await roundOutput(options, pr, input, results);
   await publish(options, pr, output);
@@ -679,6 +700,8 @@ export async function runReview(options) {
   const log = options.log ?? {};
   const settings = {
     ...options,
+    // A local review never writes to GitHub, whatever dryRun says.
+    dryRun: options.dryRun || Boolean(options.local),
     print: options.print ?? console.log,
     warn: options.warn ?? console.warn,
     log,

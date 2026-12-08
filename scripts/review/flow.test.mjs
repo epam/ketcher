@@ -177,6 +177,7 @@ const roundOptions = ({
   github,
   run,
   dryRun = false,
+  local,
   print,
   warn = () => {},
   env = {},
@@ -189,6 +190,7 @@ const roundOptions = ({
   models: { finder: MODEL, verifier: MODEL, strong: 'claude-opus-5-5' },
   authMode: 'oauth',
   dryRun,
+  local,
   run,
   print,
   warn,
@@ -336,6 +338,47 @@ test('a dry run prints the round and writes nothing to GitHub', async () => {
   assert.deepEqual(writes, []);
   assert.ok(printed.some((text) => text.startsWith(`--- ${FILE}:2`)));
   assert.ok(printed.some((text) => text.includes('round 1 of 3')));
+});
+
+test('a local review ignores the earlier rounds, puts every finding in the brief and writes nothing', async () => {
+  const posted = fingerprint({
+    file: FILE,
+    id: 'none',
+    claim: FINDING.claim,
+  });
+  const comments = [
+    earlierBrief({ round: 3, head: PREVIOUS_HEAD, posted: [posted] }),
+  ];
+  const { github, writes, diffs } = fakeGitHub({ comments });
+  const { run } = fakeRunner({ correctness: [FINDING] });
+  const printed = [];
+  const log = await review({
+    github,
+    run,
+    local: true,
+    print: (text) => printed.push(text),
+  });
+
+  assert.deepEqual(writes, []);
+  assert.equal(log.round, 1);
+  assert.deepEqual(diffs[0], [BASE, HEAD]);
+  assert.deepEqual(printed, [log.brief]);
+  assert.equal(readMarker(log.brief), undefined);
+  assert.match(log.brief, /local run/);
+  assert.ok(log.brief.includes(FINDING.claim));
+});
+
+test('a local review without a result names no round and no label', async () => {
+  const { github, writes } = fakeGitHub();
+  const { run } = fakeRunner({}, { fail: () => LOGGED_OUT });
+  await assert.rejects(
+    review({ github, run, local: true }),
+    (error) =>
+      /^The local review has no result/.test(error.message) &&
+      !error.message.includes('label') &&
+      error.message.includes(LOGGED_OUT),
+  );
+  assert.deepEqual(writes, []);
 });
 
 test('a round in which every model run fails posts nothing, keeps the label and fails with the reason', async () => {

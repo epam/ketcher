@@ -29,6 +29,8 @@ import { writeMarker } from './state.mjs';
  * Everything the brief states.
  * @typedef {object} BriefInput
  * @property {import('./state.mjs').ReviewState} state written as the marker
+ * @property {boolean} [local] a local review: no marker, no round, and every
+ *   finding in the brief, since it posts no inline comment
  * @property {{ from: string, kind: 'full' | 'incremental' }} range
  * @property {LinkedIssue | undefined} linkedIssue undefined: no linked issue
  * @property {string | undefined} prType undefined: no PR-type row matches
@@ -383,16 +385,35 @@ export function feedbackAsk(inlineCount, briefCount) {
 }
 
 /**
+ * The first lines of the brief. A round's brief starts with the marker, which
+ * the next round reads its state from. A local review is not a round, so it
+ * has no marker: a person who posts it adds no round, and the hub reads
+ * markers only from its own account anyway.
+ * @param {BriefInput} input
+ * @param {number} maxRounds
+ */
+function briefHead(input, maxRounds) {
+  if (input.local) {
+    return ['## Claude review: local run'];
+  }
+  return [
+    writeMarker(input.state),
+    '',
+    `## Claude review: round ${input.state.round} of ${maxRounds}`,
+  ];
+}
+
+/**
  * The review brief: one top-level comment, with the marker on its first line.
- * The findings it states are numbered across its sections.
+ * The findings it states are numbered across its sections. A local review
+ * has no inline comment, so its findings in the diff stand under `Findings`
+ * instead of over the comment cap.
  * @param {BriefInput} input
  * @param {number} [maxRounds]
  */
 export function brief(input, maxRounds = MAX_ROUNDS) {
   const lines = [
-    writeMarker(input.state),
-    '',
-    `## Claude review: round ${input.state.round} of ${maxRounds}`,
+    ...briefHead(input, maxRounds),
     '',
     linkedIssueLine(input.linkedIssue),
     `**PR type:** ${input.prType ?? 'no PR-type row matches'}.`,
@@ -414,7 +435,7 @@ export function brief(input, maxRounds = MAX_ROUNDS) {
     ...lines,
     ...inlineFailureSection(input),
     ...section(
-      'Over the comment cap',
+      input.local ? 'Findings' : 'Over the comment cap',
       briefLines(input.overflow, firstOverflow, input.source),
     ),
     ...section(

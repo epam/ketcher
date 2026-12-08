@@ -1,21 +1,41 @@
 ---
 name: review-pr
-description: Review a Ketcher pull request with the review lenses its diff needs, and write the verified findings and the review brief.
+description: Review a Ketcher pull request locally with the review hub, the same review CI runs, show the brief, and post it only on approval.
 argument-hint: '<PR number> | REPO: <owner/repo> PR_NUMBER: <N>'
 disable-model-invocation: true
-allowed-tools: Bash(gh pr diff:*),Bash(node scripts/review-panel.mjs:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh issue view:*)
+allowed-tools: Bash(node scripts/review/index.mjs:*),Bash(gh pr comment:*)
 ---
 
 Arguments: $ARGUMENTS
 
-The arguments name the pull request (`PR_NUMBER`) and may name the repository (`REPO`, `epam/ketcher` when absent). Run every `gh` call as `gh <command> <PR_NUMBER> --repo <REPO>`.
+The arguments name the pull request (`PR_NUMBER`) and may name the repository (`REPO`, `epam/ketcher` when absent).
 
-This skill is the local and agent review. In CI the review runs as a workflow in code, the hub in `scripts/review/`, which `claude-review.yml` starts from a review label; this skill posts nothing on its own. Both share the panel script, the lens files and the role prompts, so the two reviews stay close. Every finding follows the [output contract](../../../.memory-bank/review-workflow.md#output-contract).
+This skill runs the review hub in `scripts/review/`, the code that `claude-review.yml` runs in CI, with `--local`. The review itself lives there: panel, passes, verifier, merge, cap and brief are described in [AI review](../../../.memory-bank/review-workflow.md#ai-review). A local review covers the whole pull request whatever CI's rounds reviewed, puts every finding in the brief, adds no round, and writes nothing to GitHub; only step 3 does, on approval.
 
-1. Get the diff with `gh pr diff`.
-2. **Panel.** Run `node scripts/review-panel.mjs --pr <PR_NUMBER> --repo <REPO>` and take the lenses it prints, as [Panel](../review-lenses/SKILL.md#panel) in the review-lenses skill says. With `No lens applies.`, go to step 5. Done when you have the panel.
-3. **First pass, on the diff alone.** Run one review subagent per lens on the panel, in parallel, each with the [review-lenses skill](../review-lenses/SKILL.md) and its lens file. They can read files but not run `gh`, so pass each the diff text, with read-only file tools. Per-tool dispatch melodies, and what to do in a tool without subagents, are in [ROLES.md](../ketcher-flow/roles/ROLES.md) under the reviewer row. Done when every lens on the panel has reported.
-4. **Verify.** Check each finding with the [verifier role](../review-lenses/verifier.md), the one the hub uses: open the cited `file:line`, confirm its failing scenario, and confirm, drop or re-rate the finding. A finding is never verified by the subagent that found it. Done when every finding is confirmed, dropped, or an open question.
-5. **The linked issue.** Read the PR description with `gh pr view`, fetch the issue it links with `gh issue view`, and answer whether the diff fixes it, as the [linked-issue role](../review-lenses/linked-issue.md) sets. With no linked issue, the answer is "no linked issue". The answer goes in the brief.
-6. **Findings.** Every finding goes in the brief, numbered, in the order the output contract sets, with the open questions after them. Each one is a list item `<n>. <location> · <severity and ID> · <claim>`, with `Failing scenario: …` on its own line under it, indented to the item's text, so a reader sees the short claim first and the reason under it. Write every location as a link whose text is the `path:line` code span and whose destination is `https://github.com/<REPO>/blob/<head sha>/<path>#L<line>`, with the head sha from `gh pr view <PR_NUMBER> --repo <REPO> --json headRefOid`: the brief is one comment, so a plain `path:line` leaves the reader to find the line by hand. Done when each one is in the brief.
-7. **The brief.** Write it as [Human review](../../../.memory-bank/review-workflow.md#human-review) sets, even when no finding survives. The brief has no inline comments, so its feedback ask names only the reply `Dismissed <n>: <why>`, as the [feedback loop](../../../.memory-bank/review-workflow.md#feedback-loop-and-rule-life-cycle) says. Show it to the user and post it with `gh pr comment` only on their approval: it is public on the PR.
+1. **Run the hub** from the repository root:
+
+   ```
+   node scripts/review/index.mjs --pr <PR_NUMBER> --repo <REPO> --local
+   ```
+
+   Add `--finder-model claude-opus-5-5 --verifier-model claude-opus-5-5` when the user asks for Opus, as the `Claude Review: Opus` label does in CI. A run takes a few minutes; give the command a 15-minute timeout. Done when it exits: 0 with the brief on stdout and in `review-brief.md`, or 1 with an error (see _Errors_).
+
+2. **Show the brief** to the user as the hub printed it. Do not edit, reorder or add findings: the brief is the hub's output.
+3. **Post** only when the user approves: `gh pr comment <PR_NUMBER> --repo <REPO> --body-file review-brief.md`. It is public on the pull request, posted from the user's account, and does not count as a CI round.
+
+## Preconditions
+
+- `CLAUDE_CODE_OAUTH_TOKEN` in the shell that starts Claude Code: the hub's model runs use `claude -p --safe-mode`, which does not read an interactive login. `claude setup-token` creates one.
+- A GitHub token: `GITHUB_TOKEN` or `GH_TOKEN`, or else a `gh` login (`gh auth status`).
+- The hub's dependencies: `npm install` at the root.
+
+## Errors
+
+| Output                                                                                                                      | Cause and fix                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `Pass without a result: …: run failed (HTTP 401): Not logged in · Please run /login`, then `The local review has no result` | No `CLAUDE_CODE_OAUTH_TOKEN`. Set it and restart Claude Code.                                         |
+| `Pass without a result: …: run failed (HTTP 429)` or a usage-limit message                                                  | The account is out of usage. Run again after its reset.                                               |
+| `ExecaError: Command failed with exit code 1: gh auth token` and `no oauth token found for github.com`                      | No GitHub token. Run `gh auth login`, or set `GITHUB_TOKEN`.                                          |
+| `Pass without a result` lines and a brief                                                                                   | Some passes failed: the brief names each one with its reason. Show it as it is, and say which failed. |
+
+Tell the user the cause and the fix, and do not review the pull request by hand in the hub's place: a hand review is not the review CI runs.

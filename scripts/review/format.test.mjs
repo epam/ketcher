@@ -315,6 +315,33 @@ test('a brief without findings, issue or panel still says so', () => {
   assert.equal(text, fixture('brief-empty.md').trimEnd());
 });
 
+test('a local brief has no marker and no round, and lists every finding', () => {
+  const inDiff = finding({ severity: 'blocker', claim: 'In the diff.' });
+  const outside = finding({ line: 40, claim: 'Outside.' });
+  const split = splitForPosting([inDiff, outside], files, 0);
+  const text = brief({
+    state: { round: 1, head: HEAD, posted: [] },
+    local: true,
+    range: { from: 'b'.repeat(40), kind: 'full' },
+    prType: undefined,
+    panel: ['correctness'],
+    models: ['claude-sonnet-5-5'],
+    findings: [inDiff, outside],
+    overflow: split.overflow,
+    outsideDiff: split.outsideDiff,
+    failedPasses: [],
+    skippedFiles: 0,
+  });
+  assert.equal(readMarker(text), undefined);
+  assert.ok(text.startsWith('## Claude review: local run\n'), text);
+  assert.ok(!/round \d of/.test(text), text);
+  assert.match(text, /### Findings\n\n1\. .* · In the diff\.$/m);
+  assert.ok(!text.includes('Over the comment cap'), text);
+  assert.match(text, /^2\. .* · Outside\.$/m);
+  assert.ok(!text.includes('in its thread'), text);
+  assert.ok(text.includes('`Dismissed <n>: <why>`'), text);
+});
+
 test('the limit comment has no marker', () => {
   const text = limitComment(3);
   assert.match(text, /3 review rounds/);

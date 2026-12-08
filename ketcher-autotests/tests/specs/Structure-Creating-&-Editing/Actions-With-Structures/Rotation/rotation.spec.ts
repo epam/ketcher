@@ -143,7 +143,7 @@ test.describe('Rotation', () => {
     */
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -180,7 +180,7 @@ test.describe('Rotation', () => {
       'Molfiles-V2000/multiple-structures.mol',
     );
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -308,7 +308,7 @@ test.describe('Rotation', () => {
     const extraShiftToCoverBond = 25;
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -340,7 +340,7 @@ test.describe('Rotation', () => {
     const extraShiftToCoverBond = 25;
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -372,7 +372,7 @@ test.describe('Rotation', () => {
     const shift = 1;
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -404,7 +404,7 @@ test.describe('Rotation', () => {
     const shift = 1;
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -644,7 +644,7 @@ test.describe('Rotation', () => {
     const chainWithDoubleBond =
       'Molfiles-V2000/chain-with-double-bond-in-the-middle.mol';
     await openFileAndAddToCanvas(page, chainWithDoubleBond);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const smallShift = 20;
     const doubleBond = getBondLocator(page, { bondId: 18 });
     const box = await doubleBond.boundingBox();

@@ -73,7 +73,7 @@ export class EditorHistory {
       this.snapshot.historyPointer !== historyPointer ||
       this.snapshot.historyStackLength !== historyStackLength
     ) {
-      this.snapshot = { historyPointer, historyStackLength };
+      this.snapshot = Object.freeze({ historyPointer, historyStackLength });
     }
 
     return this.snapshot;

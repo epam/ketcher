@@ -8,9 +8,7 @@
     "costUsd": 3.4477488000000007,
     "durationMs": 530197,
     "turns": 76,
-    "models": [
-      "claude-opus-5-5"
-    ],
+    "models": ["claude-opus-5-5"],
     "testDataReport": ""
   },
   "files": [
@@ -236,9 +234,7 @@
         "title": "Defining other monomer properties - presets in the monomer creation wizard > Case 8 - Verify uniqueness rules ignore hidden monomers",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(locator).toBeHidden() failed"
-        ],
+        "errors": ["Error: expect(locator).toBeHidden() failed"],
         "outcome": "failed"
       },
       {
@@ -329,36 +325,28 @@
         "title": "Defining other monomer properties - presets in the monomer creation wizard > Case 21 - Verify AP Scenario 2.1: phosphate→sugar",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(received).toHaveLength(expected)"
-        ],
+        "errors": ["Error: expect(received).toHaveLength(expected)"],
         "outcome": "failed"
       },
       {
         "title": "Defining other monomer properties - presets in the monomer creation wizard > Case 22 - Verify AP Scenario 2.2: sugar→phosphate",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(received).toHaveLength(expected)"
-        ],
+        "errors": ["Error: expect(received).toHaveLength(expected)"],
         "outcome": "failed"
       },
       {
         "title": "Defining other monomer properties - presets in the monomer creation wizard > Case 23 - Verify AP Scenario 3.1: base→sugar",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(received).toHaveLength(expected)"
-        ],
+        "errors": ["Error: expect(received).toHaveLength(expected)"],
         "outcome": "failed"
       },
       {
         "title": "Defining other monomer properties - presets in the monomer creation wizard > Case 24 - Verify AP Scenario 3.2: sugar→base with AP flipping",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(received).toHaveLength(expected)"
-        ],
+        "errors": ["Error: expect(received).toHaveLength(expected)"],
         "outcome": "failed"
       },
       {

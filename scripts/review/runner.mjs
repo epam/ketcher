@@ -24,6 +24,22 @@ import { execa } from 'execa';
  * @property {string[]} models the models that ran, from `modelUsage`
  */
 
+/**
+ * A pass that gave no result, with the reason, for the log and the brief.
+ * @typedef {{ pass: string, reason: string }} FailedPass
+ */
+
+/**
+ * The failed pass of a run. A run that ended well but whose answer the hub
+ * cannot use has no error of its own, so it gets a reason here.
+ * @param {string} pass the name the brief gives the pass
+ * @param {RunResult} result
+ * @returns {FailedPass}
+ */
+export function failedPass(pass, result) {
+  return { pass, reason: result.error ?? 'no usable answer' };
+}
+
 /** The only tools a run gets: read files, search them, list them. */
 export const READ_ONLY_TOOLS = 'Read,Grep,Glob';
 

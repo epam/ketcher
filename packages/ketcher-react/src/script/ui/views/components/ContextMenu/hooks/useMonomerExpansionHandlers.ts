@@ -133,6 +133,9 @@ const useMonomerExpansionHandlers = () => {
 
       editor.update(action);
       editor.rotateController.rerender();
+      // The menu took focus when it opened, so return it to the canvas to
+      // keep keyboard shortcuts working (#12954)
+      editor.focusCliparea();
     },
     [ketcherId],
   );

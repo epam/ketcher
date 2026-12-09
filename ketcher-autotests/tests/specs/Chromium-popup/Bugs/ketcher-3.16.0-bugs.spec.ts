@@ -179,7 +179,6 @@ test('Case 6: Copy/Cut/Paste operations works inconsistently with S-Groups (abbr
     'KET/Micro-Macro-Switcher/Basic-Monomers/Positive/1. Petide D (from library).ket',
   );
   await expandMonomer(page, getAbbreviationLocator(page, { name: 'D' }));
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await copyToClipboardByKeyboard(page);
   await pasteFromClipboardByKeyboard(page);

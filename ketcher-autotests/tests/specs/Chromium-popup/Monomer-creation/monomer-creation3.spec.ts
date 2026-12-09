@@ -7,7 +7,7 @@ import {
   takeEditorScreenshot,
   takeElementScreenshot,
 } from '@utils/canvas';
-import { clickOnCanvas, dragMouseTo } from '@utils/index';
+import { dragMouseTo } from '@utils/index';
 import {
   CreateMonomerDialog,
   deselectAtomAndBonds,
@@ -174,7 +174,6 @@ for (const monomerToCreate of eligableForMonomerCreation) {
       page,
       monomerToCreate.loadString,
     );
-    await clickOnCanvas(page, 0, 0);
     await selectAllStructuresOnCanvas(page);
     expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   });
@@ -268,7 +267,6 @@ for (const monomerToCreate of notEligableForMonomerCreation1) {
       page,
       monomerToCreate.loadString,
     );
-    await clickOnCanvas(page, 0, 0);
     await selectAllStructuresOnCanvas(page);
     expect(LeftToolbar(page).createMonomerButton).toBeDisabled();
   });
@@ -327,7 +325,6 @@ test(`4. Check that every R-group gets replaced with a hydrogen upon entering th
     page,
     'C1%91C%92C%93C%94C%95C%96C%97C%981.[*:2]%97.[*:3]%96.[*:4]%95.[*:5]%94.[*:6]%93.[*:7]%92.[*:8]%91.[*:1]%98 |$;;;;;;;;_R2;_R3;_R4;_R5;_R6;_R7;_R8;_R1$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -361,7 +358,6 @@ test(`5. Check that if the structure contains one and only one R1 group, that R1
     page,
     'C1(C)C%91C(C)C(C)C(C)C(C)C(C)C1C.[*:1]%91 |$;;;;;;;;;;;;;;;_R1$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -395,7 +391,6 @@ test(`6. Check that if the structure contains one and only one R2 group, that R2
     page,
     'C1(C)C%91C(C)C(C)C(C)C(C)C(C)C1C.[*:1]%91 |$;;;;;;;;;;;;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -427,7 +422,6 @@ test(`7. Check that in case of multiple R1 the one whose attachment atom is the 
     page,
     'C1%91C(C)C(C)C(C)C%92C(C)C(C)C1C.[*:1]%92.[*:1]%91 |$;;;;;;;;;;;;;;_R1;_R1$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -459,7 +453,6 @@ test(`8. Check that in case of multiple R1 the one whose attachment atom is the 
     page,
     'C1%91C(C)C(C)C(C)C%92C(C)C(C)C1C.[*:1]%92.[*:1]%91 |$;;;;;;;;;;;;;;_R2;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -494,7 +487,6 @@ test(`9. Check that if the structure contains one and only one Rn group (where 2
     page,
     '[*:6]C%91C%92C%93C%94C%95C%96%97.[*:23]%96.[*:25]%92.[*:5]%93.[*:24]%94.[*:4]%95.[*:26]%91.[*:3]%97 |$_R6;;;;;;;_R23;_R25;_R5;_R24;_R4;_R26;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -527,7 +519,6 @@ test(`9. Check that if the structure contains one and only one Rn group (where 2
 //     page,
 //     '[*:1]CCCCCCC%91.[*:2]%91 |$_R1;;;;;;;;_R2$|',
 //   );
-//   await clickOnCanvas(page, 0, 0);
 //   await selectAllStructuresOnCanvas(page);
 //   await LeftToolbar(page).createMonomer();
 
@@ -574,7 +565,6 @@ test(`9. Check that if the structure contains one and only one Rn group (where 2
 //     page,
 //     '[*:1]CCCCCCC%91.[*:2]%91 |$_R1;;;;;;;;_R2$|',
 //   );
-//   await clickOnCanvas(page, 0, 0);
 //   await selectAllStructuresOnCanvas(page);
 //   await LeftToolbar(page).createMonomer();
 
@@ -623,7 +613,6 @@ test(`12. Check that for already set APs the user can Delete the AP by r-clickin
     page,
     '[*:1]CCCCCCC%91.[*:2]%91 |$_R1;;;;;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -661,7 +650,6 @@ test(`13. Check that users can set a new AP by selecting a potential AA, and R-n
    * Version 3.8
    */
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCCCCCCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -700,7 +688,6 @@ test(`14. Check that after an AP is set, it shows up in the Attributes panel wit
    * Version 3.8
    */
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCCCCCCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -740,7 +727,6 @@ test(`15. Check that hovering over an already set AP on the canvas (over an AA),
    */
   await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCCCCCCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -779,7 +765,6 @@ test(`16. Check that hovering over an already set AP on the canvas (over an LGA)
    */
   await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCCCCCCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -818,7 +803,6 @@ test(`17. Check that hovering over an already set AP on the canvas (over the bon
    */
   await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCCCCCCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -858,7 +842,6 @@ test(`18. Check that for an already set APs the user can Delete the AP, by click
     page,
     '[*:1]C%91C%92C%93C%94C%95C%96%97.[*:2]%96.[*:3]%91.[*:5]%92.[*:7]%93.[*:8]%94.[*:6]%95.[*:4]%97 |$_R1;;;;;;;_R2;_R3;_R5;_R7;_R8;_R6;_R4$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -956,7 +939,6 @@ test(`19. Check that for an already set APs the user can change the R-group numb
     page,
     'CC%91%92.[*:2]%91.[*:3]%92 |$;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1005,7 +987,6 @@ test(`20. Check that for an already set APs the user can change the LGA atom by 
     page,
     '[Ru]%91([H])(Cl)(N)(O)(F)(Br)I.[*:1]%91 |$;;;;;;;;_R1$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1048,7 +1029,6 @@ test(`21. Check that the APs in the Attributes panel are ordered by their R-numb
     page,
     '[*:1]C%91C%92C%93C%94C%95C%96%97.[*:2]%96.[*:3]%91.[*:5]%92.[*:7]%93.[*:8]%94.[*:6]%95.[*:4]%97 |$_R1;;;;;;;_R2;_R3;_R5;_R7;_R8;_R6;_R4$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1082,7 +1062,6 @@ test(`22. Check that if no APs were set for a monomer, and the user clicks on Su
     page,
     'CC(C)C(C)C(C)C(C)C(C)C(C)C',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1129,7 +1108,6 @@ test(`23. Check that if the user clicks on Cancel all monomer information is rem
     page,
     'CC%91%92.[*:2]%91.[*:3]%92 |$;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1177,7 +1155,6 @@ test(`24. Check that if the user clicks on Summit, the new monomer (CHEM) gets s
     page,
     'CC%91%92.[*:2]%91.[*:3]%92 |$;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1218,7 +1195,6 @@ test(`25. Check that if the user clicks on Summit, the new monomer (Peptide) get
     page,
     'CC%91%92.[*:2]%91.[*:3]%92 |$;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1262,7 +1238,6 @@ test(`26. Check that if the user clicks on Summit, the new monomer (Base) gets s
     page,
     'CC%91%92.[*:2]%91.[*:3]%92 |$;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1306,7 +1281,6 @@ test(`27. Check that if the user clicks on Summit, the new monomer (Phosphate) g
     page,
     'CC%91%92.[*:2]%91.[*:3]%92 |$;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1354,7 +1328,6 @@ test(`28. Check that if the user clicks on Summit, the new monomer (Sugar) gets 
     page,
     'CC%91%92.[*:2]%91.[*:3]%92 |$;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1394,7 +1367,6 @@ test(`29. Check that if the user clicks on Summit, the new monomer (Nucleotide) 
     page,
     'CC%91%92.[*:2]%91.[*:3]%92 |$;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 

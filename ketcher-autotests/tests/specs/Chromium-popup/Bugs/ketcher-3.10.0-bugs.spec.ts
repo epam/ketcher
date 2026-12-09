@@ -282,20 +282,20 @@ test.describe('Ketcher-3.10 Bugs', () => {
      * Scenario:
      * 1. Open file with benzene ring structure and add to canvas
      * 2. Open Macromolecules editor
-     * 3.Set Type = Amino acid.
-     * 4.Choose a Natural analogue (e.g., A).
-     * 5.Click + Add modification type repeatedly (5 times).
+     * 3. Set Type = Amino acid.
+     * 4. Choose a Natural analogue (e.g., A).
+     * 5. Click + Add modification type repeatedly (5 times).
      * 6. Verify that "add modification type" button is disabled after adding 5 modification fields.
      * 7. Verify that action buttons are visible.
      *
      * Version 3.10.0
      */
     const createMonomerDialog = CreateMonomerDialog(page);
-    await openFileAndAddToCanvasMacro(
+    await openFileAndAddToCanvas(
       page,
       'KET/Chromium-popup/Bugs/ketcher-3.10.0-bugs/benzene-ring.ket',
     );
-    await deselectAtomAndBonds(page);
+    await selectAllStructuresOnCanvas(page);
     await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
     await LeftToolbar(page).createMonomer();
     await createMonomerDialog.selectType(MonomerType.AminoAcid);
@@ -384,7 +384,7 @@ test.describe('Ketcher-3.10 Bugs', () => {
       'KET/Chromium-popup/Bugs/ketcher-3.10.0-bugs/benzene-ring.ket',
     );
     await clickInTheMiddleOfTheCanvas(page);
-    await deselectAtomAndBonds(page);
+    await selectAllStructuresOnCanvas(page);
     await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
     await LeftToolbar(page).createMonomer();
     await createMonomerDialog.selectType(MonomerType.AminoAcid);

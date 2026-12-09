@@ -67,7 +67,6 @@ test(`1. Verify that right clicking on a potential LGA on canvas, shows an optio
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -84,7 +83,6 @@ test(`1. Verify that right clicking on a potential LGA on canvas, shows an optio
     ),
   ).toBeTruthy();
 
-  await clickOnCanvas(page, 0, 0);
   await CreateMonomerDialog(page).discard();
 });
 
@@ -108,7 +106,6 @@ test(`2. Check that potential LGA is every atom that has one and only one simple
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CBr(C)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -153,14 +150,8 @@ test(`3. Check that non potential LGA is every atom that has any another kind of
     page,
     'VmpDRDAxMDAEAwIBAAAAAAAAAAAAAAAAAAAAAAUIBAAAAB4AGggCAAMAGwgCAAQAAAEkAAAAAgACAOn9BQBBcmlhbAMA6f0PAFRpbWVzIE5ldyBSb21hbgADMgAIAP///////wAAAAAAAP//AAAAAP////8AAAAA//8AAAAA/////wAAAAD/////AAD//wGAAAAAABAIAgABAA8IAgABAAQCEAACgBsBhiKsAP5/0AB4XewBA4AEAAAABIAFAAAAAAIIAAMAPAAAAAAAAAAEgAYAAAAAAggAAgAtAOL6GQAAAASABwAAAAACCAABAB4AxfUzAAAABIAIAAAAAAIIAAIALQCn8E0AAAAEgAkAAAAAAggAAQAeAIvrZwAAAASACgAAAAACCAACAC0AbeaBAAAABIALAAAAAAIIAAEAHgBQ4ZsAAAAEgAwAAAAAAggAAgAtAMDetQAAAASADQAAAAACCAABAB4ApNnPAAAABIAOAAAAAAIIAAIALQCH1OkAAAAEgA8AAAAAAggAAAAAAMX1MwAAAASAEAAAAAACCAAEAEsAp/BNAAAABIARAAAAAAIIAAAAAACL62cAAAAEgBIAAAAAAggABABLAG3mgQAAAASAEwAAAAACCAAAAAAAUOGbAAAABIAUAAAAAAIIAAQASwDA3rUAAAAEgBUAAAAAAggAAAAAAKTZzwAAAASAFgAAAAACCAAEAEsAh9TpAAAABIAXAAAAAAIIAAEAHgAuRQwBMAQBAAcxBBAAGAAAABkAAAAOAAAABQAAAEYEAQACAAAEgBgAAAAAAggAAAAAAC5FDAEAAASAGQAAAAACCAACAC0AEEAmATAEAQAHMQQQABcAAAAaAAAAGwAAAAUAAABGBAEAAgAABIAaAAAAAAIIAAQASwAQQCYBAAAEgBsAAAAABAIABwAzBAMAAABBAAIIAAEAHgDwOkABBoAAAAAAAAIIAAEAHgDwOkABIwgBAAAABw4AAQAAAAMAYADIAAAAUjEAAAAABYAcAAAABAYEAAUAAAAFBgQABgAAAAAGAgAEAAAABYAdAAAABAYEAAYAAAAFBgQABwAAAAAABYAeAAAABAYEAAcAAAAFBgQACAAAAAAABYAfAAAABAYEAAgAAAAFBgQACQAAAAAABYAgAAAABAYEAAkAAAAFBgQACgAAAAAABYAhAAAABAYEAAoAAAAFBgQACwAAAAAABYAiAAAABAYEAAsAAAAFBgQADAAAAAAABYAjAAAABAYEAAwAAAAFBgQADQAAAAAABYAkAAAABAYEAA0AAAAFBgQADgAAAAAABYAlAAAABAYEAAcAAAAFBgQADwAAAAAGAgACAAAABYAmAAAABAYEAAgAAAAFBgQAEAAAAAAGAgD//wAABYAnAAAABAYEAAkAAAAFBgQAEQAAAAAGAgCAAAEGAgABAAIGAgABAAAABYAoAAAABAYEAAoAAAAFBgQAEgAAAAAGAgADAAAABYApAAAABAYEAAsAAAAFBgQAEwAAAAAGAgCBAAAABYAqAAAABAYEAAwAAAAFBgQAFAAAAAAGAgCCAAAABYArAAAABAYEAA0AAAAFBgQAFQAAAAAGAgAAEAAABYAsAAAABAYEAA4AAAAFBgQAFgAAAAAGAgAAQAAABYAtAAAABAYEABcAAAAFBgQAGAAAAAEGAgAIAAAABYAuAAAABAYEABcAAAAFBgQAGQAAAAAABYAvAAAABAYEABkAAAAFBgQAGgAAAAAGAgACAAEGAgAIAAAABYAwAAAABAYEABkAAAAFBgQAGwAAAAAABYAxAAAABAYEAA4AAAAFBgQAFwAAAAAAB4AAAAAABAIQAAAAAADwOkABAAAAAPA6QAEACgIABwAHCgIACwA9CgIAAAAGgAAAAAAAAggAAAAAAPA6QAEBBwEAAQgHAQAAAAcSAAEAAAADAGAAyAAAAENoaXJhbAAAAAAAAAAAAAAAAA==',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 600, 260);
 
   const targetAtoms = getAtomLocator(page, { atomLabel: 'C' });
   for (const targetAtom of await targetAtoms.all()) {
@@ -196,7 +187,6 @@ test(`4. Verify that both potential AAs and potential LGAs are marked on hover o
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'NP(C)=S');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -238,7 +228,6 @@ test(`5. Check that after the option "Mark as leaving group" is clicked`, async 
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -274,7 +263,6 @@ test(`6. Check that right clicking on a potential AA on canvas, shows an option 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCNCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -311,7 +299,6 @@ test(`7. Check that right clicking on a non potential AA on canvas, not shows an
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCBrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -351,7 +338,6 @@ test(`8. Check that potential AA is every atom that is connected to a potential 
     page,
     'N(CC)([H])CN(C)CN(N)CN(O)CN(F)CN(CC)Cl',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -388,7 +374,6 @@ test(`9. Check that after the option "Mark as connection point" is clicked, an a
     page,
     'N(CC)([H])CN(C)CN(Br)CN(O)CN(F)CN(CC)Cl',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -434,7 +419,6 @@ test(`10. Check that after the option ""Mark as connection point"" is clicked, a
     page,
     'N(CN(CC%91CN(CC%92CN(Cl)CC)O)C)([H])CC.[*:3]%91.[*:5]%92 |$;;;;;;;;;;;;;;;;;;;_R3;_R5$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -493,7 +477,6 @@ test(`11. Check that if the potential AA is not attached to any potential LGAs, 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'C(NCC)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -530,7 +513,6 @@ test(`12. Check that right-clicking on that label, gives a menu with two options
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'C(NCC)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -582,7 +564,6 @@ test(`13. Check that clicking on "Remove assignment", deleted that AP - the LGA 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'C(NCC)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -629,7 +610,6 @@ test(`14. Check that clicking on "Edit attachment point" gives the user the opti
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'C(NCC)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -678,7 +658,6 @@ test(`15. Check that when editing the LGA, the user should see all possible LGAs
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -727,7 +706,6 @@ test(`16. Check that hovering over any element of the AP (AA, LGA, Rn) highlight
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -771,7 +749,6 @@ test(`17. Verify that in the attachment point section of the Attributes panel th
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -803,7 +780,6 @@ test(`18. Check that from the attributes panel, the user can delete an already s
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -851,7 +827,6 @@ test(`19. Verify that hovering an AP on the attributes panel highlights the corr
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 

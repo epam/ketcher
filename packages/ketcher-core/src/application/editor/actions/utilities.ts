@@ -88,19 +88,6 @@ function getAtomNeighbors(struct: Struct, atomId: number) {
   return neighbors;
 }
 
-function getBondAngle(struct: Struct, bondId: number | null) {
-  if (bondId === null) {
-    throwLoggedError('Previous bond is required');
-  }
-
-  const bond = struct.bonds.get(bondId);
-  if (!bond) {
-    throwLoggedError(`Bond ${bondId} not found in struct`);
-  }
-
-  return bond.angle;
-}
-
 function ensureAtomId(atom: number | AtomAttributes): number {
   if (typeof atom !== 'number') {
     throwLoggedError('Expected atom id (number), but received atom attributes');
@@ -315,19 +302,13 @@ export function atomForNewBond(
           bond?.type === Bond.PATTERN.TYPE.SINGLE));
 
     if (shouldBe180DegToPrevBond) {
-      const previousBondAngle = getBondAngle(restruct.molecule, previousBondId);
-      angle =
-        previousBondAngle > -90 &&
-        previousBondAngle < 90 &&
-        neighbours[0].v.x > 0
-          ? (previousBondAngle * Math.PI) / 180 + Math.PI
-          : (previousBondAngle * Math.PI) / 180;
+      v = neighbours[0].v.negated().normalized();
     } else {
       angle =
         maxAngle / 2 + Math.atan2(neighbours[maxI].v.y, neighbours[maxI].v.x);
-    }
 
-    v = v.rotate(angle);
+      v = v.rotate(angle);
+    }
   }
 
   v.add_(pos);

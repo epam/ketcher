@@ -23,10 +23,11 @@ Determines the appropriate HTML element for fullscreen mode based on the current
 
 Priority order:
 1. Element with [data-ketcher-fullscreen-container] attribute (explicit user customization)
-2. Parent of [data-ketcher-editor] element:
-   - If parent is #root -> return #root (standalone mode)
-   - If parent is custom container -> return parent (iframe/embedded mode)
-3. Fallback to #root or documentElement
+2. documentElement when the editor is inside a modal dialog (popup mode): the
+   page goes fullscreen, as with F11, and the dialog keeps its size (#13063)
+3. Parent of [data-ketcher-editor] element, when it is not body or html
+   (#root in standalone mode, the host's container in embedded mode)
+4. Fallback to #root or documentElement
 
 @returns {HTMLElement} The element to be used for fullscreen mode
 */
@@ -43,6 +44,10 @@ export const getFullscreenElement = (): HTMLElement => {
       return markedContainer as HTMLElement;
     }
 
+    if (ketcherRoot.closest('dialog, [role="dialog"]')) {
+      return document.documentElement;
+    }
+
     const editorRoot = ketcherRoot.closest('[data-ketcher-editor]');
     if (editorRoot) {
       const editorParent = editorRoot.parentElement;
@@ -52,7 +57,7 @@ export const getFullscreenElement = (): HTMLElement => {
         editorParent !== document.body &&
         editorParent !== document.documentElement
       ) {
-        return editorParent.id === 'root' ? editorParent : editorParent;
+        return editorParent;
       }
 
       const rootElement = editorRoot.closest('#root');

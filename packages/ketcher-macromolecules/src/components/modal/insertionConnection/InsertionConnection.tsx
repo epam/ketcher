@@ -301,7 +301,6 @@ const InsertionConnection = ({
                 currentlySelectedMonomerAttachmentPoint: leftAp,
                 usageInMacromolecule:
                   UsageInMacromolecule.InsertionConnectionsModal,
-                labelInMonomerConnectionsModal: true,
                 needCache: false,
               }}
               update={isModalExpanded}
@@ -335,7 +334,6 @@ const InsertionConnection = ({
                 currentlySelectedMonomerAttachmentPoint: leftNewAp ?? undefined,
                 usageInMacromolecule:
                   UsageInMacromolecule.InsertionConnectionsModal,
-                labelInMonomerConnectionsModal: true,
                 needCache: false,
               }}
               update={isModalExpanded}
@@ -387,7 +385,6 @@ const InsertionConnection = ({
                 currentlySelectedMonomerAttachmentPoint: rightAp,
                 usageInMacromolecule:
                   UsageInMacromolecule.InsertionConnectionsModal,
-                labelInMonomerConnectionsModal: true,
                 needCache: false,
               }}
               update={isModalExpanded}

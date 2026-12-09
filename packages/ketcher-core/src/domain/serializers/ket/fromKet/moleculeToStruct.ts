@@ -68,14 +68,22 @@ export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
     ketItem.bonds.forEach((bond) => struct.bonds.add(bondToStruct(bond)));
   }
 
-  // Fragment S-groups number their atoms inside the fragment, and fragment
-  // atoms are added to the struct first, in order.
-  let fragmentAtomsOffset = 0;
-  ketItem.fragments?.forEach((fragment) => {
-    addSGroupsToStruct(struct, fragment.sgroups, fragmentAtomsOffset);
-    fragmentAtomsOffset += fragment.atoms?.length ?? 0;
-  });
-  addSGroupsToStruct(struct, ketItem.sgroups);
+  if (ketItem.sgroups) {
+    ketItem.sgroups.forEach((sgroupData) => {
+      const sgroup = sgroupToStruct(sgroupData);
+      // Drop dangling atom references (atom ids absent from the struct). A malformed
+      // file can reference a non-existent atom; without this the whole S-group is later
+      // silently discarded when the struct is reconstructed/cloned (Struct.clone).
+      // Mirrors the MOL parser (SGroup.filter + empty-group removal in mol/v2000.ts).
+      const hasOriginalAtoms = sgroup.atoms.length > 0;
+      sgroup.atoms = sgroup.atoms.filter((atomId) => struct.atoms.has(atomId));
+      if (hasOriginalAtoms && sgroup.atoms.length === 0) {
+        return; // all references were invalid — skip this malformed S-group
+      }
+      const id = struct.sgroups.add(sgroup);
+      sgroup.id = id;
+    });
+  }
 
   struct.initHalfBonds();
   struct.initNeighbors();
@@ -83,48 +91,6 @@ export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
   struct.bindSGroupsToFunctionalGroups();
 
   return struct;
-}
-
-function addSGroupsToStruct(
-  struct: Struct,
-  sgroups: KetSGroupNode[] | undefined,
-  atomsOffset = 0,
-) {
-  sgroups?.forEach((sgroupData) => {
-    const sgroup = sgroupToStruct(shiftSGroupAtoms(sgroupData, atomsOffset));
-    // Drop dangling atom references (atom ids absent from the struct). A malformed
-    // file can reference a non-existent atom; without this the whole S-group is later
-    // silently discarded when the struct is reconstructed/cloned (Struct.clone).
-    // Mirrors the MOL parser (SGroup.filter + empty-group removal in mol/v2000.ts).
-    const hasOriginalAtoms = sgroup.atoms.length > 0;
-    sgroup.atoms = sgroup.atoms.filter((atomId) => struct.atoms.has(atomId));
-    if (hasOriginalAtoms && sgroup.atoms.length === 0) {
-      return; // all references were invalid — skip this malformed S-group
-    }
-    const id = struct.sgroups.add(sgroup);
-    sgroup.id = id;
-  });
-}
-
-function shiftSGroupAtoms(
-  source: KetSGroupNode,
-  atomsOffset: number,
-): KetSGroupNode {
-  if (atomsOffset === 0) {
-    return source;
-  }
-  const shift = (atomId: number | undefined) =>
-    typeof atomId === 'number' ? atomId + atomsOffset : atomId;
-
-  return {
-    ...source,
-    atoms: source.atoms?.map((atomId) => atomId + atomsOffset),
-    attachmentPoints: source.attachmentPoints?.map((attachmentPoint) => ({
-      ...attachmentPoint,
-      attachmentAtom: shift(attachmentPoint.attachmentAtom),
-      leavingAtom: shift(attachmentPoint.leavingAtom),
-    })),
-  };
 }
 
 type KetAttachmentPoint = KetSGroupAttachmentPointNode & {

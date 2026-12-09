@@ -25,25 +25,11 @@ const twoMembers = ketWithRGroup({
         { type: 1, atoms: [0, 1] },
         { type: 1, atoms: [1, 2] },
       ],
-      sgroups: [
-        { type: 'DAT', atoms: [1, 2], fieldName: 'note', fieldData: 'hello' },
-      ],
     },
   ],
 });
 
 describe('R-group members in KET', () => {
-  it('reads an S-group of a member with the atom numbers of that member', () => {
-    const struct = new KetSerializer().deserialize(twoMembers);
-
-    expect(struct.rgroups.get(1)?.frags.size).toBe(2);
-    expect(struct.sgroups.size).toBe(1);
-    const [sgroup] = [...struct.sgroups.values()];
-    expect(
-      sgroup.atoms.map((atomId) => struct.atoms.get(atomId)?.label),
-    ).toEqual(['S', 'N']);
-  });
-
   it('writes every member as its own fragment', () => {
     const serializer = new KetSerializer();
     const ket = JSON.parse(
@@ -72,10 +58,6 @@ describe('R-group members in KET', () => {
     ]);
     expect(ket.rg1.fragments[0].atoms[0].attachmentPoints).toBe(1);
     expect(ket.rg1.fragments[1].atoms[0].attachmentPoints).toBe(1);
-    expect(ket.rg1.fragments[0].sgroups).toBeUndefined();
-    expect(ket.rg1.fragments[1].sgroups).toMatchObject([
-      { type: 'DAT', atoms: [1, 2], fieldName: 'note', fieldData: 'hello' },
-    ]);
     expect(ket.rg1.fragments[0].type).toBeUndefined();
   });
 

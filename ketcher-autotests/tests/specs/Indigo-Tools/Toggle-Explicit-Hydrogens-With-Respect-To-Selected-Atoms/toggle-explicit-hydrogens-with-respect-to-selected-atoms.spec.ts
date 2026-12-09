@@ -1,45 +1,18 @@
-import { Page, chromium, test } from '@fixtures';
-import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
+import { Page, test } from '@fixtures';
 import { IndigoFunctionsToolbar } from '@tests/pages/molecules/IndigoFunctionsToolbar';
 import {
   takeEditorScreenshot,
   openFileAndAddToCanvasAsNewProject,
-  waitForPageInit,
-  resetZoomLevelToDefault,
 } from '@utils';
 
 let page: Page;
-
-test.beforeAll(async ({ browser }) => {
-  let sharedContext;
-  try {
-    sharedContext = await browser.newContext();
-  } catch (error) {
-    console.error('Error on creation browser context:', error);
-    console.log('Restarting browser...');
-    await browser.close();
-    browser = await chromium.launch();
-    sharedContext = await browser.newContext();
-  }
-
-  // Reminder: do not pass page as async paramenter to test
-  page = await sharedContext.newPage();
-  await waitForPageInit(page);
+test.beforeAll(async ({ initMoleculesCanvas }) => {
+  page = await initMoleculesCanvas();
 });
-
-test.afterEach(async () => {
-  await resetZoomLevelToDefault(page);
-  await CommonTopLeftToolbar(page).clearCanvas();
+test.afterAll(async ({ closePage }) => {
+  await closePage();
 });
-
-test.afterAll(async ({ browser }) => {
-  const cntxt = page.context();
-  await page.close();
-  await cntxt.close();
-  await browser.contexts().forEach((someContext) => {
-    someContext.close();
-  });
-});
+test.beforeEach(async ({ MoleculesCanvas: _ }) => {});
 
 test.describe('1. User can expand hydrogens for ', () => {
   /*
@@ -63,10 +36,6 @@ test.describe('1. User can expand hydrogens for ', () => {
     IMPORTANT: Test results are not correct because of https://github.com/epam/Indigo/issues/1837 issue.
     Screenshots have to be corrected after fix.
     */
-
-  test.beforeEach(async ({ page }) => {
-    await waitForPageInit(page);
-  });
 
   const temporaryFailedTestsFileNames = new Set([
     'Aromatic/Aromatic (Ring Topology) - Five hydrogens.ket',
@@ -335,7 +304,7 @@ test.describe('1. User can expand hydrogens for ', () => {
   ];
 
   for (const fileName of fileNames) {
-    test(`by ${fileName}`, async ({ page }) => {
+    test(`by ${fileName}`, async () => {
       if (temporaryFailedTestsFileNames.has(fileName)) {
         // These tests are not stable
         test.skip();
@@ -383,10 +352,6 @@ test.describe('2. User can expand hydrogens for ', () => {
       IMPORTANT: Test results are not correct because of https://github.com/epam/Indigo/issues/1627 issue.
       Screenshots have to be corrected after fix.
       */
-
-  test.beforeEach(async ({ page }) => {
-    await waitForPageInit(page);
-  });
 
   const temporaryFailedTestsFileNames = new Set([
     'Aromatic/Aromatic (Ring Topology) - Five hydrogens+A.ket',
@@ -640,7 +605,7 @@ test.describe('2. User can expand hydrogens for ', () => {
   ];
 
   for (const fileName of fileNames) {
-    test(`by ${fileName}`, async ({ page }) => {
+    test(`by ${fileName}`, async () => {
       if (temporaryFailedTestsFileNames.has(fileName)) {
         // These tests are not stable
         test.skip();

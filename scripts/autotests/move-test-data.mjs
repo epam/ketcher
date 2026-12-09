@@ -57,14 +57,14 @@ export const DATA_EXTENSIONS = [
   'zip',
 ];
 
-const EXTENSION = `\\.(?:${DATA_EXTENSIONS.join('|')})`;
+const EXTENSION = String.raw`\.(?:${DATA_EXTENSIONS.join('|')})`;
 
 // One pattern per quote kind, so a path in double quotes can contain an
 // apostrophe (some test-data file names do).
 const LITERAL = new RegExp(
   [
-    `'([^'\\n]+?${EXTENSION})'`,
-    `"([^"\\n]+?${EXTENSION})"`,
+    String.raw`'([^'\n]+?${EXTENSION})'`,
+    String.raw`"([^"\n]+?${EXTENSION})"`,
     `\`([^\`$\\n]+?${EXTENSION})\``,
   ].join('|'),
   'gi',

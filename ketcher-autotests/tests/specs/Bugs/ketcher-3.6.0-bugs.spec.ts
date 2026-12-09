@@ -473,14 +473,11 @@ test.describe('Ketcher bugs in 3.6.0', () => {
   }) => {
     /*
      * Test case: https://github.com/epam/ketcher/issues/7454
-     * Bug: https://github.com/epam/Indigo/issues/1686
      * Description: System not shows positive charge modificator as extra + in addition to charge modified molecule
      * Scenario:
      * 1. Go to Micro mode
      * 2. Open from pptx file
      * 3. Take screenshot
-     * Bug not fixed https://github.com/epam/Indigo/issues/1686
-     * When it will be fixed need to update the screenshot.
      */
     await openPPTXFileAndValidateStructurePreview(page, 'PPTX/Extra.plus.pptx');
     await takeEditorScreenshot(page);
@@ -584,6 +581,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
         page,
         MacroFileType.HELM,
         helm,
+        true,
       );
       const errorMessage = await ErrorMessageDialog(page).getErrorMessage();
       expect(errorMessage).toContain(
@@ -619,7 +617,9 @@ test.describe('Ketcher bugs in 3.6.0', () => {
       '99999999999999999999999999999999999999999999999999',
     );
     await takeElementScreenshot(page, CalculateVariablesPanel(page).panel);
-    await keyboardPressOnCanvas(page, 'Backspace');
+    await keyboardPressOnCanvas(page, 'Backspace', {
+      waitForRenderTimeOut: 10,
+    });
     await page.waitForTimeout(1000);
     await CalculateVariablesPanel(page).setOligonucleotidesValue(
       '99999999999999999999999999999999999999999999999999',

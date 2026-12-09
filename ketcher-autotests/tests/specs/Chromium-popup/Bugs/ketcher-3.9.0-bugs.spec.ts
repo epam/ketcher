@@ -836,7 +836,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
     });
 
     await pasteFromClipboardAndOpenAsNewProject(page, 'C%91.[*:1]%91 |$;_R1$|');
-    await deselectAtomAndBonds(page);
+    await selectAllStructuresOnCanvas(page);
     await LeftToolbar(page).createMonomer();
     await createMonomerDialog.selectType(MonomerType.CHEM);
     await createMonomerDialog.setCode('TempSymbol');
@@ -986,7 +986,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
      */
 
     await pasteFromClipboardAndOpenAsNewProject(page, 'C%91.[*:1]%91 |$;_R1$|');
-    await deselectAtomAndBonds(page);
+    await selectAllStructuresOnCanvas(page);
     await LeftToolbar(page).createMonomer();
     await BottomToolbar(page).structureLibrary();
 
@@ -1014,12 +1014,8 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
      */
 
     await pasteFromClipboardAndOpenAsNewProject(page, 'C%91.[*:1]%91 |$;_R1$|');
-    await deselectAtomAndBonds(page);
+    await selectAllStructuresOnCanvas(page);
     await LeftToolbar(page).createMonomer();
-    // to make molecule visible
-    await CommonLeftToolbar(page).handTool();
-    await page.mouse.move(600, 200);
-    await dragMouseTo(page, 600, 300);
 
     const attachmentPointR1 = getAttachmentPointLocator(
       page,
@@ -1039,6 +1035,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
     await expect(
       page.getByTestId(AttachmentPointOption.R3).first(),
     ).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await CreateMonomerDialog(page).discard();
   });

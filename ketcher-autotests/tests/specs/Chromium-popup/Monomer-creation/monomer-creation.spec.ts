@@ -3991,8 +3991,8 @@ for (const monomerToCreate of monomersToCreate54) {
     });
     await expect(monomerOnMicro).toBeVisible();
 
+    //I assume monomer is selected here after collapsing it
     await CommonLeftToolbar(page).erase();
-    await monomerOnMicro.click();
     await expect(monomerOnMicro).not.toBeVisible();
   });
 }

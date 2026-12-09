@@ -205,6 +205,7 @@ test(`3. Verify that the modifications in the drop-down are organized the same w
     page,
     page.getByTestId(ModificationType.NaturalAminoAcid).locator('..'),
   );
+  await page.keyboard.press('Escape');
   await createMonomerDialog.discard();
 });
 

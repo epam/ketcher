@@ -309,7 +309,7 @@ export class RemoteStructService implements StructService {
       );
     }
     const expandedOptions = {
-      monomerLibrary,
+      ...(monomerLibrary !== undefined && { monomerLibrary }),
       ...this.getStandardServerOptions(options),
       'bond-length-unit': options?.['bond-length-unit'],
       'bond-length': options?.['bond-length'],

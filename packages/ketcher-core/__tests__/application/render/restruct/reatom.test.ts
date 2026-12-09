@@ -136,7 +136,6 @@ describe('CIP labels avoid bond geometry', () => {
           paper: { text: () => text, rect: () => rectangle, set: () => group },
         },
       } as unknown as ReStruct;
-      restruct.render.ctab = restruct;
 
       atomRenderer.showCIPLabel(restruct, atomId, options);
 

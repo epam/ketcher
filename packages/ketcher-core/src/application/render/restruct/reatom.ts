@@ -77,7 +77,7 @@ const StereoLabelMinOpacity = 0.3;
 const DEFAULT_ATOM_COLOR = '#000';
 const DEFAULT_STEREO_COLOR = '#000';
 const MAX_LABEL_LENGTH = 8;
-const CIP_LABEL_GAP = 1;
+export const CIP_LABEL_GAP = 1;
 const monomerAttachmentPointNames = new Set(attachmentPointNames);
 
 export enum ShowHydrogenLabelNames {
@@ -1329,7 +1329,12 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     );
   }
 
-  showCIPLabel(restruct: ReStruct, aid: number, options: RenderOptions): void {
+  showCIPLabel(
+    restruct: ReStruct,
+    aid: number,
+    options: RenderOptions,
+    precomputedBondBoxes?: Box2Abs[],
+  ): void {
     const atom = restruct.molecule.atoms.get(aid);
     if (!atom?.cip) {
       return;
@@ -1361,34 +1366,34 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
     const cipLabelBox = Box2Abs.fromRelBox(cipGroupRelBox);
     const gap = new Vec2(CIP_LABEL_GAP, CIP_LABEL_GAP);
-    const occupiedAtomLabelBoxes = Array.from(
-      render.ctab.atoms.values(),
-    ).flatMap((atomRenderer) => {
-      if (atomRenderer === this) {
-        return [];
-      }
+    const occupiedAtomLabelBoxes = Array.from(restruct.atoms.values()).flatMap(
+      (atomRenderer) => {
+        if (atomRenderer === this) {
+          return [];
+        }
 
-      const atomPosition = Scale.modelToCanvas(atomRenderer.a.pp, options);
-      const atomLabelBoxes = atomRenderer.visel.exts.map((box) =>
-        box.translate(atomPosition),
-      );
+        const atomPosition = Scale.modelToCanvas(atomRenderer.a.pp, options);
+        const atomLabelBoxes = atomRenderer.visel.exts.map((box) =>
+          box.translate(atomPosition),
+        );
 
-      if (!atomRenderer.cip) {
-        return atomLabelBoxes;
-      }
+        if (!atomRenderer.cip) {
+          return atomLabelBoxes;
+        }
 
-      return [
-        ...atomLabelBoxes,
-        Box2Abs.fromRelBox(
-          utility.relBox(atomRenderer.cip.path.getBBox()),
-        ).extend(gap, gap),
-      ];
-    });
-    const occupiedBondBoxes = Array.from(render.ctab.bonds.values()).flatMap(
-      (bondRenderer) => {
-        return bondRenderer.getCIPCollisionBoxes(options, CIP_LABEL_GAP);
+        return [
+          ...atomLabelBoxes,
+          Box2Abs.fromRelBox(
+            utility.relBox(atomRenderer.cip.path.getBBox()),
+          ).extend(gap, gap),
+        ];
       },
     );
+    const occupiedBondBoxes =
+      precomputedBondBoxes ??
+      Array.from(restruct.bonds.values()).flatMap((bondRenderer) =>
+        bondRenderer.getCIPCollisionBoxes(options, CIP_LABEL_GAP),
+      );
     const occupiedLabelBoxes = [
       ...occupiedAtomLabelBoxes,
       ...occupiedBondBoxes,
@@ -1411,7 +1416,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       return direction.scaled(2 + shiftDistance);
     };
     const placement = utility.chooseNonOverlappingLabelPlacement(
-      this.getLabelDirections(render.ctab.molecule),
+      this.getLabelDirections(restruct.molecule),
       (candidateDirection, additionalDistance) =>
         cipLabelBox
           .translate(
@@ -1434,7 +1439,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       shiftVector.y,
     );
 
-    render.ctab.addReObjectPath(
+    restruct.addReObjectPath(
       LayerMap.additionalInfo,
       this.visel,
       cipGroup,
@@ -1510,10 +1515,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
   }
 
   bisectLargestSector(struct: Struct): Vec2 {
-    const { largestAngle, neighborAngle } =
-      this.getLargestSectorFromNeighbors(struct);
-    const bisectAngle = neighborAngle + largestAngle / 2;
-    return newVectorFromAngle(bisectAngle);
+    return this.getLabelDirections(struct)[0];
   }
 }
 

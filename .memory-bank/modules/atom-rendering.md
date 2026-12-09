@@ -1,5 +1,11 @@
 # Atom rendering
 
+> Per-atom visual logic: label layout, CIP stereochemistry labels, and bond-sector geometry used for placement.
+
+## Responsibility
+
+Compute and draw per-atom SVG elements without mutating the domain model. This covers atom label text and subscripts (`reatom.ts`), CIP label text and background rectangles (`reatom.ts`, `restruct.ts`), and the bond collision geometry used to position CIP labels away from bond paths (`rebond.ts`, `util.ts`).
+
 ## CIP placement
 
 Atom CIP labels are positioned after atom labels and bonds have been drawn. Placement checks occupied label and bond geometry and chooses the closest available candidate across bond sectors.

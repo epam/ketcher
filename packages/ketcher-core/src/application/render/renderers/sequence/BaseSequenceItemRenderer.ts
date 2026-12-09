@@ -61,6 +61,17 @@ export abstract class BaseSequenceItemRenderer extends BaseSequenceRenderer {
 
   abstract get symbolToDisplay(): string;
 
+  /**
+  Monomers of both strands at this position: selecting the item selects both
+  */
+  public get twoStrandedMonomers() {
+    const { senseNode, antisenseNode } = this.twoStrandedNode;
+
+    return [senseNode?.monomer, antisenseNode?.monomer].filter(
+      (monomer) => monomer !== undefined,
+    );
+  }
+
   public isEditingSymbol(editingNodeIndexOverall?: number) {
     return (
       this.nodeIndexOverall ===

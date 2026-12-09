@@ -24,6 +24,7 @@ import { getBondLocator } from '@utils/macromolecules/polymerBond';
 import { MacroBondType } from '@tests/pages/constants/bondSelectionTool/Constants';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
+import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 
 let page: Page;
@@ -82,6 +83,7 @@ test(`1. Verify context menu in Snake and Flex modes when right-clicking a monom
     await ContextMenu(page, peptideA).isOptionEnabled(MonomerOption.Delete),
   ).toBe(true);
 
+  await MonomerPreviewTooltip(page).hide();
   await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
   await peptideA.click();
   await ContextMenu(page, peptideA).open();

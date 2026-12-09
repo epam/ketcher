@@ -322,14 +322,19 @@ export class SequenceRenderer {
 
   public static getNextChainPosition(
     currentChainStartPosition: Vec2 = this.lastChainStartPosition,
-    previousChainLength: number = this.lastChainLength,
+    previousChainLength?: number,
   ) {
+    if (previousChainLength === undefined && !this.lastChain) {
+      return new Vec2(currentChainStartPosition);
+    }
+
+    const chainLength = previousChainLength ?? this.lastChainLength;
     const lineLength = SettingsManager.editorLineLength['sequence-layout-mode'];
     return new Vec2(
       currentChainStartPosition.x,
       currentChainStartPosition.y +
         80 +
-        47 * Math.floor((previousChainLength - 1) / lineLength),
+        47 * Math.floor((chainLength - 1) / lineLength),
     );
   }
 

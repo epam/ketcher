@@ -12,7 +12,6 @@ import { IndigoFunctionsToolbar } from '@tests/pages/molecules/IndigoFunctionsTo
 import {
   takeEditorScreenshot,
   openFileAndAddToCanvas,
-  waitForPageInit,
   openFileAndAddToCanvasAsNewProject,
 } from '@utils';
 import {
@@ -25,12 +24,18 @@ async function openFileAddToCanvasTakeScreenshot(page: Page, fileName: string) {
   await takeEditorScreenshot(page);
 }
 
-test.describe('CML files', () => {
-  test.beforeEach(async ({ page }) => {
-    await waitForPageInit(page);
-  });
+let page: Page;
 
-  test('Open and Save files - CML - CML for empty canvas', async ({ page }) => {
+test.describe('CML files', () => {
+  test.beforeAll(async ({ initMoleculesCanvas }) => {
+    page = await initMoleculesCanvas();
+  });
+  test.afterAll(async ({ closePage }) => {
+    await closePage();
+  });
+  test.beforeEach(async ({ MoleculesCanvas: _ }) => {});
+
+  test('Open and Save files - CML - CML for empty canvas', async () => {
     /**
      * Test case: EPMLSOPKET-1944
      * Description: Save a clear canvas in CML format with preset parameters:
@@ -40,7 +45,7 @@ test.describe('CML files', () => {
     await verifyFileExport(page, 'CML/cml-12492-compare.cml', FileType.CML);
   });
 
-  test('Open and Save file - CML - CML for structure', async ({ page }) => {
+  test('Open and Save file - CML - CML for structure', async () => {
     /**
      * Test case: EPMLSOPKET-1945
      * Description: Saved cml file with structure is compering with paste cml structure golden file
@@ -51,9 +56,7 @@ test.describe('CML files', () => {
     await verifyFileExport(page, 'CML/cml-molecule-expected.cml', FileType.CML);
   });
 
-  test('Open and Save file - CML - CML for some structures', async ({
-    page,
-  }) => {
+  test('Open and Save file - CML - CML for some structures', async () => {
     /**
      * Test case: EPMLSOPKET-1946
      * Description: Saved cml file with structure is compering with paste cml 3 structures
@@ -64,7 +67,7 @@ test.describe('CML files', () => {
     await verifyFileExport(page, 'CML/cml-1946-expected.cml', FileType.CML);
   });
 
-  test('Open and Save file - CML - CML for reaction', async ({ page }) => {
+  test('Open and Save file - CML - CML for reaction', async () => {
     /**
    * Test case: EPMLSOPKET-1947
     Description: Saved cml file with structure is compering with paste reaction from rxn file
@@ -82,14 +85,11 @@ test.describe('CML files', () => {
     );
   });
 
-  test('Open and Save file - CML - CML for R-group and other features', async ({
-    page,
-  }) => {
+  test('Open and Save file - CML - CML for R-group and other features', async () => {
     /**
-     * Test case: EPMLSOPKET-1948
-     * Description: Saved cml file with structure is compering with paste R-group from a mol file
-     */
-
+      Test case: EPMLSOPKET-1948
+      Description: Saved cml file with structure is compering with paste R-group from a mol file
+    **/
     await openFileAddToCanvasTakeScreenshot(
       page,
       'Molfiles-V2000/cml-1948-R-group.mol',
@@ -103,9 +103,7 @@ test.describe('CML files', () => {
     );
   });
 
-  test('Validate that unsplit nucleotides connected with peptides could be saved to CML file and loaded back', async ({
-    page,
-  }) => {
+  test('Validate that unsplit nucleotides connected with peptides could be saved to CML file and loaded back', async () => {
     /*
     Test case: #4382
     Description: Validate that unsplit nucleotides connected with peptides could be saved to CML file and loaded back
@@ -129,9 +127,7 @@ test.describe('CML files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Validate that unsplit nucleotides connected with nucleotides could be saved to CML file and loaded back', async ({
-    page,
-  }) => {
+  test('Validate that unsplit nucleotides connected with nucleotides could be saved to CML file and loaded back', async () => {
     /*
     Test case: #4382
     Description: Validate that unsplit nucleotides connected with nucleotides could be saved to CML file and loaded back
@@ -155,9 +151,7 @@ test.describe('CML files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Validate that unsplit nucleotides connected with chems could be saved to CML file and loaded back', async ({
-    page,
-  }) => {
+  test('Validate that unsplit nucleotides connected with chems could be saved to CML file and loaded back', async () => {
     /*
     Test case: #4382
     Description: Validate that unsplit nucleotides connected with chems could be saved to CML file and loaded back
@@ -181,9 +175,7 @@ test.describe('CML files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Validate that unsplit nucleotides connected with bases could be saved to CML file and loaded back', async ({
-    page,
-  }) => {
+  test('Validate that unsplit nucleotides connected with bases could be saved to CML file and loaded back', async () => {
     /*
     Test case: #4382
     Description: Validate that unsplit nucleotides connected with bases could be saved to CML file and loaded back
@@ -207,9 +199,7 @@ test.describe('CML files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Validate that unsplit nucleotides connected with sugars could be saved to CML file and loaded back', async ({
-    page,
-  }) => {
+  test('Validate that unsplit nucleotides connected with sugars could be saved to CML file and loaded back', async () => {
     /*
     Test case: #4382
     Description: Validate that unsplit nucleotides connected with sugars could be saved to CML file and loaded back
@@ -233,9 +223,7 @@ test.describe('CML files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Validate that unsplit nucleotides connected with phosphates could be saved to CML file and loaded back', async ({
-    page,
-  }) => {
+  test('Validate that unsplit nucleotides connected with phosphates could be saved to CML file and loaded back', async () => {
     /*
     Test case: #4382
     Description: Validate that unsplit nucleotides connected with phosphates could be saved to CML file and loaded back
@@ -262,7 +250,7 @@ test.describe('CML files', () => {
   test(
     'Validate that the simple schema with retrosynthetic arrow could be saved to CML file and loaded back',
     { tag: ['@IncorrectResultBecauseOfBug'] },
-    async ({ page }) => {
+    async () => {
       /*
     Test case: #2071
     Description: Validate that the schema with retrosynthetic arrow could be saved to CML file and loaded back
@@ -289,9 +277,7 @@ test.describe('CML files', () => {
     },
   );
 
-  test('Validate that the simple schema with retrosynthetic, angel arrows and plus could be saved to CML file and loaded back', async ({
-    page,
-  }) => {
+  test('Validate that the simple schema with retrosynthetic, angel arrows and plus could be saved to CML file and loaded back', async () => {
     /*
     Test case: #2071
     Description: Validate that the schema with retrosynthetic arrow could be saved to CML file and loaded back
@@ -320,7 +306,7 @@ test.describe('CML files', () => {
   test(
     'Validate that the simple schema with two retrosynthetic arrows could be saved to CML file and loaded back',
     { tag: ['@IncorrectResultBecauseOfBug'] },
-    async ({ page }) => {
+    async () => {
       /*
     Test case: #2071
     Description: Validate that the schema with retrosynthetic arrow could be saved to CML file and loaded back
@@ -350,7 +336,7 @@ test.describe('CML files', () => {
   test(
     'Validate that the simple schema with reverse retrosynthetic arrow and pluses could be saved to CML file and loaded back',
     { tag: ['@IncorrectResultBecauseOfBug'] },
-    async ({ page }) => {
+    async () => {
       /*
     Test case: #2071
     Description: Validate that the schema with retrosynthetic arrow could be saved to CML file and loaded back
@@ -380,7 +366,7 @@ test.describe('CML files', () => {
   test(
     'Validate that the simple schema with vertical retrosynthetic arrow could be saved to CML file and loaded back',
     { tag: ['@IncorrectResultBecauseOfBug'] },
-    async ({ page }) => {
+    async () => {
       /*
     Test case: #2071
     Description: Validate that the schema with retrosynthetic arrow could be saved to CML file and loaded back
@@ -410,7 +396,7 @@ test.describe('CML files', () => {
   test(
     'Validate that the simple schema with diagonal retrosynthetic arrow could be saved to CML file and loaded back',
     { tag: ['@IncorrectResultBecauseOfBug'] },
-    async ({ page }) => {
+    async () => {
       /*
     Test case: #2071
     Description: Validate that the schema with retrosynthetic arrow could be saved to CML file and loaded back
@@ -437,9 +423,7 @@ test.describe('CML files', () => {
     },
   );
 
-  test('The Bond length setting with px option is applied, click on layout and it should be save to CML specification', async ({
-    page,
-  }) => {
+  test('The Bond length setting with px option is applied, click on layout and it should be save to CML specification', async () => {
     /*
     Test case: https://github.com/epam/Indigo/issues/2176
     Description: Add new settings for ACS style for convert and layout functions
@@ -471,9 +455,7 @@ test.describe('CML files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('The Hash spacing setting with pt option is applied, click on layout and it should be save to CML specification', async ({
-    page,
-  }) => {
+  test('The Hash spacing setting with pt option is applied, click on layout and it should be save to CML specification', async () => {
     /*
     Test case: https://github.com/epam/Indigo/issues/2176
     Description: Add new settings for ACS style for convert and layout functions
@@ -501,9 +483,7 @@ test.describe('CML files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('The Reaction component margin size setting with cm option is applied, click on layout and it should be save to CML specification', async ({
-    page,
-  }) => {
+  test('The Reaction component margin size setting with cm option is applied, click on layout and it should be save to CML specification', async () => {
     /*
     Test case: https://github.com/epam/Indigo/issues/2176
     Description: Add new settings for ACS style for convert and layout functions
@@ -535,9 +515,7 @@ test.describe('CML files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('The ACS Style setting is applied, click on layout and it should be save to CML specification', async ({
-    page,
-  }) => {
+  test('The ACS Style setting is applied, click on layout and it should be save to CML specification', async () => {
     /*
   Test case: https://github.com/epam/ketcher/issues/5156
   Description: add new option AVS style and check saving to different format

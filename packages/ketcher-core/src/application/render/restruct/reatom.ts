@@ -39,7 +39,11 @@ import ReObject from './reobject';
 import type ReStruct from './restruct';
 import type { Render } from '../raphaelRender';
 import type { Element, RaphaelSet } from 'raphael';
-import { Scale, isAttachmentGroupWithHapticBond } from 'domain/helpers';
+import {
+  Scale,
+  isAttachmentGroupWithHapticBond,
+  getRGroupAtomLabel,
+} from 'domain/helpers';
 import draw, {
   AP_PATH_SCALE,
   AP_WAVE_HALF_PERP,
@@ -438,13 +442,6 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     return invisibleAtomTarget;
   }
 
-  private isNeedShiftForCharge(shouldShowCharge: boolean, bondLength: number) {
-    const MIN_BOND_LENGTH = 24;
-    const isBondLengthTooShort = bondLength <= MIN_BOND_LENGTH;
-    const hasCharge = this.a.charge !== null && this.a.charge !== 0;
-    return shouldShowCharge && isBondLengthTooShort && hasCharge;
-  }
-
   private getRatio(
     renderOptions: RenderOptions,
     bondLength: number | null,
@@ -453,18 +450,11 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     const DEFAULT_SUB_FONT_SIZE = 13;
     const subFontSize = renderOptions.fontszsubInPx ?? DEFAULT_SUB_FONT_SIZE;
     if (!bondLength) return 1;
-    const shouldShowCharge = renderOptions.showCharge;
-
-    const isNeedShift = this.isNeedShiftForCharge(shouldShowCharge, bondLength);
-
-    if (!isNeedShift) {
-      return 1;
-    }
 
     const DEFAULT_PROPORTION = DEFAULT_BOND_LENGTH / DEFAULT_SUB_FONT_SIZE;
     const currentProportion = bondLength / subFontSize;
-    const ratio = currentProportion / DEFAULT_PROPORTION;
-    return ratio;
+
+    return Math.min(currentProportion / DEFAULT_PROPORTION, 1);
   }
 
   /**
@@ -1914,13 +1904,8 @@ function getLabelText(
   }
 
   if (atom.label && atom.rglabel !== null) {
-    let text = '';
     const rglabelNumber = atom.rglabel as unknown as number;
-    for (let rgi = 0; rgi < 32; rgi++) {
-      if (rglabelNumber & (1 << rgi)) {
-        text += 'R' + (rgi + 1).toString();
-      }
-    }
+    let text = getRGroupAtomLabel(rglabelNumber);
     if (
       sgroup instanceof MonomerMicromolecule &&
       Atom.isSuperatomLeavingGroupAtom(sgroup, atomId)

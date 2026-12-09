@@ -13,7 +13,7 @@ import {
   RUN_LIMITS,
 } from './config.mjs';
 import { freshFindings, rankAndCap } from './merge.mjs';
-import { buildArgs, runModel } from './runner.mjs';
+import { buildArgs, failedPass, runModel } from './runner.mjs';
 import { DUPLICATES_SCHEMA, SEVERITIES } from './schemas.mjs';
 
 /** @typedef {import('./merge.mjs').MergedFinding} MergedFinding */
@@ -224,7 +224,8 @@ export async function runDuplicates({ findings, prompt, settings, known = 0 }) {
     cwd,
   });
   if (!result.ok || !Array.isArray(result.output?.pairs)) {
-    return { findings, merged: [], failed: ['duplicates'], run: result };
+    const failed = [failedPass('duplicates', result)];
+    return { findings, merged: [], failed, run: result };
   }
   const merged = acceptedPairs(pairs, result.output.pairs);
   return {

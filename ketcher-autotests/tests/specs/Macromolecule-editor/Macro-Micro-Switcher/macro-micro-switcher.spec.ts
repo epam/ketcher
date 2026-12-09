@@ -171,6 +171,9 @@ test.describe('Macro-Micro-Switcher', () => {
         { padding: 250 },
       );
     }
+    // Undo the horizontal scroll: the micro-mode scroll offset survives the
+    // per-test cleanup and would shift later tests that switch to micro mode.
+    await scrollHorizontally(page, -scrollValue);
   });
 
   test('Check that macromolecule structures in micromode are represented as S-Groups with bonds', async () => {

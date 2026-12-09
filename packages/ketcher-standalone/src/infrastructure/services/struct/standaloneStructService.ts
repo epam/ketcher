@@ -221,6 +221,7 @@ function createTimeoutWrapper<T>(
   action: (data: OutputMessageWrapper<T>) => void,
   reject: (reason: Error) => void,
   timeout: number = DEFAULT_WORKER_TIMEOUT,
+  shouldConsume?: (data: OutputMessageWrapper<T>) => boolean,
 ): {
   setup: () => void;
 } {
@@ -229,15 +230,24 @@ function createTimeoutWrapper<T>(
   pendingTimeouts.set(eventEmitter, timers);
 
   const wrappedAction = (data: OutputMessageWrapper<T>) => {
+    if (shouldConsume && !shouldConsume(data)) {
+      return;
+    }
+
     if (timeoutId) {
       clearTimeout(timeoutId);
       timers.delete(timeoutId);
     }
+    eventEmitter.off(workerEvent, wrappedAction);
     action(data);
   };
 
   const setup = () => {
-    eventEmitter.once(workerEvent, wrappedAction);
+    if (shouldConsume) {
+      eventEmitter.on(workerEvent, wrappedAction);
+    } else {
+      eventEmitter.once(workerEvent, wrappedAction);
+    }
 
     if (timeout !== 0) {
       const id = setTimeout(() => {
@@ -441,6 +451,7 @@ class IndigoService implements StructService {
         action,
         reject,
         timeout,
+        ({ data }) => data.inputData === struct,
       );
 
       const monomerLibrary = JSON.stringify(
@@ -913,6 +924,7 @@ class IndigoService implements StructService {
         action,
         reject,
         timeout,
+        ({ data }) => data.inputData === inputData,
       );
 
       const commandOptions: CommandOptions = {

@@ -146,7 +146,8 @@ export function sgroupToStruct(source: KetSGroupNode): SGroup {
       break;
     }
     case 'COP': {
-      ifDef(sgroup.data, 'subtype', source.subtype);
+      // Indigo writes the subtype in upper case, the editor keeps it in lower case.
+      ifDef(sgroup.data, 'subtype', source.subtype?.toLowerCase());
       ifDef(sgroup.data, 'connectivity', source.connectivity?.toLowerCase());
       break;
     }

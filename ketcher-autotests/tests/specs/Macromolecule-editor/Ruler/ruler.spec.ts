@@ -124,6 +124,7 @@ test.describe('Tests for Ruler', () => {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
     });
+    await page.mouse.up();
   });
 
   test('Case 4: Check that the default position of the slider in the Sequence mode is 30, while in Snake mode it depends of the viewport size (refer to the current behavior)', async () => {

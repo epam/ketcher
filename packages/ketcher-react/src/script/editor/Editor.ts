@@ -2951,11 +2951,14 @@ class Editor implements KetcherEditor {
         attachmentAtomId === oldAtomPair?.[0] &&
         leavingAtomId === oldAtomPair?.[1],
     );
-    const newAttachmentAtomId = isRenamedOrKept
-      ? selectedWizardAtomId
-      : oldAttachmentPointName
-        ? finalAssignedAttachmentPoints.get(oldAttachmentPointName)?.[0]
-        : undefined;
+    let newAttachmentAtomId: number | undefined;
+    if (isRenamedOrKept) {
+      newAttachmentAtomId = selectedWizardAtomId;
+    } else if (oldAttachmentPointName) {
+      newAttachmentAtomId = finalAssignedAttachmentPoints.get(
+        oldAttachmentPointName,
+      )?.[0];
+    }
 
     // The attachment point that carried this bond no longer exists: drop it.
     if (!isNumber(newAttachmentAtomId)) {

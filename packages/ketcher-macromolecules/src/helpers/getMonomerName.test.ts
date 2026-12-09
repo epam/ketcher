@@ -47,12 +47,11 @@ vi.mock('ketcher-core', async (importOriginal) => {
 const createMockAmbiguousMonomer = (
   variantMonomerItem: MockVariantMonomerItem,
   monomerClass: KetMonomerClass,
-) => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const monomer = new AmbiguousMonomer(variantMonomerItem as any);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (monomer as any).monomerClass = monomerClass;
-  return monomer as unknown as BaseMonomer;
+): BaseMonomer => {
+  return new MockAmbiguousMonomer(
+    variantMonomerItem,
+    monomerClass,
+  ) as unknown as BaseMonomer;
 };
 
 describe('getMonomerName', () => {

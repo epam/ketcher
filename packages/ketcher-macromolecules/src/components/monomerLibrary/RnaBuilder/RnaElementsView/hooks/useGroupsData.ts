@@ -8,6 +8,7 @@ import {
   KetMonomerClass,
   MonomerItemType,
   MonomerOrAmbiguousType,
+  isAmbiguousMonomerLibraryItem,
 } from 'ketcher-core';
 import {
   selectFilteredMonomers,
@@ -18,7 +19,7 @@ import {
 import { useAppSelector } from 'hooks';
 
 const isMonomerItem = (item: MonomerOrAmbiguousType): item is MonomerItemType =>
-  !item.isAmbiguous;
+  !isAmbiguousMonomerLibraryItem(item);
 
 export const useGroupsData = (libraryName: LibraryNameType) => {
   const monomers = useAppSelector(selectFilteredMonomers);

@@ -20,6 +20,7 @@ import {
   KetMonomerClass,
   MonomerItemType,
   MonomerOrAmbiguousType,
+  isAmbiguousMonomerLibraryItem,
 } from 'ketcher-core';
 import {
   selectAmbiguousMonomersInCategory,
@@ -33,7 +34,7 @@ import { MONOMER_TYPES, MonomerGroups } from 'src/constants';
 import { Group } from '../types';
 
 const isMonomerItem = (item: MonomerOrAmbiguousType): item is MonomerItemType =>
-  !item.isAmbiguous;
+  !isAmbiguousMonomerLibraryItem(item);
 
 const filterGroupsByMonomerClass = (
   groups: Group[],

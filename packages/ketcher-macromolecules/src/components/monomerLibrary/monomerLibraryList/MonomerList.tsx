@@ -74,7 +74,9 @@ const MonomerList = ({
       <MonomerListContainer>
         {peptides.hasItems && (
           <>
-            <FavoritesSectionTitle>Peptides</FavoritesSectionTitle>
+            <FavoritesSectionTitle>
+              {t('monomerLibrary.peptidesTab')}
+            </FavoritesSectionTitle>
             {renderMonomerGroups(peptides.groups)}
           </>
         )}
@@ -83,7 +85,9 @@ const MonomerList = ({
             <FavoritesSectionTitle>RNA</FavoritesSectionTitle>
             {rna.presets.length > 0 && (
               <>
-                <FavoritesSubsectionTitle>Presets</FavoritesSubsectionTitle>
+                <FavoritesSubsectionTitle>
+                  {t('monomerLibrary.presetsTab')}
+                </FavoritesSubsectionTitle>
                 <RnaPresetGroup
                   duplicatePreset={duplicatePreset}
                   editPreset={editPreset}

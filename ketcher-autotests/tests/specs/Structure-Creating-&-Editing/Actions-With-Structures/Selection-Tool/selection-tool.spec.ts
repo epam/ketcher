@@ -15,6 +15,7 @@ import {
   selectWithLasso,
   openFileAndAddToCanvasAsNewProject,
   MolFileFormat,
+  waitForPageInit,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
@@ -1026,6 +1027,8 @@ test.describe('Selection tools', () => {
     Test case: EPMLSOPKET-10068
     Description: Selection palette should contain Rectangle Selection, Lasso Selection, Fragment Selection tools.
     */
+    await waitForPageInit(page);
+    await expect(CommonTopLeftToolbar(page).undoButton).toBeDisabled();
     await CommonLeftToolbar(page).areaSelectionDropdownButton.click();
     await expect(page).toHaveScreenshot();
   });

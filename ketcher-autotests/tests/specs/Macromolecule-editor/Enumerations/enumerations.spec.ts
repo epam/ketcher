@@ -131,7 +131,7 @@ test.describe('Enumerations', () => {
       page,
       'KET/peptides-connected-with-bonds.ket',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await getMonomerLocator(page, Peptide.Tml).click();
     await takeEditorScreenshot(page);
   });
@@ -148,7 +148,7 @@ test.describe('Enumerations', () => {
       page,
       'KET/three-peptide-chains-connected-through-chems.ket',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await getMonomerLocator(page, Peptide.Tml).click();
     await getMonomerLocator(page, Peptide.His1Me).click();
     await getMonomerLocator(page, Peptide.D_Hyp).click();
@@ -215,7 +215,7 @@ test.describe('Enumerations', () => {
       page,
       'KET/three-peptide-chains-connected-through-chems.ket',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await getMonomerLocator(page, Peptide.Tml).click();
     await getMonomerLocator(page, Peptide.His1Me).click();
     await getMonomerLocator(page, Peptide.D_Hyp).click();
@@ -239,7 +239,7 @@ test.describe('Enumerations', () => {
       page,
       'KET/intersected-monomers-chains.ket',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await getMonomerLocator(page, Peptide.Hcy).click();
     await getMonomerLocator(page, Peptide.meC).click();
     await takeEditorScreenshot(page);

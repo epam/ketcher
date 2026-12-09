@@ -710,7 +710,22 @@ test.describe('Templates - Functional Group Tools3', () => {
       await clickInTheMiddleOfTheCanvas(page, 'right');
       await expect(contextMenu.contextMenuBody).toBeVisible();
       await expect(preview.window).toBeVisible();
-      await takeEditorScreenshot(page);
+      await expect(
+        preview.abbreviationPreviewTooltipPicture.locator('svg'),
+      ).toBeVisible();
+
+      // The preview is asserted above. Capture the context menu on its own.
+      const hidePreview = await page.addStyleTag({
+        content:
+          ':has(> [data-testid="monomer-preview-micro"]) { opacity: 0 !important; }',
+      });
+      try {
+        await takeEditorScreenshot(page);
+      } finally {
+        await hidePreview.evaluate((style) => {
+          style.parentNode?.removeChild(style);
+        });
+      }
     };
 
     await BottomToolbar(page).structureLibrary();
@@ -763,7 +778,9 @@ test.describe('Templates - Functional Group Tools3', () => {
     await page.keyboard.press('Escape');
     await expect(contextMenu.contextMenuBody).toBeHidden();
 
-    await leftToolbar.selectShapeTool(ShapeType.Ellipse);
+    const shapeTools = leftToolbar.shapeToolsButton;
+    await shapeTools.getByTestId(ShapeType.Ellipse).click();
+    await expect(shapeTools).toHaveAttribute('data-is-selected', 'true');
     await clickInTheMiddleOfTheCanvas(page, 'right');
     await takeContextMenuScreenshot();
 

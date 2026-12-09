@@ -10,7 +10,7 @@ exports[`Save modal > renders correctly 1`] = `
       aria-hidden="true"
     />
     <div
-      class="MuiDialog-root e14tr3jc0 evy8q2c0 MuiModal-root css-hd61di-MuiModal-root-MuiDialog-root-StyledDialog-StyledModal"
+      class="MuiDialog-root e89n08o0 evy8q2c0 MuiModal-root css-hd61di-MuiModal-root-MuiDialog-root-StyledDialog-StyledModal"
       role="presentation"
     >
       <div

@@ -176,6 +176,7 @@ export const Save = ({
       const result = await indigo.convert(
         {
           struct: serializedKet,
+          input_format: ChemicalMimeType.KET,
           output_format: formatDetector[fileFormat],
         },
         formatProperties.options,

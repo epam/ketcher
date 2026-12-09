@@ -46,6 +46,7 @@ import {
   type RecognizeResult,
   type StructService,
   type StructServiceOptions,
+  isMonomerLibraryNeeded,
 } from 'domain/services';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { KetcherLogger, normalizeError } from 'utilities';
@@ -298,7 +299,9 @@ export class RemoteStructService implements StructService {
     data: ConvertData,
     options?: StructServiceOptions,
   ): Promise<ConvertResult> {
-    const editor = provideEditorInstance(this.ketcherId);
+    const editor = isMonomerLibraryNeeded(data)
+      ? provideEditorInstance(this.ketcherId)
+      : undefined;
     // Without this, the server gets no monomer library if macromolecules mode was never opened.
     await editor?.ensureDefaultMonomersLibraryLoaded();
     const conversion = editor?.prepareMonomersLibraryConversion(data);

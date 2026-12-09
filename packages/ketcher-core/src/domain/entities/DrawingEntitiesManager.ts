@@ -115,6 +115,7 @@ import {
 import { SugarWithBaseSnakeLayoutNode } from 'domain/entities/snake-layout-model/SugarWithBaseSnakeLayoutNode';
 import { SingleMonomerSnakeLayoutNode } from 'domain/entities/snake-layout-model/SingleMonomerSnakeLayoutNode';
 import { getRnaPartLibraryItem } from 'domain/helpers/rna';
+import { isRGroupAttachmentPointNumberingRequired } from 'domain/helpers/rGroupAttachmentPointNumbering';
 import { assert, KetcherLogger, SettingsManager } from 'utilities';
 import { EmptyMonomer } from 'domain/entities/EmptyMonomer';
 import {
@@ -127,7 +128,7 @@ import {
   MultitailArrowAddOperation,
   MultitailArrowDeleteOperation,
 } from 'application/editor/operations/coreRxn/multitailArrow';
-import { getMonomerTemplateRefFromMonomerItem } from 'domain/serializers/ket/helpers';
+import { getMonomerTemplateReferenceFromMonomerItem } from 'domain/serializers/ket/helpers';
 import type { KetFileNode } from 'domain/serializers/serializers.types';
 import { RxnPlus } from 'domain/entities/CoreRxnPlus';
 import {
@@ -147,6 +148,20 @@ import {
   SGroupAddOperation,
   SGroupDeleteOperation,
 } from 'application/editor/operations/coreSGroup/sgroup';
+import { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
+import {
+  RGroupAddOperation,
+  RGroupDeleteOperation,
+  RGroupMemberAtomRemoveOperation,
+  RGroupMergeOperation,
+} from 'domain/operations/coreRGroup/rgroup';
+import type { RGroupAttributes } from 'domain/entities/rgroup';
+import { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
+import {
+  RGroupAttachmentPointAddOperation,
+  RGroupAttachmentPointDeleteOperation,
+} from 'domain/operations/coreRGroup/rgroupAttachmentPoint';
+import type { RGroupAttachmentPointType } from 'domain/entities/rgroupAttachmentPoint';
 import {
   collectMonomerBonds,
   computeReestablishableBonds,
@@ -226,6 +241,11 @@ export class DrawingEntitiesManager {
   public rxnPluses: Map<number, RxnPlus> = new Map();
   public stereoFlags: Map<number, CoreStereoFlag> = new Map();
   public sgroups: Map<number, SGroupDrawingEntity> = new Map();
+  public rgroups: Map<number, RGroupDrawingEntity> = new Map();
+  public rgroupAttachmentPoints: Map<
+    number,
+    RGroupAttachmentPointDrawingEntity
+  > = new Map();
 
   public micromoleculesHiddenEntities: Struct = new Struct();
   public canvasMatrix?: CanvasMatrix;
@@ -255,7 +275,7 @@ export class DrawingEntitiesManager {
   }
 
   public get bottomRightMonomerPosition(): Vec2 {
-    let position: Vec2 | null = null;
+    let position: Vec2 | undefined;
 
     this.monomers.forEach((monomer) => {
       if (
@@ -359,7 +379,7 @@ export class DrawingEntitiesManager {
   }
 
   public get hasDrawingEntities() {
-    return this.allEntities.length !== 0;
+    return this.allEntities.length > 0;
   }
 
   public get hasMonomers() {
@@ -369,7 +389,7 @@ export class DrawingEntitiesManager {
         isMonomerSgroupWithAttachmentPoints(monomer),
     );
 
-    return monomers.length !== 0;
+    return monomers.length > 0;
   }
 
   public get allBondsToMonomers() {
@@ -397,6 +417,16 @@ export class DrawingEntitiesManager {
     this.sgroups.forEach((sgroup) => {
       mergedCommand.merge(this.deleteSGroup(sgroup));
     });
+    this.rgroups.forEach((rgroupDrawingEntity) => {
+      mergedCommand.merge(this.deleteRGroup(rgroupDrawingEntity));
+    });
+    this.rgroupAttachmentPoints.forEach(
+      (rgroupAttachmentPointDrawingEntity) => {
+        mergedCommand.merge(
+          this.deleteRGroupAttachmentPoint(rgroupAttachmentPointDrawingEntity),
+        );
+      },
+    );
     this.clearMicromoleculesHiddenEntities();
     this.resetArrowIdCounter();
     return mergedCommand;
@@ -423,14 +453,16 @@ export class DrawingEntitiesManager {
   public createMonomer(
     monomerItem: MonomerOrAmbiguousType,
     position: Vec2,
-    generateId = true,
+    shouldGenerateId = true,
   ) {
     if (isAmbiguousMonomerLibraryItem(monomerItem)) {
-      return new AmbiguousMonomer(monomerItem, position, generateId);
+      return new AmbiguousMonomer(monomerItem, position, shouldGenerateId);
     } else {
       const [Monomer] = monomerEntityFactory(monomerItem);
 
-      return new Monomer(monomerItem, position, { generateId });
+      return new Monomer(monomerItem, position, {
+        generateId: shouldGenerateId,
+      });
     }
   }
 
@@ -477,14 +509,14 @@ export class DrawingEntitiesManager {
 
   public deleteDrawingEntity(
     drawingEntity: DrawingEntity,
-    needToDeleteConnectedEntities = true,
-    force = false,
+    shouldDeleteConnectedEntities = true,
+    shouldForce = false,
   ) {
     if (drawingEntity instanceof BaseMonomer) {
       return this.deleteMonomer(
         drawingEntity,
-        needToDeleteConnectedEntities,
-        force,
+        shouldDeleteConnectedEntities,
+        shouldForce,
       );
     } else if (
       drawingEntity instanceof PolymerBond ||
@@ -496,7 +528,7 @@ export class DrawingEntitiesManager {
     } else if (drawingEntity instanceof Bond) {
       return this.deleteBond(drawingEntity);
     } else if (drawingEntity instanceof Atom) {
-      return this.deleteAtom(drawingEntity, needToDeleteConnectedEntities);
+      return this.deleteAtom(drawingEntity, shouldDeleteConnectedEntities);
     } else if (drawingEntity instanceof RxnArrow) {
       return this.deleteRxnArrow(drawingEntity);
     } else if (drawingEntity instanceof MultitailArrow) {
@@ -580,11 +612,13 @@ export class DrawingEntitiesManager {
     const command = new Command();
 
     this.allEntities.forEach(([, drawingEntity]) => {
-      if (!drawingEntity.selected) {
-        drawingEntity.turnOnSelection();
-        const operation = new DrawingEntitySelectOperation(drawingEntity);
-        command.addOperation(operation);
+      if (drawingEntity.selected) {
+        return;
       }
+
+      drawingEntity.turnOnSelection();
+      const operation = new DrawingEntitySelectOperation(drawingEntity);
+      command.addOperation(operation);
     });
 
     command.merge(this.syncStereoFlagsSelectionWithMonomers());
@@ -641,15 +675,17 @@ export class DrawingEntitiesManager {
   }
 
   private moveChemAtomsPoint(drawingEntity: BaseMonomer, offset?: Vec2) {
-    if (drawingEntity.monomerItem.props.isMicromoleculeFragment && offset) {
-      drawingEntity.monomerItem.struct.atoms.forEach((atom) => {
-        atom.pp.add_(offset);
-      });
-
-      drawingEntity.monomerItem.struct.sgroups.forEach((sgroup) => {
-        sgroup.pp?.add_(offset);
-      });
+    if (!offset || !drawingEntity.monomerItem.props.isMicromoleculeFragment) {
+      return;
     }
+
+    drawingEntity.monomerItem.struct.atoms.forEach((atom) => {
+      atom.pp.add_(offset);
+    });
+
+    drawingEntity.monomerItem.struct.sgroups.forEach((sgroup) => {
+      sgroup.pp?.add_(offset);
+    });
   }
 
   public moveSelectedDrawingEntities(
@@ -758,27 +794,25 @@ export class DrawingEntitiesManager {
         return;
       }
 
-      if (drawingEntity.selected) {
-        const newPosition = drawingEntity.position.rotateAroundOrigin(
-          angleInDegrees,
-          center,
-        );
-        const positionDelta = newPosition.sub(drawingEntity.position);
+      if (!drawingEntity.selected) {
+        return;
+      }
 
-        if (isPartialRotation) {
-          command.merge(
-            this.createDrawingEntityMovingCommand(drawingEntity, positionDelta),
-          );
-        } else {
-          command.merge(
-            this.createDrawingEntityMovingCommand(
+      const newPosition = drawingEntity.position.rotateAroundOrigin(
+        angleInDegrees,
+        center,
+      );
+      const positionDelta = newPosition.sub(drawingEntity.position);
+
+      command.merge(
+        isPartialRotation
+          ? this.createDrawingEntityMovingCommand(drawingEntity, positionDelta)
+          : this.createDrawingEntityMovingCommand(
               drawingEntity,
               positionDelta,
               positionDelta,
             ),
-          );
-        }
-      }
+      );
     });
 
     this.polymerBonds.forEach((drawingEntity) => {
@@ -850,30 +884,29 @@ export class DrawingEntitiesManager {
         return;
       }
 
-      if (drawingEntity.selected) {
-        let newPosition: Vec2;
-
-        if (flipDirection === 'horizontal') {
-          newPosition = new Vec2(
-            center.x - (drawingEntity.position.x - center.x),
-            drawingEntity.position.y,
-          );
-        } else {
-          newPosition = new Vec2(
-            drawingEntity.position.x,
-            center.y - (drawingEntity.position.y - center.y),
-          );
-        }
-
-        const positionDelta = newPosition.sub(drawingEntity.position);
-        command.merge(
-          this.createDrawingEntityMovingCommand(
-            drawingEntity,
-            positionDelta,
-            positionDelta,
-          ),
-        );
+      if (!drawingEntity.selected) {
+        return;
       }
+
+      const newPosition =
+        flipDirection === 'horizontal'
+          ? new Vec2(
+              center.x - (drawingEntity.position.x - center.x),
+              drawingEntity.position.y,
+            )
+          : new Vec2(
+              drawingEntity.position.x,
+              center.y - (drawingEntity.position.y - center.y),
+            );
+
+      const positionDelta = newPosition.sub(drawingEntity.position);
+      command.merge(
+        this.createDrawingEntityMovingCommand(
+          drawingEntity,
+          positionDelta,
+          positionDelta,
+        ),
+      );
     });
 
     this.polymerBonds.forEach((drawingEntity) => {
@@ -929,18 +962,16 @@ export class DrawingEntitiesManager {
 
   public getSelectedEntitiesBoundingBox() {
     const selectedEntities = this.selectedEntitiesArr;
-    if (selectedEntities.length === 0) {
-      return null;
-    }
-    return getStructureBbox(selectedEntities);
+    return selectedEntities.length === 0
+      ? null
+      : getStructureBbox(selectedEntities);
   }
 
   public getSelectedEntitiesCenter(): Vec2 | null {
     const bbox = this.getSelectedEntitiesBoundingBox();
-    if (!bbox) {
-      return null;
-    }
-    return new Vec2(bbox.left + bbox.width / 2, bbox.top + bbox.height / 2);
+    return bbox
+      ? new Vec2(bbox.left + bbox.width / 2, bbox.top + bbox.height / 2)
+      : null;
   }
 
   public createDrawingEntityMovingCommand(
@@ -996,8 +1027,8 @@ export class DrawingEntitiesManager {
 
   public deleteMonomer(
     monomer: BaseMonomer,
-    needToDeleteConnectedBonds = true,
-    force = false,
+    shouldDeleteConnectedBonds = true,
+    shouldForce = false,
   ) {
     const command = new Command();
 
@@ -1016,11 +1047,11 @@ export class DrawingEntitiesManager {
     );
     command.addOperation(operation);
 
-    if (needToDeleteConnectedBonds && monomer.hasBonds) {
+    if (shouldDeleteConnectedBonds && monomer.hasBonds) {
       monomer.forEachBond((bond) => {
         // Do not delete connected bond if it is selected because it is done deleteDrawingEntity method
         // This check helps to avoid operations duplication
-        if (bond.selected && !force) return;
+        if (bond.selected && !shouldForce) return;
 
         if (bond instanceof PolymerBond || bond instanceof HydrogenBond) {
           // We need to remove connected bond when doing a group selection even if it is not selected
@@ -1055,7 +1086,7 @@ export class DrawingEntitiesManager {
     rectangleTopLeftPoint: Vec2,
     rectangleBottomRightPoint: Vec2,
     previousSelectedEntities: [number, DrawingEntity][],
-    shiftKey = false,
+    isShiftKeyPressed = false,
   ) {
     const command = new Command();
     this.allEntities.forEach(([, drawingEntity]) => {
@@ -1073,25 +1104,24 @@ export class DrawingEntitiesManager {
 
       let isValueChanged;
       const editor = provideEditorInstance();
-      if (
+      isValueChanged =
         editor.mode.modeName === 'sequence-layout-mode' &&
         drawingEntity instanceof PolymerBond
-      ) {
-        isValueChanged = this.checkBondSelectionForSequenceMode(drawingEntity);
-      } else {
-        isValueChanged = drawingEntity.selectIfLocatedInRectangle(
-          rectangleTopLeftPoint,
-          rectangleBottomRightPoint,
-          !!isPreviousSelected,
-          shiftKey,
-        );
+          ? this.checkBondSelectionForSequenceMode(drawingEntity)
+          : drawingEntity.selectIfLocatedInRectangle(
+              rectangleTopLeftPoint,
+              rectangleBottomRightPoint,
+              !!isPreviousSelected,
+              isShiftKeyPressed,
+            );
+      if (!isValueChanged) {
+        return;
       }
-      if (isValueChanged) {
-        const selectionCommand =
-          this.createDrawingEntitySelectionCommand(drawingEntity);
 
-        command.merge(selectionCommand);
-      }
+      const selectionCommand =
+        this.createDrawingEntitySelectionCommand(drawingEntity);
+
+      command.merge(selectionCommand);
     });
 
     // Sync stereo flag selection with monomer selection
@@ -1103,7 +1133,7 @@ export class DrawingEntitiesManager {
   public selectIfLocatedInPolygon(
     polygonPoints: Vec2[],
     previousSelectedEntities: [number, DrawingEntity][],
-    shiftKey = false,
+    isShiftKeyPressed = false,
   ) {
     const command = new Command();
     this.allEntities.forEach(([, drawingEntity]) => {
@@ -1121,24 +1151,23 @@ export class DrawingEntitiesManager {
 
       let isValueChanged;
       const editor = provideEditorInstance();
-      if (
+      isValueChanged =
         editor.mode.modeName === 'sequence-layout-mode' &&
         drawingEntity instanceof PolymerBond
-      ) {
-        isValueChanged = this.checkBondSelectionForSequenceMode(drawingEntity);
-      } else {
-        isValueChanged = drawingEntity.selectIfLocatedInPolygon(
-          polygonPoints,
-          !!isPreviousSelected,
-          shiftKey,
-        );
+          ? this.checkBondSelectionForSequenceMode(drawingEntity)
+          : drawingEntity.selectIfLocatedInPolygon(
+              polygonPoints,
+              !!isPreviousSelected,
+              isShiftKeyPressed,
+            );
+      if (!isValueChanged) {
+        return;
       }
-      if (isValueChanged) {
-        const selectionCommand =
-          this.createDrawingEntitySelectionCommand(drawingEntity);
 
-        command.merge(selectionCommand);
-      }
+      const selectionCommand =
+        this.createDrawingEntitySelectionCommand(drawingEntity);
+
+      command.merge(selectionCommand);
     });
 
     // Sync stereo flag selection with monomer selection
@@ -1148,9 +1177,9 @@ export class DrawingEntitiesManager {
   }
 
   /**
-   * Syncs stereo flag selection with their associated monomers.
-   * When a monomer is selected, its stereo flag should also be selected.
-   */
+  Syncs stereo flag selection with their associated monomers.
+  When a monomer is selected, its stereo flag should also be selected.
+  */
   public syncStereoFlagsSelectionWithMonomers(): Command {
     const command = new Command();
 
@@ -1164,27 +1193,29 @@ export class DrawingEntitiesManager {
       const shouldBeSelected =
         relatedMonomer.selected || allMonomerAtomsSelected;
 
-      if (stereoFlag.selected !== shouldBeSelected) {
-        if (shouldBeSelected) {
-          stereoFlag.turnOnSelection();
-        } else {
-          stereoFlag.turnOffSelection();
-        }
-        command.merge(this.createDrawingEntitySelectionCommand(stereoFlag));
+      if (stereoFlag.selected === shouldBeSelected) {
+        return;
       }
+
+      if (shouldBeSelected) {
+        stereoFlag.turnOnSelection();
+      } else {
+        stereoFlag.turnOffSelection();
+      }
+      command.merge(this.createDrawingEntitySelectionCommand(stereoFlag));
     });
 
     return command;
   }
 
   private checkBondSelectionForSequenceMode(bond: PolymerBond) {
-    const prevSelectedValue = bond.selected;
+    const previousSelectedValue = bond.selected;
     if (bond.firstMonomer.selected && bond.secondMonomer?.selected) {
       bond.turnOnSelection();
     } else {
       bond.turnOffSelection();
     }
-    return prevSelectedValue !== bond.selected;
+    return previousSelectedValue !== bond.selected;
   }
 
   public startPolymerBondCreationChangeModel(
@@ -1729,47 +1760,51 @@ export class DrawingEntitiesManager {
             );
 
       command.addOperation(monomerAddOperation);
-      if (monomerIndex > 0) {
-        const previousMonomer = monomers[monomerIndex - 1];
-        const connectionTemplate = this.findGroupTemplateConnection(
-          connections || [],
-          previousMonomer.monomerItem,
-          monomer.monomerItem,
-        );
-        let attPointStart;
-        let attPointEnd;
-        if (connectionTemplate) {
-          const isEndpoint1 =
-            connectionTemplate.endpoint1.templateId ===
-            getMonomerTemplateRefFromMonomerItem(previousMonomer.monomerItem);
-          attPointStart = isEndpoint1
-            ? connectionTemplate.endpoint1.attachmentPointId
-            : connectionTemplate.endpoint2.attachmentPointId;
-          attPointEnd = isEndpoint1
-            ? connectionTemplate.endpoint2.attachmentPointId
-            : connectionTemplate.endpoint1.attachmentPointId;
-        } else {
-          attPointStart = previousMonomer.getValidSourcePoint(monomer);
-          attPointEnd = monomer.getValidSourcePoint(previousMonomer);
-        }
-
-        assert(attPointStart);
-        assert(attPointEnd);
-
-        const operation = new PolymerBondFinishCreationOperation(
-          (polymerBond?: PolymerBond) =>
-            this.finishPolymerBondCreationModelChange(
-              previousMonomer,
-              monomer,
-              attPointStart,
-              attPointEnd,
-              MACROMOLECULES_BOND_TYPES.SINGLE,
-              polymerBond,
-            ),
-          this.deletePolymerBondChangeModel.bind(this),
-        );
-        command.addOperation(operation);
+      if (monomerIndex === 0) {
+        return;
       }
+
+      const previousMonomer = monomers[monomerIndex - 1];
+      const connectionTemplate = this.findGroupTemplateConnection(
+        connections || [],
+        previousMonomer.monomerItem,
+        monomer.monomerItem,
+      );
+      let attPointStart;
+      let attPointEnd;
+      if (connectionTemplate) {
+        const isEndpoint1 =
+          connectionTemplate.endpoint1.templateId ===
+          getMonomerTemplateReferenceFromMonomerItem(
+            previousMonomer.monomerItem,
+          );
+        attPointStart = isEndpoint1
+          ? connectionTemplate.endpoint1.attachmentPointId
+          : connectionTemplate.endpoint2.attachmentPointId;
+        attPointEnd = isEndpoint1
+          ? connectionTemplate.endpoint2.attachmentPointId
+          : connectionTemplate.endpoint1.attachmentPointId;
+      } else {
+        attPointStart = previousMonomer.getValidSourcePoint(monomer);
+        attPointEnd = monomer.getValidSourcePoint(previousMonomer);
+      }
+
+      assert(attPointStart);
+      assert(attPointEnd);
+
+      const operation = new PolymerBondFinishCreationOperation(
+        (polymerBond?: PolymerBond) =>
+          this.finishPolymerBondCreationModelChange(
+            previousMonomer,
+            monomer,
+            attPointStart,
+            attPointEnd,
+            MACROMOLECULES_BOND_TYPES.SINGLE,
+            polymerBond,
+          ),
+        this.deletePolymerBondChangeModel.bind(this),
+      );
+      command.addOperation(operation);
     });
 
     return command;
@@ -1785,13 +1820,13 @@ export class DrawingEntitiesManager {
       connections?.find((connection) => {
         return (
           (connection.endpoint1.templateId ===
-            getMonomerTemplateRefFromMonomerItem(monomer1) &&
+            getMonomerTemplateReferenceFromMonomerItem(monomer1) &&
             connection.endpoint2.templateId ===
-              getMonomerTemplateRefFromMonomerItem(monomer2)) ||
+              getMonomerTemplateReferenceFromMonomerItem(monomer2)) ||
           (connection.endpoint2.templateId ===
-            getMonomerTemplateRefFromMonomerItem(monomer1) &&
+            getMonomerTemplateReferenceFromMonomerItem(monomer1) &&
             connection.endpoint1.templateId ===
-              getMonomerTemplateRefFromMonomerItem(monomer2))
+              getMonomerTemplateReferenceFromMonomerItem(monomer2))
         );
       })
     );
@@ -1813,7 +1848,7 @@ export class DrawingEntitiesManager {
     );
     const isFivePrimePhosphate =
       sugarPhosphateConnectionTemplate?.endpoint1.templateId ===
-      getMonomerTemplateRefFromMonomerItem(sugar)
+      getMonomerTemplateReferenceFromMonomerItem(sugar)
         ? sugarPhosphateConnectionTemplate?.endpoint1.attachmentPointId ===
           AttachmentPointName.R1
         : sugarPhosphateConnectionTemplate?.endpoint2.attachmentPointId ===
@@ -1851,48 +1886,52 @@ export class DrawingEntitiesManager {
       const monomer = monomerAddOperation.monomer;
       monomers.push(monomer);
       command.addOperation(monomerAddOperation);
-      if (monomerIndex > 0) {
-        const previousMonomer = monomers[monomerIndex - 1];
-        const connectionTemplate = this.findGroupTemplateConnection(
-          connections || [],
-          previousMonomer.monomerItem,
-          monomer.monomerItem,
-        );
-        // requirements are: use connectionTemplate if exist. If no then Base(R1)-(R3)Sugar(R2)-(R1)Phosphate
-        let attPointStart;
-        let attPointEnd;
-        if (connectionTemplate) {
-          const isEndpoint1 =
-            connectionTemplate.endpoint1.templateId ===
-            getMonomerTemplateRefFromMonomerItem(previousMonomer.monomerItem);
-          attPointStart = isEndpoint1
-            ? connectionTemplate.endpoint1.attachmentPointId
-            : connectionTemplate.endpoint2.attachmentPointId;
-          attPointEnd = isEndpoint1
-            ? connectionTemplate.endpoint2.attachmentPointId
-            : connectionTemplate.endpoint1.attachmentPointId;
-        } else {
-          attPointStart = previousMonomer.getValidSourcePoint(monomer);
-          attPointEnd = monomer.getValidSourcePoint(previousMonomer);
-        }
-
-        assert(attPointStart);
-        assert(attPointEnd);
-
-        const operation = new PolymerBondFinishCreationOperation(
-          (polymerBond?: PolymerBond) =>
-            this.finishPolymerBondCreationModelChange(
-              previousMonomer,
-              monomer,
-              attPointStart,
-              attPointEnd,
-              MACROMOLECULES_BOND_TYPES.SINGLE,
-              polymerBond,
-            ),
-          this.deletePolymerBondChangeModel.bind(this),
-        );
-        command.addOperation(operation);
+      if (monomerIndex === 0) {
+        return;
       }
+
+      const previousMonomer = monomers[monomerIndex - 1];
+      const connectionTemplate = this.findGroupTemplateConnection(
+        connections || [],
+        previousMonomer.monomerItem,
+        monomer.monomerItem,
+      );
+      // requirements are: use connectionTemplate if exist. If no then Base(R1)-(R3)Sugar(R2)-(R1)Phosphate
+      let attPointStart;
+      let attPointEnd;
+      if (connectionTemplate) {
+        const isEndpoint1 =
+          connectionTemplate.endpoint1.templateId ===
+          getMonomerTemplateReferenceFromMonomerItem(
+            previousMonomer.monomerItem,
+          );
+        attPointStart = isEndpoint1
+          ? connectionTemplate.endpoint1.attachmentPointId
+          : connectionTemplate.endpoint2.attachmentPointId;
+        attPointEnd = isEndpoint1
+          ? connectionTemplate.endpoint2.attachmentPointId
+          : connectionTemplate.endpoint1.attachmentPointId;
+      } else {
+        attPointStart = previousMonomer.getValidSourcePoint(monomer);
+        attPointEnd = monomer.getValidSourcePoint(previousMonomer);
+      }
+
+      assert(attPointStart);
+      assert(attPointEnd);
+
+      const operation = new PolymerBondFinishCreationOperation(
+        (polymerBond?: PolymerBond) =>
+          this.finishPolymerBondCreationModelChange(
+            previousMonomer,
+            monomer,
+            attPointStart,
+            attPointEnd,
+            MACROMOLECULES_BOND_TYPES.SINGLE,
+            polymerBond,
+          ),
+        this.deletePolymerBondChangeModel.bind(this),
+      );
+      command.addOperation(operation);
     });
 
     return { command, monomers };
@@ -1940,7 +1979,7 @@ export class DrawingEntitiesManager {
 
     const chainsCollection =
       _chainsCollection ||
-      ChainsCollection.fromMonomers(Array.from(this.monomers.values()));
+      ChainsCollection.fromMonomers([...this.monomers.values()]);
 
     if (!_chainsCollection) {
       chainsCollection.rearrange();
@@ -2049,11 +2088,11 @@ export class DrawingEntitiesManager {
     snakeLayoutNode: SingleMonomerSnakeLayoutNode,
     newPosition: Vec2,
     rearrangedMonomersSet: Set<number>,
-    needRepositionMonomers = true,
+    shouldRepositionMonomers = true,
   ) {
     const command = new Command();
 
-    if (needRepositionMonomers) {
+    if (shouldRepositionMonomers) {
       this.addRnaOperations(
         command,
         snakeLayoutNode.monomer.position,
@@ -2071,12 +2110,12 @@ export class DrawingEntitiesManager {
     snakeLayoutNode: SugarWithBaseSnakeLayoutNode,
     newSugarPosition: Vec2,
     rearrangedMonomersSet: Set<number>,
-    needRepositionMonomers = true,
+    shouldRepositionMonomers = true,
     isAntisense = false,
   ) {
     const command = new Command();
 
-    if (needRepositionMonomers) {
+    if (shouldRepositionMonomers) {
       this.addRnaOperations(
         command,
         snakeLayoutNode.sugar.position,
@@ -2102,10 +2141,10 @@ export class DrawingEntitiesManager {
 
   public applySnakeLayout(
     isSnakeMode: boolean,
-    needRedrawBonds = true,
-    needRepositionMonomers = true,
-    needRecalculateOldAntisense = true,
-    needRepositionMolecules = true,
+    shouldRedrawBonds = true,
+    shouldRepositionMonomers = true,
+    shouldRecalculateOldAntisense = true,
+    shouldRepositionMolecules = true,
   ) {
     if (this.monomers.size === 0) {
       return new Command();
@@ -2113,9 +2152,10 @@ export class DrawingEntitiesManager {
 
     const previousSnakeLayoutMatrix = this.snakeLayoutMatrix;
     const command = new Command();
-    let chainsCollection: ChainsCollection;
 
-    command.merge(this.recalculateAntisenseChains(needRecalculateOldAntisense));
+    command.merge(
+      this.recalculateAntisenseChains(shouldRecalculateOldAntisense),
+    );
 
     // not only snake mode???
     if (isSnakeMode) {
@@ -2143,7 +2183,7 @@ export class DrawingEntitiesManager {
         y: MONOMER_START_Y_POSITION,
       });
 
-      chainsCollection = ChainsCollection.fromMonomers([
+      const chainsCollection = ChainsCollection.fromMonomers([
         ...this.monomers.values(),
       ]);
       chainsCollection.rearrange();
@@ -2151,7 +2191,7 @@ export class DrawingEntitiesManager {
       const snakeLayoutModel = new SnakeLayoutModel(
         chainsCollection,
         this,
-        needRepositionMolecules,
+        shouldRepositionMolecules,
       );
       let hasAntisenseInRow = false;
       let hasRnaInRow = false;
@@ -2191,6 +2231,14 @@ export class DrawingEntitiesManager {
           hasAntisenseInRow = false;
           hasRnaInRow = false;
 
+          const maxMoleculeHeight = row.snakeLayoutModelItems.reduce(
+            (maxHeight, node) =>
+              node instanceof MoleculeSnakeLayoutNode
+                ? Math.max(maxHeight, getStructureBbox(node.molecule).height)
+                : maxHeight,
+            0,
+          );
+
           row.snakeLayoutModelItems.forEach((twoStrandedSnakeLayoutNode) => {
             if (twoStrandedSnakeLayoutNode instanceof MoleculeSnakeLayoutNode) {
               const moleculeBbox = getStructureBbox(
@@ -2200,7 +2248,9 @@ export class DrawingEntitiesManager {
                 Coordinates.canvasToModel(newSenseNodePosition),
                 new Vec2(
                   moleculeBbox.left + cellWidthInAngstroms / 4,
-                  moleculeBbox.top + cellWidthInAngstroms / 4,
+                  moleculeBbox.top +
+                    cellWidthInAngstroms / 4 -
+                    (maxMoleculeHeight - moleculeBbox.height) / 2,
                 ),
               );
 
@@ -2222,7 +2272,7 @@ export class DrawingEntitiesManager {
                       senseNode,
                       newSenseNodePosition,
                       rearrangedMonomersSet,
-                      needRepositionMonomers,
+                      shouldRepositionMonomers,
                     ),
                   );
                   hasRnaInRow = true;
@@ -2232,7 +2282,7 @@ export class DrawingEntitiesManager {
                       senseNode,
                       newSenseNodePosition,
                       rearrangedMonomersSet,
-                      needRepositionMonomers,
+                      shouldRepositionMonomers,
                     ),
                   );
                 }
@@ -2248,7 +2298,7 @@ export class DrawingEntitiesManager {
                         newSenseNodePosition.y + SnakeLayoutCellWidth * 3,
                       ),
                       rearrangedMonomersSet,
-                      needRepositionMonomers,
+                      shouldRepositionMonomers,
                       true,
                     ),
                   );
@@ -2264,7 +2314,7 @@ export class DrawingEntitiesManager {
                         newSenseNodePosition.y + SnakeLayoutCellWidth * 3,
                       ),
                       rearrangedMonomersSet,
-                      needRepositionMonomers,
+                      shouldRepositionMonomers,
                     ),
                   );
                 }
@@ -2306,7 +2356,7 @@ export class DrawingEntitiesManager {
       );
     }
 
-    if (needRedrawBonds) {
+    if (shouldRedrawBonds) {
       command.merge(this.redrawBonds());
     }
 
@@ -2389,6 +2439,16 @@ export class DrawingEntitiesManager {
     this.micromoleculesHiddenEntities.rxnArrows = new Pool();
     this.micromoleculesHiddenEntities.rxnPluses = new Pool();
     this.micromoleculesHiddenEntities.multitailArrows = new Pool();
+    // R-group definitions and attachment points now have their own macro
+    // drawing entities (RGroupDrawingEntity / RGroupAttachmentPointDrawingEntity)
+    // and are rebuilt on the way back to micro mode from there (see
+    // MacromoleculesConverter's rgroups/rgroupAttachmentPoints handling).
+    // Keeping them here too would double them up: each Chem-wrapper
+    // monomer's own struct fragment already carries its own slice of these
+    // pools, and convertDrawingEntitiesToStruct merges every monomer's
+    // fragment plus this hidden-entities snapshot into the same struct.
+    this.micromoleculesHiddenEntities.rgroups = new Pool();
+    this.micromoleculesHiddenEntities.rgroupAttachmentPoints = new Pool();
   }
 
   public clearMicromoleculesHiddenEntities() {
@@ -2409,6 +2469,7 @@ export class DrawingEntitiesManager {
           ? targetDrawingEntitiesManager.addAmbiguousMonomer(
               {
                 ...monomer.variantMonomerItem,
+                seqId: monomer.monomerItem.seqId,
               },
               monomer.position,
             )
@@ -2581,23 +2642,84 @@ export class DrawingEntitiesManager {
     // Merge stereo flags
     this.stereoFlags.forEach((stereoFlag) => {
       const newMonomer = monomerToNewMonomer.get(stereoFlag.relatedMonomer);
-      if (newMonomer) {
-        const stereoFlagAddCommand = targetDrawingEntitiesManager.addStereoFlag(
-          stereoFlag.position,
-          stereoFlag.flagType,
-          newMonomer,
-        );
-        command.merge(stereoFlagAddCommand);
-
-        const addedStereoFlag = (
-          stereoFlagAddCommand.operations[0] as StereoFlagAddOperation
-        ).stereoFlag;
-        mergedDrawingEntities.stereoFlags.set(
-          addedStereoFlag.id,
-          addedStereoFlag,
-        );
+      if (!newMonomer) {
+        return;
       }
+
+      const stereoFlagAddCommand = targetDrawingEntitiesManager.addStereoFlag(
+        stereoFlag.position,
+        stereoFlag.flagType,
+        newMonomer,
+      );
+      command.merge(stereoFlagAddCommand);
+
+      const addedStereoFlag = (
+        stereoFlagAddCommand.operations[0] as StereoFlagAddOperation
+      ).stereoFlag;
+      mergedDrawingEntities.stereoFlags.set(
+        addedStereoFlag.id,
+        addedStereoFlag,
+      );
     });
+
+    // Merge R-group definitions and attachment points, re-pointing each at
+    // its remapped target-side member/attached atom(s). addRGroup already
+    // merges into an existing same-numbered definition on the target
+    // (paste-merge, see RGroupMergeOperation) rather than duplicating it.
+    this.rgroups.forEach((rgroupDrawingEntity) => {
+      const newMemberAtoms = rgroupDrawingEntity.memberAtoms
+        .map((atom) => atomToNewAtom.get(atom))
+        .filter((atom): atom is Atom => Boolean(atom));
+
+      if (newMemberAtoms.length === 0) {
+        return;
+      }
+
+      const rgroupAddCommand = targetDrawingEntitiesManager.addRGroup(
+        rgroupDrawingEntity.rgroupNumber,
+        rgroupDrawingEntity.getAttributes(),
+        newMemberAtoms,
+      );
+      const addedRGroup = rgroupAddCommand.operations[0]?.rgroupDrawingEntity;
+
+      if (!addedRGroup) {
+        return;
+      }
+
+      command.merge(rgroupAddCommand);
+      mergedDrawingEntities.rgroups.set(addedRGroup.id, addedRGroup);
+    });
+
+    this.rgroupAttachmentPoints.forEach(
+      (rgroupAttachmentPointDrawingEntity) => {
+        const newAtom = atomToNewAtom.get(
+          rgroupAttachmentPointDrawingEntity.atom,
+        );
+
+        if (!newAtom) {
+          return;
+        }
+
+        const rgroupAttachmentPointAddCommand =
+          targetDrawingEntitiesManager.addRGroupAttachmentPoint(
+            newAtom,
+            rgroupAttachmentPointDrawingEntity.type,
+          );
+        const addedRGroupAttachmentPoint =
+          rgroupAttachmentPointAddCommand.operations[0]
+            ?.rgroupAttachmentPointDrawingEntity;
+
+        if (!addedRGroupAttachmentPoint) {
+          return;
+        }
+
+        command.merge(rgroupAttachmentPointAddCommand);
+        mergedDrawingEntities.rgroupAttachmentPoints.set(
+          addedRGroupAttachmentPoint.id,
+          addedRGroupAttachmentPoint,
+        );
+      },
+    );
 
     return { command, mergedDrawingEntities };
   }
@@ -2771,6 +2893,20 @@ export class DrawingEntitiesManager {
       editor.renderersContainer.deleteStereoFlag(flag);
       editor.renderersContainer.addStereoFlag(flag);
     });
+    this.rgroups.forEach((rgroupDrawingEntity) => {
+      editor.renderersContainer.deleteRGroup(rgroupDrawingEntity);
+      editor.renderersContainer.addRGroup(rgroupDrawingEntity);
+    });
+    this.rgroupAttachmentPoints.forEach(
+      (rgroupAttachmentPointDrawingEntity) => {
+        editor.renderersContainer.deleteRGroupAttachmentPoint(
+          rgroupAttachmentPointDrawingEntity,
+        );
+        editor.renderersContainer.addRGroupAttachmentPoint(
+          rgroupAttachmentPointDrawingEntity,
+        );
+      },
+    );
   }
 
   public applyMonomersSequenceLayout() {
@@ -2830,14 +2966,26 @@ export class DrawingEntitiesManager {
       editor.renderersContainer.deleteSGroup(sgroup);
     });
 
+    this.rgroups.forEach((rgroupDrawingEntity) => {
+      editor.renderersContainer.deleteRGroup(rgroupDrawingEntity);
+    });
+
+    this.rgroupAttachmentPoints.forEach(
+      (rgroupAttachmentPointDrawingEntity) => {
+        editor.renderersContainer.deleteRGroupAttachmentPoint(
+          rgroupAttachmentPointDrawingEntity,
+        );
+      },
+    );
+
     SequenceRenderer.clear();
   }
 
-  public applyFlexLayoutMode(needRedrawBonds = false) {
+  public applyFlexLayoutMode(shouldRedrawBonds = false) {
     const editor = provideEditorInstance();
     const command = new Command();
 
-    if (needRedrawBonds) {
+    if (shouldRedrawBonds) {
       command.merge(this.redrawBonds());
     }
 
@@ -2886,10 +3034,12 @@ export class DrawingEntitiesManager {
       // Check overlap against ALL monomers, not just the moved ones
       polymerBond.isOverlappedByMonomer =
         this.checkBondForOverlapsByMonomers(polymerBond);
-      if (polymerBond.isOverlappedByMonomer !== previousIsOverlappedByMonomer) {
-        editor.renderersContainer.deletePolymerBond(polymerBond, false, false);
-        editor.renderersContainer.addPolymerBond(polymerBond, false);
+      if (polymerBond.isOverlappedByMonomer === previousIsOverlappedByMonomer) {
+        return;
       }
+
+      editor.renderersContainer.deletePolymerBond(polymerBond, false, false);
+      editor.renderersContainer.addPolymerBond(polymerBond, false);
     });
   }
 
@@ -2902,16 +3052,16 @@ export class DrawingEntitiesManager {
         selectedDrawingEntities: DrawingEntity[],
         drawingEntity: DrawingEntity,
       ) => {
-        const res =
+        const result =
           editor.drawingEntitiesManager.getAllSelectedEntitiesForSingleEntity(
             drawingEntity,
             true,
             selectedDrawingEntities,
           );
-        res.drawingEntities.forEach((entity) =>
+        result.drawingEntities.forEach((entity) =>
           command.addOperation(new DrawingEntitySelectOperation(entity)),
         );
-        return selectedDrawingEntities.concat(res.drawingEntities);
+        return [...selectedDrawingEntities, ...result.drawingEntities];
       },
       [],
     );
@@ -2966,14 +3116,60 @@ export class DrawingEntitiesManager {
     return { command, drawingEntities };
   }
 
+  // Clicking the macro overlay for an R-group definition's brackets, or for
+  // an R-group attachment-point marker, selects its underlying atom(s)
+  // instead of the (non-selectable) RGroupDrawingEntity /
+  // RGroupAttachmentPointDrawingEntity itself - the atoms are already
+  // independently selectable/movable, and RGroupRenderer /
+  // RGroupAttachmentPointRenderer already recompute their overlay from
+  // those atoms' positions on every render, so selecting them achieves
+  // "select and move the R-group" without a new composite-entity
+  // selection/move path.
+  private getAllSelectedEntitiesForAtoms(
+    atoms: Atom[],
+    selectedDrawingEntities?: DrawingEntity[],
+  ) {
+    const command = new Command();
+    const drawingEntities: DrawingEntity[] = [];
+
+    atoms.forEach((atom) => {
+      if (
+        drawingEntities.includes(atom) ||
+        selectedDrawingEntities?.includes(atom)
+      ) {
+        return;
+      }
+
+      atom.turnOnSelection();
+      drawingEntities.push(atom);
+      command.addOperation(new DrawingEntitySelectOperation(atom));
+    });
+
+    return { command, drawingEntities };
+  }
+
   public getAllSelectedEntitiesForSingleEntity(
     drawingEntity: DrawingEntity,
-    needToSelectConnectedBonds = true,
+    shouldSelectConnectedBonds = true,
     selectedDrawingEntities?: DrawingEntity[],
   ) {
     if (drawingEntity instanceof SGroupDrawingEntity) {
       return this.getAllSelectedEntitiesForSGroup(
         drawingEntity,
+        selectedDrawingEntities,
+      );
+    }
+
+    if (drawingEntity instanceof RGroupDrawingEntity) {
+      return this.getAllSelectedEntitiesForAtoms(
+        drawingEntity.memberAtoms,
+        selectedDrawingEntities,
+      );
+    }
+
+    if (drawingEntity instanceof RGroupAttachmentPointDrawingEntity) {
+      return this.getAllSelectedEntitiesForAtoms(
+        [drawingEntity.atom],
         selectedDrawingEntities,
       );
     }
@@ -3000,26 +3196,30 @@ export class DrawingEntitiesManager {
         drawingEntities = nucleotide.monomers;
       }
       drawingEntities.forEach((entity) => {
-        if (!(entity instanceof Sugar)) {
-          entity.turnOnSelection();
-          command.addOperation(new DrawingEntitySelectOperation(entity));
+        if (entity instanceof Sugar) {
+          return;
         }
+
+        entity.turnOnSelection();
+        command.addOperation(new DrawingEntitySelectOperation(entity));
       });
     }
     drawingEntities.forEach((entity) => {
       const monomer = entity as BaseMonomer;
-      if (needToSelectConnectedBonds && monomer.hasBonds) {
+      if (shouldSelectConnectedBonds && monomer.hasBonds) {
         monomer.forEachBond((polymerBond) => {
           if (
-            !selectedDrawingEntities?.includes(polymerBond) &&
-            !drawingEntities.includes(polymerBond) &&
-            polymerBond instanceof PolymerBond &&
-            polymerBond.getAnotherMonomer(monomer)?.selected
+            selectedDrawingEntities?.includes(polymerBond) ||
+            drawingEntities.includes(polymerBond) ||
+            !(polymerBond instanceof PolymerBond) ||
+            !polymerBond.getAnotherMonomer(monomer)?.selected
           ) {
-            drawingEntities.push(polymerBond);
-            polymerBond.turnOnSelection();
-            command.addOperation(new DrawingEntitySelectOperation(polymerBond));
+            return;
           }
+
+          drawingEntities.push(polymerBond);
+          polymerBond.turnOnSelection();
+          command.addOperation(new DrawingEntitySelectOperation(polymerBond));
         });
       }
     });
@@ -3053,6 +3253,46 @@ export class DrawingEntitiesManager {
     });
 
     return isValid;
+  }
+
+  /**
+  Returns true when the canvas contains both RNA and DNA sequences.
+
+  Both monomer types share MonomerType='RNA' in the library, so they cannot
+  be distinguished via the generic monomerTypes Set used in
+  validateIfApplicableForFasta(). This check is therefore kept separate so
+  that formats which CAN represent mixed RNA/DNA (e.g. IDT) do not trigger
+  a false validation error.
+
+  Detection strategy:
+   - Split nucleotides: inspect the Sugar monomer label ('R' = RNA, 'dR' = DNA)
+   - Unsplit nucleotides: inspect MonomerClass (KetMonomerClass.RNA vs .DNA)
+  */
+  public hasRnaAndDnaMix(): boolean {
+    let hasRnaContent = false;
+    let hasDnaContent = false;
+
+    this.monomers.forEach((monomer) => {
+      if (monomer instanceof Sugar) {
+        if (monomer.monomerItem.label === RNA_DNA_NON_MODIFIED_PART.SUGAR_RNA) {
+          hasRnaContent = true;
+        } else if (
+          monomer.monomerItem.label === RNA_DNA_NON_MODIFIED_PART.SUGAR_DNA
+        ) {
+          hasDnaContent = true;
+        }
+      } else if (monomer instanceof UnsplitNucleotide) {
+        if (monomer.monomerItem.props.MonomerClass === KetMonomerClass.RNA) {
+          hasRnaContent = true;
+        } else if (
+          monomer.monomerItem.props.MonomerClass === KetMonomerClass.DNA
+        ) {
+          hasDnaContent = true;
+        }
+      }
+    });
+
+    return hasRnaContent && hasDnaContent;
   }
 
   public moveMonomer(monomer: BaseMonomer, position: Vec2) {
@@ -3135,6 +3375,7 @@ export class DrawingEntitiesManager {
           initialFirstMonomerAttachmentPoint: newFirstMonomerAttachmentPoint,
           initialSecondMonomerAttachmentPoint: newSecondMonomerAttachmentPoint,
         }),
+        polymerBond,
       ),
     );
 
@@ -3237,7 +3478,7 @@ export class DrawingEntitiesManager {
     return atom;
   }
 
-  private deleteAtom(atom: Atom, needToDeleteConnectedEntities = true) {
+  private deleteAtom(atom: Atom, shouldDeleteConnectedEntities = true) {
     const command = new Command();
 
     command.addOperation(
@@ -3256,7 +3497,7 @@ export class DrawingEntitiesManager {
       ),
     );
 
-    if (needToDeleteConnectedEntities) {
+    if (shouldDeleteConnectedEntities) {
       atom.bonds.forEach((bond) => {
         if (bond.selected) {
           return;
@@ -3272,6 +3513,8 @@ export class DrawingEntitiesManager {
         }
       });
     }
+
+    this.detachAtomFromRGroups(atom, command);
 
     return command;
   }
@@ -3347,7 +3590,7 @@ export class DrawingEntitiesManager {
     return bond;
   }
 
-  private deleteBond(bond: Bond, needToDeleteDisconnectedAtoms = true) {
+  private deleteBond(bond: Bond, shouldDeleteDisconnectedAtoms = true) {
     const command = new Command();
 
     command.addOperation(
@@ -3372,7 +3615,7 @@ export class DrawingEntitiesManager {
       atom.deleteBond(bond.id);
 
       if (
-        !needToDeleteDisconnectedAtoms ||
+        !shouldDeleteDisconnectedAtoms ||
         !atom.bonds.every((atomBond) => atomBond instanceof MonomerToAtomBond)
       ) {
         return;
@@ -3434,6 +3677,247 @@ export class DrawingEntitiesManager {
     command.addOperation(sgroupAddOperation);
 
     return command;
+  }
+
+  private addRGroupChangeModel(
+    rgroupNumber: number,
+    attributes: RGroupAttributes,
+    memberAtoms: Atom[],
+    existingRGroupDrawingEntity?: RGroupDrawingEntity,
+  ) {
+    if (existingRGroupDrawingEntity) {
+      this.rgroups.set(
+        existingRGroupDrawingEntity.id,
+        existingRGroupDrawingEntity,
+      );
+
+      return existingRGroupDrawingEntity;
+    }
+
+    const rgroupDrawingEntity = new RGroupDrawingEntity(
+      rgroupNumber,
+      attributes,
+      memberAtoms,
+    );
+
+    this.rgroups.set(rgroupDrawingEntity.id, rgroupDrawingEntity);
+
+    return rgroupDrawingEntity;
+  }
+
+  private findRGroupDrawingEntityByNumber(rgroupNumber: number) {
+    return [...this.rgroups.values()].find(
+      (rgroupDrawingEntity) =>
+        rgroupDrawingEntity.rgroupNumber === rgroupNumber,
+    );
+  }
+
+  private setRGroupStateChangeModel(
+    rgroupDrawingEntity: RGroupDrawingEntity,
+    memberAtoms: Atom[],
+    attributes: RGroupAttributes,
+  ) {
+    rgroupDrawingEntity.memberAtoms = memberAtoms;
+    rgroupDrawingEntity.hasRestHydrogen = attributes.resth ?? false;
+    rgroupDrawingEntity.range = attributes.range ?? '';
+    rgroupDrawingEntity.ifthen = attributes.ifthen ?? 0;
+  }
+
+  private setRGroupMemberAtomsChangeModel(
+    rgroupDrawingEntity: RGroupDrawingEntity,
+    memberAtoms: Atom[],
+  ) {
+    rgroupDrawingEntity.memberAtoms = memberAtoms;
+  }
+
+  // Detaches a deleted atom from every R-group definition/attachment-point
+  // overlay that still referenced it, so `RGroupRenderer` /
+  // `RGroupAttachmentPointRenderer` - which recompute their geometry from
+  // `memberAtoms`/`atom` on every render (see `rerenderRGroups`) - stop
+  // reading a nonexistent atom's position instead of redrawing the marker
+  // at its last location or throwing while resolving its bond direction.
+  // Called from `deleteAtom` for every atom deletion, not just ones coming
+  // through R-group-aware editor actions, since any atom with an R-group
+  // attachment point or R-group membership can be erased directly.
+  private detachAtomFromRGroups(atom: Atom, command: Command) {
+    this.rgroups.forEach((rgroupDrawingEntity) => {
+      if (!rgroupDrawingEntity.memberAtoms.includes(atom)) {
+        return;
+      }
+
+      command.addOperation(
+        new RGroupMemberAtomRemoveOperation(
+          rgroupDrawingEntity,
+          atom,
+          this.setRGroupMemberAtomsChangeModel.bind(this),
+        ),
+      );
+    });
+
+    this.rgroupAttachmentPoints.forEach(
+      (rgroupAttachmentPointDrawingEntity) => {
+        if (rgroupAttachmentPointDrawingEntity.atom !== atom) {
+          return;
+        }
+
+        command.merge(
+          this.deleteRGroupAttachmentPoint(rgroupAttachmentPointDrawingEntity),
+        );
+      },
+    );
+  }
+
+  public addRGroup(
+    rgroupNumber: number,
+    attributes: RGroupAttributes,
+    memberAtoms: Atom[],
+  ) {
+    const command = new Command();
+    const existingRGroupDrawingEntity =
+      this.findRGroupDrawingEntityByNumber(rgroupNumber);
+
+    if (existingRGroupDrawingEntity) {
+      // A definition for this R-group number is already on the canvas
+      // (from a prior load/paste): merge the newly-converted fragment's
+      // member atoms into it and overwrite its attributes, instead of
+      // creating a second, duplicate definition for the same number.
+      command.addOperation(
+        new RGroupMergeOperation(
+          existingRGroupDrawingEntity,
+          memberAtoms,
+          attributes,
+          this.setRGroupStateChangeModel.bind(this),
+        ),
+      );
+
+      return command;
+    }
+
+    const rgroupAddOperation = new RGroupAddOperation(
+      (rgroupDrawingEntity?: RGroupDrawingEntity) =>
+        this.addRGroupChangeModel(
+          rgroupNumber,
+          attributes,
+          memberAtoms,
+          rgroupDrawingEntity,
+        ),
+      this.deleteRGroupChangeModel.bind(this),
+    );
+
+    command.addOperation(rgroupAddOperation);
+
+    return command;
+  }
+
+  private deleteRGroupChangeModel(rgroupDrawingEntity: RGroupDrawingEntity) {
+    this.rgroups.delete(rgroupDrawingEntity.id);
+
+    return rgroupDrawingEntity;
+  }
+
+  public deleteRGroup(rgroupDrawingEntity: RGroupDrawingEntity) {
+    const command = new Command();
+
+    command.addOperation(
+      new RGroupDeleteOperation(
+        rgroupDrawingEntity,
+        this.deleteRGroupChangeModel.bind(this),
+        (rgroupToRestore: RGroupDrawingEntity) =>
+          this.addRGroupChangeModel(
+            rgroupToRestore.rgroupNumber,
+            rgroupToRestore.getAttributes(),
+            rgroupToRestore.memberAtoms,
+            rgroupToRestore,
+          ),
+      ),
+    );
+
+    return command;
+  }
+
+  private addRGroupAttachmentPointChangeModel(
+    atom: Atom,
+    type: RGroupAttachmentPointType,
+    existingRGroupAttachmentPointDrawingEntity?: RGroupAttachmentPointDrawingEntity,
+  ) {
+    if (existingRGroupAttachmentPointDrawingEntity) {
+      this.rgroupAttachmentPoints.set(
+        existingRGroupAttachmentPointDrawingEntity.id,
+        existingRGroupAttachmentPointDrawingEntity,
+      );
+      atom.setRGroupAttachmentPoint(existingRGroupAttachmentPointDrawingEntity);
+
+      return existingRGroupAttachmentPointDrawingEntity;
+    }
+
+    const rgroupAttachmentPointDrawingEntity =
+      new RGroupAttachmentPointDrawingEntity(atom, type);
+
+    this.rgroupAttachmentPoints.set(
+      rgroupAttachmentPointDrawingEntity.id,
+      rgroupAttachmentPointDrawingEntity,
+    );
+    atom.setRGroupAttachmentPoint(rgroupAttachmentPointDrawingEntity);
+
+    return rgroupAttachmentPointDrawingEntity;
+  }
+
+  public addRGroupAttachmentPoint(atom: Atom, type: RGroupAttachmentPointType) {
+    const command = new Command();
+    const rgroupAttachmentPointAddOperation =
+      new RGroupAttachmentPointAddOperation(
+        (
+          rgroupAttachmentPointDrawingEntity?: RGroupAttachmentPointDrawingEntity,
+        ) =>
+          this.addRGroupAttachmentPointChangeModel(
+            atom,
+            type,
+            rgroupAttachmentPointDrawingEntity,
+          ),
+        this.deleteRGroupAttachmentPointChangeModel.bind(this),
+      );
+
+    command.addOperation(rgroupAttachmentPointAddOperation);
+
+    return command;
+  }
+
+  private deleteRGroupAttachmentPointChangeModel(
+    rgroupAttachmentPointDrawingEntity: RGroupAttachmentPointDrawingEntity,
+  ) {
+    this.rgroupAttachmentPoints.delete(rgroupAttachmentPointDrawingEntity.id);
+    rgroupAttachmentPointDrawingEntity.atom.clearRGroupAttachmentPoint();
+
+    return rgroupAttachmentPointDrawingEntity;
+  }
+
+  public deleteRGroupAttachmentPoint(
+    rgroupAttachmentPointDrawingEntity: RGroupAttachmentPointDrawingEntity,
+  ) {
+    const command = new Command();
+
+    command.addOperation(
+      new RGroupAttachmentPointDeleteOperation(
+        rgroupAttachmentPointDrawingEntity,
+        this.deleteRGroupAttachmentPointChangeModel.bind(this),
+        (entityToRestore: RGroupAttachmentPointDrawingEntity) =>
+          this.addRGroupAttachmentPointChangeModel(
+            entityToRestore.atom,
+            entityToRestore.type,
+            entityToRestore,
+          ),
+      ),
+    );
+
+    return command;
+  }
+
+  public isRGroupAttachmentPointNumberingRequired(): boolean {
+    return isRGroupAttachmentPointNumberingRequired(
+      this.rgroupAttachmentPoints.values(),
+      (rgroupAttachmentPointDrawingEntity) =>
+        rgroupAttachmentPointDrawingEntity.type === 'secondary',
+    );
   }
 
   private deleteSGroupChangeModel(sgroupDrawingEntity: SGroupDrawingEntity) {
@@ -3598,14 +4082,14 @@ export class DrawingEntitiesManager {
     return command;
   }
 
-  public recalculateAntisenseChains(needRecalculateOldAntisense = true) {
+  public recalculateAntisenseChains(shouldRecalculateOldAntisense = true) {
     const command = new Command();
     const chainsCollection = ChainsCollection.fromMonomers([
       ...this.monomers.values(),
     ]);
     const handledChains = new Set<Chain>();
 
-    if (needRecalculateOldAntisense) {
+    if (shouldRecalculateOldAntisense) {
       this.monomers.forEach((monomer) => {
         command.merge(
           this.modifyMonomerItem(monomer, {
@@ -3623,7 +4107,7 @@ export class DrawingEntitiesManager {
         return;
       }
 
-      if (!needRecalculateOldAntisense) {
+      if (!shouldRecalculateOldAntisense) {
         const isAntisenseChain = chain.monomers.some(
           (monomer) => monomer.monomerItem.isAntisense,
         );
@@ -3773,9 +4257,7 @@ export class DrawingEntitiesManager {
         rnaBaseMonomerOrLabel.monomerItem.props.MonomerNaturalAnalogCode;
     }
 
-    return DrawingEntitiesManager.antisenseChainBasesMap(isDnaAntisense)[
-      baseLabelKey
-    ];
+    return this.antisenseChainBasesMap(isDnaAntisense)[baseLabelKey];
   }
 
   private static getAntisenseBaseLabelForNode(
@@ -3787,17 +4269,10 @@ export class DrawingEntitiesManager {
     if (node instanceof Nucleotide || node instanceof Nucleoside) {
       const { rnaBase } = node;
 
-      if (
-        rnaBase.hydrogenBonds.length > 0 ||
+      return rnaBase.hydrogenBonds.length > 0 ||
         rnaBase.covalentBonds.length > 1
-      ) {
-        return undefined;
-      }
-
-      return DrawingEntitiesManager.getAntisenseBaseLabel(
-        rnaBase,
-        isDnaAntisense,
-      );
+        ? undefined
+        : this.getAntisenseBaseLabel(rnaBase, isDnaAntisense);
     }
 
     if (isUnsplitNucleotideNode(node)) {
@@ -3809,10 +4284,7 @@ export class DrawingEntitiesManager {
         node.monomer.monomerItem.props.MonomerNaturalAnalogCode;
 
       return SENSE_NATURAL_ANALOGUES.has(naturalAnalogCode)
-        ? DrawingEntitiesManager.getAntisenseBaseLabel(
-            naturalAnalogCode,
-            isDnaAntisense,
-          )
+        ? this.getAntisenseBaseLabel(naturalAnalogCode, isDnaAntisense)
         : undefined;
     }
 
@@ -3823,8 +4295,10 @@ export class DrawingEntitiesManager {
     node: Nucleoside | Nucleotide | MonomerSequenceNode,
     isDnaAntisense: boolean,
   ) {
-    const antisenseBaseLabel =
-      DrawingEntitiesManager.getAntisenseBaseLabelForNode(node, isDnaAntisense);
+    const antisenseBaseLabel = this.getAntisenseBaseLabelForNode(
+      node,
+      isDnaAntisense,
+    );
 
     if (!antisenseBaseLabel) {
       return;
@@ -3872,14 +4346,14 @@ export class DrawingEntitiesManager {
           (monomer) => monomer.selected,
         );
 
-        if (!hasSelectedMonomerInNode) {
+        if (hasSelectedMonomerInNode) {
+          selectedPiece.push(node);
+        } else {
           if (hasRnaInPiece) {
             selectedPiecesInChains.push(selectedPiece);
           }
           selectedPiece = [];
           hasRnaInPiece = false;
-        } else {
-          selectedPiece.push(node);
         }
 
         if (
@@ -4048,10 +4522,16 @@ export class DrawingEntitiesManager {
             const isModifiedPhosphate =
               monomer instanceof Phosphate && monomer.isModification;
             const isAmbiguousMonomer = monomer instanceof AmbiguousMonomer;
+            const isAmbiguousPhosphateMonomer =
+              isAmbiguousMonomer &&
+              monomer.monomerClass === KetMonomerClass.Phosphate;
+            // AmbiguousMonomer.monomerItem lacks the `monomers` field needed to recreate it, so fall back to variantMonomerItem
             let antisenseMonomerItem: MonomerOrAmbiguousType =
-              monomer.monomerItem;
+              isAmbiguousMonomer
+                ? monomer.variantMonomerItem
+                : monomer.monomerItem;
 
-            if (isModifiedPhosphate || isAmbiguousMonomer) {
+            if (isModifiedPhosphate || isAmbiguousPhosphateMonomer) {
               const nonModifiedPhosphateItem = getRnaPartLibraryItem(
                 editor,
                 RNA_DNA_NON_MODIFIED_PART.PHOSPHATE,
@@ -4059,8 +4539,6 @@ export class DrawingEntitiesManager {
 
               if (nonModifiedPhosphateItem) {
                 antisenseMonomerItem = nonModifiedPhosphateItem;
-              } else if (isAmbiguousMonomer) {
-                antisenseMonomerItem = monomer.variantMonomerItem;
               }
             }
             const monomerAddCommand = this.addMonomer(
@@ -4614,10 +5092,10 @@ export class DrawingEntitiesManager {
   }
 
   /**
-   * Gets the stereo flag associated with a monomer.
-   * Note: Linear search is acceptable here as stereo flags are rare
-   * (typically one per fragment with stereo atoms).
-   */
+  Gets the stereo flag associated with a monomer.
+  Note: Linear search is acceptable here as stereo flags are rare
+  (typically one per fragment with stereo atoms).
+  */
   public getStereoFlagForMonomer(
     monomer: BaseMonomer,
   ): CoreStereoFlag | undefined {
@@ -4634,15 +5112,15 @@ export class DrawingEntitiesManager {
   // ---------------------------------------------------------------------------
 
   /**
-   * Replaces `oldMonomer` with a new monomer created from `newTemplate` at
-   * the same canvas position, re-establishing all compatible polymer bonds.
-   *
-   * The entire operation (delete + add + reconnect) is wrapped in a single
-   * `Command` so undo/redo treats it as one atomic step.
-   *
-   * Returns the command AND the newly added monomer so the caller can
-   * continue to work with it (e.g. for layout adjustments).
-   */
+  Replaces `oldMonomer` with a new monomer created from `newTemplate` at
+  the same canvas position, re-establishing all compatible polymer bonds.
+
+  The entire operation (delete + add + reconnect) is wrapped in a single
+  `Command` so undo/redo treats it as one atomic step.
+
+  Returns the command AND the newly added monomer so the caller can
+  continue to work with it (e.g. for layout adjustments).
+  */
   public replaceMonomer(
     oldMonomer: BaseMonomer,
     newTemplate: MonomerOrAmbiguousType,
@@ -4705,16 +5183,16 @@ export class DrawingEntitiesManager {
   }
 
   /**
-   * Replaces all components of the RNA preset that contains `oldSugar` with
-   * components from `newPresetTemplate`, placing the sugar at `sugarPosition`.
-   *
-   * All external inter-preset bonds are re-established where compatible.
-   * Internal intra-preset bonds are re-created by `addRnaPreset`.
-   *
-   * The entire operation is a single `Command` for atomic undo/redo.
-   *
-   * Returns the command AND the new sugar monomer.
-   */
+  Replaces all components of the RNA preset that contains `oldSugar` with
+  components from `newPresetTemplate`, placing the sugar at `sugarPosition`.
+
+  All external inter-preset bonds are re-established where compatible.
+  Internal intra-preset bonds are re-created by `addRnaPreset`.
+
+  The entire operation is a single `Command` for atomic undo/redo.
+
+  Returns the command AND the new sugar monomer.
+  */
   public replacePreset(
     oldSugar: BaseMonomer,
     newPresetTemplate: IRnaPreset,
@@ -4850,22 +5328,22 @@ export class DrawingEntitiesManager {
   }
 
   /**
-   * Computes the canvas positions for the base and phosphate components of a
-   * preset, given the sugar position.
-   *
-   * When the new preset has a left-side (5′) phosphate, `addRnaPreset` will
-   * internally swap the sugar and phosphate Vec2 arguments so that:
-   *   - the value passed as `_phosphatePosition` becomes the actual sugar position
-   *   - the value passed as `_sugarPosition` becomes the actual phosphate position
-   *
-   * To keep the sugar anchored at `sugarPosition` after the swap we must pass
-   * the phosphate offset in the **negative X** direction (to the left).  After
-   * the swap the sugar lands at `sugarPosition` and the phosphate lands at
-   * `sugarPosition − SnakeLayoutCellWidth` — matching the left-phosphate layout.
-   *
-   * For a right-side (3′) phosphate no swap occurs, so the phosphate is placed
-   * at `sugarPosition + SnakeLayoutCellWidth` as before.
-   */
+  Computes the canvas positions for the base and phosphate components of a
+  preset, given the sugar position.
+
+  When the new preset has a left-side (5′) phosphate, `addRnaPreset` will
+  internally swap the sugar and phosphate Vec2 arguments so that:
+    - the value passed as `_phosphatePosition` becomes the actual sugar position
+    - the value passed as `_sugarPosition` becomes the actual phosphate position
+
+  To keep the sugar anchored at `sugarPosition` after the swap we must pass
+  the phosphate offset in the **negative X** direction (to the left).  After
+  the swap the sugar lands at `sugarPosition` and the phosphate lands at
+  `sugarPosition − SnakeLayoutCellWidth` — matching the left-phosphate layout.
+
+  For a right-side (3′) phosphate no swap occurs, so the phosphate is placed
+  at `sugarPosition + SnakeLayoutCellWidth` as before.
+  */
   private computePresetPositions(
     preset: IRnaPreset,
     initialSugarPosition: Vec2,
@@ -4897,13 +5375,13 @@ export class DrawingEntitiesManager {
   }
 
   /**
-   * Given a bond record from the original preset and the arrays of original /
-   * new components, finds the new preset component that should carry the
-   * re-established bond.
-   *
-   * `bondToOriginalComponent` is a snapshot map built BEFORE any deletions
-   * so we don't have to re-collect bonds from already-mutated monomers.
-   */
+  Given a bond record from the original preset and the arrays of original /
+  new components, finds the new preset component that should carry the
+  re-established bond.
+
+  `bondToOriginalComponent` is a snapshot map built BEFORE any deletions
+  so we don't have to re-collect bonds from already-mutated monomers.
+  */
   private findNewPresetComponentForBond(
     record: ReturnType<typeof collectMonomerBonds>[0],
     originalComponents: BaseMonomer[],
@@ -4950,9 +5428,8 @@ export class DrawingEntitiesManager {
       return newPhosphate;
     }
     const newBase = newComponents.find(isRnaBaseOrAmbiguousRnaBase);
-    if (newBase?.isAttachmentPointExistAndFree(record.attachmentPointName)) {
-      return newBase;
-    }
-    return undefined;
+    return newBase?.isAttachmentPointExistAndFree(record.attachmentPointName)
+      ? newBase
+      : undefined;
   }
 }

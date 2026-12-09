@@ -1,8 +1,9 @@
-import { expect, test } from '@fixtures';
+import { expect, test, Page } from '@fixtures';
 import {
   BondsSetting,
   GeneralSetting,
   MeasurementUnit,
+  SettingsSection,
 } from '@tests/pages/constants/settingsDialog/Constants';
 import { InfoMessageDialog } from '@tests/pages/molecules/canvas/InfoMessageDialog';
 import {
@@ -16,18 +17,22 @@ import {
   openFileAndAddToCanvas,
   openFileAndAddToCanvasAsNewProject,
   takeEditorScreenshot,
-  waitForPageInit,
 } from '@utils';
 import {
   FileType,
   verifyFileExport,
 } from '@utils/files/receiveFileComparisonData';
 
-test('Open KET file with properties and check properties are saved in struct', async ({
-  page,
-}) => {
-  await waitForPageInit(page);
+let page: Page;
+test.beforeAll(async ({ initMoleculesCanvas }) => {
+  page = await initMoleculesCanvas();
+});
+test.afterAll(async ({ closePage }) => {
+  await closePage();
+});
+test.beforeEach(async ({ MoleculesCanvas: _ }) => {});
 
+test('Open KET file with properties and check properties are saved in struct', async () => {
   await openFileAndAddToCanvas(page, 'KET/ket-with-properties.ket');
 
   const fragments = await page.evaluate(() => {
@@ -66,9 +71,7 @@ test('Open KET file with properties and check properties are saved in struct', a
   expect(secondFragmentPropValue).toEqual('mol1_value');
 });
 
-test('Save a structure with properties to KET format', async ({ page }) => {
-  await waitForPageInit(page);
-
+test('Save a structure with properties to KET format', async () => {
   await openFileAndAddToCanvas(page, 'KET/ket-with-properties.ket');
 
   await verifyFileExport(
@@ -79,20 +82,13 @@ test('Save a structure with properties to KET format', async ({ page }) => {
 });
 
 test.describe('Ket files', () => {
-  test.beforeEach(async ({ page }) => {
-    await waitForPageInit(page);
-  });
-
-  test('The Bond length setting with px option is applied, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('The Bond length setting with px option is applied, click on layout and it should be save to KET specification', async () => {
     /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: Add new settings for ACS style for convert and layout functions
   The Bond length setting is applied, click on layout and it should be save to KET specification
   */
     test.slow();
-    await waitForPageInit(page);
     await openFileAndAddToCanvas(page, 'KET/layout-with-catalyst.ket');
     await setSettingsOptions(page, [
       {
@@ -116,9 +112,7 @@ test.describe('Ket files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('The Hash spacing setting with px option is applied, click on layout and it should be saved to KET specification', async ({
-    page,
-  }) => {
+  test('The Hash spacing setting with px option is applied, click on layout and it should be saved to KET specification', async () => {
     /*
       Test case: https://github.com/epam/Indigo/issues/2176
       Description: Add new settings for ACS style for convert and layout functions.
@@ -148,9 +142,7 @@ test.describe('Ket files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('The Bond length setting with pt option is applied, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('The Bond length setting with pt option is applied, click on layout and it should be save to KET specification', async () => {
     /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: Add new settings for ACS style for convert and layout functions
@@ -180,9 +172,7 @@ test.describe('Ket files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('The Hash spacing setting with pt option is applied, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('The Hash spacing setting with pt option is applied, click on layout and it should be save to KET specification', async () => {
     /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: Add new settings for ACS style for convert and layout functions
@@ -211,9 +201,7 @@ test.describe('Ket files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('The Bond length setting with inch option is applied, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('The Bond length setting with inch option is applied, click on layout and it should be save to KET specification', async () => {
     /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: Add new settings for ACS style for convert and layout functions
@@ -234,9 +222,7 @@ test.describe('Ket files', () => {
     );
   });
 
-  test('The Hash spacing setting with inch option is applied, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('The Hash spacing setting with inch option is applied, click on layout and it should be save to KET specification', async () => {
     /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: Add new settings for ACS style for convert and layout functions
@@ -265,9 +251,7 @@ test.describe('Ket files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('The Reaction component margin size setting with px option is applied, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('The Reaction component margin size setting with px option is applied, click on layout and it should be save to KET specification', async () => {
     /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: Add new settings for ACS style for convert and layout functions
@@ -297,9 +281,7 @@ test.describe('Ket files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('The Reaction component margin size setting with pt option is applied, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('The Reaction component margin size setting with pt option is applied, click on layout and it should be save to KET specification', async () => {
     /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: Add new settings for ACS style for convert and layout functions
@@ -323,9 +305,7 @@ test.describe('Ket files', () => {
     );
   });
 
-  test('The Reaction component margin size setting with cm option is applied, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('The Reaction component margin size setting with cm option is applied, click on layout and it should be save to KET specification', async () => {
     /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: Add new settings for ACS style for convert and layout functions
@@ -349,9 +329,7 @@ test.describe('Ket files', () => {
     );
   });
 
-  test('The Reaction component margin size setting with inch option is applied, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('The Reaction component margin size setting with inch option is applied, click on layout and it should be save to KET specification', async () => {
     /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: Add new settings for ACS style for convert and layout functions
@@ -375,9 +353,7 @@ test.describe('Ket files', () => {
     );
   });
 
-  test('Verify ACS Style setting, click on layout and it should be save to KET specification', async ({
-    page,
-  }) => {
+  test('Verify ACS Style setting, click on layout and it should be save to KET specification', async () => {
     /*
     Test case: https://github.com/epam/ketcher/issues/5156
     Description: add new option ACS style
@@ -397,7 +373,7 @@ test.describe('Ket files', () => {
   test(
     'When the user adjusts the "Reaction component margin size" settings and clicks the "Apply" button, an informational message should be displayed: ' +
       '"To fully apply these changes, you need to apply the layout."',
-    async ({ page }) => {
+    async () => {
       /*
   Test case: https://github.com/epam/Indigo/issues/2176
   Description: When the user adjusts the "Reaction component margin size" settings and clicks the "Apply" button, an
@@ -405,6 +381,7 @@ test.describe('Ket files', () => {
   */
       await openFileAndAddToCanvas(page, 'KET/layout-with-catalyst.ket');
       await TopRightToolbar(page).Settings();
+      await SettingsDialog(page).openSection(SettingsSection.Reactions);
       await SettingsDialog(page).setOptionValue(
         GeneralSetting.ReactionComponentMarginSize,
         '47.8',

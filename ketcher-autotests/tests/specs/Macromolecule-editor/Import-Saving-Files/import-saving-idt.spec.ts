@@ -57,6 +57,7 @@ import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Cons
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
+import { AttachmentPointsDialog } from '@tests/pages/macromolecules/canvas/AttachmentPointsDialog';
 
 let page: Page;
 
@@ -980,7 +981,8 @@ test.describe('Import-Saving .idt Files', () => {
     await page.mouse.down();
     await getMonomerLocator(page, Chem.iMe_dC2).hover();
     await page.mouse.up();
-    await takeEditorScreenshot(page);
+    await takeElementScreenshot(page, AttachmentPointsDialog(page).window);
+    await AttachmentPointsDialog(page).cancel();
   });
 
   test('Verify modal window for AP selection when establishing bonds with unresolved monomers(CHEM)', async () => {

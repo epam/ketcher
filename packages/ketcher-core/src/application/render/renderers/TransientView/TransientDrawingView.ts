@@ -19,6 +19,10 @@ import {
   ModifyAminoAcidsView,
 } from './ModifyAminoAcidsView';
 import {
+  type EditAllMonomersViewParams,
+  EditAllMonomersView,
+} from './EditAllMonomersView';
+import {
   type LineLengthHighlightViewParams,
   LineLengthHighlightView,
 } from './LineLengthHighlightView';
@@ -184,6 +188,18 @@ export class TransientDrawingView {
 
   public hideModifyAminoAcidsView() {
     this.removeView(ModifyAminoAcidsView.viewName);
+  }
+
+  public showEditAllMonomersView(params: EditAllMonomersViewParams) {
+    this.addView(EditAllMonomersView.viewName, {
+      show: EditAllMonomersView.show,
+      topLayer: true,
+      params,
+    });
+  }
+
+  public hideEditAllMonomersView() {
+    this.removeView(EditAllMonomersView.viewName);
   }
 
   public showLineLengthHighlight(params: LineLengthHighlightViewParams) {

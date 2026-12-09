@@ -2290,15 +2290,13 @@ const MonomerCreationWizardInternal = ({
 
     dispatch(onAction(selectRectangleAction));
     resetWizard();
-    dispatch(
-      showSnackbarNotification(
-        isRnaPresetType
-          ? NotificationMessages.creationRNASuccessful
-          : originalMonomerItem
-            ? 'The monomer was successfully updated in the library.'
-            : NotificationMessages.creationSuccessful,
-      ),
-    );
+    let successMessage = NotificationMessages.creationSuccessful;
+    if (isRnaPresetType) {
+      successMessage = NotificationMessages.creationRNASuccessful;
+    } else if (originalMonomerItem) {
+      successMessage = 'The monomer was successfully updated in the library.';
+    }
+    dispatch(showSnackbarNotification(successMessage));
   };
 
   const ketcherEditorRootElement = document.querySelector(

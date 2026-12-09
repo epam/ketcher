@@ -8,9 +8,7 @@
     "costUsd": 0.33809110000000003,
     "durationMs": 75458,
     "turns": 16,
-    "models": [
-      "claude-sonnet-5-5"
-    ],
+    "models": ["claude-sonnet-5-5"],
     "testDataReport": ""
   },
   "files": [
@@ -176,9 +174,7 @@
         "title": "Defining the monomer structure - presets in the monomer creation wizard > Case 11 - Verify multiple components can be defined sequentially using 'Mark as a...' on different selections",
         "passed": 2,
         "skipped": false,
-        "errors": [
-          "Error: expect(locator).toBeDisabled() failed"
-        ],
+        "errors": ["Error: expect(locator).toBeDisabled() failed"],
         "outcome": "flaky"
       }
     ],

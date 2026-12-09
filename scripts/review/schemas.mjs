@@ -15,7 +15,7 @@ export const ID_PATTERN = '^(R[0-9]+|[A-Z][0-9]+|none)$';
 export const DEEPENING_LENSES = ['security', 'reuse'];
 
 /** A repo-relative path and a line number in the new version of the file. */
-export const LOCATION_PATTERN = '^[^\\s:]+:[1-9][0-9]*$';
+export const LOCATION_PATTERN = String.raw`^[^\s:]+:[1-9][0-9]*$`;
 
 const text = { type: 'string', minLength: 1 };
 const location = { type: 'string', pattern: LOCATION_PATTERN };

@@ -143,6 +143,12 @@ export const ContextMenu = ({
   const dispatch = useAppDispatch();
   const isContextMenuActive = useRef(false);
 
+  const handleMenuItemClick = (params: ItemParams) => {
+    contextMenu.hideAll();
+    dispatch(setContextMenuActive(false));
+    handleMenuChange(params);
+  };
+
   useEffect(() => {
     // Prevent menu from closing when clicking inside it
     // This runs in capture phase BEFORE react-contexify's listener
@@ -231,7 +237,7 @@ export const ContextMenu = ({
         onVisibilityChange?.(isVisible);
       }}
     >
-      {assembleMenuItems(menuItems, handleMenuChange) as never}
+      {assembleMenuItems(menuItems, handleMenuItemClick) as never}
     </StyledMenu>
   );
 };

@@ -92,9 +92,7 @@ const ApButton = styled.button<ApButtonProps>(
     cursor: 'pointer',
     backgroundColor: selected
       ? theme.ketcher.color.button.primary.active
-      : disabled
-        ? '#E1E5EA'
-        : '#fff',
+      : (disabled && '#E1E5EA') || '#fff',
     color: selected ? '#fff' : '#333333',
     fontSize: theme.ketcher.font.size.small,
     fontWeight: selected ? 'bold' : 'normal',
@@ -129,8 +127,9 @@ type ApRowAlign = 'left' | 'right' | 'center';
 const ApRow = styled.div<{ align?: ApRowAlign }>(({ align = 'center' }) => ({
   display: 'flex',
   flexWrap: 'wrap',
-  justifyContent:
-    align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center',
+  justifyContent: { left: 'flex-start', right: 'flex-end', center: 'center' }[
+    align
+  ],
   gap: '6px',
   width: '100%',
   maxWidth: '200px',

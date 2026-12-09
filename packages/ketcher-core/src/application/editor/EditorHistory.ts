@@ -143,11 +143,10 @@ export class EditorHistory {
 
   public get previousCommand() {
     const entry = this.historyStack[this.historyPointer - 1];
-    return entry instanceof EditorHistoryAction
-      ? entry.command
-      : entry instanceof Command
-        ? entry
-        : undefined;
+    if (entry instanceof EditorHistoryAction) {
+      return entry.command;
+    }
+    return entry instanceof Command ? entry : undefined;
   }
 
   destroy() {

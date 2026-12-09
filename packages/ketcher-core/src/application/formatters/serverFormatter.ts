@@ -31,6 +31,7 @@ import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesMana
 import { getPropertiesByFormat } from './formatProperties';
 import { KetcherLogger } from 'utilities';
 import { SmilesFormatter } from './smilesFormatter';
+import { restoreMolfileDataSGroupPositions } from './restoreMolfileDataSGroupPositions';
 import { restoreMolfileStereoLabels } from './restoreMolfileStereoLabels';
 
 type ConvertPromise = (
@@ -157,6 +158,9 @@ export class ServerFormatter implements StructFormatter {
             )
           : result.struct;
       const parsedStruct = this.#ketSerializer.deserialize(ket);
+      if (this.#format === SupportedFormat.mol) {
+        restoreMolfileDataSGroupPositions(parsedStruct, ket);
+      }
       if (method === this.#structService.layout) {
         parsedStruct.rescale();
       }

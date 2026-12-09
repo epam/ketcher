@@ -3615,6 +3615,8 @@ class Editor implements KetcherEditor {
           return;
         }
 
+        state.connectionAttachmentPoints?.delete(attachmentPointName);
+
         const leavingAtomLabel = getLeavingAtomForAttachmentPoint(
           {
             base: KetMonomerClass.Base,

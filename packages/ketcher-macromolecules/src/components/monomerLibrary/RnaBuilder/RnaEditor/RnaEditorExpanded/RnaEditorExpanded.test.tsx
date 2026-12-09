@@ -3,8 +3,10 @@ import { withThemeAndStoreProvider } from 'src/testUtils/storeProviders';
 
 import {
   Entities,
+  LabeledNodesWithPositionInSequence,
   MonomerItemType,
   MonomerOrAmbiguousType,
+  STRAND_TYPE,
   Struct,
 } from 'ketcher-core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -19,11 +21,13 @@ import {
   setActivePreset,
   setActiveRnaBuilderItem,
   setActivePresetMonomerGroup,
+  setSequenceSelection,
   setIsEditMode,
   startPresetDuplication,
   RnaBuilderPresetsItem,
 } from 'state/rna-builder';
 import { MonomerGroups } from 'src/constants';
+import { UpdateSequenceInRNABuilder } from 'components/modal/UpdateSequenceInRNABuilder/UpdateSequenceInRNABuilder';
 import { defaultTheme } from 'theming/defaultTheme';
 const testTheme = merge(createTheme(), { ketcher: defaultTheme });
 
@@ -526,4 +530,93 @@ describe('Test Rna Editor Expanded component', () => {
         .value,
     ).toBe('R');
   });
+});
+
+describe('RNA Builder successful update selection', () => {
+  it.each([false, true])(
+    'preserves canvas selection and clears form state (confirmation: %s)',
+    (confirm) => {
+      const modify = vi.fn();
+      const leaveBuilder = vi.fn();
+      const leaveEdit = vi.fn();
+      const sequenceSelection: LabeledNodesWithPositionInSequence[] =
+        Array.from({ length: confirm ? 2 : 1 }, (_, index) => ({
+          type: Entities.Nucleotide,
+          baseLabel: 'C',
+          sugarLabel: 'R',
+          phosphateLabel: 'P',
+          nodeIndexOverall: index,
+          strandType: STRAND_TYPE.SENSE,
+          hasR1Connection: index > 0,
+        }));
+      const store = configureAppStore({
+        editor: {
+          editor: {
+            isSequenceEditInRNABuilderMode: true,
+            mode: {
+              modeName: 'sequence-layout-mode',
+              turnOffEditMode: leaveEdit,
+            },
+            events: {
+              ...mockEditorEvents,
+              modifySequenceInRnaBuilder: { dispatch: modify },
+              turnOffSequenceEditInRNABuilderMode: { dispatch: leaveBuilder },
+            },
+          },
+        },
+        rnaBuilder: {
+          activePreset: {},
+          presetsDefault: [],
+          presetsCustom: [],
+          sequenceSelectionName: confirm ? '2 nucleotides' : '1 nucleotide',
+          sequenceSelection,
+        },
+      });
+      const tree = (modal = false) => (
+        <ThemeProvider theme={testTheme}>
+          <StoreProvider store={store}>
+            {modal ? (
+              <UpdateSequenceInRNABuilder isModalOpen onClose={vi.fn()} />
+            ) : (
+              <RnaEditorExpanded isEditMode onDuplicate={EmptyFunction} />
+            )}
+          </StoreProvider>
+        </ThemeProvider>
+      );
+      const { rerender } = render(tree());
+      act(() => {
+        store.dispatch(
+          setActivePresetMonomerGroup({
+            groupName: MonomerGroups.BASES,
+            groupItem: { label: 'G' } as MonomerOrAmbiguousType,
+          }),
+        );
+        // The monomer picker also updates the sequence selection in the store.
+        store.dispatch(
+          setSequenceSelection(
+            sequenceSelection.map((node) => ({ ...node, baseLabel: 'G' })),
+          ),
+        );
+      });
+      fireEvent.click(screen.getByTestId('save-btn'));
+      if (confirm) {
+        expect(modify).not.toHaveBeenCalled();
+        expect(store.getState().modal).toEqual(
+          expect.objectContaining({ isOpen: true }),
+        );
+        rerender(tree(true));
+        fireEvent.click(screen.getByTestId('update-sequence-yes-button'));
+      }
+      expect(modify).toHaveBeenCalledTimes(1);
+      expect(modify.mock.calls[0][0]).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ baseLabel: 'G', nodeIndexOverall: 0 }),
+        ]),
+      );
+      expect(leaveBuilder).toHaveBeenCalledWith(false);
+      expect(leaveEdit).toHaveBeenCalledWith(false);
+      expect(store.getState().rnaBuilder.sequenceSelection).toEqual([]);
+      expect(store.getState().rnaBuilder.isEditMode).toBe(false);
+    },
+  );
 });

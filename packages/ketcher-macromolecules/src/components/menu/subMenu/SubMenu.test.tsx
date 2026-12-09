@@ -16,7 +16,14 @@ import { withThemeAndStoreProvider } from 'src/testUtils/storeProviders';
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ***************************************************************************/
-import { render, screen, fireEvent } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from '@testing-library/react';
+import { Subscription } from 'subscription';
 import { ThemeProvider } from '@emotion/react';
 import { createTheme } from '@mui/material/styles';
 import { Provider as StoreProvider } from 'react-redux';
@@ -97,5 +104,53 @@ describe('Test SubMenu component', () => {
 
     expect(collapse).not.toBeNull();
     expect(collapse).toHaveStyle(`z-index: ${customOverlayZIndex}`);
+  });
+
+  describe('closes the opened dropdown on canvas actions (#4412)', () => {
+    const renderOpenedSubMenu = () => {
+      const startNewSequence = new Subscription();
+      const modelChange = new Subscription();
+      const store = configureAppStore({
+        editor: { editor: { events: { startNewSequence, modelChange } } },
+      });
+
+      render(
+        <ThemeProvider theme={{ ...createTheme(), ketcher: defaultTheme }}>
+          <StoreProvider store={store}>{mockSubMenu()}</StoreProvider>
+        </ThemeProvider>,
+      );
+      fireEvent.click(screen.getByTestId('dropdown-expand'));
+      expect(screen.getByTestId('multi-tool-dropdown')).toBeInTheDocument();
+
+      return { startNewSequence, modelChange };
+    };
+
+    it('on a canvas change, such as typing or editing a sequence', async () => {
+      const { modelChange } = renderOpenedSubMenu();
+
+      act(() => {
+        modelChange.dispatch();
+      });
+
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId('multi-tool-dropdown'),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
+    it('on the "Start new sequence" action', async () => {
+      const { startNewSequence } = renderOpenedSubMenu();
+
+      act(() => {
+        startNewSequence.dispatch({});
+      });
+
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId('multi-tool-dropdown'),
+        ).not.toBeInTheDocument(),
+      );
+    });
   });
 });

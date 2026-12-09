@@ -14,5 +14,13 @@
  * limitations under the License.
  ***************************************************************************/
 
-export * from './sdf.types';
-export * from './sdfSerializer';
+import type { Struct } from 'ketcher-core';
+import { deserializeKetLibraryStruct } from '../../../templates/ketLibrary';
+import ketTemplates from './templates.ket.json';
+
+// Toolbar order, template-<index> is the action, icon and hotkey name
+const templates: Struct[] = ketTemplates.map((ketTemplate) =>
+  deserializeKetLibraryStruct(ketTemplate),
+);
+
+export default templates;

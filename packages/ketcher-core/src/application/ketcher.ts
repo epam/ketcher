@@ -37,7 +37,7 @@ import {
 import { provideEditorInstance } from './editor/editorSingleton';
 import { Indigo } from 'application/indigo';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
-import type { MolfileFormat } from 'domain/serializers/mol/mol.types';
+import type { MolfileFormat } from 'domain/serializers/serializers.types';
 import { SGroup } from 'domain/entities/sgroup';
 import { Struct } from 'domain/entities/struct';
 import { EventEmitter } from 'events';

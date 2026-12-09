@@ -54,7 +54,6 @@ import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
 import {
   clickInTheMiddleOfTheCanvas,
   copyToClipboardByKeyboard,
-  dragMouseTo,
   keyboardTypeOnCanvas,
   MacroFileType,
   MolFileFormat,

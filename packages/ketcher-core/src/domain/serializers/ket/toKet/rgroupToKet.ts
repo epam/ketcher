@@ -19,13 +19,40 @@ import { ifDef } from 'utilities';
 import { moleculeToKet } from './moleculeToKet';
 
 export function rgroupToKet(struct: Struct, data) {
-  const body = {
-    rlogic: rgroupLogicToKet(data.rgnumber, data.rgroup),
-    ...moleculeToKet(struct),
-  };
+  const rlogic = rgroupLogicToKet(data.rgnumber, data.rgroup);
+  const fragmentIds = [...struct.frags.keys()];
+
+  if (fragmentIds.length < 2) {
+    return {
+      rlogic,
+      ...moleculeToKet(struct),
+      type: 'rgroup',
+    };
+  }
+
+  // Each fragment is one member of the R-group. Written together they would
+  // be read as a single member made of several parts.
+  const {
+    atoms: _atoms,
+    bonds: _bonds,
+    sgroups: _sgroups,
+    type: _type,
+    ...rest
+  } = moleculeToKet(struct);
 
   return {
-    ...body,
+    rlogic,
+    fragments: fragmentIds.map((fragmentId) => {
+      const { atoms, bonds, sgroups } = moleculeToKet(
+        struct.clone(struct.getFragmentIds(fragmentId)),
+      );
+      return {
+        atoms,
+        ...(bonds && { bonds }),
+        ...(sgroups && { sgroups }),
+      };
+    }),
+    ...rest,
     type: 'rgroup',
   };
 }

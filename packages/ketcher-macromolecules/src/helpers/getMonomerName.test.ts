@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
 import i18next from 'i18next';
-import { AmbiguousMonomer, BaseMonomer, KetMonomerClass } from 'ketcher-core';
+import { BaseMonomer, KetMonomerClass } from 'ketcher-core';
 import getMonomerName from './getMonomerName';
 import macromoleculesDialogs from '../locales/en/macromoleculesDialogs.json';
 

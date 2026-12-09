@@ -30,6 +30,7 @@ import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesMana
 import { getPropertiesByFormat } from './formatProperties';
 import { KetcherLogger } from 'utilities';
 import { SmilesFormatter } from './smilesFormatter';
+import { restoreMolfileStereoLabels } from './restoreMolfileStereoLabels';
 
 type ConvertPromise = (
   data: ConvertData,
@@ -145,7 +146,15 @@ export class ServerFormatter implements StructFormatter {
 
     try {
       const result = await method(data, this.#options);
-      const parsedStruct = this.#ketSerializer.deserialize(result.struct);
+      const ket =
+        this.#format === SupportedFormat.mol
+          ? restoreMolfileStereoLabels(
+              result.struct,
+              stringifiedStruct,
+              this.#options?.['ignore-no-chiral-flag'] === true,
+            )
+          : result.struct;
+      const parsedStruct = this.#ketSerializer.deserialize(ket);
       if (method === this.#structService.layout) {
         parsedStruct.rescale();
       }

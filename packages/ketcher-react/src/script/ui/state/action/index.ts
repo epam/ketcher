@@ -200,9 +200,9 @@ export default function (
     // have to be recomputed on those actions as well.
     case 'MODAL_OPEN':
     case 'MODAL_CLOSE': {
-      return !state
-        ? state
-        : buildStateWithStatuses(state.activeTool, params as ActionParams);
+      return state
+        ? buildStateWithStatuses(state.activeTool, params as ActionParams)
+        : state;
     }
 
     default: {

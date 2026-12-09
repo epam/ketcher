@@ -73,10 +73,21 @@ test.describe('Ketcher bugs in 3.3.0', () => {
       'PEPTIDE1{A}|RNA1{R(A)}$$$$V2.0',
     );
     await selectAllStructuresOnCanvas(page);
+    await copyContentToClipboard(page, '');
     const anySymbol = getSymbolLocator(page, {}).first();
     await copyContentToClipboard(page, '');
     const contextMenu = ContextMenu(page, anySymbol);
     await contextMenu.open();
+    await expect(
+      contextMenu.getOptionLocator(
+        SequenceSymbolOption.CreateRNAAntisenseStrand,
+      ),
+    ).toBeEnabled();
+    await expect(
+      contextMenu.getOptionLocator(
+        SequenceSymbolOption.CreateDNAAntisenseStrand,
+      ),
+    ).toBeEnabled();
     await expect(
       contextMenu.getOptionLocator(SequenceSymbolOption.Paste),
     ).toBeDisabled();

@@ -160,13 +160,11 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     if (outerSide !== undefined) {
       const { firstMonomer, secondMonomer } = this.polymerBond;
       if (
-        this.isHydrogenBond &&
         secondMonomer &&
-        firstMonomer instanceof Phosphate &&
-        secondMonomer instanceof Phosphate &&
-        areSingleNucleotidesPairedAtBaseAndPhosphate(
-          monomerToChain.get(firstMonomer),
-          monomerToChain.get(secondMonomer),
+        this.isPairedSingleNucleotidePhosphateConnection(
+          firstMonomer,
+          secondMonomer,
+          monomerToChain,
         )
       ) {
         const facing = this.getFacingPhosphateRoute(
@@ -370,12 +368,10 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
 
     if (startMonomer && endMonomer && outerSide !== undefined) {
       const connectAcrossColumns =
-        this.isHydrogenBond &&
-        startMonomer instanceof Phosphate &&
-        endMonomer instanceof Phosphate &&
-        areSingleNucleotidesPairedAtBaseAndPhosphate(
-          monomerToChain.get(startMonomer),
-          monomerToChain.get(endMonomer),
+        this.isPairedSingleNucleotidePhosphateConnection(
+          startMonomer,
+          endMonomer,
+          monomerToChain,
         );
       return this.buildOuterConnectionPath(
         startMonomer,
@@ -785,6 +781,22 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     return lanes.get(this.polymerBond.id);
   }
 
+  private isPairedSingleNucleotidePhosphateConnection(
+    startMonomer: BaseMonomer,
+    endMonomer: BaseMonomer,
+    monomerToChain: ChainsCollection['monomerToChain'],
+  ): boolean {
+    return (
+      this.isHydrogenBond &&
+      startMonomer instanceof Phosphate &&
+      endMonomer instanceof Phosphate &&
+      areSingleNucleotidesPairedAtBaseAndPhosphate(
+        monomerToChain.get(startMonomer),
+        monomerToChain.get(endMonomer),
+      )
+    );
+  }
+
   private getFacingPhosphateRoute(
     startMonomer: BaseMonomer,
     endMonomer: BaseMonomer,
@@ -867,72 +879,15 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       connectAcrossColumns &&
       Math.abs(endAnchor.y - startAnchor.y) < 2 * cornerSize
     ) {
-      // Nearly level endpoints need a full loop above them so the corners
-      // cannot fold backwards into each other.
-      const startsInside = side * startAnchor.x < side * endAnchor.x;
-      const departure = startsInside ? startAnchor : endAnchor;
-      const arrival = startsInside ? endAnchor : startAnchor;
-      const arrivalMonomer = startsInside ? endMonomer : startMonomer;
-      const arrivalInnerEdge = this.getSideAnchor(
-        arrivalMonomer,
-        arrival,
-        side === 1 ? -1 : 1,
+      return this.buildLevelPhosphateLoopPath(
+        startMonomer,
+        endMonomer,
+        startAnchor,
+        endAnchor,
+        side,
+        outerX,
+        margin,
       );
-      const gap = side * (arrivalInnerEdge.x - departure.x);
-      // Turn inside a narrow positive gap instead of crossing the neighboring symbol.
-      const radius = gap > 0 ? Math.min(cornerSize, gap / 2) : cornerSize;
-      const departureX =
-        gap > 0 ? departure.x + side * Math.min(margin, gap / 2) : outerX;
-      const topY =
-        Math.min(
-          startMonomer.renderer?.scaledMonomerPosition.y ?? startAnchor.y,
-          endMonomer.renderer?.scaledMonomerPosition.y ?? endAnchor.y,
-        ) - margin;
-      const returnX = gap > 0 ? outerX : outerX + side * 2 * radius;
-      return [
-        SVGPathDAttributeUtility.generateMoveTo(departure.x, departure.y),
-        SVGPathDAttributeUtility.generateAbsoluteLine(
-          departureX - side * radius,
-          departure.y,
-        ),
-        SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
-          side * radius,
-          0,
-          side * radius,
-          -radius,
-        ),
-        SVGPathDAttributeUtility.generateAbsoluteLine(
-          departureX,
-          topY + radius,
-        ),
-        SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
-          0,
-          -radius,
-          side * radius,
-          -radius,
-        ),
-        SVGPathDAttributeUtility.generateAbsoluteLine(
-          returnX - side * radius,
-          topY,
-        ),
-        SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
-          side * radius,
-          0,
-          side * radius,
-          radius,
-        ),
-        SVGPathDAttributeUtility.generateAbsoluteLine(
-          returnX,
-          arrival.y - radius,
-        ),
-        SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
-          0,
-          radius,
-          -side * radius,
-          radius,
-        ),
-        SVGPathDAttributeUtility.generateAbsoluteLine(arrival.x, arrival.y),
-      ].join(' ');
     }
 
     return this.buildRoundedConnectionPath(
@@ -942,6 +897,81 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       side,
       -side,
     );
+  }
+
+  private buildLevelPhosphateLoopPath(
+    startMonomer: BaseMonomer,
+    endMonomer: BaseMonomer,
+    startAnchor: Vec2,
+    endAnchor: Vec2,
+    side: OuterConnectionSide,
+    outerX: number,
+    margin: number,
+  ): string {
+    const cornerSize = SideChainConnectionBondRendererUtility.smoothCornerSize;
+    // Nearly level endpoints need a full loop above them so the corners
+    // cannot fold backwards into each other.
+    const startsInside = side * startAnchor.x < side * endAnchor.x;
+    const departure = startsInside ? startAnchor : endAnchor;
+    const arrival = startsInside ? endAnchor : startAnchor;
+    const arrivalMonomer = startsInside ? endMonomer : startMonomer;
+    const arrivalInnerEdge = this.getSideAnchor(
+      arrivalMonomer,
+      arrival,
+      side === 1 ? -1 : 1,
+    );
+    const gap = side * (arrivalInnerEdge.x - departure.x);
+    // Turn inside a narrow positive gap instead of crossing the neighboring symbol.
+    const radius = gap > 0 ? Math.min(cornerSize, gap / 2) : cornerSize;
+    const departureX =
+      gap > 0 ? departure.x + side * Math.min(margin, gap / 2) : outerX;
+    const topY =
+      Math.min(
+        startMonomer.renderer?.scaledMonomerPosition.y ?? startAnchor.y,
+        endMonomer.renderer?.scaledMonomerPosition.y ?? endAnchor.y,
+      ) - margin;
+    const returnX = gap > 0 ? outerX : outerX + side * 2 * radius;
+    return [
+      SVGPathDAttributeUtility.generateMoveTo(departure.x, departure.y),
+      SVGPathDAttributeUtility.generateAbsoluteLine(
+        departureX - side * radius,
+        departure.y,
+      ),
+      SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
+        side * radius,
+        0,
+        side * radius,
+        -radius,
+      ),
+      SVGPathDAttributeUtility.generateAbsoluteLine(departureX, topY + radius),
+      SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
+        0,
+        -radius,
+        side * radius,
+        -radius,
+      ),
+      SVGPathDAttributeUtility.generateAbsoluteLine(
+        returnX - side * radius,
+        topY,
+      ),
+      SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
+        side * radius,
+        0,
+        side * radius,
+        radius,
+      ),
+      SVGPathDAttributeUtility.generateAbsoluteLine(
+        returnX,
+        arrival.y - radius,
+      ),
+      SVGPathDAttributeUtility.generateQuadraticRelativeCurve(
+        0,
+        radius,
+        -side * radius,
+        radius,
+      ),
+      SVGPathDAttributeUtility.generateAbsoluteLine(arrival.x, arrival.y),
+    ].join(' ');
   }
 
   private buildRoundedConnectionPath(

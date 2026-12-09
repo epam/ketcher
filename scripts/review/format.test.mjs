@@ -11,6 +11,7 @@ import {
   limitComment,
   locationText,
   plain,
+  reasonText,
   splitForPosting,
 } from './format.mjs';
 import { readMarker } from './state.mjs';
@@ -260,7 +261,9 @@ test('the brief states everything the output contract asks for', () => {
     findings: [blocker, overflow, outside],
     overflow: [overflow],
     outsideDiff: [outside],
-    failedPasses: ['performance'],
+    failedPasses: [
+      { pass: 'performance', reason: 'run ended with error_max_turns' },
+    ],
     skippedFiles: 2,
   });
   assert.equal(text, fixture('brief.md').trimEnd());
@@ -329,8 +332,45 @@ test('a linked-issue run without an answer still names the issue', () => {
     findings: [],
     overflow: [],
     outsideDiff: [],
-    failedPasses: ['linked issue #42'],
+    failedPasses: [{ pass: 'linked issue #42', reason: 'no usable answer' }],
     skippedFiles: 0,
   });
   assert.ok(text.includes('**Linked issue:** #42: the check gave no answer.'));
+});
+
+test('the reason of a failed pass is one short line', () => {
+  assert.equal(
+    reasonText('no JSON output:\n  Error: spawn\n\tfailed'),
+    'no JSON output: Error: spawn failed',
+  );
+  const long = reasonText(`no JSON output: ${'x'.repeat(500)}`);
+  assert.equal(long.length, 200);
+  assert.ok(long.endsWith('…'));
+});
+
+test('a failed pass is listed with its reason, made safe like model text', () => {
+  const text = brief({
+    state: { round: 1, head: HEAD, posted: [] },
+    range: { from: 'b'.repeat(40), kind: 'full' },
+    linkedIssue: undefined,
+    prType: undefined,
+    panel: ['correctness'],
+    models: [],
+    findings: [],
+    overflow: [],
+    outsideDiff: [],
+    failedPasses: [
+      {
+        pass: 'correctness',
+        reason: 'no JSON output: <!-- x --> cc @team\nsecond line',
+      },
+    ],
+    skippedFiles: 0,
+  });
+  const zeroWidthSpace = String.fromCodePoint(0x200b);
+  assert.ok(
+    text.endsWith(
+      `### Passes without a result\n\n- \`correctness\`: no JSON output: &lt;!-- x --> cc @${zeroWidthSpace}team second line`,
+    ),
+  );
 });

@@ -25,5 +25,5 @@ export const AbbreviationLookupContainer = () => {
   const isOpen = useSelector(isAbbreviationLookupOpen);
   const abbreviationOptions = useOptions();
 
-  return !isOpen ? null : <AbbreviationLookup options={abbreviationOptions} />;
+  return isOpen ? <AbbreviationLookup options={abbreviationOptions} /> : null;
 };

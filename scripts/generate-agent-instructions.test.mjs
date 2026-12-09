@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   cpSync,
   mkdtempSync,
@@ -14,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { generateInstructions } from './generate-agent-instructions.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const CLI = join(HERE, 'generate-agent-instructions.mjs');
 const FIXTURE = join(HERE, 'fixtures', 'agent-docs', 'ok');
 
 function copyOfFixture() {
@@ -81,6 +83,27 @@ test('when the rules have findings, nothing is written or removed', () => {
       ),
       'keep\n',
     );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CLI consumes repeated root options and rejects incomplete arguments', () => {
+  const root = copyOfFixture();
+  try {
+    const repeated = spawnSync(
+      process.execPath,
+      [CLI, '--root', '/', '--root', root],
+      { encoding: 'utf8' },
+    );
+    assert.equal(repeated.status, 0, repeated.stderr);
+    for (const args of [['--root'], ['--root', root, 'extra']]) {
+      const result = spawnSync(process.execPath, [CLI, ...args], {
+        encoding: 'utf8',
+      });
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, /usage: generate-agent-instructions/);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

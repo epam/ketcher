@@ -27,6 +27,7 @@ import { ExternalFuncControls } from './ExternalFuncControls';
 import { Divider } from './Divider';
 import { TopToolbarIconButton } from './TopToolbarIconButton';
 import { CustomButtons } from './CustomButtons';
+import { getExpandedToolbarWidth } from './getExpandedToolbarWidth';
 import { ketcherProvider } from 'ketcher-core';
 import { cloneElement, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -73,8 +74,9 @@ export interface PanelProps {
   customButtons: Array<CustomButton>;
 }
 
-const collapseLimit = 650;
-const CUSTOM_BUTTON_ADDITIONAL_WIDTH = 40;
+// The app container, whose width the CSS container queries are resolved
+// against, is the panel plus the margin App.module.less gives the top toolbar.
+const APP_TOP_TOOLBAR_HORIZONTAL_MARGIN = 12;
 
 const ControlsPanel = styled('div')`
   display: flex;
@@ -156,13 +158,14 @@ export const TopToolbar = ({
     [ketcher],
   );
 
-  const collapseLimitWithCustomButtons = useMemo(() => {
-    return (
-      collapseLimit + customButtons.length * CUSTOM_BUTTON_ADDITIONAL_WIDTH
-    );
-  }, [customButtons.length]);
-
-  const isCollapsed = width < collapseLimitWithCustomButtons;
+  const isCollapsed =
+    width <
+    getExpandedToolbarWidth({
+      containerWidth: width + 2 * APP_TOP_TOOLBAR_HORIZONTAL_MARGIN,
+      hiddenButtons,
+      customButtonsCount: customButtons.length,
+      hasModeSwitcher: Boolean(togglerComponent),
+    });
   const renderedTogglerComponent = togglerComponent
     ? cloneElement(togglerComponent, {
         disabled: isModeSwitcherDisabled,

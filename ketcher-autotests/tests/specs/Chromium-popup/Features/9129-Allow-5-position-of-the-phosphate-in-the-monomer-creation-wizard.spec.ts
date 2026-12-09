@@ -56,6 +56,19 @@ async function markPresetComponents(components: {
   await presetSection.setupPhosphate(components.phosphate);
 }
 
+/**
+ * Opens the Phosphate tab and checks that only the given position is selected in the Position picker.
+ */
+async function expectPhosphatePosition(position: '3' | '5') {
+  await presetSection.openTab(NucleotidePresetTab.Phosphate);
+  await expect(
+    presetSection.phosphateTab.fivePrimePositionButton,
+  ).toHaveAttribute('aria-pressed', String(position === '5'));
+  await expect(
+    presetSection.phosphateTab.threePrimePositionButton,
+  ).toHaveAttribute('aria-pressed', String(position === '3'));
+}
+
 test.describe("Autotests: Allow 5' position of the phosphate in the monomer creation wizard", () => {
   test(`Case 1 - Verify that the Position picker with 5'-left and 3'-right states is present on the Phosphate tab of a preset`, async () => {
     /*
@@ -69,6 +82,8 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
      * 4. Open the Phosphate tab
      * 5. Verify that the Position picker is present
      * 6. Verify that the picker has two states: 5'-left and 3'-right
+     * 7. Select 5'-left and verify that it becomes the selected state
+     * 8. Select 3'-right and verify that it becomes the selected state
      *
      * Version 3.15.0
      */
@@ -78,16 +93,16 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
     await expect(presetSection.phosphateTab.positionPicker).toBeVisible();
     await expect(
       presetSection.phosphateTab.fivePrimePositionButton,
-    ).toBeVisible();
-    await expect(presetSection.phosphateTab.fivePrimePositionButton).toHaveText(
-      "5'-left",
-    );
+    ).toContainText("5'-left");
     await expect(
       presetSection.phosphateTab.threePrimePositionButton,
-    ).toBeVisible();
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveText("3'-right");
+    ).toContainText("3'-right");
+
+    await presetSection.setPhosphatePosition('5');
+    await expectPhosphatePosition('5');
+
+    await presetSection.setPhosphatePosition('3');
+    await expectPhosphatePosition('3');
 
     await dialog.discard();
   });
@@ -106,14 +121,8 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
      * Version 3.15.0
      */
     await openPresetWizard('CCCCCC');
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
 
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      presetSection.phosphateTab.fivePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expectPhosphatePosition('3');
 
     await dialog.discard();
   });
@@ -128,8 +137,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
      * 2. Select the structure and open the monomer creation wizard
      * 3. Select the Nucleotide (preset) type
      * 4. Mark atoms 0-1 as base, atoms 2-3 as sugar, atoms 4-5 (with R1) as phosphate
-     * 5. Open the Phosphate tab
-     * 6. Verify that the Position picker is set to 5'-left
+     * 5. Verify that the Position picker is set to 5'-left
      *
      * Version 3.15.0
      */
@@ -140,13 +148,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       phosphate: { atomIds: [4, 5], bondIds: [4] },
     });
 
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      presetSection.phosphateTab.fivePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expectPhosphatePosition('5');
 
     await dialog.discard();
   });
@@ -161,8 +163,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
      * 2. Select the structure and open the monomer creation wizard
      * 3. Select the Nucleotide (preset) type
      * 4. Mark atoms 0-1 as base, atoms 2-3 as sugar, atoms 4-5 (with R2) as phosphate
-     * 5. Open the Phosphate tab
-     * 6. Verify that the Position picker is set to 3'-right
+     * 5. Verify that the Position picker is set to 3'-right
      *
      * Version 3.15.0
      */
@@ -173,13 +174,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       phosphate: { atomIds: [4, 5], bondIds: [4] },
     });
 
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      presetSection.phosphateTab.fivePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expectPhosphatePosition('3');
 
     await dialog.discard();
   });
@@ -194,8 +189,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
      * 2. Select the structure and open the monomer creation wizard
      * 3. Select the Nucleotide (preset) type
      * 4. Mark atoms 0-1 as base, atoms 2 and 5 (with R1) as sugar, atoms 3-4 as phosphate
-     * 5. Open the Phosphate tab
-     * 6. Verify that the Position picker is set to 3'-right
+     * 5. Verify that the Position picker is set to 3'-right
      *
      * Version 3.15.0
      */
@@ -206,13 +200,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       phosphate: { atomIds: [3, 4], bondIds: [3] },
     });
 
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      presetSection.phosphateTab.fivePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expectPhosphatePosition('3');
 
     await dialog.discard();
   });
@@ -227,8 +215,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
      * 2. Select the structure and open the monomer creation wizard
      * 3. Select the Nucleotide (preset) type
      * 4. Mark atoms 0-1 as base, atoms 2 and 5 (with R2) as sugar, atoms 3-4 as phosphate
-     * 5. Open the Phosphate tab
-     * 6. Verify that the Position picker is set to 5'-left
+     * 5. Verify that the Position picker is set to 5'-left
      *
      * Version 3.15.0
      */
@@ -239,13 +226,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       phosphate: { atomIds: [3, 4], bondIds: [3] },
     });
 
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      presetSection.phosphateTab.fivePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expectPhosphatePosition('5');
 
     await dialog.discard();
   });
@@ -276,13 +257,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       phosphate: { atomIds: [4, 5], bondIds: [4] },
     });
 
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      presetSection.phosphateTab.fivePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expectPhosphatePosition('3');
 
     await dialog.discard();
 
@@ -293,13 +268,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       phosphate: { atomIds: [4, 6], bondIds: [5] },
     });
 
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      presetSection.phosphateTab.fivePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expectPhosphatePosition('3');
 
     await dialog.discard();
   });
@@ -331,13 +300,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       phosphate: { atomIds: [4, 5], bondIds: [4] },
     });
 
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      presetSection.phosphateTab.fivePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expectPhosphatePosition('3');
 
     await dialog.discard();
 
@@ -348,13 +311,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       phosphate: { atomIds: [4, 6], bondIds: [5] },
     });
 
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      presetSection.phosphateTab.fivePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'false');
+    await expectPhosphatePosition('3');
 
     await dialog.discard();
   });
@@ -382,10 +339,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       phosphate: { atomIds: [4, 5], bondIds: [4] },
     });
 
-    await presetSection.openTab(NucleotidePresetTab.Phosphate);
-    await expect(
-      presetSection.phosphateTab.threePrimePositionButton,
-    ).toHaveAttribute('aria-pressed', 'true');
+    await expectPhosphatePosition('3');
     await expect(
       dialog.getAttachmentPointControlGroup(AttachmentPointOption.R1),
     ).toBeVisible();
@@ -434,6 +388,7 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
     });
 
     await presetSection.setPhosphatePosition('5');
+    await expectPhosphatePosition('5');
     await expect(
       dialog.getAttachmentPointControlGroup(AttachmentPointOption.R2),
     ).toBeVisible();
@@ -463,20 +418,80 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
      * Test task: https://github.com/epam/ketcher/issues/12828
      * Description: All error messages related to preset creation remain unchanged
      * Scenario:
-     * 1. Load CCCCCC[*:1] (R1 on the phosphate) on the Molecules canvas
+     * 1. Load CCCCC(C)C[*:1] (R1 on the phosphate, atom 5 is a side carbon) on the Molecules canvas
      * 2. Select the structure and open the monomer creation wizard
      * 3. Select the Nucleotide (preset) type
-     * 4. Mark atoms 0-1 as base, atoms 2-3 as sugar, atoms 4-5 as phosphate, leave the preset code empty
-     * 5. Press Submit
-     * 6. Verify the error message: "Mandatory fields must be filled."
-     * 7. Fill in the preset code and switch the Position picker to 3'-right
-     *    (the phosphate R1 is now in conflict with the sugar-phosphate connection)
-     * 8. Press Submit
-     * 9. Verify the error message: "The bond between sugar and phosphate must be established
-     *    between R2 of one monomer and R1 of the other."
+     * 4. Mark atoms 0-1 as base, atoms 2-3 as sugar, atoms 4 and 6 as phosphate,
+     *    leave atom 5 outside the components and the preset code empty
+     * 5. Verify that the Position picker is set to 5'-left
+     * 6. Press Submit
+     * 7. Verify the error message: "Mandatory fields must be filled."
+     * 8. Fill in the preset code with an invalid value "Pos5!" and press Submit
+     * 9. Verify the error message: "The preset code must consist only of uppercase and lowercase letters,
+     *    numbers, hyphens (-), underscores (_), and asterisks (*)."
+     * 10. Verify the error message: "Some atoms do not belong to any nucleotide component (sugar, base, or phosphate)."
+     * 11. Discard the wizard
+     * 12. Load CCCCCC[*:1] (R1 on the phosphate) on the Molecules canvas, open the wizard as a preset
+     * 13. Mark atoms 0-1 as base, atoms 2-3 as sugar, atoms 4-5 as phosphate, fill in all the codes
+     * 14. Switch the Position picker to 3'-right
+     *     (the phosphate R1 is now in conflict with the sugar-phosphate connection)
+     * 15. Press Submit
+     * 16. Verify the error message: "The bond between sugar and phosphate must be established
+     *     between R2 of one monomer and R1 of the other."
      *
      * Version 3.15.0
      */
+    await openPresetWizard('CCCCC(C)C[*:1] |$;;;;;;;_R1$|');
+    await presetSection.setupSugar({
+      atomIds: [2, 3],
+      bondIds: [2],
+      code: 'Pos5S',
+      name: 'Position Sugar',
+    });
+    await presetSection.setupBase({
+      atomIds: [0, 1],
+      bondIds: [0],
+      code: 'Pos5B',
+      name: 'Position Base',
+      naturalAnalogue: NucleotideNaturalAnalogue.A,
+    });
+    await presetSection.setupPhosphate({
+      atomIds: [4, 6],
+      bondIds: [5],
+      code: 'Pos5P',
+      name: 'Position Phosphate',
+    });
+    await expectPhosphatePosition('5');
+
+    await dialog.submit();
+
+    await expect(
+      NotificationMessageBanner(page, ErrorMessage.emptyMandatoryFields)
+        .notificationMessageBody,
+    ).toHaveText('Mandatory fields must be filled.');
+    await expect(dialog.window).toBeVisible();
+
+    await presetSection.setName('Pos5!');
+    await dialog.submit();
+
+    await expect(
+      NotificationMessageBanner(page, ErrorMessage.invalidPresetCode)
+        .notificationMessageBody,
+    ).toHaveText(
+      'The preset code must consist only of uppercase and lowercase letters, numbers, hyphens (-), underscores (_), and asterisks (*).',
+    );
+    await expect(
+      NotificationMessageBanner(
+        page,
+        ErrorMessage.rnaPresetAtomsOutsideComponents,
+      ).notificationMessageBody,
+    ).toHaveText(
+      'Some atoms do not belong to any nucleotide component (sugar, base, or phosphate).',
+    );
+    await expect(dialog.window).toBeVisible();
+
+    await dialog.discard();
+
     await openPresetWizard('CCCCCC[*:1] |$;;;;;;_R1$|');
     await presetSection.setupSugar({
       atomIds: [2, 3],
@@ -497,28 +512,15 @@ test.describe("Autotests: Allow 5' position of the phosphate in the monomer crea
       code: 'Pos5P',
       name: 'Position Phosphate',
     });
-
-    await dialog.submit();
-
-    const mandatoryFieldsError = NotificationMessageBanner(
-      page,
-      ErrorMessage.emptyMandatoryFields,
-    );
-    await expect(mandatoryFieldsError.notificationMessageBody).toHaveText(
-      'Mandatory fields must be filled.',
-    );
-    await expect(dialog.window).toBeVisible();
-
     await presetSection.setName('Pos5');
     await presetSection.setPhosphatePosition('3');
     await dialog.submit();
 
-    const sugarPhosphateConnectionError = NotificationMessageBanner(
-      page,
-      ErrorMessage.rnaPresetInvalidSugarPhosphateConnectionAttachmentPoints,
-    );
     await expect(
-      sugarPhosphateConnectionError.notificationMessageBody,
+      NotificationMessageBanner(
+        page,
+        ErrorMessage.rnaPresetInvalidSugarPhosphateConnectionAttachmentPoints,
+      ).notificationMessageBody,
     ).toHaveText(
       'The bond between sugar and phosphate must be established between R2 of one monomer and R1 of the other.',
     );

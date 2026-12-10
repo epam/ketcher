@@ -126,7 +126,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
       MacroFileType.HELM,
       'RNA1{[dR]([In])P.R(A)P.[dR]([In])P.R(A)P.[dR]([In])}$$$$V2.0',
     );
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await selectAllStructuresOnCanvas(page);
     const dRMonomers = getMonomerLocator(page, Sugar.dR);
     const dRMonomerCount = await dRMonomers.count();

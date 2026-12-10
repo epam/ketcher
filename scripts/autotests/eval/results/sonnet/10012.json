@@ -8,9 +8,7 @@
     "costUsd": 0.40329390000000004,
     "durationMs": 90665,
     "turns": 20,
-    "models": [
-      "claude-sonnet-5-5"
-    ],
+    "models": ["claude-sonnet-5-5"],
     "testDataReport": ""
   },
   "files": [
@@ -105,18 +103,14 @@
         "title": "Autotests: Monomer saving - presets in the monomer creation wizard > Case 3 - Verify that hidden monomer properties are not checked for uniqueness against visible monomers",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(locator).toBeHidden() failed"
-        ],
+        "errors": ["Error: expect(locator).toBeHidden() failed"],
         "outcome": "failed"
       },
       {
         "title": "Autotests: Monomer saving - presets in the monomer creation wizard > Case 4 - Verify that hidden monomer properties are not checked for uniqueness across different presets",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(received).toBeTruthy()"
-        ],
+        "errors": ["Error: expect(received).toBeTruthy()"],
         "outcome": "failed"
       },
       {
@@ -137,9 +131,7 @@
         "title": "Autotests: Monomer saving - presets in the monomer creation wizard > Case 7 - Verify that visible monomer creation still enforces uniqueness while hidden monomers do not",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(locator).toBeHidden() failed"
-        ],
+        "errors": ["Error: expect(locator).toBeHidden() failed"],
         "outcome": "failed"
       },
       {

@@ -26,6 +26,12 @@ import { runVerification } from './verify.mjs';
 const unique = (items) => [...new Set(items)];
 
 /**
+ * A failed pass of the deepening step, named apart from the main pass's.
+ * @param {import('./runner.mjs').FailedPass} failure
+ */
+const extraPass = (failure) => ({ ...failure, pass: `extra ${failure.pass}` });
+
+/**
  * The files of the confirmed findings whose verdict names the lens.
  * @param {(MergedFinding & { alsoCheck: string })[]} confirmed
  * @param {string} lens
@@ -139,7 +145,7 @@ export async function runDeepening({
     settings: verifierSettings,
   });
   const failedPasses = passResults.flatMap((result) =>
-    result.failed.map((lens) => `extra ${lens}`),
+    result.failed.map(extraPass),
   );
   return {
     passes,
@@ -147,7 +153,7 @@ export async function runDeepening({
     dropped: verification.dropped,
     failed: [
       ...failedPasses,
-      ...duplicates.failed.map((role) => `extra ${role}`),
+      ...duplicates.failed.map(extraPass),
       ...verification.failed,
     ],
     runs: [

@@ -1128,7 +1128,7 @@ test.describe('Import-Saving .idt Files', () => {
       `/iMe-dC2/`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getMonomerLocator(page, Chem.iMe_dC2).click();
     await takeEditorScreenshot(page);
   });

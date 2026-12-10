@@ -2272,27 +2272,25 @@ export class DrawingEntitiesManager {
               const senseNode = twoStrandedSnakeLayoutNode.senseNode;
               const antisenseNode = twoStrandedSnakeLayoutNode.antisenseNode;
 
-              if (senseNode) {
-                if (senseNode instanceof SugarWithBaseSnakeLayoutNode) {
-                  command.merge(
-                    this.rearrangeSugarWithBaseSnakeLayoutNode(
-                      senseNode,
-                      newSenseNodePosition,
-                      rearrangedMonomersSet,
-                      shouldRepositionMonomers,
-                    ),
-                  );
-                  hasRnaInRow = true;
-                } else if (senseNode instanceof SingleMonomerSnakeLayoutNode) {
-                  command.merge(
-                    this.rearrangeSingleMonomerSnakeLayoutNode(
-                      senseNode,
-                      newSenseNodePosition,
-                      rearrangedMonomersSet,
-                      shouldRepositionMonomers,
-                    ),
-                  );
-                }
+              if (senseNode instanceof SugarWithBaseSnakeLayoutNode) {
+                command.merge(
+                  this.rearrangeSugarWithBaseSnakeLayoutNode(
+                    senseNode,
+                    newSenseNodePosition,
+                    rearrangedMonomersSet,
+                    shouldRepositionMonomers,
+                  ),
+                );
+                hasRnaInRow = true;
+              } else if (senseNode instanceof SingleMonomerSnakeLayoutNode) {
+                command.merge(
+                  this.rearrangeSingleMonomerSnakeLayoutNode(
+                    senseNode,
+                    newSenseNodePosition,
+                    rearrangedMonomersSet,
+                    shouldRepositionMonomers,
+                  ),
+                );
               }
 
               if (antisenseNode) {

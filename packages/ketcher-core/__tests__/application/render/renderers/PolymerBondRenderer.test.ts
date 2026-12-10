@@ -15,6 +15,8 @@ import { Cell } from 'domain/entities/canvas-matrix/Cell';
 import { Connection } from 'domain/entities/canvas-matrix/Connection';
 import { HydrogenBond } from 'domain/entities/HydrogenBond';
 import { PolymerBondRendererFactory } from 'application/render/renderers/PolymerBondRenderer/PolymerBondRendererFactory';
+import type { PolymerBond } from 'domain/entities/PolymerBond';
+import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import type { SubChainNode } from 'domain/entities/monomer-chains/types';
 import {
   createPolymerEditorCanvas,
@@ -29,6 +31,179 @@ import {
 
 type FlexModeOrSnakeModePolymerBondRenderer =
   FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
+
+const createChain = (
+  node: SubChainNode,
+  length: number,
+  atChainStart: boolean,
+) => {
+  const chain = new Chain();
+  const subChain = new PeptideSubChain();
+  const nodes = [node];
+  if (length > 1) {
+    const neighbor = new MonomerSequenceNode(
+      getFinishedPolymerBond(0, 0, 1, 0).firstMonomer,
+    );
+    if (atChainStart) {
+      nodes.push(neighbor);
+    } else {
+      nodes.unshift(neighbor);
+    }
+  }
+  nodes.forEach((chainNode) => subChain.add(chainNode));
+  chain.subChains.push(subChain);
+  return chain;
+};
+
+const showSnakeRoutes = (editor: CoreEditor, bonds: PolymerBond[]) => {
+  for (const bond of bonds) {
+    for (const monomer of [bond.firstMonomer, bond.secondMonomer]) {
+      if (monomer) editor.renderersContainer.addMonomer(monomer);
+    }
+  }
+  for (const bond of bonds) {
+    const renderer = bond.renderer;
+    if (!(renderer instanceof SnakeModePolymerBondRenderer)) {
+      throw new TypeError('Expected a Snake bond renderer');
+    }
+    editor.renderersContainer.polymerBonds.set(bond.id, renderer);
+    renderer.show();
+  }
+};
+
+const addOverlappingRoute = (
+  y1: number,
+  y2: number,
+  hydrogenNeighbor: boolean,
+  atChainStart: boolean,
+  neighborRows: [number, number],
+  monomerToChain: Map<BaseMonomer, Chain>,
+  polymerBondToCells: Map<PolymerBond, Cell[]>,
+) => {
+  const neighborCovalent = getFinishedPolymerBond(15, y1, 15, y2);
+  const neighborBond = hydrogenNeighbor
+    ? new HydrogenBond(
+        neighborCovalent.firstMonomer,
+        neighborCovalent.secondMonomer,
+      )
+    : neighborCovalent;
+  if (hydrogenNeighbor) {
+    PolymerBondRendererFactory.createInstance(neighborBond);
+    neighborBond.firstMonomer.hydrogenBonds.push(neighborBond);
+    neighborBond.secondMonomer?.hydrogenBonds.push(neighborBond);
+  }
+  const { firstMonomer, secondMonomer } = neighborBond;
+  if (!secondMonomer) {
+    throw new Error('Expected a finished overlapping bond');
+  }
+  if (!hydrogenNeighbor) {
+    firstMonomer.attachmentPointsToBonds.R2 = neighborBond;
+    secondMonomer.attachmentPointsToBonds.R2 = neighborBond;
+  }
+  const nodes = [firstMonomer, secondMonomer].map((monomer) => {
+    const node = new MonomerSequenceNode(monomer);
+    monomerToChain.set(monomer, createChain(node, 2, atChainStart));
+    return node;
+  });
+  const connection = new Connection(null, 90, true, neighborBond, 0, 0);
+  polymerBondToCells.set(neighborBond, [
+    new Cell(nodes[0], [connection], 2, neighborRows[0], firstMonomer),
+    new Cell(nodes[1], [connection], 2, neighborRows[1], secondMonomer),
+  ]);
+};
+
+const selectRouteMonomers = (
+  editor: CoreEditor,
+  polymerBondToCells: Map<PolymerBond, Cell[]>,
+  polymerBond: PolymerBond,
+  moveOverlappingOnly: boolean,
+) => {
+  const manager = editor.drawingEntitiesManager;
+  for (const bond of polymerBondToCells.keys()) {
+    manager.polymerBonds.set(bond.id, bond);
+    for (const monomer of [bond.firstMonomer, bond.secondMonomer]) {
+      if (monomer) {
+        manager.monomers.set(monomer.id, monomer);
+        monomer.selected = !moveOverlappingOnly || bond !== polymerBond;
+      }
+    }
+  }
+};
+
+const exerciseRouteUpdates = (
+  editor: CoreEditor,
+  polymerBondToCells: Map<PolymerBond, Cell[]>,
+  polymerBond: PolymerBond,
+  polymerBondRenderer: SnakeModePolymerBondRenderer,
+  moveX: number,
+  refreshOnly: boolean,
+  deleteNeighbor: boolean,
+  moveOverlappingOnly: boolean,
+) => {
+  const bodyElement = polymerBondRenderer.bodyElement?.node();
+  const preservedBodyElements: boolean[] = [];
+  const movementPaths: Array<string | undefined> = [];
+  const deletionPaths: Array<string | undefined> = [];
+  let lanePlansDuringRefresh = 0;
+  if (refreshOnly) {
+    const planLanes = vi.spyOn(
+      SideChainConnectionBondRendererUtility,
+      'assignOuterConnectionLanes',
+    );
+    editor.renderersContainer.update();
+    lanePlansDuringRefresh = planLanes.mock.calls.length;
+    planLanes.mockRestore();
+    preservedBodyElements.push(
+      bodyElement === polymerBondRenderer.bodyElement?.node(),
+    );
+  }
+  if (moveX || deleteNeighbor) {
+    selectRouteMonomers(
+      editor,
+      polymerBondToCells,
+      polymerBond,
+      moveOverlappingOnly,
+    );
+  }
+  if (moveX) {
+    const manager = editor.drawingEntitiesManager;
+    const move = manager.moveSelectedDrawingEntities(new Vec2(moveX, 0));
+    editor.renderersContainer.update(move);
+    movementPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    preservedBodyElements.push(
+      bodyElement === polymerBondRenderer.bodyElement?.node(),
+    );
+    move.invert(editor.renderersContainer);
+    movementPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    preservedBodyElements.push(
+      bodyElement === polymerBondRenderer.bodyElement?.node(),
+    );
+    move.execute(editor.renderersContainer);
+    movementPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    preservedBodyElements.push(
+      bodyElement === polymerBondRenderer.bodyElement?.node(),
+    );
+  }
+  if (deleteNeighbor) {
+    const neighbor = [...polymerBondToCells.keys()].find(
+      (bond) => bond !== polymerBond,
+    );
+    if (!neighbor) throw new Error('Expected a neighboring route');
+    const deletion = editor.drawingEntitiesManager.deletePolymerBond(neighbor);
+    editor.renderersContainer.update(deletion);
+    deletionPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    deletion.invert(editor.renderersContainer);
+    deletionPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+    deletion.execute(editor.renderersContainer);
+    deletionPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
+  }
+  return {
+    movementPaths,
+    preservedBodyElements,
+    lanePlansDuringRefresh,
+    deletionPaths,
+  };
+};
 
 const renderSnakeSideConnectionPath = (
   x1: number,
@@ -95,26 +270,16 @@ const renderSnakeSideConnectionPath = (
 
   const firstNode = new MonomerSequenceNode(polymerBond.firstMonomer);
   const lastNode = new MonomerSequenceNode(secondMonomer);
-  const createChain = (node: SubChainNode, length: number) => {
-    const chain = new Chain();
-    const subChain = new PeptideSubChain();
-    const nodes = [node];
-    if (length > 1) {
-      const neighbor = new MonomerSequenceNode(
-        getFinishedPolymerBond(0, 0, 1, 0).firstMonomer,
-      );
-      if (atChainStart) {
-        nodes.push(neighbor);
-      } else {
-        nodes.unshift(neighbor);
-      }
-    }
-    nodes.forEach((chainNode) => subChain.add(chainNode));
-    chain.subChains.push(subChain);
-    return chain;
-  };
-  const firstChain = createChain(firstNode, chainsHaveBackbones ? 2 : 1);
-  const secondChain = createChain(lastNode, chainsHaveBackbones ? 2 : 1);
+  const firstChain = createChain(
+    firstNode,
+    chainsHaveBackbones ? 2 : 1,
+    atChainStart,
+  );
+  const secondChain = createChain(
+    lastNode,
+    chainsHaveBackbones ? 2 : 1,
+    atChainStart,
+  );
   const connection = () =>
     new Connection(null, 90, isVertical, polymerBond, 0, 0);
   const cells = [
@@ -130,36 +295,15 @@ const renderSnakeSideConnectionPath = (
   ]);
 
   if (overlappingRoute) {
-    const neighborCovalent = getFinishedPolymerBond(15, y1, 15, y2);
-    const neighborBond = hydrogenNeighbor
-      ? new HydrogenBond(
-          neighborCovalent.firstMonomer,
-          neighborCovalent.secondMonomer,
-        )
-      : neighborCovalent;
-    if (hydrogenNeighbor) {
-      PolymerBondRendererFactory.createInstance(neighborBond);
-      neighborBond.firstMonomer.hydrogenBonds.push(neighborBond);
-      neighborBond.secondMonomer?.hydrogenBonds.push(neighborBond);
-    }
-    const { firstMonomer, secondMonomer } = neighborBond;
-    if (!secondMonomer) {
-      throw new Error('Expected a finished overlapping bond');
-    }
-    if (!hydrogenNeighbor) {
-      firstMonomer.attachmentPointsToBonds.R2 = neighborBond;
-      secondMonomer.attachmentPointsToBonds.R2 = neighborBond;
-    }
-    const nodes = [firstMonomer, secondMonomer].map((monomer) => {
-      const node = new MonomerSequenceNode(monomer);
-      monomerToChain.set(monomer, createChain(node, 2));
-      return node;
-    });
-    const connection = new Connection(null, 90, true, neighborBond, 0, 0);
-    polymerBondToCells.set(neighborBond, [
-      new Cell(nodes[0], [connection], 2, neighborRows[0], firstMonomer),
-      new Cell(nodes[1], [connection], 2, neighborRows[1], secondMonomer),
-    ]);
+    addOverlappingRoute(
+      y1,
+      y2,
+      hydrogenNeighbor,
+      atChainStart,
+      neighborRows,
+      monomerToChain,
+      polymerBondToCells,
+    );
   }
 
   const matrix = new CanvasMatrix(new ChainsCollection());
@@ -188,84 +332,21 @@ const renderSnakeSideConnectionPath = (
   const polymerBondRenderer =
     polymerBond.renderer as SnakeModePolymerBondRenderer;
   if (moveX || refreshOnly || deleteNeighbor) {
-    for (const bond of polymerBondToCells.keys()) {
-      for (const monomer of [bond.firstMonomer, bond.secondMonomer]) {
-        if (monomer) editor.renderersContainer.addMonomer(monomer);
-      }
-    }
-    for (const bond of polymerBondToCells.keys()) {
-      const renderer = bond.renderer;
-      if (!(renderer instanceof SnakeModePolymerBondRenderer)) {
-        throw new Error('Expected a Snake bond renderer');
-      }
-      editor.renderersContainer.polymerBonds.set(bond.id, renderer);
-      renderer.show();
-    }
+    showSnakeRoutes(editor, [...polymerBondToCells.keys()]);
   } else {
     polymerBondRenderer.show();
   }
   const path = polymerBondRenderer.bodyElement?.attr('d');
-  const bodyElement = polymerBondRenderer.bodyElement?.node();
-  const preservedBodyElements: boolean[] = [];
-  const movementPaths: Array<string | undefined> = [];
-  const deletionPaths: Array<string | undefined> = [];
-  let lanePlansDuringRefresh = 0;
-  if (refreshOnly) {
-    const planLanes = vi.spyOn(
-      SideChainConnectionBondRendererUtility,
-      'assignOuterConnectionLanes',
-    );
-    editor.renderersContainer.update();
-    lanePlansDuringRefresh = planLanes.mock.calls.length;
-    planLanes.mockRestore();
-    preservedBodyElements.push(
-      bodyElement === polymerBondRenderer.bodyElement?.node(),
-    );
-  }
-  if (moveX || deleteNeighbor) {
-    const manager = editor.drawingEntitiesManager;
-    for (const bond of polymerBondToCells.keys()) {
-      manager.polymerBonds.set(bond.id, bond);
-      for (const monomer of [bond.firstMonomer, bond.secondMonomer]) {
-        if (monomer) {
-          manager.monomers.set(monomer.id, monomer);
-          monomer.selected = !moveOverlappingOnly || bond !== polymerBond;
-        }
-      }
-    }
-  }
-  if (moveX) {
-    const manager = editor.drawingEntitiesManager;
-    const move = manager.moveSelectedDrawingEntities(new Vec2(moveX, 0));
-    editor.renderersContainer.update(move);
-    movementPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
-    preservedBodyElements.push(
-      bodyElement === polymerBondRenderer.bodyElement?.node(),
-    );
-    move.invert(editor.renderersContainer);
-    movementPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
-    preservedBodyElements.push(
-      bodyElement === polymerBondRenderer.bodyElement?.node(),
-    );
-    move.execute(editor.renderersContainer);
-    movementPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
-    preservedBodyElements.push(
-      bodyElement === polymerBondRenderer.bodyElement?.node(),
-    );
-  }
-  if (deleteNeighbor) {
-    const neighbor = [...polymerBondToCells.keys()].find(
-      (bond) => bond !== polymerBond,
-    );
-    if (!neighbor) throw new Error('Expected a neighboring route');
-    const deletion = editor.drawingEntitiesManager.deletePolymerBond(neighbor);
-    editor.renderersContainer.update(deletion);
-    deletionPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
-    deletion.invert(editor.renderersContainer);
-    deletionPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
-    deletion.execute(editor.renderersContainer);
-    deletionPaths.push(polymerBondRenderer.bodyElement?.attr('d'));
-  }
+  const updates = exerciseRouteUpdates(
+    editor,
+    polymerBondToCells,
+    polymerBond,
+    polymerBondRenderer,
+    moveX,
+    refreshOnly,
+    deleteNeighbor,
+    moveOverlappingOnly,
+  );
   const endpointAngles = [
     polymerBondRenderer.getSideConnectionEndpointAngle(
       polymerBond.firstMonomer,
@@ -281,14 +362,7 @@ const renderSnakeSideConnectionPath = (
     throw new Error('Expected the polymer bond path to be rendered');
   }
 
-  return {
-    path,
-    endpointAngles,
-    movementPaths,
-    preservedBodyElements,
-    lanePlansDuringRefresh,
-    deletionPaths,
-  };
+  return { path, endpointAngles, ...updates };
 };
 
 // TODO: Split to two test files.
@@ -333,7 +407,7 @@ describe('Polymer Bond Renderer', () => {
         'R2',
         { moveX, overlappingRoute },
       );
-      const translated = path.replace(
+      const translated = path.replaceAll(
         /([ML]) (-?\d+),/g,
         (_, command: string, x: string) =>
           `${command} ${Number(x) + moveX * 40},`,
@@ -352,7 +426,7 @@ describe('Polymer Bond Renderer', () => {
       'R2',
       { moveX: -0.2, overlappingRoute: true, moveOverlappingOnly: true },
     );
-    const updatedBaseline = path.replace(
+    const updatedBaseline = path.replaceAll(
       /L (-?\d+),/g,
       (_, x: string) => `L ${Number(x) === 400 ? x : Number(x) - 8},`,
     );

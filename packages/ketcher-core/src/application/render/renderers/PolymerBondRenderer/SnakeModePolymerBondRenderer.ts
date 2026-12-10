@@ -158,25 +158,12 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     );
 
     if (outerSide !== undefined) {
-      const { firstMonomer, secondMonomer } = this.polymerBond;
-      if (
-        secondMonomer &&
-        this.isPairedSingleNucleotidePhosphateConnection(
-          firstMonomer,
-          secondMonomer,
-          monomerToChain,
-        )
-      ) {
-        const facing = this.getFacingPhosphateRoute(
-          firstMonomer,
-          secondMonomer,
-          this.scaledPosition.startPosition,
-          this.scaledPosition.endPosition,
-        );
-        if (facing) {
-          const side = monomer === firstMonomer ? facing.side : -facing.side;
-          return side === 1 ? Math.PI : 0;
-        }
+      const facingAngle = this.getFacingPhosphateEndpointAngle(
+        monomer,
+        monomerToChain,
+      );
+      if (facingAngle !== undefined) {
+        return facingAngle;
       }
       return outerSide === -1 ? 0 : Math.PI;
     }
@@ -192,6 +179,33 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     }
 
     return this.getCellBasedEndpointAngle(monomer, cells);
+  }
+
+  private getFacingPhosphateEndpointAngle(
+    monomer: BaseMonomer,
+    monomerToChain: ChainsCollection['monomerToChain'],
+  ): number | undefined {
+    const { firstMonomer, secondMonomer } = this.polymerBond;
+    if (
+      secondMonomer &&
+      this.isPairedSingleNucleotidePhosphateConnection(
+        firstMonomer,
+        secondMonomer,
+        monomerToChain,
+      )
+    ) {
+      const facing = this.getFacingPhosphateRoute(
+        firstMonomer,
+        secondMonomer,
+        this.scaledPosition.startPosition,
+        this.scaledPosition.endPosition,
+      );
+      if (facing) {
+        const side = monomer === firstMonomer ? facing.side : -facing.side;
+        return side === 1 ? Math.PI : 0;
+      }
+    }
+    return undefined;
   }
 
   private getCellBasedEndpointAngle(

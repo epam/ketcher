@@ -152,6 +152,77 @@ describe('Snake mode paired single nucleotides', () => {
     );
   });
 
+  const verifyPhosphateMovement = (
+    sense: NonNullable<ReturnType<typeof Nucleotide.createOnCanvas>>,
+    antisense: NonNullable<ReturnType<typeof Nucleotide.createOnCanvas>>,
+    renderer: SnakeModePolymerBondRenderer,
+    path: string | undefined,
+    startX: number,
+    dx: number,
+    dy: number,
+  ) => {
+    const manager = editor.drawingEntitiesManager;
+    const senseRenderer = sense.node.phosphate.renderer;
+    const antisenseRenderer = antisense.node.phosphate.renderer;
+    if (!senseRenderer || !antisenseRenderer) {
+      throw new Error('Missing phosphate renderer');
+    }
+    antisense.node.phosphate.selected = true;
+    const move = manager.moveSelectedDrawingEntities(
+      new Vec2(
+        sense.node.phosphate.position.x +
+          dx -
+          antisense.node.phosphate.position.x,
+        sense.node.phosphate.position.y +
+          dy -
+          antisense.node.phosphate.position.y,
+      ),
+    );
+    editor.renderersContainer.update(move);
+    const movedPath = renderer.bodyElement?.attr('d');
+    const facing = Math.abs(dx) === 2 && Math.abs(dy) === 2;
+    if (facing) {
+      const side = Math.sign(dx);
+      const start =
+        senseRenderer.scaledMonomerPosition.x +
+        (side === 1 ? senseRenderer.monomerSize.width : 0);
+      const end =
+        antisenseRenderer.scaledMonomerPosition.x +
+        (side === -1 ? antisenseRenderer.monomerSize.width : 0);
+      const startY = senseRenderer.center.y;
+      const endY = antisenseRenderer.center.y;
+      const turnX = (start + end) / 2;
+      const vertical = Math.sign(dy);
+      expect(movedPath).toBe(
+        `M ${start},${startY} L ${turnX - side * 5},${startY} q ${side * 5},0 ${side * 5},${vertical * 5} L ${turnX},${endY - vertical * 5} q 0,${vertical * 5} ${side * 5},${vertical * 5} L ${end},${endY}`,
+      );
+      expect(
+        renderer.getSideConnectionEndpointAngle(sense.node.phosphate),
+      ).toBe(side === 1 ? Math.PI : 0);
+      expect(
+        renderer.getSideConnectionEndpointAngle(antisense.node.phosphate),
+      ).toBe(side === 1 ? 0 : Math.PI);
+    } else {
+      expect(
+        renderer.getSideConnectionEndpointAngle(sense.node.phosphate),
+      ).toBe(Math.PI);
+      expect(
+        renderer.getSideConnectionEndpointAngle(antisense.node.phosphate),
+      ).toBe(Math.PI);
+      expect(movedPath?.match(/q /g)).toHaveLength(Math.abs(dy) < 0.25 ? 4 : 2);
+    }
+    if (dy === 0) {
+      expect(movedPath).toContain(
+        `M ${startX},${senseRenderer.center.y} L ${startX},${senseRenderer.center.y} q 3.5,0 3.5,-3.5`,
+      );
+    }
+    move.invert(editor.renderersContainer);
+    expect(renderer.bodyElement?.attr('d')).toBe(path);
+    move.execute(editor.renderersContainer);
+    expect(renderer.bodyElement?.attr('d')).toBe(movedPath);
+    move.invert(editor.renderersContainer);
+  };
+
   it.each([false, true])(
     'staggers paired strands and routes phosphate gaps when the sense base is ambiguous: %s',
     (ambiguous) => {
@@ -270,62 +341,15 @@ describe('Snake mode paired single nucleotides', () => {
         [2, 0.1],
         [(senseRenderer.monomerSize.width + 7) / 40, 0],
       ]) {
-        antisense.node.phosphate.selected = true;
-        const move = manager.moveSelectedDrawingEntities(
-          new Vec2(
-            sense.node.phosphate.position.x +
-              dx -
-              antisense.node.phosphate.position.x,
-            sense.node.phosphate.position.y +
-              dy -
-              antisense.node.phosphate.position.y,
-          ),
+        verifyPhosphateMovement(
+          sense,
+          antisense,
+          renderer,
+          path,
+          startX,
+          dx,
+          dy,
         );
-        editor.renderersContainer.update(move);
-        const movedPath = renderer.bodyElement?.attr('d');
-        const facing = Math.abs(dx) === 2 && Math.abs(dy) === 2;
-        if (facing) {
-          const side = Math.sign(dx);
-          const start =
-            senseRenderer.scaledMonomerPosition.x +
-            (side === 1 ? senseRenderer.monomerSize.width : 0);
-          const end =
-            antisenseRenderer.scaledMonomerPosition.x +
-            (side === -1 ? antisenseRenderer.monomerSize.width : 0);
-          const startY = senseRenderer.center.y;
-          const endY = antisenseRenderer.center.y;
-          const turnX = (start + end) / 2;
-          const vertical = Math.sign(dy);
-          expect(movedPath).toBe(
-            `M ${start},${startY} L ${turnX - side * 5},${startY} q ${side * 5},0 ${side * 5},${vertical * 5} L ${turnX},${endY - vertical * 5} q 0,${vertical * 5} ${side * 5},${vertical * 5} L ${end},${endY}`,
-          );
-          expect(
-            renderer.getSideConnectionEndpointAngle(sense.node.phosphate),
-          ).toBe(side === 1 ? Math.PI : 0);
-          expect(
-            renderer.getSideConnectionEndpointAngle(antisense.node.phosphate),
-          ).toBe(side === 1 ? 0 : Math.PI);
-        } else {
-          expect(
-            renderer.getSideConnectionEndpointAngle(sense.node.phosphate),
-          ).toBe(Math.PI);
-          expect(
-            renderer.getSideConnectionEndpointAngle(antisense.node.phosphate),
-          ).toBe(Math.PI);
-          expect(movedPath?.match(/q /g)).toHaveLength(
-            Math.abs(dy) < 0.25 ? 4 : 2,
-          );
-        }
-        if (dy === 0) {
-          expect(movedPath).toContain(
-            `M ${startX},${senseRenderer.center.y} L ${startX},${senseRenderer.center.y} q 3.5,0 3.5,-3.5`,
-          );
-        }
-        move.invert(editor.renderersContainer);
-        expect(renderer.bodyElement?.attr('d')).toBe(path);
-        move.execute(editor.renderersContainer);
-        expect(renderer.bodyElement?.attr('d')).toBe(movedPath);
-        move.invert(editor.renderersContainer);
       }
       expect(manager.monomers.size).toBe(6);
       expect(manager.polymerBonds.size).toBe(6);

@@ -36,13 +36,13 @@ export function rgroupToKet(
 
   // Each fragment is one member of the R-group. Written together they would
   // be read as a single member made of several parts.
-  const {
-    atoms: _atoms,
-    bonds: _bonds,
-    sgroups: _sgroups,
-    type: _type,
-    ...rest
-  } = moleculeToKet(struct, undefined, options);
+  const rest: Partial<ReturnType<typeof moleculeToKet>> = {
+    ...moleculeToKet(struct, undefined, options),
+  };
+  delete rest.atoms;
+  delete rest.bonds;
+  delete rest.sgroups;
+  delete rest.type;
 
   return {
     rlogic,

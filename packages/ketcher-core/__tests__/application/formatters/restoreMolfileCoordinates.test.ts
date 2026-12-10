@@ -34,7 +34,7 @@ describe('restoreMolfileCoordinates', () => {
       [fromIndigo(5.9038), fromIndigo(-6.6574), 0],
       [fromIndigo(17.8607), fromIndigo(-11.1351), 0],
     ]);
-    expect(locations(source)[0][0]).toBe(5.903800010681152);
+    expect(String(locations(source)[0][0])).toBe('5.903800010681152');
 
     const ket = restoreMolfileCoordinates(source, molfile());
 
@@ -88,8 +88,7 @@ describe('restoreMolfileCoordinates', () => {
     );
 
     const [sgroup] = JSON.parse(ket).mol0.sgroups;
-    expect(sgroup.x).toBe(18.0732);
-    expect(sgroup.y).toBe(-9.175);
+    expect([sgroup.x, sgroup.y]).toEqual([18.0732, -9.175]);
   });
 
   it('gives the atoms the positions of the file after reading', () => {
@@ -102,9 +101,9 @@ describe('restoreMolfileCoordinates', () => {
       restoreMolfileCoordinates(source, molfile()),
     );
 
-    expect(struct.atoms.get(0)?.pp.x).toBe(5.9038);
-    expect(struct.atoms.get(0)?.pp.y).toBe(6.6574);
-    expect(struct.atoms.get(1)?.pp.x).toBe(6.9038);
+    const first = struct.atoms.get(0)?.pp;
+    expect([first?.x, first?.y]).toEqual([5.9038, 6.6574]);
+    expect([struct.atoms.get(1)?.pp.x]).toEqual([6.9038]);
   });
 
   it('does not touch the KET of a V3000 molfile', () => {

@@ -77,6 +77,20 @@ function parseAtomBlock(
   return atoms;
 }
 
+function startRGroup(
+  members: RGroupMembers,
+  numberLine: string | undefined,
+): number | undefined {
+  const rgroupNumber = Number.parseInt(numberLine ?? '', 10);
+  if (Number.isNaN(rgroupNumber)) {
+    return undefined;
+  }
+  if (!members.has(rgroupNumber)) {
+    members.set(rgroupNumber, []);
+  }
+  return rgroupNumber;
+}
+
 function parseRGroupMembers(molfile: string): RGroupMembers | undefined {
   const lines = molfile.split(LINE_BREAK);
   const firstLine = lines.find((line) => line.trim() !== '');
@@ -89,12 +103,9 @@ function parseRGroupMembers(molfile: string): RGroupMembers | undefined {
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index].trim();
     if (line === '$RGP') {
-      rgroupNumber = Number.parseInt(lines[index + 1] ?? '', 10);
-      if (Number.isNaN(rgroupNumber)) {
+      rgroupNumber = startRGroup(members, lines[index + 1]);
+      if (rgroupNumber === undefined) {
         return undefined;
-      }
-      if (!members.has(rgroupNumber)) {
-        members.set(rgroupNumber, []);
       }
     } else if (line === '$END RGP') {
       rgroupNumber = undefined;

@@ -132,7 +132,7 @@ describe('FormatterFactory: MDL Molfile V2000', () => {
     async (format, sentPosition) => {
       const { convert, structService } = createStructServiceMock();
       const struct = new KetSerializer().deserialize(KET_WITH_DATA_SGROUP);
-      const [sgroup] = [...struct.sgroups.values()];
+      const sgroup = [...struct.sgroups.values()][0];
       sgroup.pp = new Vec2(5, -3);
 
       const formatter = new FormatterFactory(structService).create(

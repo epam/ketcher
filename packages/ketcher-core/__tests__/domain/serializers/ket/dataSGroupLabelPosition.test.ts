@@ -31,7 +31,7 @@ const ketWithDataSGroup = (sgroup: object) =>
 
 const structWithLabelAt = (sgroup: object, position: Vec2 | null) => {
   const struct = new KetSerializer().deserialize(ketWithDataSGroup(sgroup));
-  const [dataSGroup] = [...struct.sgroups.values()];
+  const dataSGroup = [...struct.sgroups.values()][0];
   dataSGroup.pp = position;
   return struct;
 };

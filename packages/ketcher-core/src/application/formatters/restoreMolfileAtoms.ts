@@ -91,8 +91,10 @@ function restoreAtoms(
       isAt(atom, molfileAtoms.plainRPositions) &&
       structure.atoms
     ) {
-      const { type: _type, $refs: _refs, ...rest } = atom;
-      structure.atoms[index] = { label: 'R', ...rest };
+      const plainAtom: KetAtom = { label: 'R', ...atom };
+      delete plainAtom.type;
+      delete plainAtom.$refs;
+      structure.atoms[index] = plainAtom;
       isChanged = true;
     }
   });

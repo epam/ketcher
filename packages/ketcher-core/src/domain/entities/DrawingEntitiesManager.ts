@@ -241,7 +241,7 @@ export class DrawingEntitiesManager {
   public rxnPluses: Map<number, RxnPlus> = new Map();
   public stereoFlags: Map<number, CoreStereoFlag> = new Map();
   public sgroups: Map<number, SGroupDrawingEntity> = new Map();
-  private selectableSgroups: Map<number, DrawingEntity> = new Map();
+  private readonly selectableSgroups: Map<number, DrawingEntity> = new Map();
   public rgroups: Map<number, RGroupDrawingEntity> = new Map();
   public rgroupAttachmentPoints: Map<
     number,

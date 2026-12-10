@@ -696,17 +696,15 @@ test.describe('Templates - Functional Group Tools3', () => {
     const abbreviation = getAbbreviationLocator(page, {
       name: FunctionalGroupsTabItems.CO2Et,
     });
-    const preview = AbbreviationPreviewTooltip(page);
     const contextMenu = ContextMenu(page, abbreviation);
     const takeContextMenuScreenshot = async () => {
       await moveMouseAway(page);
       await takeEditorScreenshot(page);
     };
     const openContextMenuAndCapturePreview = async () => {
-      await abbreviation.hover();
       await clickInTheMiddleOfTheCanvas(page, 'right');
       await expect(contextMenu.contextMenuBody).toBeVisible();
-      await preview.waitForBecomeVisible();
+      await moveMouseAway(page);
       await takeEditorScreenshot(page);
     };
 

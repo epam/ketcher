@@ -33,6 +33,9 @@ export class SGroupDrawingEntity extends DrawingEntity {
     super(SGroupDrawingEntity.getCenter(sgroup, monomer));
   }
 
+  // Selectable data values move independently, so use their label position.
+  // Other S-groups use the center of their atoms.
+  // TODO: Give data labels their own entity to avoid mixing label and structure positions.
   public get center(): Vec2 {
     if (this.isSelectableDataSGroup && this.sgroup.pp) {
       return this.sgroup.pp;
@@ -41,12 +44,26 @@ export class SGroupDrawingEntity extends DrawingEntity {
     return SGroupDrawingEntity.getCenter(this.sgroup, this.monomer);
   }
 
+  public get position(): Vec2 {
+    return this.isSelectableDataSGroup ? this.center : super.position;
+  }
+
   public get isSelectableDataSGroup(): boolean {
-    return this.sgroup.type === SGroup.TYPES.DAT && !this.sgroup.data.attached;
+    return (
+      this.sgroup.type === SGroup.TYPES.DAT &&
+      !this.sgroup.data.attached &&
+      !this.isHidden
+    );
+  }
+
+  public get isHidden(): boolean {
+    return this.sgroup.data.fieldName === 'MRV_IMPLICIT_H';
   }
 
   public moveRelative(position: Vec2): void {
     if (this.isSelectableDataSGroup) {
+      // The renderer calculates the default label position. Setting it during
+      // import would prevent that calculation.
       this.sgroup.pp?.add_(position);
 
       return;

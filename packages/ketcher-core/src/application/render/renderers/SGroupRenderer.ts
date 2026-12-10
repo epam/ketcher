@@ -15,6 +15,7 @@ import type { AtomRenderer } from 'application/render/renderers/AtomRenderer';
 import type { BondRenderer } from 'application/render/renderers/BondRenderer';
 import { editorEvents } from 'application/editor/editorEvents';
 import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
+import { Coordinates } from 'application/editor/shared/coordinates';
 import paperjs from 'paper';
 
 type PaperPath = InstanceType<typeof paperjs.Path>;
@@ -26,13 +27,11 @@ const DEFAULT_PADDING_VECTOR = new Vec2(0.2, 0.4);
 const COP_PADDING_VECTOR = new Vec2(1.2, 1.2);
 const BRACKET_STROKE = '#a9a9a9';
 const FONT_FAMILY = 'Arial';
-// Matches AtomRenderer/BondRenderer label sizing: Math.ceil(1.9 * (macroModeScale / 6)).
 const FONT_SIZE_SCALE_MULTIPLIER = 1.9;
 const FONT_SIZE_SCALE_BASE = 6;
 const LINE_WIDTH_SCALE_BASE = 20;
 const ATTACHED_LABEL_VERTICAL_SHIFT_FACTOR = 0.8;
 const INDEX_LABEL_VERTICAL_SHIFT = 4;
-// Canvas-pixel margin used to make the hover contour cover both structure and brackets.
 const HOVER_RECT_PADDING = 4;
 const HOVER_RECT_RADIUS = 4;
 
@@ -82,6 +81,28 @@ export class SGroupRenderer extends BaseRenderer {
       : null;
   }
 
+  public get selectionPoints(): Vec2[] | undefined {
+    const canvasBox = this.canvasWrapper.node()?.getBoundingClientRect();
+    if (!this.sgroupDrawingEntity.isSelectableDataSGroup || !canvasBox) {
+      return undefined;
+    }
+
+    return this.dataSGroupValueElements.flatMap(({ element }) => {
+      const box = element.node()?.getBoundingClientRect();
+      // Remove the canvas's page offset before reversing zoom so the label and selection gesture use the same coordinate system.
+      return box
+        ? [
+            Coordinates.viewToCanvas(
+              new Vec2(
+                box.x + box.width / 2 - canvasBox.x,
+                box.y + box.height / 2 - canvasBox.y,
+              ),
+            ),
+          ]
+        : [];
+    });
+  }
+
   private addLabelElement<ElementType extends SVGElement>(
     element: D3SvgElementSelection<ElementType, void>,
   ): D3SvgElementSelection<ElementType, void> {
@@ -93,7 +114,7 @@ export class SGroupRenderer extends BaseRenderer {
   }
 
   public show(): void {
-    if (this.sgroup.data.fieldName === 'MRV_IMPLICIT_H') {
+    if (this.sgroupDrawingEntity.isHidden) {
       return;
     }
 
@@ -442,6 +463,7 @@ export class SGroupRenderer extends BaseRenderer {
     const valueGroup = this.canvas.append('g');
     if (this.sgroupDrawingEntity.isSelectableDataSGroup) {
       valueGroup.datum(this);
+      this.bindHoverEvents(valueGroup);
     }
     this.addLabelElement(valueGroup);
     const textElement = this.appendText(
@@ -569,6 +591,7 @@ export class SGroupRenderer extends BaseRenderer {
       this.editorSettings,
     );
 
+    // Reuse the SVG group to avoid measuring and rebuilding the label on every drag frame.
     this.dataSGroupValueElements.forEach(
       ({ element, initialPosition, labelShift }) => {
         const movement = currentPosition.sub(initialPosition);
@@ -752,7 +775,13 @@ export class SGroupRenderer extends BaseRenderer {
 
     this.setHoverRectAttributes(this.hoverAreaElement);
 
-    this.hoverAreaElement
+    this.bindHoverEvents(this.hoverAreaElement);
+  }
+
+  private bindHoverEvents<ElementType extends SVGElement>(
+    element: D3SvgElementSelection<ElementType, void>,
+  ): void {
+    element
       .on('mouseover', (event) => {
         editorEvents.mouseOverDrawingEntity.dispatch(event);
         this.appendHover();

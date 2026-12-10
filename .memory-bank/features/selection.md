@@ -84,6 +84,22 @@ The system SHALL scroll the canvas continuously while the user drags a selection
 - **THEN** the canvas scrolls continuously in that direction at a constant speed until the cursor moves away from the edge or the mouse button is released
 - **AND** scrolling is synchronized with the browser repaint cycle for smooth, jank-free movement
 
+### Requirement: Selecting and moving detached data field values
+
+The system SHALL allow absolute and relative data S-group field values to be selected and moved independently of their structure in either editor mode.
+
+#### Scenario: Moving a detached field value
+
+- **WHEN** the user selects an absolute or relative data field value by clicking it or enclosing its visible center with a rectangle or lasso
+- **THEN** dragging moves only the field value, leaving the structure geometry unchanged
+- **AND** undo and redo restore and reapply the movement
+- **AND** hovering the value highlights its associated structure
+
+#### Scenario: Excluding non-independent field values
+
+- **WHEN** the user selects objects on the macromolecules canvas
+- **THEN** attached field values and hidden implicit-hydrogen annotations remain unavailable for independent selection
+
 ## User interaction
 
 - **Selection tools** — _Rectangle Selection_, _Lasso_, _Structure (whole-object) Selection_, and _Fragment Selection_. Cycle between them with `Escape`.

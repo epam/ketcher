@@ -48,7 +48,6 @@ import { SuperatomOption } from '@tests/pages/constants/contextMenu/Constants';
 import { EditAbbreviationDialog } from '@tests/pages/molecules/canvas/EditAbbreviation';
 import { waitForItemsToMergeInitialization } from '@utils/common/loaders/waitForRender';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
-import { AbbreviationPreviewTooltip } from '@tests/pages/molecules/canvas/AbbreviationPreviewTooltip';
 
 test.describe('Templates - Functional Group Tools', () => {
   let page: Page;

@@ -49,7 +49,7 @@ function parseAtomBlock(
   lines: string[],
   countsLineIndex: number,
 ): MolfileAtom[] | undefined {
-  const countsLine = lines[countsLineIndex];
+  const countsLine = lines.at(countsLineIndex);
   if (countsLine === undefined || !COUNTS_LINE_V2000.test(countsLine)) {
     return undefined;
   }
@@ -60,7 +60,7 @@ function parseAtomBlock(
 
   const atoms: MolfileAtom[] = [];
   for (let index = 1; index <= atomCount; index++) {
-    const line = lines[countsLineIndex + index];
+    const line = lines.at(countsLineIndex + index);
     if (line === undefined) {
       return undefined;
     }

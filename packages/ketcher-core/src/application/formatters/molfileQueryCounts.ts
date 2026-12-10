@@ -54,7 +54,7 @@ function splitLines(molfile: string): string[] {
 }
 
 function readAtomCount(lines: string[]): number | undefined {
-  const countsLine = lines[COUNTS_LINE_INDEX];
+  const countsLine = lines.at(COUNTS_LINE_INDEX);
   if (countsLine === undefined || !COUNTS_LINE_V2000.test(countsLine)) {
     return undefined;
   }

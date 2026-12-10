@@ -4,6 +4,7 @@ import { BaseMode } from 'application/editor/modes/BaseMode';
 import type { LayoutMode } from 'application/editor/modes/types';
 import { isTwoStrandedNodeRestrictedForHydrogenBondCreation } from './helpers';
 import ZoomTool from 'application/editor/tools/Zoom';
+import type { ZoomTransform } from 'd3';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
 import {
   type TwoStrandedNodeSelection,
@@ -180,6 +181,7 @@ export class SequenceMode extends BaseMode {
   // Only true when constructed without a previous mode, i.e. the very first mode
   // the editor is initialized with, not when switching from another mode.
   private isFirstInit: boolean;
+  private zoomTransformBeforeScrollToSequence?: ZoomTransform;
   private selectionStarted = false;
   private selectionStartCaretPosition = -1;
   private mousemoveCounter = 0;
@@ -357,6 +359,24 @@ export class SequenceMode extends BaseMode {
 
     if (firstMonomerPosition && shouldScroll && !this.isFirstInit) {
       zoom.scrollTo(firstMonomerPosition);
+    }
+
+    if (
+      firstMonomerPosition &&
+      shouldScroll &&
+      !zoom.isPositionInViewport(firstMonomerPosition)
+    ) {
+      const lastMonomerPosition = (
+        chainsCollection.lastNode?.monomer.renderer as BaseSequenceItemRenderer
+      )?.scaledMonomerPositionForSequence;
+
+      this.zoomTransformBeforeScrollToSequence = zoom.zoomTransform;
+      zoom.scrollToCenter(
+        Vec2.centre(
+          firstMonomerPosition,
+          lastMonomerPosition ?? firstMonomerPosition,
+        ),
+      );
     }
     this.isFirstInit = false;
 
@@ -3680,6 +3700,12 @@ export class SequenceMode extends BaseMode {
   public destroy() {
     this.turnOffEditMode();
     SequenceRenderer.clear();
+
+    if (this.zoomTransformBeforeScrollToSequence) {
+      ZoomTool.instance.applyZoomTransform(
+        this.zoomTransformBeforeScrollToSequence,
+      );
+    }
   }
 }
 

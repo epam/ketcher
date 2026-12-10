@@ -44,8 +44,9 @@ async function zoomWithMouseScrollAndTakeScreenshot(page: Page) {
 test.describe('Zoom Tool', () => {
   test.beforeEach(async ({ page }) => {
     await waitForPageInit(page);
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
   });
 
   test('Check tooltip for a Zoom in, Zoom out, Reset buttons', async ({
@@ -76,7 +77,6 @@ test.describe('Zoom Tool', () => {
       await button.locator.hover();
       expect(button.title).toBeTruthy();
     }
-    await clickInTheMiddleOfTheCanvas(page);
   });
 
   test('Validate that clicking "Zoom In"/"Zoom Out" buttons zooms into top left corner of canvas', async ({

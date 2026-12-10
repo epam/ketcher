@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * Scans src/locales/<locale>/ for this package's six namespaces and
- * generates src/i18n/localeResources.generated.ts — static imports plus
- * BASE_RESOURCES ('en') and EXTRA_LOCALE_RESOURCES (every other *complete*
- * locale). Keeps imports static (required for Rollup to tree-shake unused
- * locales out of the English-only default build) while removing the need
- * to hand-edit i18n.ts every time a locale is added or removed — adding a
- * language is "drop files under src/locales/<code>/, rerun this script."
- *
- * A locale missing any of the six namespace files is skipped with a
- * warning rather than included half-translated (i18next would silently
- * fall back to English per-key, which is a worse failure mode than just
- * not offering the language yet).
- */
+Scans src/locales/<locale>/ for this package's six namespaces and
+generates src/i18n/localeResources.generated.ts — static imports plus
+BASE_RESOURCES ('en') and EXTRA_LOCALE_RESOURCES (every other *complete*
+locale). Keeps imports static (required for Rollup to tree-shake unused
+locales out of the English-only default build) while removing the need
+to hand-edit i18n.ts every time a locale is added or removed — adding a
+language is "drop files under src/locales/<code>/, rerun this script."
+
+A locale missing any of the six namespace files is skipped with a
+warning rather than included half-translated (i18next would silently
+fall back to English per-key, which is a worse failure mode than just
+not offering the language yet).
+*/
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,20 +76,14 @@ for (const locale of allLocales) {
 extraLocales.sort();
 
 const lines = [];
-lines.push('// AUTO-GENERATED — do not edit by hand.');
 lines.push(
+  '// AUTO-GENERATED — do not edit by hand.',
   '// Regenerate with: npm run i18n:generate (also runs automatically before build/test).',
-);
-lines.push(
   '// Source: packages/ketcher-react/scripts/generate-locale-resources.mjs',
-);
-lines.push(
   '// Adding or removing a language is just adding/removing its src/locales/<code>/ directory',
-);
-lines.push(
   '// (with all six namespace files) and regenerating — no manual edit of this file or i18n.ts.',
+  '',
 );
-lines.push('');
 
 for (const ns of NAMESPACES) {
   lines.push(`import ${ns} from '../locales/en/${ns}.json';`);
@@ -105,17 +99,18 @@ for (const locale of extraLocales) {
   lines.push('');
 }
 
-lines.push(`export const BASE_RESOURCES = { ${NAMESPACES.join(', ')} };`);
-lines.push('');
-lines.push('export const EXTRA_LOCALE_RESOURCES = {');
+lines.push(
+  `export const BASE_RESOURCES = { ${NAMESPACES.join(', ')} };`,
+  '',
+  'export const EXTRA_LOCALE_RESOURCES = {',
+);
 for (const locale of extraLocales) {
   const fields = NAMESPACES.map(
     (ns) => `${ns}: ${toIdentifier(locale, ns)}`,
   ).join(', ');
   lines.push(`  '${locale}': { ${fields} },`);
 }
-lines.push('} as const satisfies Record<string, typeof BASE_RESOURCES>;');
-lines.push('');
+lines.push('} as const satisfies Record<string, typeof BASE_RESOURCES>;', '');
 
 const prettierConfig = await resolveConfig(outFile, { editorconfig: true });
 const formattedSource = await format(lines.join('\n'), {

@@ -19,20 +19,18 @@ import type { CoreEditor } from './Editor';
 import { assert } from 'utilities';
 import { ketcherProvider } from 'application/ketcherProvider';
 import { EditorHistoryAction } from './EditorHistoryAction';
+import { SequenceIdsResetOperation } from './operations/monomer/SequenceIdsResetOperation';
 const HISTORY_SIZE = 32; // put me to options
 
 export type HistoryOperationType = 'undo' | 'redo';
 
+type HistorySnapshot = Readonly<{
+  historyPointer: number;
+  historyStackLength: number;
+}>;
+
 export class EditorHistory {
-  private readonly commands: Command[] = [];
-  private pointer = 0;
-  editor!: CoreEditor;
-
   private static readonly instances = new WeakMap<CoreEditor, EditorHistory>();
-
-  constructor(editor: CoreEditor) {
-    this.editor = editor;
-  }
 
   static getInstance(editor: CoreEditor): EditorHistory {
     let instance = this.instances.get(editor);
@@ -43,8 +41,60 @@ export class EditorHistory {
     return instance;
   }
 
+  private readonly commands: Command[] = [];
+  private pointer = 0;
+  private snapshot?: HistorySnapshot;
+  editor!: CoreEditor;
+
+  constructor(editor: CoreEditor) {
+    this.editor = editor;
+  }
+
+  subscribe = (listener: () => void) => {
+    const changeEvent = ketcherProvider.getKetcher(
+      this.editor.ketcherId,
+    )?.changeEvent;
+
+    this.editor.events.modelChange.add(listener);
+    changeEvent?.add(listener);
+
+    return () => {
+      this.editor.events.modelChange.remove(listener);
+      changeEvent?.remove(listener);
+    };
+  };
+
+  getSnapshot = (): HistorySnapshot => {
+    const historyPointer = this.historyPointer;
+    const historyStackLength = this.historyStack.length;
+
+    if (
+      !this.snapshot ||
+      this.snapshot.historyPointer !== historyPointer ||
+      this.snapshot.historyStackLength !== historyStackLength
+    ) {
+      this.snapshot = Object.freeze({ historyPointer, historyStackLength });
+    }
+
+    return this.snapshot;
+  };
+
   private get moleculesEditor() {
     return ketcherProvider.getKetcher(this.editor.ketcherId)?.editor;
+  }
+
+  private performCommand(command: Command, operation: HistoryOperationType) {
+    if (operation === 'undo') {
+      command.invert(this.editor.renderersContainer);
+    } else {
+      command.execute(this.editor.renderersContainer);
+    }
+    const turnOffSelectionCommand =
+      this.editor?.drawingEntitiesManager.unselectAllDrawingEntities();
+    this.editor?.renderersContainer.update(turnOffSelectionCommand);
+    // Dispatch after the model has been re-applied so subscribers observe the
+    // up-to-date structure.
+    this.editor.events.modelChange.dispatch();
   }
 
   get historyStack() {
@@ -56,6 +106,12 @@ export class EditorHistory {
   }
 
   update(command: Command, shouldMergeWithLatestHistoryCommand?: boolean) {
+    const resetSequenceIds = SequenceIdsResetOperation.forCommand(command);
+    if (resetSequenceIds) {
+      command.addOperation(resetSequenceIds);
+      resetSequenceIds.execute(this.editor.renderersContainer);
+      this.editor.renderersContainer.runPostRenderMethods();
+    }
     const latestCommand = this.previousCommand;
     if (
       shouldMergeWithLatestHistoryCommand &&
@@ -120,27 +176,12 @@ export class EditorHistory {
     this.pointer++;
   }
 
-  private performCommand(command: Command, operation: HistoryOperationType) {
-    if (operation === 'undo') {
-      command.invert(this.editor.renderersContainer);
-    } else {
-      command.execute(this.editor.renderersContainer);
-    }
-    const turnOffSelectionCommand =
-      this.editor?.drawingEntitiesManager.unselectAllDrawingEntities();
-    this.editor?.renderersContainer.update(turnOffSelectionCommand);
-    // Dispatch after the model has been re-applied so subscribers observe the
-    // up-to-date structure.
-    this.editor.events.modelChange.dispatch();
-  }
-
   public get previousCommand() {
     const entry = this.historyStack[this.historyPointer - 1];
-    return entry instanceof EditorHistoryAction
-      ? entry.command
-      : entry instanceof Command
-        ? entry
-        : undefined;
+    if (entry instanceof EditorHistoryAction) {
+      return entry.command;
+    }
+    return entry instanceof Command ? entry : undefined;
   }
 
   destroy() {

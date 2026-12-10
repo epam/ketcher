@@ -1,13 +1,13 @@
 import { expect, Page, test } from '@fixtures';
 import {
   clickOnCanvas,
-  copyToClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
   MolFileFormat,
   Monomer,
   moveMouseAway,
   moveMouseToTheMiddleOfTheScreen,
   openFileAndAddToCanvasMacro,
-  pasteFromClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   takeEditorScreenshot,
 } from '@utils';
 import { pageReload } from '@utils/common/helpers';
@@ -2158,8 +2158,8 @@ test(`26. Copy and paste replaced monomers`, async () => {
 
   await takeEditorScreenshot(page, { hideMonomerPreview: true });
   await selectAllSymbols(page, sequence);
-  await copyToClipboardByKeyboard(page);
-  await pasteFromClipboardByKeyboard(page);
+  await copyFromCanvasToClipboardByKeyboard(page);
+  await pasteFromClipboardToCanvasByKeyboard(page);
 
   await takeEditorScreenshot(page, { hideMonomerPreview: true });
   await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
@@ -2207,8 +2207,7 @@ test(`27. Verify switching from Macro mode to Micro mode and back without data l
   await takeEditorScreenshot(page, { hideMonomerPreview: true });
   await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
   await takeEditorScreenshot(page, { hideMonomerPreview: true });
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   await takeEditorScreenshot(page, { hideMonomerPreview: true });
 
   await checkForKnownBugs(

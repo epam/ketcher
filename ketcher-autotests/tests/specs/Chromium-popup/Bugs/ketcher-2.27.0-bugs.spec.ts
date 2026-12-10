@@ -7,8 +7,8 @@ import {
   openFileAndAddToCanvasAsNewProject,
   takeLeftToolbarMacromoleculeScreenshot,
   takeMonomerLibraryScreenshot,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   clickOnCanvas,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas';
@@ -197,8 +197,7 @@ test.describe('Ketcher bugs in 2.27.0', () => {
     });
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
     await takeEditorScreenshot(page);
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Sequence,
     );
     await takeEditorScreenshot(page, {
@@ -233,8 +232,9 @@ test.describe('Ketcher bugs in 2.27.0', () => {
      * 3. Toggle to Sequence mode
      * 4. Toggle back to Flex mode
      */
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await openFileAndAddToCanvasAsNewProjectMacro(
       page,
       'KET/Chromium-popup/Bugs/System should remember the canvas mode on Molecules_Macromolecules mode switch.ket',
@@ -307,8 +307,7 @@ test.describe('Ketcher bugs in 2.27.0', () => {
     ];
 
     for (const filePath of files) {
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-      await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Flex,
       );
       await openFileAndAddToCanvasAsNewProjectMacro(page, filePath);
@@ -378,8 +377,9 @@ test.describe('Ketcher bugs in 2.27.0', () => {
      * 4. Toggle back to Macromolecules mode
      * 5. System opens Flex mode canvas
      */
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await openFileAndAddToCanvasAsNewProjectMacro(
       page,
       'KET/Chromium-popup/Bugs/System should remember the canvas mode on Molecules_Macromolecules mode switch.ket',
@@ -494,8 +494,8 @@ test.describe('Ketcher bugs in 2.27.0', () => {
       'KET/Chromium-popup/Bugs/Copy_paste operation works wrong (copy only two hydrogen bonds and drops others).ket',
     );
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
-    await pasteFromClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
@@ -521,7 +521,7 @@ test.describe('Ketcher bugs in 2.27.0', () => {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
     });
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await getMonomerLocator(page, Peptide._1Nal).click();
     await getMonomerLocator(page, Peptide.A).click();
     await getMonomerLocator(page, Peptide.D).first().click();
@@ -581,7 +581,7 @@ test.describe('Ketcher bugs in 2.27.0', () => {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
     });
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await clickOnCanvas(page, 570, 400, { from: 'pageTopLeft' });
     await clickOnCanvas(page, 600, 360, { from: 'pageTopLeft' });
     await clickOnCanvas(page, 600, 420, { from: 'pageTopLeft' });

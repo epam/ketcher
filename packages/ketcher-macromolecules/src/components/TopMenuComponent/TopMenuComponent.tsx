@@ -24,7 +24,7 @@ import {
 } from 'state/common';
 import { modalComponentList } from 'components/modal/modalContainer';
 import { openModal, selectIsSettingsPanelOpen } from 'state/modal';
-import { BaseMonomer, shortcutStr } from 'ketcher-core';
+import { BaseMonomer, EditorHistory, shortcutStr } from 'ketcher-core';
 import {
   hasOnlyDeoxyriboseSugars,
   hasOnlyRiboseSugars,
@@ -33,12 +33,33 @@ import {
   isAntisenseOptionVisible,
   isCycleExistsForSelectedMonomers,
 } from 'components/contextMenu/SelectedMonomersContextMenu/helpers';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { IconName } from 'ketcher-react';
 import { CalculateMacromoleculePropertiesButton } from 'components/macromoleculeProperties';
 import { hotkeysShortcuts } from 'components/ZoomControls/helpers';
 import { useTranslation } from 'react-i18next';
 import { createMenuItemHandlers, MenuItemName } from './menuItemHandlers';
+
+const EMPTY_HISTORY_SNAPSHOT = Object.freeze({
+  historyPointer: 0,
+  historyStackLength: 0,
+});
+const subscribeToEmptyHistory = () => () => {};
+const getEmptyHistorySnapshot = () => EMPTY_HISTORY_SNAPSHOT;
+
+export function getUndoRedoDisabledState(
+  historySnapshot: ReturnType<EditorHistory['getSnapshot']> | undefined,
+  isMenuDisabled: boolean,
+) {
+  if (isMenuDisabled || !historySnapshot) {
+    return { undo: true, redo: true };
+  }
+
+  return {
+    undo: historySnapshot.historyPointer === 0,
+    redo: historySnapshot.historyPointer === historySnapshot.historyStackLength,
+  };
+}
 
 export function TopMenuComponent() {
   const { t } = useTranslation('macromolecules');
@@ -61,6 +82,16 @@ export function TopMenuComponent() {
     selectLastSelectedSelectionMenuItem,
   );
   const isFlexMode = layoutMode === 'flex-layout-mode';
+  const history = editor ? EditorHistory.getInstance(editor) : undefined;
+  const historySnapshot = useSyncExternalStore(
+    history?.subscribe ?? subscribeToEmptyHistory,
+    history?.getSnapshot ?? getEmptyHistorySnapshot,
+    getEmptyHistorySnapshot,
+  );
+  const undoRedoDisabledState = getUndoRedoDisabledState(
+    historySnapshot,
+    isDisabled,
+  );
 
   const selectedMonomers = selectedEntities.filter(
     (entity) => entity && typeof entity.forEachBond === 'function',
@@ -80,24 +111,26 @@ export function TopMenuComponent() {
     const selectEntitiesHandler = (selectedEntities: BaseMonomer[]) => {
       setSelectedEntities(selectedEntities);
       if (
-        selectedEntities.length &&
-        !isAntisenseCreationDisabled(selectedEntities)
+        selectedEntities.length === 0 ||
+        isAntisenseCreationDisabled(selectedEntities)
       ) {
-        setShouldOpenByMenuItemClick(false);
-        if (
-          !hasUnsplitNucleotide(selectedEntities) &&
-          hasOnlyDeoxyriboseSugars(selectedEntities)
-        ) {
-          setAntisenseActiveOption('antisenseDnaStrand');
-        } else if (
-          !hasUnsplitNucleotide(selectedEntities) &&
-          hasOnlyRiboseSugars(selectedEntities)
-        ) {
-          setAntisenseActiveOption('antisenseRnaStrand');
-        } else {
-          setAntisenseActiveOption('antisenseStrand');
-          setShouldOpenByMenuItemClick(true);
-        }
+        return;
+      }
+
+      setShouldOpenByMenuItemClick(false);
+      if (
+        !hasUnsplitNucleotide(selectedEntities) &&
+        hasOnlyDeoxyriboseSugars(selectedEntities)
+      ) {
+        setAntisenseActiveOption('antisenseDnaStrand');
+      } else if (
+        !hasUnsplitNucleotide(selectedEntities) &&
+        hasOnlyRiboseSugars(selectedEntities)
+      ) {
+        setAntisenseActiveOption('antisenseRnaStrand');
+      } else {
+        setAntisenseActiveOption('antisenseStrand');
+        setShouldOpenByMenuItemClick(true);
       }
     };
 
@@ -116,7 +149,10 @@ export function TopMenuComponent() {
   });
 
   const menuItemChanged = (name) => {
-    if (modalComponentList[name]) {
+    const modal = Object.hasOwn(modalComponentList, name)
+      ? modalComponentList[name]
+      : undefined;
+    if (modal) {
       dispatch(openModal(name));
       return;
     }
@@ -204,13 +240,13 @@ export function TopMenuComponent() {
         <Menu.Item
           itemId="undo"
           title={t('topMenu.undo', { shortcut: hotkeysShortcuts.undo })}
-          disabled={isDisabled}
+          disabled={undoRedoDisabledState.undo}
           testId="undo"
         />
         <Menu.Item
           itemId="redo"
           title={t('topMenu.redo', { shortcut: hotkeysShortcuts.redo })}
-          disabled={isDisabled}
+          disabled={undoRedoDisabledState.redo}
           testId="redo"
         />
       </Menu.Group>

@@ -10,7 +10,7 @@ import {
   getCoordinatesOfTheMiddleOfTheScreen,
   moveMouseToTheMiddleOfTheScreen,
   MolFileFormat,
-  deleteByKeyboard,
+  deleteByKeyboardOnCanvas,
   keyboardPressOnCanvas,
 } from '@utils';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
@@ -19,8 +19,6 @@ import {
   verifyFileExport,
 } from '@utils/files/receiveFileComparisonData';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
-
-const DELTA = 200;
 
 test.describe('Chain Tool verification', () => {
   test.beforeEach(async ({ page }) => {
@@ -41,7 +39,7 @@ test.describe('Chain Tool verification', () => {
     await LeftToolbar(page).chain();
     const center = await getCoordinatesOfTheMiddleOfTheScreen(page);
     await moveMouseToTheMiddleOfTheScreen(page);
-    await dragMouseTo(page, center.x + DELTA, center.y);
+    await dragMouseTo(page, center.x + 200, center.y);
     await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Lasso);
     await getAtomLocator(page, { atomLabel: 'C', atomId: 0 }).click({
       force: true,
@@ -70,7 +68,7 @@ test.describe('Chain Tool verification', () => {
       'Molfiles-V2000/chains-expected-file.mol',
     );
     await getBondLocator(page, { bondId: 34 }).click({ force: true });
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await takeEditorScreenshot(page);
   });
 
@@ -82,7 +80,7 @@ test.describe('Chain Tool verification', () => {
     await LeftToolbar(page).chain();
     const center = await getCoordinatesOfTheMiddleOfTheScreen(page);
     await moveMouseToTheMiddleOfTheScreen(page);
-    await dragMouseTo(page, center.x + DELTA, center.y);
+    await dragMouseTo(page, center.x + 220, center.y);
     await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Lasso);
     await page.keyboard.down('Shift');
     await getAtomLocator(page, { atomLabel: 'C', atomId: 0 }).click({

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 
+import { vi } from 'vitest';
 import { AtomList, Bond, Vec2 } from 'domain/entities';
 import { basic, reaction, rgroups } from './fixtures';
 
@@ -464,6 +465,22 @@ describe('parseCTabV2000', () => {
       expect(struct.atoms.get(1)!.ringBondCount).toBe(4);
     });
 
+    it('should parse ringBondCount from multiple property lines', () => {
+      const atomLine =
+        '   14.0000   -3.0000    0.0000 S   0  0  0  0  0  0  0  0  0  0  0  0';
+      const lines = [
+        ...Array.from({ length: 10 }, () => atomLine),
+        'M  RBC  8   1  -2   2  -1   3   2   4   3   5   4   6   5   7   6   8   7',
+        'M  RBC  2   9   8  10   9',
+      ];
+
+      const struct = molParsers.parseCTabV2000(lines, createCountsLine(10));
+
+      expect(
+        Array.from(struct.atoms.values(), (atom) => atom.ringBondCount),
+      ).toEqual([-2, -1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    });
+
     it('should parse substitutionCount', () => {
       const lines = [
         '   14.0000   -3.0000    0.0000 S   0  0  0  0  0  0  0  0  0  0  0  0',
@@ -699,7 +716,7 @@ describe('parseRxn2000', () => {
   it('should correctly parse 3 mol structures', () => {
     const lines = reaction.split('\n');
     const shouldReactionRelayout = false;
-    const spy = jest.spyOn(utils, 'rxnMerge');
+    const spy = vi.spyOn(utils, 'rxnMerge');
     molParsers.parseRxn2000(lines, shouldReactionRelayout);
     expect(spy.mock.calls[0][0]).toHaveLength(3);
     expect(spy.mock.calls[0][1]).toBe(2);
@@ -766,7 +783,7 @@ describe('parseRg2000', () => {
 
   it('should parse correctly rg ext', () => {
     const lines = rgroups.split('\n');
-    const spy = jest.spyOn(utils, 'rgMerge');
+    const spy = vi.spyOn(utils, 'rgMerge');
     molParsers.parseRg2000(lines);
     expect(spy.mock.calls[0][0].atoms.size).toBe(14);
     expect(spy.mock.calls[0][0].bonds.size).toBe(14);

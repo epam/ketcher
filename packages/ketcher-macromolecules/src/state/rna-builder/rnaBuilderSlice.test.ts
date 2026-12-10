@@ -17,7 +17,10 @@
 import { buildRnaPresetConnections, IRnaPreset } from 'ketcher-core';
 import {
   rnaBuilderReducer,
+  isRnaBaseModificationBlocked,
   selectFilteredPresets,
+  selectIsBaseModificationBlocked,
+  selectCurrentMonomerGroup,
   selectPresetFullName,
   setActivePreset,
   startPresetDuplication,
@@ -60,6 +63,40 @@ const makePreset = (
   name,
   nameInList: name,
   ...overrides,
+});
+
+describe('base modification selectors', () => {
+  it.each([
+    [[], false],
+    [[{ isInSelectedAntisensePair: false }], false],
+    [
+      [
+        { isInSelectedAntisensePair: false },
+        { isInSelectedAntisensePair: true },
+      ],
+      true,
+    ],
+  ])('returns the same blocking state for %o', (sequenceSelection, blocked) => {
+    const state = { rnaBuilder: { sequenceSelection } } as RootState;
+
+    expect(isRnaBaseModificationBlocked(state)).toBe(blocked);
+    expect(selectIsBaseModificationBlocked(state)).toBe(blocked);
+  });
+});
+
+describe('selectCurrentMonomerGroup', () => {
+  it.each(['constructor', 'toString', '__proto__'])(
+    'ignores inherited group name %s',
+    (name) => {
+      expect(selectCurrentMonomerGroup(presetMonomers, name)).toBeUndefined();
+    },
+  );
+
+  it('returns a monomer for a known group', () => {
+    expect(selectCurrentMonomerGroup(presetMonomers, 'Bases')).toBe(
+      presetMonomers.base,
+    );
+  });
 });
 
 describe('selectPresetFullName', () => {

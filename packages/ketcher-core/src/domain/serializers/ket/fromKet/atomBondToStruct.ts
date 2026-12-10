@@ -22,6 +22,7 @@ import {
 import { Bond, type BondAttributes } from 'domain/entities/bond';
 import { Elements, CUSTOM_QUERY_MAX_LENGTH } from 'domain/constants';
 import { ifDef } from 'utilities';
+import type { KetRgLabelNode } from '../types';
 
 function assertCustomQueryLength(customQuery: string, context: string): void {
   if (customQuery.length > CUSTOM_QUERY_MAX_LENGTH) {
@@ -29,6 +30,33 @@ function assertCustomQueryLength(customQuery: string, context: string): void {
       `${context} custom query exceeds the maximum allowed length of ${CUSTOM_QUERY_MAX_LENGTH} characters (got ${customQuery.length})`,
     );
   }
+}
+
+export function toRlabel(values: number[]): number {
+  let result = 0;
+  values.forEach((value) => {
+    const rgi = value - 1;
+    result |= 1 << rgi;
+  });
+  return result;
+}
+
+export function rglabelToStruct(source: KetRgLabelNode): Atom {
+  const params: AtomAttributes = { label: 'R#' };
+  const [x = 0, y = 0, z = 0] = source.location ?? [0, 0, 0];
+  ifDef(params, 'pp', {
+    x,
+    y: -y,
+    z,
+  });
+  ifDef(params, 'attachmentPoints', source.attachmentPoints);
+  const rglabel = toRlabel(
+    (source.$refs ?? []).map((element) => parseInt(element.slice(3), 10)),
+  );
+  ifDef(params, 'rglabel', rglabel);
+  const newAtom = new Atom(params);
+  newAtom.setInitiallySelected(source.selected);
+  return newAtom;
 }
 
 export function atomToStruct(source) {
@@ -45,7 +73,7 @@ export function atomToStruct(source) {
   if (source.type === 'atom-list') {
     params.label = 'L#';
     const ids = source.elements
-      .map((el) => Elements.get(el)?.number)
+      .map((element) => Elements.get(element)?.number)
       .filter(Boolean) as number[];
     ifDef(params, 'atomList', {
       ids,
@@ -112,20 +140,20 @@ export function atomToStruct(source) {
 }
 
 /**
- *
- * @param source
- * @param atomOffset – if bond is a part of a fragment, then we need to consider atoms from previous fragment.
- * source.atoms contains numbers related to fragment, but we need to count atoms related to struct. Example:
- * fragments: [{
- *   atoms: [...],
- *   bonds: [...], this bonds point to atoms in the first fragment
- * }, {
- *   atoms: [...],
- *   bonds: [...], this bonds point to atoms in the second fragment
- * }]
- * When we add bonds from second fragment we need to count atoms from fragments[0].atoms.length + 1, not from zero
- * @returns newly created Bond
- */
+
+@param source
+@param atomOffset – if bond is a part of a fragment, then we need to consider atoms from previous fragment.
+source.atoms contains numbers related to fragment, but we need to count atoms related to struct. Example:
+fragments: [{
+  atoms: [...],
+  bonds: [...], this bonds point to atoms in the first fragment
+}, {
+  atoms: [...],
+  bonds: [...], this bonds point to atoms in the second fragment
+}]
+When we add bonds from second fragment we need to count atoms from fragments[0].atoms.length + 1, not from zero
+@returns newly created Bond
+*/
 export function bondToStruct(source, atomOffset = 0) {
   const params: Partial<BondAttributes> = {};
 

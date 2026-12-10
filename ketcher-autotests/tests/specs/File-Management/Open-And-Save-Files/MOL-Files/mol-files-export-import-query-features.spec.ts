@@ -879,6 +879,11 @@ test.describe('Open Ketcher', () => {
   });
 
   test('25. Substitution count: User can export and load back molecules with Substitution count query feature to Mol file. Feature values remain in place.', async () => {
+    // Indigo reads a substitution count of 6 back as 0, so the label is lost after reopening.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4110',
+    );
     /*
         Test case: https://github.com/epam/ketcher/issues/3860 - Case 4
         Description: User can export and load back molecules with "Substitution count" query feature to Mol file. Feature values remain in place.
@@ -1179,6 +1184,11 @@ test.describe('Open Ketcher', () => {
   });
 
   test('34. All Atom Query features together: User can export and load back molecules with query feature to Mol file. Feature values remain in place.', async () => {
+    // Indigo reads a substitution count of 6 back as 0, so the label is lost after reopening.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4110',
+    );
     /*
         Test case: https://github.com/epam/ketcher/issues/3860 - Case 4
         Description: User can export and load back molecules with "All Atom Query features together" query feature to Mol file. Feature values remain in place.

@@ -462,6 +462,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Copy and paste R-Group structure', async () => {
+    // Indigo drops the coordinates of R-group members when the core is empty.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4116',
+    );
     /*
     Test case: EPMLSOPKET-1724
     Description: After the clicking the Copy button, the selected object not disappears.
@@ -476,6 +481,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Cut and Paste R-Group structure', async () => {
+    // Indigo drops the coordinates of R-group members when the core is empty.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4116',
+    );
     /*
     Test case: EPMLSOPKET-1724
     Description: The correct structure is pasted on the canvas.

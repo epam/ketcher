@@ -135,10 +135,17 @@ const exerciseRouteUpdates = (
   polymerBondToCells: Map<PolymerBond, Cell[]>,
   polymerBond: PolymerBond,
   polymerBondRenderer: SnakeModePolymerBondRenderer,
-  moveX: number,
-  refreshOnly: boolean,
-  deleteNeighbor: boolean,
-  moveOverlappingOnly: boolean,
+  {
+    moveX,
+    refreshOnly,
+    deleteNeighbor,
+    moveOverlappingOnly,
+  }: {
+    moveX: number;
+    refreshOnly: boolean;
+    deleteNeighbor: boolean;
+    moveOverlappingOnly: boolean;
+  },
 ) => {
   const bodyElement = polymerBondRenderer.bodyElement?.node();
   const preservedBodyElements: boolean[] = [];
@@ -342,10 +349,7 @@ const renderSnakeSideConnectionPath = (
     polymerBondToCells,
     polymerBond,
     polymerBondRenderer,
-    moveX,
-    refreshOnly,
-    deleteNeighbor,
-    moveOverlappingOnly,
+    { moveX, refreshOnly, deleteNeighbor, moveOverlappingOnly },
   );
   const endpointAngles = [
     polymerBondRenderer.getSideConnectionEndpointAngle(

@@ -17,6 +17,8 @@ import { HydrogenBond } from 'domain/entities/HydrogenBond';
 import { Vec2 } from 'domain/entities';
 import { replaceMonomer } from 'domain/entities/DrawingEntitiesManager.replaceMonomer';
 import { getRnaBaseFromSugar } from 'domain/helpers/monomers';
+import { areSingleNucleotidesPairedAtBaseAndPhosphate } from 'domain/helpers/chains';
+import { Chain } from 'domain/entities/monomer-chains/Chain';
 import { AttachmentPointName } from 'domain/types';
 import { coreEditorTheme, polymerEditorTheme } from '../../../mock-data';
 import {
@@ -150,6 +152,133 @@ describe('Snake mode paired single nucleotides', () => {
     expect(antisense.node.rnaBase.position.x).toBeCloseTo(
       sense.node.rnaBase.position.x,
     );
+  });
+
+  it.each([
+    [false, false, false],
+    [true, false, false],
+    [false, true, false],
+    [true, true, true],
+  ])(
+    'allows facing phosphate routing only with both pairs (bases: %s, phosphates: %s)',
+    (pairBases, pairPhosphates, expected) => {
+      const sense = Nucleotide.createOnCanvas('A', new Vec2(0, 0));
+      const antisense = Nucleotide.createOnCanvas('A', new Vec2(4, 4));
+      if (!sense || !antisense) {
+        throw new Error('Unable to create nucleotide fixtures');
+      }
+      const manager = editor.drawingEntitiesManager;
+      editor.renderersContainer.update(sense.modelChanges);
+      editor.renderersContainer.update(antisense.modelChanges);
+      if (pairBases) {
+        editor.renderersContainer.update(
+          manager.createPolymerBond(
+            sense.node.rnaBase,
+            antisense.node.rnaBase,
+            AttachmentPointName.R1,
+            AttachmentPointName.R1,
+            MACROMOLECULES_BOND_TYPES.HYDROGEN,
+          ),
+        );
+      }
+      if (pairPhosphates) {
+        editor.renderersContainer.update(
+          manager.createPolymerBond(
+            sense.node.phosphate,
+            antisense.node.phosphate,
+            AttachmentPointName.R1,
+            AttachmentPointName.R1,
+            MACROMOLECULES_BOND_TYPES.HYDROGEN,
+          ),
+        );
+      }
+      const first = new Chain(sense.node.sugar);
+      const second = new Chain(antisense.node.sugar);
+      expect(areSingleNucleotidesPairedAtBaseAndPhosphate(first, second)).toBe(
+        expected,
+      );
+      expect(areSingleNucleotidesPairedAtBaseAndPhosphate(second, first)).toBe(
+        expected,
+      );
+      expect(
+        areSingleNucleotidesPairedAtBaseAndPhosphate(undefined, second),
+      ).toBe(false);
+      expect(
+        areSingleNucleotidesPairedAtBaseAndPhosphate(first, undefined),
+      ).toBe(false);
+      expect(areSingleNucleotidesPairedAtBaseAndPhosphate(first, first)).toBe(
+        false,
+      );
+      expect(
+        areSingleNucleotidesPairedAtBaseAndPhosphate(
+          new Chain(sense.node.rnaBase),
+          second,
+        ),
+      ).toBe(false);
+      expect(
+        areSingleNucleotidesPairedAtBaseAndPhosphate(
+          first,
+          new Chain(antisense.node.rnaBase),
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it('keeps phosphate-only links on the outer route even when a facing route would fit', () => {
+    const sense = Nucleotide.createOnCanvas('A', new Vec2(0, 0));
+    const antisense = Nucleotide.createOnCanvas('A', new Vec2(4, 4));
+    if (!sense || !antisense) {
+      throw new Error('Unable to create nucleotide fixtures');
+    }
+    const manager = editor.drawingEntitiesManager;
+    editor.renderersContainer.update(sense.modelChanges);
+    editor.renderersContainer.update(antisense.modelChanges);
+    editor.renderersContainer.update(
+      manager.createPolymerBond(
+        sense.node.phosphate,
+        antisense.node.phosphate,
+        AttachmentPointName.R1,
+        AttachmentPointName.R1,
+        MACROMOLECULES_BOND_TYPES.HYDROGEN,
+      ),
+    );
+    editor.setMode(new SnakeMode());
+    editor.renderersContainer.update(manager.applySnakeLayout(true));
+    antisense.node.phosphate.selected = true;
+    editor.renderersContainer.update(
+      manager.moveSelectedDrawingEntities(
+        new Vec2(
+          sense.node.phosphate.position.x +
+            2 -
+            antisense.node.phosphate.position.x,
+          sense.node.phosphate.position.y +
+            2 -
+            antisense.node.phosphate.position.y,
+        ),
+      ),
+    );
+    const bond = [...manager.polymerBonds.values()].find(
+      (bond) => bond instanceof HydrogenBond,
+    );
+    const renderer = bond?.renderer;
+    if (!(renderer instanceof SnakeModePolymerBondRenderer)) {
+      throw new TypeError('Missing Snake phosphate bond renderer');
+    }
+    expect(renderer.getSideConnectionEndpointAngle(sense.node.phosphate)).toBe(
+      Math.PI,
+    );
+    expect(
+      renderer.getSideConnectionEndpointAngle(antisense.node.phosphate),
+    ).toBe(Math.PI);
+    const end = antisense.node.phosphate.renderer;
+    if (!end) throw new Error('Missing phosphate renderer');
+    expect(
+      renderer.bodyElement
+        ?.attr('d')
+        ?.endsWith(
+          `L ${end.scaledMonomerPosition.x + end.monomerSize.width},${end.center.y}`,
+        ),
+    ).toBe(true);
   });
 
   const verifyPhosphateMovement = (

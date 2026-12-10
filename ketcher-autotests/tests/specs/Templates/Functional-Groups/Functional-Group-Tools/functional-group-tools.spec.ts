@@ -690,8 +690,6 @@ test.describe('Templates - Functional Group Tools3', () => {
     Test case: EPMLSOPKET-3933
     Description:  Functional Group-Expand/Remove abbreviation context menu is shown
    */
-    const timeout = 120_000;
-    test.setTimeout(timeout);
     const atomToolbar = RightToolbar(page);
     const commonLeftToolbar = CommonLeftToolbar(page);
     const leftToolbar = LeftToolbar(page);
@@ -706,10 +704,9 @@ test.describe('Templates - Functional Group Tools3', () => {
     };
     const openContextMenuAndCapturePreview = async () => {
       await abbreviation.hover();
-      await expect(preview.window).toBeVisible();
       await clickInTheMiddleOfTheCanvas(page, 'right');
       await expect(contextMenu.contextMenuBody).toBeVisible();
-      await expect(preview.window).toBeVisible();
+      await preview.waitForBecomeVisible();
       await takeEditorScreenshot(page);
     };
 

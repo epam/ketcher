@@ -35,6 +35,7 @@ import {
   getMenuPropsForClosestItem,
   getMenuPropsForSelection,
 } from './ContextMenuTrigger.utils';
+import { onlyHasProperty } from './utils';
 import TemplateTool from 'src/script/editor/tool/template';
 
 const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
@@ -171,7 +172,14 @@ const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
         } else {
           const multitailArrows = selection[MULTITAIL_ARROW_KEY];
           if (multitailArrows) {
-            triggerType = ContextMenuTriggerType.ClosestItem;
+            const isSingleArrowSelected =
+              multitailArrows.length === 1 &&
+              onlyHasProperty(selection, MULTITAIL_ARROW_KEY, [
+                'enhancedFlags',
+              ]);
+            triggerType = isSingleArrowSelected
+              ? ContextMenuTriggerType.ClosestItem
+              : ContextMenuTriggerType.Selection;
           } else {
             triggerType = ContextMenuTriggerType.None;
           }

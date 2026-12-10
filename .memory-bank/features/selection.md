@@ -65,6 +65,25 @@ The system SHALL ensure that the newly created object remains on the canvas and 
   selection tool becomes active regardless of the user's _Reset to Select_
   setting
 
+### Requirement: Resizing an image
+
+The system SHALL support free corner resizing and preserve the aspect ratio at the start of the drag while Shift is held.
+
+#### Scenario: Resizing from a corner
+
+- **WHEN** the user drags an image corner with the Image tool or a selection tool
+- **THEN** the corner moves freely with Shift released and scales both dimensions proportionally with Shift held, using the opposite corner as the anchor
+
+#### Scenario: Resizing from the middle of an edge
+
+- **WHEN** the user drags a middle handle with or without Shift
+- **THEN** only the dimension perpendicular to that edge changes
+
+#### Scenario: Undoing and redoing an image resize
+
+- **WHEN** the user undoes or redoes an image resize, including a drag past the opposite corner
+- **THEN** the complete bounds from before or after the drag are restored, respectively
+
 ### Requirement: Restoring the Fragment Selection tool
 
 The system SHALL ensure that _Fragment Selection_ remains active and retains its part-of-molecule selection behavior.

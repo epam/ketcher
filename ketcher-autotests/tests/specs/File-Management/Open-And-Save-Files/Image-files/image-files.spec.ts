@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@fixtures';
+import { test, expect, Page, Locator } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
   clickOnCanvas,
@@ -17,12 +17,14 @@ import {
   deleteByKeyboardOnCanvas,
   moveMouseAway,
   takeElementScreenshot,
+  getKet,
   waitForRender,
   copyFromCanvasToClipboardByKeyboard,
   cutFromCanvasToClipboardByKeyboard,
 } from '@utils';
 import { saveToTemplates, selectWithLasso } from '@utils/canvas/tools/helpers';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
+import { resetZoomLevelToDefault } from '@utils/keyboard';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 import {
   FileType,
@@ -62,6 +64,124 @@ test.describe('Image files', () => {
   test.afterAll(async ({ closePage }) => {
     await closePage();
   });
+
+  for (const tool of ['selection', 'image'] as const) {
+    test(`Image corner resizing constrains the drag-start ratio only with Shift in the ${tool} tool #5569`, async () => {
+      /*
+       * Test case: #5569
+       * Description: Toggle Shift during a corner drag at non-default zoom and
+       * verify the drag-start ratio and the final Undo/Redo bounds.
+       */
+      const image = await openImageAndAddToCanvas(page, 'Images/image-png.png');
+      const readBounds = async () => {
+        const ket: {
+          root: {
+            nodes: Array<{
+              type?: string;
+              boundingBox: {
+                x: number;
+                y: number;
+                width: number;
+                height: number;
+              };
+            }>;
+          };
+        } = JSON.parse(await getKet(page));
+        const node = ket.root.nodes.find((node) => node.type === 'image');
+        if (!node) throw new Error('Expected an image in the exported KET');
+        return node.boundingBox;
+      };
+      const moveToHandle = async (handle: Locator) => {
+        await handle.hover({ force: true });
+        const box = await handle.boundingBox();
+        if (!box) throw new Error('Image resize handle has no bounding box');
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        return { x, y };
+      };
+      const DISTORT_X = 60;
+      const CORNER_X = 60;
+      const CORNER_Y = 15;
+      const finishDrag = () =>
+        waitForRender(page, async () => {
+          await page.mouse.up();
+          await page.keyboard.up('Shift');
+        });
+      try {
+        await CommonLeftToolbar(page).areaSelectionTool(
+          SelectionToolType.Rectangle,
+        );
+        const toolbar = CommonTopRightToolbar(page);
+        await toolbar.setZoomInputValue('125');
+        await expect(toolbar.zoomSelector).toContainText('125%');
+        if (tool === 'image') await LeftToolbar(page).image();
+
+        const original = await readBounds();
+        const middle = await moveToHandle(image.rightMiddleHandle);
+        await page.keyboard.down('Shift');
+        await page.mouse.down();
+        await page.mouse.move(middle.x + DISTORT_X, middle.y + CORNER_Y);
+        await finishDrag();
+        const before = await readBounds();
+        expect(before.width).toBeGreaterThan(original.width);
+        expect(before.height).toBeCloseTo(original.height);
+
+        const corner = await moveToHandle(image.bottomRightHandle);
+        const x = corner.x + CORNER_X;
+        const y = corner.y + CORNER_Y;
+        await page.mouse.down();
+        await page.mouse.move(x, y);
+        const free = await readBounds();
+        expect(free.width).toBeGreaterThan(before.width);
+        expect(free.height).toBeGreaterThan(before.height);
+        expect(free.width / free.height).not.toBeCloseTo(
+          before.width / before.height,
+        );
+
+        await page.keyboard.down('Shift');
+        await page.mouse.move(x + 1, y);
+        const constrained = await readBounds();
+        expect(constrained.width / constrained.height).toBeCloseTo(
+          before.width / before.height,
+        );
+
+        await page.keyboard.up('Shift');
+        await page.mouse.move(x, y);
+        expect(await readBounds()).toEqual(free);
+
+        await page.keyboard.down('Shift');
+        await page.mouse.move(x + 1, y);
+        expect(await readBounds()).toEqual(constrained);
+        await finishDrag();
+        const after = await readBounds();
+        expect(after.width / after.height).toBeCloseTo(
+          before.width / before.height,
+        );
+        expect(after.width).toBeGreaterThan(before.width);
+        expect(after.x).toBeCloseTo(before.x);
+        expect(after.y).toBeCloseTo(before.y);
+
+        await CommonTopLeftToolbar(page).undo();
+        const restored = await readBounds();
+        for (const key of ['x', 'y', 'width', 'height'] as const) {
+          expect(restored[key]).toBeCloseTo(before[key], 10);
+        }
+        await CommonTopLeftToolbar(page).redo();
+        const redone = await readBounds();
+        for (const key of ['x', 'y', 'width', 'height'] as const) {
+          expect(redone[key]).toBeCloseTo(after[key], 10);
+        }
+      } catch (error) {
+        // A failed assertion or render wait must not leave input held.
+        await page.mouse.up().catch(() => undefined);
+        await page.keyboard.up('Shift').catch(() => undefined);
+        await resetZoomLevelToDefault(page).catch(() => undefined);
+        throw error;
+      }
+      await resetZoomLevelToDefault(page);
+    });
+  }
 
   test('Verify that single image of SVG format can be saved to KET file and load', async () => {
     /**
@@ -910,10 +1030,11 @@ test.describe('Image files', () => {
     await clickInTheMiddleOfTheCanvas(page);
     await takeEditorScreenshot(page);
 
+    // Keep both vertical drag endpoints away from the canvas auto-pan zone.
     const resizeHandles = [
       { locator: image.rightMiddleHandle, moveX: 300, moveY: 0 },
-      { locator: image.topMiddleHandle, moveX: 0, moveY: -200 },
-      { locator: image.bottomLeftHandle, moveX: -200, moveY: 200 },
+      { locator: image.topMiddleHandle, moveX: 0, moveY: -180 },
+      { locator: image.bottomLeftHandle, moveX: -200, moveY: 180 },
     ];
 
     for (const handle of resizeHandles) {

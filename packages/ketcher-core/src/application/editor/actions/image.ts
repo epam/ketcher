@@ -38,11 +38,17 @@ export function fromImageResize(
   id: number,
   position: Vec2,
   referencePositionInfo: ImageReferencePositionInfo,
+  preserveAspectRatio = false,
 ) {
   const action = new Action();
-  const positionWithOffset = position.add(referencePositionInfo.offset);
   action.addOp(
-    new ImageResize(id, positionWithOffset, referencePositionInfo.name),
+    new ImageResize(
+      id,
+      position.add(referencePositionInfo.offset),
+      referencePositionInfo.name,
+      undefined,
+      preserveAspectRatio,
+    ),
   );
   return action.perform(reStruct);
 }

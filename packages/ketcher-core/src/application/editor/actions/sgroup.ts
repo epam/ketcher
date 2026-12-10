@@ -294,15 +294,8 @@ function fromMonomerSGroupExpansionLayout(
       const otherMonomerStereoValue =
         otherMonomerStereo ?? Bond.PATTERN.STEREO.NONE;
 
-      let hasEffectiveCurrentStereo = hasCurrentStereo;
-      let hasEffectiveOtherStereo = hasOtherStereo;
-      if (expanded !== otherMonomerIsExpanded) {
-        if (hasCurrentStereo && expanded) {
-          hasEffectiveOtherStereo = false;
-        } else if (otherMonomerIsExpanded && hasOtherStereo) {
-          hasEffectiveCurrentStereo = false;
-        }
-      }
+      const hasEffectiveCurrentStereo = hasCurrentStereo && expanded;
+      const hasEffectiveOtherStereo = hasOtherStereo && otherMonomerIsExpanded;
 
       const setStereoWithNarrowEndAtAtom = (atomId: number, stereo: number) => {
         if (bondToOutside.begin !== atomId) {
@@ -324,7 +317,7 @@ function fromMonomerSGroupExpansionLayout(
           atomOutsideCurrentMonomer,
           otherMonomerStereoValue,
         );
-      } else if (hasEffectiveCurrentStereo && hasEffectiveOtherStereo) {
+      } else if (hasCurrentStereo || hasOtherStereo) {
         action.addOp(
           new BondAttribute(bondId, 'stereo', Bond.PATTERN.STEREO.NONE),
         );

@@ -206,7 +206,7 @@ describe('setExpandMonomerSGroup', () => {
     expect(struct.bonds.get(bondId)?.stereo).toBe(Bond.PATTERN.STEREO.DOWN);
   });
 
-  it('draws the opposite stereo bond on the second attachment point of a chiral phosphate', () => {
+  it('draws the opposite stereo bond on the second attachment point when expanding a chiral phosphate', () => {
     const {
       struct,
       phosphorusId,
@@ -223,6 +223,10 @@ describe('setExpandMonomerSGroup', () => {
         ? Bond.PATTERN.STEREO.UP
         : null,
     );
+    if (phosphateSGroup instanceof MonomerMicromolecule) {
+      phosphateSGroup.data.expanded = false;
+      phosphateSGroup.setExpanded(false);
+    }
 
     const options = {
       scale: 40,
@@ -232,7 +236,7 @@ describe('setExpandMonomerSGroup', () => {
     const render = new Render(document as unknown as HTMLElement, options);
     const restruct = new ReStruct(struct, render);
 
-    setExpandMonomerSGroup(restruct, phosphateSGroupId, { expanded: false });
+    setExpandMonomerSGroup(restruct, phosphateSGroupId, { expanded: true });
 
     const firstAttachmentPointBond = getBondToPhosphorus(leftNeighborId);
     const secondAttachmentPointBond = getBondToPhosphorus(rightNeighborId);

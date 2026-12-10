@@ -19,6 +19,7 @@ import { Command } from 'domain/entities/Command';
 import {
   AmbiguousMonomer,
   BaseMonomer,
+  Chem,
   LinkerSequenceNode,
   Phosphate,
   RNABase,
@@ -911,12 +912,14 @@ export class SequenceMode extends BaseMode {
   ) {
     const editor = provideEditorInstance();
     const modelChanges = new Command();
+    const nextNodeInChain =
+      nextNodeToConnect instanceof BackBoneSequenceNode
+        ? nextNodeToConnect.secondConnectedNode
+        : nextNodeToConnect;
     const creationResult =
-      nextNodeToConnect instanceof Nucleotide ||
-      nextNodeToConnect instanceof Nucleoside ||
-      (nextNodeToConnect instanceof BackBoneSequenceNode &&
-        (nextNodeToConnect.secondConnectedNode instanceof Nucleotide ||
-          nextNodeToConnect.secondConnectedNode instanceof Nucleoside))
+      nextNodeInChain instanceof Nucleotide ||
+      nextNodeInChain instanceof Nucleoside ||
+      nextNodeInChain?.monomer instanceof Chem
         ? Nucleotide.createOnCanvas(
             enteredSymbol,
             newNodePosition,
@@ -945,9 +948,7 @@ export class SequenceMode extends BaseMode {
     modelChanges.merge(
       this.insertNewSequenceFragment(
         nodeToAdd,
-        nextNodeToConnect instanceof BackBoneSequenceNode
-          ? nextNodeToConnect.secondConnectedNode
-          : nextNodeToConnect,
+        nextNodeInChain,
         previousNodeToConnect instanceof BackBoneSequenceNode
           ? previousNodeToConnect.firstConnectedNode
           : previousNodeToConnect,
@@ -1554,7 +1555,7 @@ export class SequenceMode extends BaseMode {
         shortcut: ['Delete'],
         handler: () => {
           if (this.isEditInRNABuilderMode) return;
-          if (!this.isEditMode && SequenceRenderer.selections.length > 0) {
+          if (!this.isEditMode && this.hasSelectedEntities) {
             this.deleteSelection();
           } else {
             deleteNode(Direction.Right);
@@ -1565,7 +1566,7 @@ export class SequenceMode extends BaseMode {
         shortcut: ['Backspace'],
         handler: () => {
           if (this.isEditInRNABuilderMode) return;
-          if (!this.isEditMode && SequenceRenderer.selections.length > 0) {
+          if (!this.isEditMode && this.hasSelectedEntities) {
             this.deleteSelection();
           } else {
             deleteNode(Direction.Left);
@@ -2063,7 +2064,7 @@ export class SequenceMode extends BaseMode {
     const editor = provideEditorInstance();
     const selections = SequenceRenderer.selections;
 
-    if (selections.length > 0) {
+    if (this.hasSelectedEntities) {
       const monomersBeingDeleted = new Set<BaseMonomer>(
         editor.drawingEntitiesManager.selectedMonomers,
       );
@@ -2086,11 +2087,17 @@ export class SequenceMode extends BaseMode {
       this.finishNodesDeletion(
         deletionModelChanges,
         SequenceRenderer.caretPosition,
-        selections[0][0].nodeIndexOverall,
+        selections[0]?.[0].nodeIndexOverall,
       );
     }
 
     return true;
+  }
+
+  private get hasSelectedEntities() {
+    const editor = provideEditorInstance();
+
+    return editor.drawingEntitiesManager.selectedEntities.length > 0;
   }
 
   isPasteAllowedByMode(drawingEntitiesManager: DrawingEntitiesManager) {

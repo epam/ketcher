@@ -338,10 +338,10 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
 
     Object.defineProperty(this, 'pseudo', {
       enumerable: true,
-      get() {
+      get: () => {
         return getPseudo(this.label);
       },
-      set(value) {
+      set: (value) => {
         if (isCorrectPseudo(value)) {
           this.label = value;
         }
@@ -895,7 +895,7 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
   }
 
   private overrideHydrogenCountIfNeeded(hydrogenCount: number): number {
-    return this.implicitHCount !== null ? this.implicitHCount : hydrogenCount;
+    return this.implicitHCount === null ? hydrogenCount : this.implicitHCount;
   }
 
   private applyValenceResult(

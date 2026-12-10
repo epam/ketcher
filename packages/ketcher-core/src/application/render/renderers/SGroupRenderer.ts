@@ -2,6 +2,8 @@ import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
 import type { D3SvgElementSelection } from 'application/render/types';
 import {
   CANVAS_BACKGROUND_COLOR,
+  HOVER_STROKE,
+  HOVER_STROKE_WIDTH,
   SELECTION_COLOR,
 } from 'application/render/renderers/constants';
 import { Scale } from 'domain/helpers';
@@ -12,6 +14,7 @@ import { SgContexts } from 'application/editor/shared/constants';
 import type { AtomRenderer } from 'application/render/renderers/AtomRenderer';
 import type { BondRenderer } from 'application/render/renderers/BondRenderer';
 import { editorEvents } from 'application/editor/editorEvents';
+import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
 import paperjs from 'paper';
 
 type PaperPath = InstanceType<typeof paperjs.Path>;
@@ -32,8 +35,6 @@ const INDEX_LABEL_VERTICAL_SHIFT = 4;
 // Canvas-pixel margin used to make the hover contour cover both structure and brackets.
 const HOVER_RECT_PADDING = 4;
 const HOVER_RECT_RADIUS = 4;
-const HOVER_STROKE = '#0097A8';
-const HOVER_STROKE_WIDTH = 1.2;
 
 interface BracketParams {
   center: Vec2;
@@ -76,9 +77,9 @@ export class SGroupRenderer extends BaseRenderer {
   }
 
   public get labelTooltipText(): string | null {
-    return this.sgroup.type !== SGroup.TYPES.DAT
-      ? null
-      : `${this.sgroup.data.fieldName}=${this.sgroup.data.fieldValue}`;
+    return this.sgroup.type === SGroup.TYPES.DAT
+      ? `${this.sgroup.data.fieldName}=${this.sgroup.data.fieldValue}`
+      : null;
   }
 
   private addLabelElement<ElementType extends SVGElement>(
@@ -449,20 +450,15 @@ export class SGroupRenderer extends BaseRenderer {
       undefined,
       valueGroup,
     );
-    if (this.sgroupDrawingEntity.isSelectableDataSGroup) {
-      textElement?.datum(this);
-    }
     const bbox = textElement?.node()?.getBBox();
 
     if (!bbox) {
       return;
     }
 
-    const valueBackgroundColor = this.sgroupDrawingEntity.selected
-      ? SELECTION_COLOR
-      : CANVAS_BACKGROUND_COLOR;
+    const valueBackgroundColor = this.getValueBackgroundColor();
 
-    const valueBackground = valueGroup
+    valueGroup
       .insert('rect', 'text')
       .attr('x', bbox.x - 1)
       .attr('y', bbox.y - 1)
@@ -472,10 +468,6 @@ export class SGroupRenderer extends BaseRenderer {
       .attr('ry', 3)
       .attr('fill', valueBackgroundColor)
       .attr('stroke', valueBackgroundColor);
-
-    if (this.sgroupDrawingEntity.isSelectableDataSGroup) {
-      valueBackground.datum(this);
-    }
 
     const valueBBox = valueGroup.node()?.getBBox();
 
@@ -551,9 +543,7 @@ export class SGroupRenderer extends BaseRenderer {
   }
 
   public drawSelection(): void {
-    const valueBackgroundColor = this.sgroupDrawingEntity.selected
-      ? SELECTION_COLOR
-      : CANVAS_BACKGROUND_COLOR;
+    const valueBackgroundColor = this.getValueBackgroundColor();
 
     this.dataSGroupValueElements.forEach(({ element }) => {
       element
@@ -561,6 +551,12 @@ export class SGroupRenderer extends BaseRenderer {
         .attr('fill', valueBackgroundColor)
         .attr('stroke', valueBackgroundColor);
     });
+  }
+
+  private getValueBackgroundColor(): string {
+    return this.sgroupDrawingEntity.selected
+      ? SELECTION_COLOR
+      : CANVAS_BACKGROUND_COLOR;
   }
 
   public moveSelection(): void {
@@ -724,6 +720,7 @@ export class SGroupRenderer extends BaseRenderer {
 
     this.setHoverRectAttributes(hoverRect);
     this.hoverElement = hoverGroup;
+    notifyRenderComplete();
 
     return this.hoverElement;
   }

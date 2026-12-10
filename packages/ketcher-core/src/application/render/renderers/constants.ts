@@ -13,6 +13,12 @@ export const SELECTION_HOVERED_COLOR = '#CCFFDD';
 // shared by both modes so the tools look the same everywhere.
 export const SELECTION_OUTLINE_COLOR = 'gray';
 
+// Hover outline for the macro-overlay renderers (SGroupRenderer,
+// RGroupRenderer, RGroupAttachmentPointRenderer) - shared so restyling the
+// hover highlight only needs one edit.
+export const HOVER_STROKE = '#0097A8';
+export const HOVER_STROKE_WIDTH = 1.2;
+
 export const MONOMER_SYMBOLS_IDS = {
   [KetMonomerClass.AminoAcid]: {
     hover: '#peptide-hover',

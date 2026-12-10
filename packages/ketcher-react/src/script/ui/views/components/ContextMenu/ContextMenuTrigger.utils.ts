@@ -90,9 +90,9 @@ function hasSelectedNonMonomerStructure(
   if (selection?.bonds?.length) {
     return selection.bonds.some((bondId) => {
       const bond = struct.bonds.get(bondId);
-      return !bond
-        ? false
-        : !monomerAtomIds.has(bond.begin) || !monomerAtomIds.has(bond.end);
+      return bond
+        ? !monomerAtomIds.has(bond.begin) || !monomerAtomIds.has(bond.end)
+        : false;
     });
   }
 
@@ -331,14 +331,17 @@ export function getMenuPropsForSelection(
         functionalGroups,
         primaryMonomerFG,
       );
+      let totalMonomerCount: number | undefined;
+      if (editor) {
+        totalMonomerCount =
+          selectedMatchingCount > 1
+            ? selectedMatchingCount
+            : computeTotalMonomerCount(editor, primaryMonomerFG);
+      }
       return {
         id: CONTEXT_MENU_ID.FOR_MACROMOLECULE + ketcherId,
         functionalGroups,
-        totalMonomerCount: editor
-          ? selectedMatchingCount > 1
-            ? selectedMatchingCount
-            : computeTotalMonomerCount(editor, primaryMonomerFG)
-          : undefined,
+        totalMonomerCount,
         hasNonMonomerStructure: editor
           ? hasSelectedNonMonomerStructure(editor, selectedFunctionalGroups)
           : undefined,

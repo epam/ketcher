@@ -385,9 +385,10 @@ export class CoreEditor {
     this.renderersContainer = renderersContainer;
     this.drawingEntitiesManager = new DrawingEntitiesManager();
     this.viewModel = new ViewModel();
+    const editor = this;
     this.dragDropHandler = new LibraryItemDragDropHandler({
       get drawingEntitiesManager() {
-        return this.getEditor().drawingEntitiesManager;
+        return editor.drawingEntitiesManager;
       },
       renderersContainer: this.renderersContainer,
       events: this.events,
@@ -1050,12 +1051,12 @@ export class CoreEditor {
               const existingTemplate =
                 monomersLibraryParsedJson[existingTemplateRef.$ref];
 
-              return (existingTemplate as IKetMonomerGroupTemplate)?.type !==
+              return (existingTemplate as IKetMonomerGroupTemplate)?.type ===
                 KetTemplateType.MONOMER_GROUP_TEMPLATE
-                ? false
-                : getIdtAliasesList(
+                ? getIdtAliasesList(
                     (existingTemplate as IKetMonomerGroupTemplate).idtAliases,
-                  ).some((alias) => newTemplateIdtAliases.includes(alias));
+                  ).some((alias) => newTemplateIdtAliases.includes(alias))
+                : false;
             },
           );
 
@@ -2042,9 +2043,9 @@ export class CoreEditor {
   ): IAutochainMonomerAddResult | undefined {
     const modelPosition = Coordinates.canvasToModel(position);
     if (isLibraryItemRnaPreset(item)) {
-      return !item.sugar
-        ? undefined
-        : this.onPlaceRnaPresetOnCanvas(item, modelPosition);
+      return item.sugar
+        ? this.onPlaceRnaPresetOnCanvas(item, modelPosition)
+        : undefined;
     } else if (isAmbiguousMonomerLibraryItem(item)) {
       return this.onPlaceAmbiguousMonomerOnCanvas(item, modelPosition);
     } else {

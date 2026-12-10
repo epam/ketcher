@@ -8,9 +8,7 @@
     "costUsd": 2.040025,
     "durationMs": 276991,
     "turns": 39,
-    "models": [
-      "claude-opus-5-5"
-    ],
+    "models": ["claude-opus-5-5"],
     "testDataReport": ""
   },
   "files": [
@@ -112,9 +110,7 @@
         "title": "Monomer saving - presets in the monomer creation wizard > Case 4 - Verify that hidden monomer properties are not checked for uniqueness across different presets",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(locator).toBeVisible() failed"
-        ],
+        "errors": ["Error: expect(locator).toBeVisible() failed"],
         "outcome": "failed"
       },
       {
@@ -135,9 +131,7 @@
         "title": "Monomer saving - presets in the monomer creation wizard > Case 7 - Verify that visible monomer creation still enforces uniqueness while hidden monomers do not",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       },
       {

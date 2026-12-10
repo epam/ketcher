@@ -97,13 +97,12 @@ test.describe('Sequence mode edit in RNA Builder', () => {
   test('Select nucleotide, nucleoside and modify sugar and phosphate. nucleoside should become nucleotide', async ({
     page,
   }) => {
-    // Coordinates for rectangle selection
-    const startX = 230;
-    const startY = 80;
-    const endX = 260;
-    const endY = 100;
-    await selectRectangleArea(page, startX, startY, endX, endY);
+    await page.keyboard.down('Shift');
     const symbolT = getSymbolLocator(page, { symbolAlias: 'T' }).nth(2);
+    const symbolC = getSymbolLocator(page, { symbolAlias: 'C' }).nth(2);
+    await symbolT.click();
+    await symbolC.click();
+    await page.keyboard.up('Shift');
     await modifyInRnaBuilder(page, symbolT);
 
     // should see uploaded data to RNA Builder and disabled "Update" button
@@ -134,14 +133,13 @@ test.describe('Sequence mode edit in RNA Builder', () => {
   test('Select two nucleotides and modify sugar and phosphate', async ({
     page,
   }) => {
-    // Coordinates for rectangle selection
-    const startX = 80;
-    const startY = 80;
-    const endX = 120;
-    const endY = 100;
-    await selectRectangleArea(page, startX, startY, endX, endY);
-    await takeEditorScreenshot(page);
+    await page.keyboard.down('Shift');
+    const symbolA = getSymbolLocator(page, { symbolAlias: 'A' }).first();
     const symbolT = getSymbolLocator(page, { symbolAlias: 'T' }).first();
+    await symbolA.click();
+    await symbolT.click();
+    await page.keyboard.up('Shift');
+    await takeEditorScreenshot(page);
     await modifyInRnaBuilder(page, symbolT);
     // should see uploaded nucleotides data to RNA Builder and disabled "Update" button
     await takeRNABuilderScreenshot(page);

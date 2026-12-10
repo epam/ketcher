@@ -23,7 +23,6 @@ import {
   pasteFromClipboardAndAddToCanvas,
   takeElementScreenshot,
   takeEditorScreenshot,
-  dragMouseTo,
   clickInTheMiddleOfTheCanvas,
   takeTopToolbarScreenshot,
   dragTo,
@@ -797,10 +796,6 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     );
 
     await LeftToolbar(page).createMonomer();
-
-    await CommonLeftToolbar(page).handTool();
-    await page.mouse.move(600, 300);
-    await dragMouseTo(page, 500, 300);
 
     await takeEditorScreenshot(page);
     await CreateMonomerDialog(page).discard();

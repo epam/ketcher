@@ -382,7 +382,7 @@ test.describe('Templates - Functional Group Tools2', () => {
     );
     await clickInTheMiddleOfTheCanvas(page);
 
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getAbbreviationLocator(page, { name: 'Boc' }).first().click();
 
     await CommonLeftToolbar(page).areaSelectionTool();

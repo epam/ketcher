@@ -106,6 +106,16 @@ export function sgroupToStruct(source: KetSGroupNode): SGroup {
       ifDef(sgroup.data, 'mul', source.mul);
       break;
     }
+    case 'COM': {
+      // An order outside the valid range is dropped, as for a Molfile: the
+      // component loads without an order.
+      ifDef(
+        sgroup.data,
+        'componentOrder',
+        SGroup.getComponentOrder({ data: source }),
+      );
+      break;
+    }
     case 'SRU': {
       ifDef(sgroup.data, 'subscript', source.subscript);
       ifDef(sgroup.data, 'connectivity', source.connectivity?.toLowerCase());

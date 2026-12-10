@@ -97,6 +97,7 @@ const prepareForSaving: Record<string, (sgroup: SGroup, mol: Struct) => void> =
     DAT: prepareDatForSaving,
     GEN: prepareGenForSaving,
     COP: prepareCopForSaving,
+    COM: prepareGenForSaving,
     queryComponent: prepareQueryComponentForSaving,
   };
 
@@ -171,6 +172,7 @@ const saveToMolfile: Record<
   SUP: saveSupToMolfile,
   DAT: saveDatToMolfile,
   GEN: saveGenToMolfile,
+  COM: saveGenToMolfile,
 };
 
 function saveMulToMolfile(

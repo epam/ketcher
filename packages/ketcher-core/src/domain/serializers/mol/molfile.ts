@@ -549,6 +549,19 @@ export class Molfile {
         this.writeCR();
       }
 
+      const componentOrder = SGroup.isComponentSGroup(sgroup)
+        ? SGroup.getComponentOrder(sgroup)
+        : null;
+      if (componentOrder !== null) {
+        this.write('M  SNC');
+        this.writePaddedNumber(1, 3);
+        this.writeWhiteSpace(1);
+        this.writePaddedNumber(sGroupIdInCTab, 3);
+        this.writeWhiteSpace(1);
+        this.writePaddedNumber(componentOrder, 3);
+        this.writeCR();
+      }
+
       // connectivity
       if (['SRU', 'COP'].includes(sgroup.type) && sgroup.data.connectivity) {
         const connectivity = ` ${sGroupIdInCTab.toString().padStart(3)} ${(

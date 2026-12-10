@@ -166,8 +166,15 @@ function postLoadGra(_sgroup: SGroup): void {
   // TODO: Implement after adding GRA type support
 }
 
-function postLoadCom(_sgroup: SGroup): void {
-  // TODO: Implement after adding COM type support
+function postLoadCom(sgroup: SGroup): void {
+  // A component has its type, its atoms and an optional order, which the
+  // `M  SNC` line sets. A value outside the valid range is dropped.
+  const order = SGroup.getComponentOrder(sgroup);
+  if (order === null) {
+    delete sgroup.data.componentOrder;
+  } else {
+    sgroup.data.componentOrder = order;
+  }
 }
 
 function postLoadMix(_sgroup: SGroup): void {

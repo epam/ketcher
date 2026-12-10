@@ -112,6 +112,12 @@ class ReSGroup extends ReObject {
           }
           break;
         }
+        case 'COM': {
+          SGroupdrawBracketsOptions.lowerIndexText =
+            SGroup.getComponentAbbreviation(sgroup);
+          SGroupdrawBracketsOptions.upperIndexText = null;
+          break;
+        }
         case 'SUP': {
           const superatomClass = sgroup.data.class as
             SUPERATOM_CLASS | undefined;
@@ -140,6 +146,7 @@ class ReSGroup extends ReObject {
         'SUP',
         'GEN',
         'COP',
+        'COM',
         'queryComponent',
       ];
       if (

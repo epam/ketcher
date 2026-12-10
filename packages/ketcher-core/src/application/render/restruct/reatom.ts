@@ -1740,7 +1740,7 @@ function buildLabel(
     font,
     'font-size': fontszInPx,
     fill: atom.color,
-    'font-style': atom.a.pseudo && !atom.a.alias ? 'italic' : '',
+    'font-style': atom.a.pseudo ? 'italic' : '',
     'fill-opacity': atom.a.isPreview ? previewOpacity : 1,
   });
 

@@ -322,7 +322,7 @@ export class AtomRenderer extends BaseRenderer {
   True when the atom's label is a generic / pseudo query atom (e.g. A, Q, M, X, *).
   */
   public get isGenericLabel(): boolean {
-    return !this.atom.properties.alias && isGenericAtom(this.atom.label);
+    return isGenericAtom(this.atom.label);
   }
 
   // A bondless D/T isotope still needs its implicit hydrogen suffix (DH, TH); only a

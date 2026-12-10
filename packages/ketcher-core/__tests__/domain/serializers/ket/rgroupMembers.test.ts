@@ -61,34 +61,6 @@ describe('R-group members in KET', () => {
     expect(ket.rg1.fragments[0].type).toBeUndefined();
   });
 
-  it('writes the members as one structure when asked to', () => {
-    const reader = new KetSerializer();
-    const writer = new KetSerializer({ rgroupMembersAsFragments: false });
-    const ket = JSON.parse(writer.serialize(reader.deserialize(twoMembers)));
-
-    expect(ket.rg1.fragments).toBeUndefined();
-    expect(ket.rg1.type).toBe('rgroup');
-    expect(ket.rg1.rlogic).toEqual({ number: 1 });
-    expect(ket.rg1.atoms.map((atom) => atom.label)).toEqual([
-      'C',
-      'O',
-      'C',
-      'S',
-      'N',
-    ]);
-    expect(ket.rg1.bonds.map((bond) => bond.atoms)).toEqual([
-      [0, 1],
-      [2, 3],
-      [3, 4],
-    ]);
-    expect(ket.rg1.atoms[0].attachmentPoints).toBe(1);
-    expect(ket.rg1.atoms[2].attachmentPoints).toBe(1);
-
-    // Read again, the parts are still two members.
-    const struct = reader.deserialize(JSON.stringify(ket));
-    expect(struct.rgroups.get(1)?.frags.size).toBe(2);
-  });
-
   it('keeps an R-group with one member as a plain structure', () => {
     const serializer = new KetSerializer();
     const oneMember = ketWithRGroup({

@@ -95,15 +95,10 @@ function convertStructToString(
 export class Indigo {
   readonly #structService: StructService;
   readonly #ketSerializer: KetSerializer;
-  // For the calls that return the structure to the canvas
-  readonly #transformSerializer: KetSerializer;
 
   constructor(structService) {
     this.#structService = structService;
     this.#ketSerializer = new KetSerializer();
-    this.#transformSerializer = new KetSerializer({
-      rgroupMembersAsFragments: false,
-    });
   }
 
   info(): Promise<InfoResult> {
@@ -139,7 +134,7 @@ export class Indigo {
   async layout(struct: StructOrString, options): Promise<Struct> {
     const data = await this.#structService.layout(
       {
-        struct: convertStructToString(struct, this.#transformSerializer),
+        struct: convertStructToString(struct, this.#ketSerializer),
         output_format: ChemicalMimeType.KET,
       },
       options,
@@ -149,7 +144,7 @@ export class Indigo {
 
   async clean(struct: StructOrString): Promise<Struct> {
     const data = await this.#structService.clean({
-      struct: convertStructToString(struct, this.#transformSerializer),
+      struct: convertStructToString(struct, this.#ketSerializer),
       output_format: ChemicalMimeType.KET,
     });
     return this.#ketSerializer.deserialize(data.struct);
@@ -157,7 +152,7 @@ export class Indigo {
 
   async aromatize(struct: StructOrString): Promise<Struct> {
     const data = await this.#structService.aromatize({
-      struct: convertStructToString(struct, this.#transformSerializer),
+      struct: convertStructToString(struct, this.#ketSerializer),
       output_format: ChemicalMimeType.KET,
     });
     return this.#ketSerializer.deserialize(data.struct);
@@ -165,7 +160,7 @@ export class Indigo {
 
   async dearomatize(struct: StructOrString): Promise<Struct> {
     const data = await this.#structService.dearomatize({
-      struct: convertStructToString(struct, this.#transformSerializer),
+      struct: convertStructToString(struct, this.#ketSerializer),
       output_format: ChemicalMimeType.KET,
     });
     return this.#ketSerializer.deserialize(data.struct);
@@ -173,7 +168,7 @@ export class Indigo {
 
   async calculateCip(struct: StructOrString): Promise<Struct> {
     const data = await this.#structService.calculateCip({
-      struct: convertStructToString(struct, this.#transformSerializer),
+      struct: convertStructToString(struct, this.#ketSerializer),
       output_format: ChemicalMimeType.KET,
     });
     return this.#ketSerializer.deserialize(data.struct);
@@ -186,7 +181,7 @@ export class Indigo {
     const mode = options?.mode ?? 'discard';
 
     const data = await this.#structService.automap({
-      struct: convertStructToString(struct, this.#transformSerializer),
+      struct: convertStructToString(struct, this.#ketSerializer),
       output_format: ChemicalMimeType.KET,
       mode,
     });
@@ -242,7 +237,7 @@ export class Indigo {
 
   async toggleExplicitHydrogens(struct: StructOrString): Promise<Struct> {
     const data = await this.#structService.toggleExplicitHydrogens({
-      struct: convertStructToString(struct, this.#transformSerializer),
+      struct: convertStructToString(struct, this.#ketSerializer),
       output_format: ChemicalMimeType.KET,
     });
     return this.#ketSerializer.deserialize(data.struct);

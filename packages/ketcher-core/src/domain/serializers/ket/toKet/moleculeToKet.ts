@@ -23,7 +23,6 @@ import type { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoin
 import { Vec2 } from 'domain/entities/vec2';
 import { switchIntoChemistryCoordSystem } from 'domain/serializers/ket/helpers';
 import { CUSTOM_QUERY_MAX_LENGTH } from 'domain/constants';
-import { dataSGroupLabelPositionToKet } from 'domain/serializers/ket/dataSGroupLabelPosition';
 import { getAttachmentPointLabelWithBinaryShift } from 'domain/helpers/attachmentPointCalculations';
 import { isNumber } from 'lodash';
 import type {
@@ -62,23 +61,9 @@ export interface MoleculesSelection {
   bonds: Set<number>;
 }
 
-export interface MoleculeToKetOptions {
-  // Write where the label of a data S-group is. Indigo needs it to write the
-  // label position to a molfile. A saved KET file does not have it.
-  dataSGroupLabelPositions?: boolean;
-  // false writes all members of an R-group as one structure. Indigo puts
-  // separate members next to each other without a gap when it makes a layout,
-  // so the calls that return the structure to the canvas use false.
-  rgroupMembersAsFragments?: boolean;
-  // Write the attachment points that have no leaving atom first. Indigo gives
-  // such a point the leaving atom of the point before it.
-  attachmentPointsWithoutLeavingAtomFirst?: boolean;
-}
-
 export function moleculeToKet(
   struct: Struct,
   monomer?: BaseMonomer,
-  options?: MoleculeToKetOptions,
 ): KetMoleculeNode {
   const body: Omit<KetMoleculeNode, 'type'> = {
     atoms: [...struct.atoms.values()].map((atom) => {
@@ -95,7 +80,7 @@ export function moleculeToKet(
 
   if (struct.sgroups.size > 0) {
     body.sgroups = Array.from(struct.sgroups.values()).map((sGroup) =>
-      sgroupToKet(struct, sGroup, options),
+      sgroupToKet(struct, sGroup),
     );
   }
 
@@ -209,11 +194,7 @@ function bondToKet(source: Bond): KetBondNode {
   return result;
 }
 
-function sgroupToKet(
-  struct: Struct,
-  source: SGroup,
-  options?: MoleculeToKetOptions,
-): KetSGroupNode {
+function sgroupToKet(struct: Struct, source: SGroup): KetSGroupNode {
   const result: KetSGroupNode = {};
 
   ifDef(result, 'type', source.type);
@@ -254,10 +235,7 @@ function sgroupToKet(
       ifDef(
         result,
         'attachmentPoints',
-        sortAttachmentPoints(
-          source.getAttachmentPoints().map(sgroupAttachmentPointToKet),
-          options,
-        ),
+        source.getAttachmentPoints().map(sgroupAttachmentPointToKet),
         [],
       );
       break;
@@ -270,11 +248,6 @@ function sgroupToKet(
       ifDef(result, 'fieldName', data.fieldName);
       ifDef(result, 'fieldData', data.fieldValue);
       ifDef(result, 'bonds', SGroup.getBonds(struct, source));
-      if (options?.dataSGroupLabelPositions) {
-        const position = dataSGroupLabelPositionToKet(struct, source);
-        ifDef(result, 'x', position?.x);
-        ifDef(result, 'y', position?.y);
-      }
       break;
     }
     case 'GEN':
@@ -285,21 +258,6 @@ function sgroupToKet(
   }
 
   return result;
-}
-
-function sortAttachmentPoints(
-  attachmentPoints: KetSGroupAttachmentPointNode[],
-  options?: MoleculeToKetOptions,
-): KetSGroupAttachmentPointNode[] {
-  if (!options?.attachmentPointsWithoutLeavingAtomFirst) {
-    return attachmentPoints;
-  }
-  const hasLeavingAtom = (point: KetSGroupAttachmentPointNode) =>
-    typeof point.leavingAtom === 'number';
-  return [
-    ...attachmentPoints.filter((point) => !hasLeavingAtom(point)),
-    ...attachmentPoints.filter(hasLeavingAtom),
-  ];
 }
 
 function sgroupAttachmentPointToKet(

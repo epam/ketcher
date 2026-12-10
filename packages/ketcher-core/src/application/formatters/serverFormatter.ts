@@ -31,16 +31,6 @@ import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesMana
 import { getPropertiesByFormat } from './formatProperties';
 import { KetcherLogger } from 'utilities';
 import { SmilesFormatter } from './smilesFormatter';
-import {
-  keepMolfileQueryCounts,
-  restoreMolfileQueryCounts,
-} from './molfileQueryCounts';
-import { resetMolfileStereoFlagPositions } from './resetMolfileStereoFlagPositions';
-import { restoreMolfileAtoms } from './restoreMolfileAtoms';
-import { restoreMolfileCoordinates } from './restoreMolfileCoordinates';
-import { restoreMolfileDataSGroupPositions } from './restoreMolfileDataSGroupPositions';
-import { restoreMolfileRGroupCoordinates } from './restoreMolfileRGroupCoordinates';
-import { restoreMolfileStereoLabels } from './restoreMolfileStereoLabels';
 
 type ConvertPromise = (
   data: ConvertData,
@@ -90,9 +80,7 @@ export class ServerFormatter implements StructFormatter {
         { ...this.#options, ...formatProperties.options },
       );
 
-      return this.#format === SupportedFormat.mol
-        ? keepMolfileQueryCounts(convertResult.struct, stringifiedStruct)
-        : convertResult.struct;
+      return convertResult.struct;
     } catch (error: unknown) {
       let message;
       if (
@@ -145,24 +133,6 @@ export class ServerFormatter implements StructFormatter {
     };
   }
 
-  // What Indigo changes or leaves out when it reads a V2000 molfile is taken
-  // back from the text of the file, so the structure opens as it was saved.
-  #restoreMolfileKet(ket: string, molfile: string): string {
-    const steps = [
-      (value: string) => restoreMolfileCoordinates(value, molfile),
-      (value: string) => restoreMolfileRGroupCoordinates(value, molfile),
-      (value: string) =>
-        restoreMolfileStereoLabels(
-          value,
-          molfile,
-          this.#options?.['ignore-no-chiral-flag'] === true,
-        ),
-      (value: string) => restoreMolfileAtoms(value, molfile),
-      (value: string) => restoreMolfileQueryCounts(value, molfile),
-    ];
-    return steps.reduce((value, step) => step(value), ket);
-  }
-
   async getStructureFromStringAsync(
     stringifiedStruct: string,
   ): Promise<Struct> {
@@ -177,15 +147,7 @@ export class ServerFormatter implements StructFormatter {
 
     try {
       const result = await method(data, this.#options);
-      const isMolfile = this.#format === SupportedFormat.mol;
-      const ket = isMolfile
-        ? this.#restoreMolfileKet(result.struct, stringifiedStruct)
-        : result.struct;
-      const parsedStruct = this.#ketSerializer.deserialize(ket);
-      if (isMolfile) {
-        restoreMolfileDataSGroupPositions(parsedStruct, ket);
-        resetMolfileStereoFlagPositions(parsedStruct);
-      }
+      const parsedStruct = this.#ketSerializer.deserialize(result.struct);
       if (method === this.#structService.layout) {
         parsedStruct.rescale();
       }

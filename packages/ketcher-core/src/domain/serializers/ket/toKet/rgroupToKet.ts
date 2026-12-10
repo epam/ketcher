@@ -16,41 +16,35 @@
 
 import type { Struct } from 'domain/entities/struct';
 import { ifDef } from 'utilities';
-import { type MoleculeToKetOptions, moleculeToKet } from './moleculeToKet';
+import { moleculeToKet } from './moleculeToKet';
 
-export function rgroupToKet(
-  struct: Struct,
-  data,
-  options?: MoleculeToKetOptions,
-) {
+export function rgroupToKet(struct: Struct, data) {
   const rlogic = rgroupLogicToKet(data.rgnumber, data.rgroup);
   const fragmentIds = [...struct.frags.keys()];
 
-  if (options?.rgroupMembersAsFragments === false || fragmentIds.length < 2) {
+  if (fragmentIds.length < 2) {
     return {
       rlogic,
-      ...moleculeToKet(struct, undefined, options),
+      ...moleculeToKet(struct),
       type: 'rgroup',
     };
   }
 
   // Each fragment is one member of the R-group. Written together they would
   // be read as a single member made of several parts.
-  const rest: Partial<ReturnType<typeof moleculeToKet>> = {
-    ...moleculeToKet(struct, undefined, options),
-  };
-  delete rest.atoms;
-  delete rest.bonds;
-  delete rest.sgroups;
-  delete rest.type;
+  const {
+    atoms: _atoms,
+    bonds: _bonds,
+    sgroups: _sgroups,
+    type: _type,
+    ...rest
+  } = moleculeToKet(struct);
 
   return {
     rlogic,
     fragments: fragmentIds.map((fragmentId) => {
       const { atoms, bonds, sgroups } = moleculeToKet(
         struct.clone(struct.getFragmentIds(fragmentId)),
-        undefined,
-        options,
       );
       return {
         atoms,

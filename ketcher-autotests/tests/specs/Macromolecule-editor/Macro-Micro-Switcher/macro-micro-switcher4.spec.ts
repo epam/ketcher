@@ -184,7 +184,7 @@ test(`Verify that deleting a bond in macro mode removes the bond while maintaini
   );
   await takeEditorScreenshot(page);
 
-  await CommonLeftToolbar(page).erase({ timeOut: 0 });
+  await CommonLeftToolbar(page).erase({ timeout: 0 });
   // 108 115 122 123
   await getBondLocator(page, { bondId: 108 }).first().click({ force: true });
   await getBondLocator(page, { bondId: 115 }).first().click({ force: true });
@@ -503,7 +503,7 @@ test(`Verify that deleting a bond in macromolecules mode removes only the select
     page,
     'KET/Micro-Macro-Switcher/Deleting a bonds in macromolecules mode test.ket',
   );
-  await CommonLeftToolbar(page).erase({ timeOut: 0 });
+  await CommonLeftToolbar(page).erase({ timeout: 0 });
 
   const bondsToDelete = [
     { bondType: BondType.Single, bondStereo: BondStereo.None },

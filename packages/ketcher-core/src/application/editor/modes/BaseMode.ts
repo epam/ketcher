@@ -82,7 +82,11 @@ export abstract class BaseMode {
     const editor = provideEditorInstance();
     const ketcher = ketcherProvider.getKetcher(editor.ketcherId);
     const result = await ketcher.structService.convert(
-      { struct: ket, output_format: ChemicalMimeType.Mol },
+      {
+        struct: ket,
+        input_format: ChemicalMimeType.KET,
+        output_format: ChemicalMimeType.Mol,
+      },
       { 'molfile-saving-mode': '3000' },
     );
 

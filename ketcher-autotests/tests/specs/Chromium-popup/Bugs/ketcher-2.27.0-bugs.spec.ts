@@ -7,8 +7,8 @@ import {
   openFileAndAddToCanvasAsNewProject,
   takeLeftToolbarMacromoleculeScreenshot,
   takeMonomerLibraryScreenshot,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   clickOnCanvas,
   moveMouseAway,
 } from '@utils';
@@ -507,8 +507,10 @@ test.describe('Ketcher bugs in 2.27.0', () => {
     const originalHydrogenBondCount = await hydrogenBonds.count();
     expect(originalHydrogenBondCount).toBeGreaterThan(0);
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
-    await pasteFromClipboardByKeyboard(page, { commitPreview: false });
+    await copyFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page, {
+      commitPreview: false,
+    });
     await commitPastePreviewInFlexMode(page, async () => {
       await clickOnCanvas(page, 236, 480, { from: 'canvasTopLeft' });
     });
@@ -539,7 +541,7 @@ test.describe('Ketcher bugs in 2.27.0', () => {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
     });
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await getMonomerLocator(page, Peptide._1Nal).click();
     await getMonomerLocator(page, Peptide.A).click();
     await getMonomerLocator(page, Peptide.D).first().click();
@@ -599,7 +601,7 @@ test.describe('Ketcher bugs in 2.27.0', () => {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
     });
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await clickOnCanvas(page, 570, 400, { from: 'pageTopLeft' });
     await clickOnCanvas(page, 600, 360, { from: 'pageTopLeft' });
     await clickOnCanvas(page, 600, 420, { from: 'pageTopLeft' });

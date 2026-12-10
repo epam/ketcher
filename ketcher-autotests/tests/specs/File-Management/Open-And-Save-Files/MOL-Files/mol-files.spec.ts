@@ -13,8 +13,8 @@ import {
   takeEditorScreenshot,
   openFileAndAddToCanvas,
   openFileAndAddToCanvasAsNewProject,
-  deleteByKeyboard,
   moveMouseAway,
+  deleteByKeyboardOnCanvas,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas';
 import {
@@ -570,7 +570,7 @@ test.describe('Open and Save file', () => {
       );
       await takeEditorScreenshot(page);
       await selectAllStructuresOnCanvas(page);
-      await deleteByKeyboard(page);
+      await deleteByKeyboardOnCanvas(page);
     });
   }
 

@@ -62,6 +62,27 @@ function readAtomCount(lines: string[]): number | undefined {
   return Number.isNaN(atomCount) ? undefined : atomCount;
 }
 
+function readCountLine(line: string, index: number): CountLine | undefined {
+  const match = COUNT_LINE.exec(line);
+  if (!match) {
+    return undefined;
+  }
+  const numbers = line
+    .slice(ENTRIES_START)
+    .trim()
+    .split(/\s+/)
+    .map((value) => Number.parseInt(value, 10));
+  const entries: Array<[number, number]> = [];
+  for (let i = 0; i + 1 < numbers.length; i += 2) {
+    entries.push([numbers[i], numbers[i + 1]]);
+  }
+  return {
+    index,
+    name: match[1] === 'RBC' ? 'ringBondCount' : 'substitutionCount',
+    entries,
+  };
+}
+
 function readCountLines(lines: string[]): CountLine[] {
   const countLines: CountLine[] = [];
   for (let index = COUNTS_LINE_INDEX + 1; index < lines.length; index++) {
@@ -69,24 +90,10 @@ function readCountLines(lines: string[]): CountLine[] {
     if (line.startsWith('M  END')) {
       break;
     }
-    const match = COUNT_LINE.exec(line);
-    if (!match) {
-      continue;
+    const countLine = readCountLine(line, index);
+    if (countLine) {
+      countLines.push(countLine);
     }
-    const numbers = line
-      .slice(ENTRIES_START)
-      .trim()
-      .split(/\s+/)
-      .map((value) => Number.parseInt(value, 10));
-    const entries: Array<[number, number]> = [];
-    for (let i = 0; i + 1 < numbers.length; i += 2) {
-      entries.push([numbers[i], numbers[i + 1]]);
-    }
-    countLines.push({
-      index,
-      name: match[1] === 'RBC' ? 'ringBondCount' : 'substitutionCount',
-      entries,
-    });
   }
   return countLines;
 }

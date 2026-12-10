@@ -77,18 +77,30 @@ function parseAtomBlock(
   return atoms;
 }
 
+// Returns the member list of the R-group whose number is on the line.
 function startRGroup(
   members: RGroupMembers,
   numberLine: string | undefined,
-): number | undefined {
+): MolfileAtom[][] | null {
   const rgroupNumber = Number.parseInt(numberLine ?? '', 10);
   if (Number.isNaN(rgroupNumber)) {
-    return undefined;
+    return null;
   }
-  if (!members.has(rgroupNumber)) {
-    members.set(rgroupNumber, []);
+  const rgroupMembers = members.get(rgroupNumber) ?? [];
+  members.set(rgroupNumber, rgroupMembers);
+  return rgroupMembers;
+}
+
+function addMember(
+  rgroupMembers: MolfileAtom[][],
+  lines: string[],
+  countsLineIndex: number,
+): boolean {
+  const atoms = parseAtomBlock(lines, countsLineIndex);
+  if (atoms) {
+    rgroupMembers.push(atoms);
   }
-  return rgroupNumber;
+  return atoms !== undefined;
 }
 
 function parseRGroupMembers(molfile: string): RGroupMembers | undefined {
@@ -99,22 +111,26 @@ function parseRGroupMembers(molfile: string): RGroupMembers | undefined {
   }
 
   const members: RGroupMembers = new Map();
-  let rgroupNumber: number | undefined;
+  // The members of the R-group that is open at the current line.
+  let openMembers: MolfileAtom[][] | null = null;
   for (let index = 0; index < lines.length; index++) {
-    const line = lines[index].trim();
-    if (line === '$RGP') {
-      rgroupNumber = startRGroup(members, lines[index + 1]);
-      if (rgroupNumber === undefined) {
-        return undefined;
-      }
-    } else if (line === '$END RGP') {
-      rgroupNumber = undefined;
-    } else if (line === '$CTAB' && rgroupNumber !== undefined) {
-      const atoms = parseAtomBlock(lines, index + 1);
-      if (!atoms) {
-        return undefined;
-      }
-      members.get(rgroupNumber)?.push(atoms);
+    switch (lines[index].trim()) {
+      case '$RGP':
+        openMembers = startRGroup(members, lines[index + 1]);
+        if (!openMembers) {
+          return undefined;
+        }
+        break;
+      case '$END RGP':
+        openMembers = null;
+        break;
+      case '$CTAB':
+        if (openMembers && !addMember(openMembers, lines, index + 1)) {
+          return undefined;
+        }
+        break;
+      default:
+        break;
     }
   }
   return members;

@@ -27,7 +27,7 @@ import type { Struct } from 'domain/entities/struct';
 export function resetMolfileStereoFlagPositions(struct: Struct): void {
   struct.frags.forEach((fragment) => {
     if (fragment) {
-      fragment.stereoFlagPosition = undefined;
+      delete fragment.stereoFlagPosition;
     }
   });
 }

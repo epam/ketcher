@@ -14,6 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
+import type { SGroup } from 'domain/entities/sgroup';
 import type { Struct } from 'domain/entities/struct';
 import { dataSGroupLabelPositionFromKet } from 'domain/serializers/ket/dataSGroupLabelPosition';
 
@@ -41,6 +42,25 @@ function collectSGroups(ket: string): KetSGroup[] | undefined {
   }
 }
 
+function isSameDataSGroup(sgroup: SGroup, source: KetSGroup): boolean {
+  return (
+    sgroup.type === 'DAT' &&
+    source.type === 'DAT' &&
+    source.atoms?.length === sgroup.atoms.length
+  );
+}
+
+// Indigo writes 0, 0 when the file has no position.
+function hasPosition(
+  source: KetSGroup,
+): source is KetSGroup & { x: number; y: number } {
+  return (
+    typeof source.x === 'number' &&
+    typeof source.y === 'number' &&
+    !(source.x === 0 && source.y === 0)
+  );
+}
+
 /**
  * A V2000 molfile gives the position of a data S-group label. Indigo passes it
  * on in KET as "x" and "y", which the KET reader does not take, so the label
@@ -60,14 +80,7 @@ export function restoreMolfileDataSGroupPositions(
 
   [...struct.sgroups.values()].forEach((sgroup, index) => {
     const source = ketSGroups[index];
-    if (
-      sgroup.type !== 'DAT' ||
-      source.type !== 'DAT' ||
-      source.atoms?.length !== sgroup.atoms.length ||
-      typeof source.x !== 'number' ||
-      typeof source.y !== 'number' ||
-      (source.x === 0 && source.y === 0)
-    ) {
+    if (!isSameDataSGroup(sgroup, source) || !hasPosition(source)) {
       return;
     }
     sgroup.pp = dataSGroupLabelPositionFromKet(

@@ -18,13 +18,13 @@ import {
   moveMouseAway,
   takeElementScreenshot,
   getKet,
-  setZoom,
   waitForRender,
   copyFromCanvasToClipboardByKeyboard,
   cutFromCanvasToClipboardByKeyboard,
 } from '@utils';
 import { saveToTemplates, selectWithLasso } from '@utils/canvas/tools/helpers';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
+import { resetZoomLevelToDefault } from '@utils/keyboard';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 import {
   FileType,
@@ -100,27 +100,29 @@ test.describe('Image files', () => {
         await page.mouse.move(x, y);
         return { x, y };
       };
-      const ZOOM = 1.25;
       const DISTORT_X = 60;
       const CORNER_X = 60;
       const CORNER_Y = 15;
+      const finishDrag = () =>
+        waitForRender(page, async () => {
+          await page.mouse.up();
+          await page.keyboard.up('Shift');
+        });
       try {
         await CommonLeftToolbar(page).areaSelectionTool(
           SelectionToolType.Rectangle,
         );
-        await waitForRender(page, async () => {
-          await setZoom(page, ZOOM);
-        });
+        const toolbar = CommonTopRightToolbar(page);
+        await toolbar.setZoomInputValue('125');
+        await expect(toolbar.zoomSelector).toContainText('125%');
         if (tool === 'image') await LeftToolbar(page).image();
 
         const original = await readBounds();
         const middle = await moveToHandle(image.rightMiddleHandle);
         await page.keyboard.down('Shift');
-        try {
-          await dragMouseTo(page, middle.x + DISTORT_X, middle.y + CORNER_Y);
-        } finally {
-          await page.keyboard.up('Shift');
-        }
+        await page.mouse.down();
+        await page.mouse.move(middle.x + DISTORT_X, middle.y + CORNER_Y);
+        await finishDrag();
         const before = await readBounds();
         expect(before.width).toBeGreaterThan(original.width);
         expect(before.height).toBeCloseTo(original.height);
@@ -129,35 +131,29 @@ test.describe('Image files', () => {
         const x = corner.x + CORNER_X;
         const y = corner.y + CORNER_Y;
         await page.mouse.down();
-        try {
-          await page.mouse.move(x, y);
-          const free = await readBounds();
-          expect(free.width).toBeGreaterThan(before.width);
-          expect(free.height).toBeGreaterThan(before.height);
-          expect(free.width / free.height).not.toBeCloseTo(
-            before.width / before.height,
-          );
+        await page.mouse.move(x, y);
+        const free = await readBounds();
+        expect(free.width).toBeGreaterThan(before.width);
+        expect(free.height).toBeGreaterThan(before.height);
+        expect(free.width / free.height).not.toBeCloseTo(
+          before.width / before.height,
+        );
 
-          await page.keyboard.down('Shift');
-          await page.mouse.move(x + 1, y);
-          const constrained = await readBounds();
-          expect(constrained.width / constrained.height).toBeCloseTo(
-            before.width / before.height,
-          );
+        await page.keyboard.down('Shift');
+        await page.mouse.move(x + 1, y);
+        const constrained = await readBounds();
+        expect(constrained.width / constrained.height).toBeCloseTo(
+          before.width / before.height,
+        );
 
-          await page.keyboard.up('Shift');
-          await page.mouse.move(x, y);
-          expect(await readBounds()).toEqual(free);
+        await page.keyboard.up('Shift');
+        await page.mouse.move(x, y);
+        expect(await readBounds()).toEqual(free);
 
-          await page.keyboard.down('Shift');
-          await page.mouse.move(x + 1, y);
-          expect(await readBounds()).toEqual(constrained);
-        } finally {
-          await waitForRender(page, async () => {
-            await page.mouse.up();
-          });
-          await page.keyboard.up('Shift');
-        }
+        await page.keyboard.down('Shift');
+        await page.mouse.move(x + 1, y);
+        expect(await readBounds()).toEqual(constrained);
+        await finishDrag();
         const after = await readBounds();
         expect(after.width / after.height).toBeCloseTo(
           before.width / before.height,
@@ -176,9 +172,14 @@ test.describe('Image files', () => {
         for (const key of ['x', 'y', 'width', 'height'] as const) {
           expect(redone[key]).toBeCloseTo(after[key], 10);
         }
-      } finally {
-        await CommonTopRightToolbar(page).resetZoom();
+      } catch (error) {
+        // A failed assertion or render wait must not leave input held.
+        await page.mouse.up().catch(() => undefined);
+        await page.keyboard.up('Shift').catch(() => undefined);
+        await resetZoomLevelToDefault(page).catch(() => undefined);
+        throw error;
       }
+      await resetZoomLevelToDefault(page);
     });
   }
 
@@ -1029,10 +1030,11 @@ test.describe('Image files', () => {
     await clickInTheMiddleOfTheCanvas(page);
     await takeEditorScreenshot(page);
 
+    // Keep both vertical drag endpoints away from the canvas auto-pan zone.
     const resizeHandles = [
       { locator: image.rightMiddleHandle, moveX: 300, moveY: 0 },
-      { locator: image.topMiddleHandle, moveX: 0, moveY: -200 },
-      { locator: image.bottomLeftHandle, moveX: -200, moveY: 200 },
+      { locator: image.topMiddleHandle, moveX: 0, moveY: -180 },
+      { locator: image.bottomLeftHandle, moveX: -200, moveY: 180 },
     ];
 
     for (const handle of resizeHandles) {

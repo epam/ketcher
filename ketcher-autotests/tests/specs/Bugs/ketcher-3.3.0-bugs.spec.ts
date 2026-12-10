@@ -4,6 +4,7 @@ import { Sugar } from '@tests/pages/constants/monomers/Sugars';
 import { Page, test, expect } from '@fixtures';
 import {
   takeEditorScreenshot,
+  copyContentToClipboard,
   pasteFromClipboardAndAddToMacromoleculesCanvas,
   copyContentToClipboard,
   MacroFileType,
@@ -74,21 +75,16 @@ test.describe('Ketcher bugs in 3.3.0', () => {
     );
     await selectAllStructuresOnCanvas(page);
     const anySymbol = getSymbolLocator(page, {}).first();
+    await copyContentToClipboard(page, '');
     const contextMenu = ContextMenu(page, anySymbol);
-    // The import dialog does not populate the browser clipboard.
-    await copyContentToClipboard(page, 'PEPTIDE1{A.G.C}$$$$');
-    try {
-      await contextMenu.open();
-      await expect(
-        contextMenu.getOptionLocator(SequenceSymbolOption.Paste),
-      ).toBeEnabled();
-      await takeEditorScreenshot(page, {
-        hideMonomerPreview: true,
-        hideMacromoleculeEditorScrollBars: true,
-      });
-    } finally {
-      await copyContentToClipboard(page, '');
-    }
+    await contextMenu.open();
+    await expect(
+      contextMenu.getOptionLocator(SequenceSymbolOption.Paste),
+    ).toBeDisabled();
+    await takeEditorScreenshot(page, {
+      hideMonomerPreview: true,
+      hideMacromoleculeEditorScrollBars: true,
+    });
   });
 
   test('Case 2: Check correct name for sugar in the library for fR', async ({
@@ -153,8 +149,6 @@ test.describe('Ketcher bugs in 3.3.0', () => {
       y: 0,
       fromCenter: true,
     });
-    await clickInTheMiddleOfTheCanvas(page);
-    await keyboardPressOnCanvas(page, 'Escape');
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,

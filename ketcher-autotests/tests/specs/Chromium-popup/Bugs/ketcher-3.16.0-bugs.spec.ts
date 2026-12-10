@@ -1,8 +1,8 @@
 import { Page, test, expect } from '@fixtures';
 import {
   openFileAndAddToCanvas,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   clickOnCanvas,
   selectRectangleArea,
   getCoordinatesOfTheMiddleOfTheScreen,
@@ -11,7 +11,7 @@ import {
   MacroFileType,
   MonomerType,
   selectAllStructuresOnCanvas,
-  deleteByKeyboard,
+  deleteByKeyboardOnCanvas,
 } from '@utils';
 import { IndigoFunctionsToolbar } from '@tests/pages/molecules/IndigoFunctionsToolbar';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
@@ -57,8 +57,8 @@ test('Case 1: Copy/Paste action causes exception in log if done reasonably fast 
   );
   const { x, y } = await getCoordinatesOfTheMiddleOfTheScreen(page);
   await selectRectangleArea(page, x - 250, y - 210, x + 100, y + 110);
-  await copyToClipboardByKeyboard(page);
-  await pasteFromClipboardByKeyboard(page);
+  await copyFromCanvasToClipboardByKeyboard(page);
+  await pasteFromClipboardToCanvasByKeyboard(page);
   await clickOnCanvas(page, 0, 100, { from: 'pageCenter' });
   const relevantErrors = pageErrors.errors.filter((message) =>
     message.includes('No valid data on clipboard'),
@@ -181,8 +181,8 @@ test('Case 6: Copy/Cut/Paste operations works inconsistently with S-Groups (abbr
   await expandMonomer(page, getAbbreviationLocator(page, { name: 'D' }));
   await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
-  await copyToClipboardByKeyboard(page);
-  await pasteFromClipboardByKeyboard(page);
+  await copyFromCanvasToClipboardByKeyboard(page);
+  await pasteFromClipboardToCanvasByKeyboard(page);
   await clickOnCanvas(page, 100, 0, { from: 'pageCenter' });
   await takeEditorScreenshot(page);
 });
@@ -424,7 +424,7 @@ test('Case 13: Undo of delete of micromolecule connected to monomer creates unde
   await expect(carbonAtoms).toHaveCount(6);
   await selectRectangleArea(page, 630, 540, 400, 300); //structure is selected by coordinates since selecting atoms and bonds leaves hidden atoms on canvas - should be changed if possible
   await takeEditorScreenshot(page);
-  await deleteByKeyboard(page);
+  await deleteByKeyboardOnCanvas(page);
   await expect(carbonAtoms).toHaveCount(0);
   await CommonTopLeftToolbar(page).undo();
   await expect(carbonAtoms).toHaveCount(6);

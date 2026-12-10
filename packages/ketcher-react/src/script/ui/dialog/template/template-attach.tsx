@@ -267,6 +267,11 @@ class Attach extends Component<AttachProps> {
     ketcher.addEditor(this.oldKetcherEditor);
   }
 
+  handleEditorInit = (editor: Editor) => {
+    // Auto-zoom and center the structure in the template editor
+    editor.centerViewportAccordingToStruct();
+  };
+
   onResult() {
     const { name, atomid, bondid } = this.props;
     return name &&
@@ -341,6 +346,7 @@ class Attach extends Component<AttachProps> {
                 ketcherId={this.props.ketcherId}
                 struct={struct}
                 onAttachEdit={onAttachEdit}
+                onInit={this.handleEditorInit}
                 tool="attach"
                 toolOpts={{ atomid, bondid }}
                 options={options}

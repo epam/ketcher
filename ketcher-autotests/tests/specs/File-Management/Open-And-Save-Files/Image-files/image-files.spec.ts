@@ -933,7 +933,7 @@ test.describe('Image files', () => {
       await page.mouse.down();
       await waitForRender(page, async () => {
         await page.mouse.move(startX + handle.moveX, startY + handle.moveY, {
-          steps: 10,
+          steps: 15,
         });
         await page.mouse.up();
       });

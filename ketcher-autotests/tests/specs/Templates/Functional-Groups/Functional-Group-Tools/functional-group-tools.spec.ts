@@ -710,18 +710,7 @@ test.describe('Templates - Functional Group Tools3', () => {
       await clickInTheMiddleOfTheCanvas(page, 'right');
       await expect(contextMenu.contextMenuBody).toBeVisible();
       await expect(preview.window).toBeVisible();
-      // Capture the menu without the transient preview while preserving hover.
-      const previewStyle = await page.addStyleTag({
-        content:
-          'div:has(> [data-testid="monomer-preview-micro"]) { visibility: hidden; }',
-      });
-      try {
-        await takeEditorScreenshot(page);
-      } finally {
-        await previewStyle.evaluate((element) => {
-          element.parentNode?.removeChild(element);
-        });
-      }
+      await takeEditorScreenshot(page);
     };
 
     await BottomToolbar(page).structureLibrary();

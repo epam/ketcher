@@ -910,11 +910,10 @@ test.describe('Image files', () => {
     await clickInTheMiddleOfTheCanvas(page);
     await takeEditorScreenshot(page);
 
-    // Keep the drag endpoints outside the canvas auto-pan area.
     const resizeHandles = [
       { locator: image.rightMiddleHandle, moveX: 300, moveY: 0 },
-      { locator: image.topMiddleHandle, moveX: 0, moveY: -175 },
-      { locator: image.bottomLeftHandle, moveX: -200, moveY: 175 },
+      { locator: image.topMiddleHandle, moveX: 0, moveY: -200 },
+      { locator: image.bottomLeftHandle, moveX: -200, moveY: 200 },
     ];
 
     for (const handle of resizeHandles) {

@@ -86,7 +86,6 @@ describe('BaseMode.onCopyAs', () => {
       drawingEntitiesManager: {
         selectedEntities,
         filterSelection: vi.fn(() => ({})),
-        hasMonomers: false,
       },
       events: { openErrorModal: { dispatch: openErrorModalDispatch } },
     });
@@ -117,14 +116,19 @@ describe('BaseMode.onCopyAs', () => {
   });
 
   it('converts the selection to MOL V3000 with Indigo and copies it', async () => {
-    convert.mockResolvedValue({ struct: 'MOL_STRING' });
+    convert.mockResolvedValue({
+      struct: 'MOL_STRING',
+    });
 
     await new TestMode().onCopyAs('mol');
 
     expect(convert).toHaveBeenCalledWith(
-      { struct: 'KET_STRING', output_format: ChemicalMimeType.Mol },
+      {
+        struct: 'KET_STRING',
+        input_format: ChemicalMimeType.KET,
+        output_format: ChemicalMimeType.Mol,
+      },
       { 'molfile-saving-mode': '3000' },
-      { skipMonomerLibraryTransfer: true },
     );
     expect(writeText).toHaveBeenCalledWith('MOL_STRING');
   });

@@ -30,7 +30,6 @@ import {
   type CleanData,
   type CleanResult,
   type ConvertData,
-  type ConvertContext,
   type ConvertResult,
   type DearomatizeData,
   type DearomatizeResult,
@@ -47,6 +46,7 @@ import {
   type RecognizeResult,
   type StructService,
   type StructServiceOptions,
+  isMonomerLibraryNeeded,
 } from 'domain/services';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { KetcherLogger, normalizeError } from 'utilities';
@@ -173,9 +173,9 @@ function indigoCall<TData extends object, TResult>(
       ...(data as unknown as Record<string, unknown>),
     };
     body.options = {
-      ...((body.options as Record<string, unknown>) ?? {}),
-      ...(defaultOptions ?? {}),
-      ...(options ?? {}),
+      ...(body.options as Record<string, unknown>),
+      ...defaultOptions,
+      ...options,
     };
     return request<TResult>(
       method,
@@ -298,18 +298,18 @@ export class RemoteStructService implements StructService {
   async convert(
     data: ConvertData,
     options?: StructServiceOptions,
-    context?: ConvertContext,
   ): Promise<ConvertResult> {
-    let monomerLibrary: string | undefined;
-    if (!context?.skipMonomerLibraryTransfer) {
+    const needsMonomerLibrary = isMonomerLibraryNeeded(data);
+    if (needsMonomerLibrary) {
       // Without this, the server gets no monomer library if macromolecules mode was never opened.
       await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
-      monomerLibrary = JSON.stringify(
-        provideEditorInstance()?.monomersLibraryParsedJson,
-      );
     }
+
+    const monomerLibrary = needsMonomerLibrary
+      ? JSON.stringify(provideEditorInstance()?.monomersLibraryParsedJson)
+      : undefined;
     const expandedOptions = {
-      ...(monomerLibrary !== undefined && { monomerLibrary }),
+      monomerLibrary,
       ...this.getStandardServerOptions(options),
       'bond-length-unit': options?.['bond-length-unit'],
       'bond-length': options?.['bond-length'],

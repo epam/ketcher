@@ -4,6 +4,7 @@ import { Sugar } from '@tests/pages/constants/monomers/Sugars';
 import { Page, test, expect } from '@fixtures';
 import {
   takeEditorScreenshot,
+  copyContentToClipboard,
   pasteFromClipboardAndAddToMacromoleculesCanvas,
   MacroFileType,
   clickInTheMiddleOfTheCanvas,
@@ -73,7 +74,12 @@ test.describe('Ketcher bugs in 3.3.0', () => {
     );
     await selectAllStructuresOnCanvas(page);
     const anySymbol = getSymbolLocator(page, {}).first();
-    await ContextMenu(page, anySymbol).open();
+    await copyContentToClipboard(page, '');
+    const contextMenu = ContextMenu(page, anySymbol);
+    await contextMenu.open();
+    await expect(
+      contextMenu.getOptionLocator(SequenceSymbolOption.Paste),
+    ).toBeDisabled();
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
@@ -142,8 +148,6 @@ test.describe('Ketcher bugs in 3.3.0', () => {
       y: 0,
       fromCenter: true,
     });
-    await clickInTheMiddleOfTheCanvas(page);
-    await keyboardPressOnCanvas(page, 'Escape');
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,

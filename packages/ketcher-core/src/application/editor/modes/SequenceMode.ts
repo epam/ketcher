@@ -19,6 +19,7 @@ import { Command } from 'domain/entities/Command';
 import {
   AmbiguousMonomer,
   BaseMonomer,
+  Chem,
   LinkerSequenceNode,
   Phosphate,
   RNABase,
@@ -176,13 +177,16 @@ export class SequenceMode extends BaseMode {
   private _isEditInRNABuilderMode = false;
   private _isAntisenseEditMode = false;
   private _isSyncEditMode = true;
-  private isFirstInit = true;
+  // Only true when constructed without a previous mode, i.e. the very first mode
+  // the editor is initialized with, not when switching from another mode.
+  private isFirstInit: boolean;
   private selectionStarted = false;
   private selectionStartCaretPosition = -1;
   private mousemoveCounter = 0;
 
   constructor(previousMode?: LayoutMode) {
     super('sequence-layout-mode', previousMode);
+    this.isFirstInit = previousMode === undefined;
   }
 
   private async getSequenceForClipboard(
@@ -908,12 +912,14 @@ export class SequenceMode extends BaseMode {
   ) {
     const editor = provideEditorInstance();
     const modelChanges = new Command();
+    const nextNodeInChain =
+      nextNodeToConnect instanceof BackBoneSequenceNode
+        ? nextNodeToConnect.secondConnectedNode
+        : nextNodeToConnect;
     const creationResult =
-      nextNodeToConnect instanceof Nucleotide ||
-      nextNodeToConnect instanceof Nucleoside ||
-      (nextNodeToConnect instanceof BackBoneSequenceNode &&
-        (nextNodeToConnect.secondConnectedNode instanceof Nucleotide ||
-          nextNodeToConnect.secondConnectedNode instanceof Nucleoside))
+      nextNodeInChain instanceof Nucleotide ||
+      nextNodeInChain instanceof Nucleoside ||
+      nextNodeInChain?.monomer instanceof Chem
         ? Nucleotide.createOnCanvas(
             enteredSymbol,
             newNodePosition,
@@ -942,9 +948,7 @@ export class SequenceMode extends BaseMode {
     modelChanges.merge(
       this.insertNewSequenceFragment(
         nodeToAdd,
-        nextNodeToConnect instanceof BackBoneSequenceNode
-          ? nextNodeToConnect.secondConnectedNode
-          : nextNodeToConnect,
+        nextNodeInChain,
         previousNodeToConnect instanceof BackBoneSequenceNode
           ? previousNodeToConnect.firstConnectedNode
           : previousNodeToConnect,

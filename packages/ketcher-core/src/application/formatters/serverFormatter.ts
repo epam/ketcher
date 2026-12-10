@@ -22,6 +22,7 @@ import type {
   StructService,
   StructServiceOptions,
 } from 'domain/services';
+import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { type StructFormatter, SupportedFormat } from './structFormatter.types';
 
 import type { KetSerializer } from 'domain/serializers/ket/ketSerializer';
@@ -70,20 +71,14 @@ export class ServerFormatter implements StructFormatter {
         struct,
         drawingEntitiesManager,
       );
-      const convertData = {
-        struct: stringifiedStruct,
-        output_format: formatProperties.mime,
-      };
-      const convertOptions = {
-        ...this.#options,
-        ...formatProperties.options,
-      };
-      const convertResult =
-        this.#format === SupportedFormat.molV3000 && drawingEntitiesManager
-          ? await this.#structService.convert(convertData, convertOptions, {
-              skipMonomerLibraryTransfer: !drawingEntitiesManager.hasMonomers,
-            })
-          : await this.#structService.convert(convertData, convertOptions);
+      const convertResult = await this.#structService.convert(
+        {
+          struct: stringifiedStruct,
+          input_format: ChemicalMimeType.KET,
+          output_format: formatProperties.mime,
+        },
+        { ...this.#options, ...formatProperties.options },
+      );
 
       return convertResult.struct;
     } catch (error: unknown) {

@@ -1,100 +1,66 @@
-import { provideEditorInstance } from 'application/editor/editorSingleton';
-import type { Mock } from 'vitest';
-import { ChemicalMimeType } from 'domain/services/struct/structService.types';
+import { ChemicalMimeType } from 'domain/services';
 import { RemoteStructService } from '../remoteStructService';
 
-vi.mock('application/editor/editorSingleton', () => ({
-  provideEditorInstance: vi.fn(),
+const { fakeEditor } = vi.hoisted(() => ({
+  fakeEditor: {
+    ensureDefaultMonomersLibraryLoaded: vi.fn(async () => undefined),
+    monomersLibraryParsedJson: { monomer: true },
+  },
 }));
 
-describe('RemoteStructService.convert monomer library', () => {
-  const originalFetch = global.fetch;
-  const fetchMock = vi.fn();
-  const ensureDefaultMonomersLibraryLoaded = vi.fn();
+vi.mock('application/editor/editorSingleton', () => ({
+  provideEditorInstance: () => fakeEditor,
+}));
 
-  beforeEach(() => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: vi.fn().mockResolvedValue({ struct: 'converted' }),
-    });
+describe('RemoteStructService convert()', () => {
+  const originalFetch = global.fetch;
+
+  const convertAndGetRequestOptions = async (
+    data: Parameters<RemoteStructService['convert']>[0],
+  ) => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ struct: '', format: data.output_format }),
+      } as Response),
+    );
     global.fetch = fetchMock as unknown as typeof fetch;
-    (provideEditorInstance as Mock).mockReturnValue({
-      monomersLibraryParsedJson: { monomers: ['library entry'] },
-      ensureDefaultMonomersLibraryLoaded,
-    });
-  });
+    const service = new RemoteStructService('http://127.0.0.1:9321/v2/', {});
+
+    await service.convert(data);
+
+    const init = (fetchMock.mock.calls[0] as unknown[])[1] as RequestInit;
+    const body = JSON.parse(init.body as string);
+    expect(body.input_format).toBe(data.input_format);
+    return body.options;
+  };
 
   afterEach(() => {
     global.fetch = originalFetch;
     vi.clearAllMocks();
   });
 
-  it('skips library transfer only when the caller explicitly requests it', async () => {
-    const service = new RemoteStructService('http://localhost/v2/', {});
-
-    await service.convert(
-      { struct: '{"nodes":[]}', output_format: ChemicalMimeType.Mol },
-      undefined,
-      { skipMonomerLibraryTransfer: true },
-    );
-
-    const [, requestOptions] = fetchMock.mock.calls[0];
-    const requestBody = JSON.parse(requestOptions.body);
-    expect(requestBody.options).not.toHaveProperty('monomerLibrary');
-    expect(ensureDefaultMonomersLibraryLoaded).not.toHaveBeenCalled();
-  });
-
-  it('preserves library transfer by default for other conversions', async () => {
-    const service = new RemoteStructService('http://localhost/v2/', {});
-
-    await service.convert({
-      struct: 'external input',
-      output_format: ChemicalMimeType.KET,
+  it('does not load or send the monomer library for KET to MOL', async () => {
+    const options = await convertAndGetRequestOptions({
+      struct: '{"root":{"nodes":[]}}',
+      input_format: ChemicalMimeType.KET,
+      output_format: ChemicalMimeType.Mol,
     });
 
-    const [, requestOptions] = fetchMock.mock.calls[0];
-    const requestBody = JSON.parse(requestOptions.body);
-    expect(ensureDefaultMonomersLibraryLoaded).toHaveBeenCalledOnce();
-    expect(requestBody.options.monomerLibrary).toBe(
-      JSON.stringify({ monomers: ['library entry'] }),
-    );
+    expect(
+      fakeEditor.ensureDefaultMonomersLibraryLoaded,
+    ).not.toHaveBeenCalled();
+    expect(options).not.toHaveProperty('monomerLibrary');
   });
 
-  it('keeps library transfer enabled when the caller confirms monomers are present', async () => {
-    const service = new RemoteStructService('http://localhost/v2/', {});
-
-    await service.convert(
-      { struct: 'monomer structure', output_format: ChemicalMimeType.Mol },
-      undefined,
-      { skipMonomerLibraryTransfer: false },
-    );
-
-    const [, requestOptions] = fetchMock.mock.calls[0];
-    const requestBody = JSON.parse(requestOptions.body);
-    expect(requestBody.options.monomerLibrary).toBe(
-      JSON.stringify({ monomers: ['library entry'] }),
-    );
-  });
-
-  it('waits for the default library before serializing it', async () => {
-    const editor = {
-      monomersLibraryParsedJson: undefined as
-        { monomers: string[] } | undefined,
-      ensureDefaultMonomersLibraryLoaded: vi.fn(async () => {
-        await Promise.resolve();
-        editor.monomersLibraryParsedJson = { monomers: ['loaded entry'] };
-      }),
-    };
-    (provideEditorInstance as Mock).mockReturnValue(editor);
-
-    await new RemoteStructService('http://localhost/v2/', {}).convert({
-      struct: 'external input',
-      output_format: ChemicalMimeType.KET,
+  it('sends the monomer library when writing HELM', async () => {
+    const options = await convertAndGetRequestOptions({
+      struct: '{"root":{"nodes":[]}}',
+      input_format: ChemicalMimeType.KET,
+      output_format: ChemicalMimeType.HELM,
     });
 
-    const [, requestOptions] = fetchMock.mock.calls[0];
-    expect(JSON.parse(requestOptions.body).options.monomerLibrary).toBe(
-      JSON.stringify({ monomers: ['loaded entry'] }),
-    );
+    expect(fakeEditor.ensureDefaultMonomersLibraryLoaded).toHaveBeenCalled();
+    expect(options.monomerLibrary).toBe('{"monomer":true}');
   });
 });

@@ -52,8 +52,9 @@ export abstract class BaseMode {
   ): void {
     editor.events.layoutModeChange.dispatch(modeName);
     const ModeConstructor = getModeConstructor(modeName);
+    const previousModeName = editor.mode.modeName;
     editor.mode.destroy();
-    editor.setMode(new ModeConstructor());
+    editor.setMode(new ModeConstructor(previousModeName));
     editor.mode.initialize(true, isUndo, false, false, true);
   }
 
@@ -76,11 +77,12 @@ export abstract class BaseMode {
     const editor = provideEditorInstance();
     const ketcher = ketcherProvider.getKetcher(editor.ketcherId);
     const result = await ketcher.structService.convert(
-      { struct: ket, output_format: ChemicalMimeType.Mol },
-      { 'molfile-saving-mode': '3000' },
       {
-        skipMonomerLibraryTransfer: !editor.drawingEntitiesManager.hasMonomers,
+        struct: ket,
+        input_format: ChemicalMimeType.KET,
+        output_format: ChemicalMimeType.Mol,
       },
+      { 'molfile-saving-mode': '3000' },
     );
 
     return result.struct;
@@ -163,7 +165,9 @@ export abstract class BaseMode {
       const hotKeys = initHotKeys(this.keyboardEventHandlers);
       const shortcutKey = keyNorm.lookup(hotKeys, event)?.[0];
 
-      if (shortcutKey && this.keyboardEventHandlers[shortcutKey]) {
+      const shortcutHandler =
+        shortcutKey && this.keyboardEventHandlers[shortcutKey];
+      if (shortcutKey && shortcutHandler) {
         if (shortcutKey === 'start-new-sequence') {
           event.preventDefault();
         }

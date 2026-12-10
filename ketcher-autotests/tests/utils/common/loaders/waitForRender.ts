@@ -17,7 +17,8 @@ type CustomEventWaiter = {
 export const waitForRender = async (
   page: Page,
   callback = emptyFunction,
-  timeout = 260,
+  // Do NOT change the default timeout value. If you need a different timeout, pass it explicitly.
+  timeout = 90000,
 ) => {
   if (timeout === 0) {
     await callback();

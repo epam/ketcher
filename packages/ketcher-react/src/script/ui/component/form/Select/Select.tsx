@@ -67,9 +67,7 @@ const Select = ({
   const { t } = useTranslation('common');
   const currentValue = options?.find((option) => option.value === value);
   const isFullscreen = !!document.fullscreenElement;
-  const portalContainer = isFullscreen
-    ? document.querySelector('#root')
-    : undefined;
+  const portalContainer = isFullscreen ? document.fullscreenElement : undefined;
 
   const handleChange = (event: SelectChangeEvent) => {
     onChange(event.target.value);

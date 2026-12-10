@@ -236,6 +236,7 @@ test.describe('Show attachment points in the attributes panel when defining pres
     await expect(dialog.attachmentPointControlGroups).toHaveCount(1);
 
     await eraseBond(2);
+    await eraseBond(5);
 
     await expect(dialog.r1ControlGroup).toBeVisible();
     await expect(dialog.r2ControlGroup).toBeVisible();
@@ -267,6 +268,7 @@ test.describe('Show attachment points in the attributes panel when defining pres
 
     await presetSection.openTab(NucleotidePresetTab.Preset);
     await eraseBond(2);
+    await eraseBond(5);
     await expect(dialog.attachmentPointControlGroups).toHaveCount(3);
 
     await drawBondBetweenAtoms(1, 3);
@@ -395,6 +397,7 @@ test.describe('Show attachment points in the attributes panel when defining pres
     await expect(dialog.attachmentPointControlGroups).toHaveCount(1);
 
     await eraseBond(2);
+    await eraseBond(5);
     await expect(dialog.attachmentPointControlGroups).toHaveCount(3);
 
     await drawBondBetweenAtoms(1, 3);

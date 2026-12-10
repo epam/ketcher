@@ -493,19 +493,13 @@ Object.values(monomers).forEach((leftMonomer) => {
         MacroBondTool.Hydrogen,
       );
 
-      try {
-        await errorTooltip.waitForBecomeVisible(10000);
-        expect(await errorTooltip.message.textContent()).toContain(
-          'Unable to establish a hydrogen bond between two monomers connected with a single bond',
-        );
+      await expect(errorTooltip.message).toContainText(
+        'Unable to establish a hydrogen bond between two monomers connected with a single bond',
+        { timeout: 10000 },
+      );
 
-        if (await errorTooltip.isVisible()) {
-          await errorTooltip.close();
-          await errorTooltip.waitForBecomeHidden();
-        }
-      } catch {
-        // Notification did not appear for this monomer pair; known issue #5934
-      }
+      // Let this timer finish so it cannot dismiss the next identical toast.
+      await errorTooltip.waitForBecomeHidden();
     });
   });
 });

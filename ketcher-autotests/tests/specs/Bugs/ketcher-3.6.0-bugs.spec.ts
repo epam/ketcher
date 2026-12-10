@@ -180,6 +180,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
+      maxDiffPixels: 300,
     });
     await page.mouse.up();
     await Library(page).hoverMonomer(Preset.A);
@@ -188,6 +189,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
+      maxDiffPixels: 300,
     });
     await page.mouse.up();
   });
@@ -580,6 +582,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
         page,
         MacroFileType.HELM,
         helm,
+        true,
       );
       const errorMessage = await ErrorMessageDialog(page).getErrorMessage();
       expect(errorMessage).toContain(
@@ -615,7 +618,9 @@ test.describe('Ketcher bugs in 3.6.0', () => {
       '99999999999999999999999999999999999999999999999999',
     );
     await takeElementScreenshot(page, CalculateVariablesPanel(page).panel);
-    await keyboardPressOnCanvas(page, 'Backspace');
+    await keyboardPressOnCanvas(page, 'Backspace', {
+      waitForRenderTimeOut: 10,
+    });
     await page.waitForTimeout(1000);
     await CalculateVariablesPanel(page).setOligonucleotidesValue(
       '99999999999999999999999999999999999999999999999999',

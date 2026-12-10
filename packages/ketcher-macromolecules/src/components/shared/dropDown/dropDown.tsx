@@ -119,9 +119,7 @@ export const DropDown = ({
   const [expanded, setExpanded] = useState(false);
 
   const isFullscreen = !!document.fullscreenElement;
-  const portalContainer = isFullscreen
-    ? document.querySelector('#root')
-    : undefined;
+  const portalContainer = isFullscreen ? document.fullscreenElement : undefined;
 
   const renderLabelById = (value: unknown) => {
     const selectedOption = options.find(

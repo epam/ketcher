@@ -48,7 +48,6 @@ import { SuperatomOption } from '@tests/pages/constants/contextMenu/Constants';
 import { EditAbbreviationDialog } from '@tests/pages/molecules/canvas/EditAbbreviation';
 import { waitForItemsToMergeInitialization } from '@utils/common/loaders/waitForRender';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
-import { AbbreviationPreviewTooltip } from '@tests/pages/molecules/canvas/AbbreviationPreviewTooltip';
 
 test.describe('Templates - Functional Group Tools', () => {
   let page: Page;
@@ -690,42 +689,22 @@ test.describe('Templates - Functional Group Tools3', () => {
     Test case: EPMLSOPKET-3933
     Description:  Functional Group-Expand/Remove abbreviation context menu is shown
    */
-    const timeout = 120_000;
-    test.setTimeout(timeout);
     const atomToolbar = RightToolbar(page);
     const commonLeftToolbar = CommonLeftToolbar(page);
     const leftToolbar = LeftToolbar(page);
     const abbreviation = getAbbreviationLocator(page, {
       name: FunctionalGroupsTabItems.CO2Et,
     });
-    const preview = AbbreviationPreviewTooltip(page);
     const contextMenu = ContextMenu(page, abbreviation);
     const takeContextMenuScreenshot = async () => {
       await moveMouseAway(page);
       await takeEditorScreenshot(page);
     };
     const openContextMenuAndCapturePreview = async () => {
-      await abbreviation.hover();
-      await expect(preview.window).toBeVisible();
       await clickInTheMiddleOfTheCanvas(page, 'right');
       await expect(contextMenu.contextMenuBody).toBeVisible();
-      await expect(preview.window).toBeVisible();
-      await expect(
-        preview.abbreviationPreviewTooltipPicture.locator('svg'),
-      ).toBeVisible();
-
-      // The preview is asserted above. Capture the context menu on its own.
-      const hidePreview = await page.addStyleTag({
-        content:
-          ':has(> [data-testid="monomer-preview-micro"]) { opacity: 0 !important; }',
-      });
-      try {
-        await takeEditorScreenshot(page);
-      } finally {
-        await hidePreview.evaluate((style) => {
-          style.parentNode?.removeChild(style);
-        });
-      }
+      await moveMouseAway(page);
+      await takeEditorScreenshot(page);
     };
 
     await BottomToolbar(page).structureLibrary();

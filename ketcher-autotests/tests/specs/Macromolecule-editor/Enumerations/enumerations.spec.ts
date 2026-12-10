@@ -165,7 +165,7 @@ test.describe('Enumerations', () => {
     */
     await openFileAndAddToCanvasMacro(page, 'Molfiles-V3000/modified-rna.mol');
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await getMonomerLocator(page, Sugar._25R).click();
     await takeEditorScreenshot(page);
   });
@@ -180,7 +180,7 @@ test.describe('Enumerations', () => {
     */
     await openFileAndAddToCanvasMacro(page, 'Molfiles-V3000/modified-rna.mol');
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await getMonomerLocator(page, Sugar._3A6).click();
     await takeEditorScreenshot(page);
   });
@@ -198,7 +198,7 @@ test.describe('Enumerations', () => {
       'Molfiles-V3000/rna-modified-sugars.mol',
     );
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeOut: 0 });
     await getMonomerLocator(page, Sugar._5A6).click();
     await takeEditorScreenshot(page);
   });

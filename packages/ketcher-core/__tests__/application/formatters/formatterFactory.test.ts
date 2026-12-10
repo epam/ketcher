@@ -6,6 +6,7 @@ import {
 import { FormatterFactory } from 'application/formatters/formatterFactory';
 import { SupportedFormat } from 'application/formatters/structFormatter.types';
 import { Atom, Struct, Vec2 } from 'domain/entities';
+import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
 import type { StructService } from 'domain/services';
 
 function createStruct(atomCount: number): Struct {
@@ -28,6 +29,21 @@ function createStructServiceMock() {
 }
 
 const EMPTY_KET = JSON.stringify({ root: { nodes: [] } });
+
+const KET_WITH_DATA_SGROUP = JSON.stringify({
+  root: { nodes: [{ $ref: 'mol0' }] },
+  mol0: {
+    type: 'molecule',
+    atoms: [
+      { label: 'C', location: [1, 2, 0] },
+      { label: 'C', location: [2, 2, 0] },
+    ],
+    bonds: [{ type: 1, atoms: [0, 1] }],
+    sgroups: [
+      { type: 'DAT', atoms: [0, 1], fieldName: 'name', fieldData: 'value' },
+    ],
+  },
+});
 
 const MOLFILE = [
   '',
@@ -107,6 +123,30 @@ describe('FormatterFactory: MDL Molfile V2000', () => {
       'molfile-saving-mode': 'auto',
     });
   });
+
+  it.each([
+    [SupportedFormat.mol, { x: 5, y: 3 }],
+    [SupportedFormat.molV3000, {}],
+  ])(
+    'sends the label position of a data S-group only for %s',
+    async (format, sentPosition) => {
+      const { convert, structService } = createStructServiceMock();
+      const struct = new KetSerializer().deserialize(KET_WITH_DATA_SGROUP);
+      const [sgroup] = [...struct.sgroups.values()];
+      sgroup.pp = new Vec2(5, -3);
+
+      const formatter = new FormatterFactory(structService).create(
+        format,
+        {},
+        struct,
+      );
+      await formatter.getStringFromStructureAsync(struct);
+
+      const { x, y } = JSON.parse(convert.mock.calls[0][0].struct).mol0
+        .sgroups[0];
+      expect({ x, y }).toEqual(sentPosition);
+    },
+  );
 
   it('loads a molfile through the structure service', async () => {
     const { convert, structService } = createStructServiceMock();

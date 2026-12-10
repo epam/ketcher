@@ -29,7 +29,10 @@ import type { Point } from 'domain/entities/vec2';
 import { arrowToKet, plusToKet } from './toKet/rxnToKet';
 import type { Serializer } from '../serializers.types';
 import { headerToKet } from './toKet/headerToKet';
-import { moleculeToKet } from './toKet/moleculeToKet';
+import {
+  type MoleculeToKetOptions,
+  moleculeToKet,
+} from './toKet/moleculeToKet';
 import { moleculeToStruct } from './fromKet/moleculeToStruct';
 import { prepareStructForKet } from './toKet/prepare';
 import { rgroupToKet } from './toKet/rgroupToKet';
@@ -227,6 +230,12 @@ function parseNode(node: KetMicromoleculeDefinition, struct: Struct) {
 export class KetSerializer implements Serializer<Struct> {
   private static _monomerFactory: MonomerFactoryFunction | undefined;
 
+  private readonly moleculeToKetOptions?: MoleculeToKetOptions;
+
+  constructor(moleculeToKetOptions?: MoleculeToKetOptions) {
+    this.moleculeToKetOptions = moleculeToKetOptions;
+  }
+
   public static setMonomerFactory(factory: MonomerFactoryFunction): void {
     KetSerializer._monomerFactory = factory;
   }
@@ -332,7 +341,11 @@ export class KetSerializer implements Serializer<Struct> {
           if (!item.fragment) break;
           const moleculeKey = `mol${moleculeId}`;
           result.root.nodes.push({ $ref: moleculeKey });
-          result[moleculeKey] = moleculeToKet(item.fragment, monomer);
+          result[moleculeKey] = moleculeToKet(
+            item.fragment,
+            monomer,
+            this.moleculeToKetOptions,
+          );
           item.sourceAtomIdMap?.forEach((moleculeAtomId, ketStructAtomId) => {
             const originalAtomId =
               ketStructAtomIdToOriginalAtomIdMap.get(ketStructAtomId) ??
@@ -349,7 +362,11 @@ export class KetSerializer implements Serializer<Struct> {
           if (!item.fragment) break;
           const { rgnumber } = item.data as { rgnumber: number };
           result.root.nodes.push({ $ref: `rg${rgnumber}` });
-          result[`rg${rgnumber}`] = rgroupToKet(item.fragment, item.data);
+          result[`rg${rgnumber}`] = rgroupToKet(
+            item.fragment,
+            item.data,
+            this.moleculeToKetOptions,
+          );
           break;
         }
         case 'plus': {

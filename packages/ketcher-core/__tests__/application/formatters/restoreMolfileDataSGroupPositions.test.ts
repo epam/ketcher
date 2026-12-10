@@ -39,9 +39,11 @@ describe('restoreMolfileDataSGroupPositions', () => {
     expect(position?.y).toBe(-3);
   });
 
-  it('counts a relative position from the centre of the atoms', () => {
+  it('counts a relative position of the molfile from the centre of the atoms', () => {
+    // The molfile has 0.5, 0.25. Indigo counts it from the first atom and
+    // gives it from the centre, which is 0.5 to the right of that atom.
     const [position] = labelPositions(
-      ketFromIndigo(dataSGroup({ x: 0.5, y: 0.25, placement: false })),
+      ketFromIndigo(dataSGroup({ x: 0, y: 0.25, placement: false })),
     );
 
     expect(position?.x).toBe(2);

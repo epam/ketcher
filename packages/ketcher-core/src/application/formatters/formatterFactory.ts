@@ -69,9 +69,16 @@ export class FormatterFactory {
         // hold it, auto mode makes Indigo write V3000
         const isOversized =
           struct !== undefined && isMolfileV2000LimitExceeded(struct);
+        // Indigo writes the label position of a data S-group to the molfile
+        // only when the KET has it
+        // and it gives an attachment point without a leaving atom the leaving
+        // atom of the point before it, so those points go first
         formatter = new ServerFormatter(
           this.#structService,
-          new KetSerializer(),
+          new KetSerializer({
+            dataSGroupLabelPositions: true,
+            attachmentPointsWithoutLeavingAtomFirst: true,
+          }),
           isOversized ? SupportedFormat.molAuto : format,
           structServiceOptions,
         );

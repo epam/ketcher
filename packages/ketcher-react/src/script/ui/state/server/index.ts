@@ -280,7 +280,7 @@ export async function serverCall<T>(
     resetStereoFlagsPosition(currentStruct);
   }
 
-  const ketSerializer = new KetSerializer();
+  const ketSerializer = new KetSerializer({ rgroupMembersAsFragments: false });
 
   const serializedStruct = ketSerializer.serialize(currentStruct, undefined, {
     ...selection,

@@ -14,9 +14,8 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { SGroup } from 'domain/entities/sgroup';
 import type { Struct } from 'domain/entities/struct';
-import { Vec2 } from 'domain/entities/vec2';
+import { dataSGroupLabelPositionFromKet } from 'domain/serializers/ket/dataSGroupLabelPosition';
 
 interface KetSGroup {
   type?: string;
@@ -44,9 +43,9 @@ function collectSGroups(ket: string): KetSGroup[] | undefined {
 
 /**
  * A V2000 molfile gives the position of a data S-group label. Indigo passes it
- * on in KET as "x" and "y" (y axis up), which the KET reader does not take, so
- * the label would be drawn at a calculated place. When the file has no
- * position Indigo writes 0, 0, and the calculated place is kept.
+ * on in KET as "x" and "y", which the KET reader does not take, so the label
+ * would be drawn at a calculated place. When the file has no position Indigo
+ * writes 0, 0, and the calculated place is kept.
  */
 export function restoreMolfileDataSGroupPositions(
   struct: Struct,
@@ -71,11 +70,12 @@ export function restoreMolfileDataSGroupPositions(
     ) {
       return;
     }
-    const position = new Vec2(source.x, -source.y);
-    // A relative position is counted from the centre of the group's atoms.
-    sgroup.pp =
-      source.placement === false
-        ? position.add(SGroup.getMassCentre(struct, sgroup.atoms))
-        : position;
+    sgroup.pp = dataSGroupLabelPositionFromKet(
+      struct,
+      sgroup,
+      source.x,
+      source.y,
+      source.placement !== false,
+    );
   });
 }

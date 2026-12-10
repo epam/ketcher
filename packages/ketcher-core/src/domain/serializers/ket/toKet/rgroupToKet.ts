@@ -16,16 +16,20 @@
 
 import type { Struct } from 'domain/entities/struct';
 import { ifDef } from 'utilities';
-import { moleculeToKet } from './moleculeToKet';
+import { type MoleculeToKetOptions, moleculeToKet } from './moleculeToKet';
 
-export function rgroupToKet(struct: Struct, data) {
+export function rgroupToKet(
+  struct: Struct,
+  data,
+  options?: MoleculeToKetOptions,
+) {
   const rlogic = rgroupLogicToKet(data.rgnumber, data.rgroup);
   const fragmentIds = [...struct.frags.keys()];
 
-  if (fragmentIds.length < 2) {
+  if (options?.rgroupMembersAsFragments === false || fragmentIds.length < 2) {
     return {
       rlogic,
-      ...moleculeToKet(struct),
+      ...moleculeToKet(struct, undefined, options),
       type: 'rgroup',
     };
   }
@@ -38,13 +42,15 @@ export function rgroupToKet(struct: Struct, data) {
     sgroups: _sgroups,
     type: _type,
     ...rest
-  } = moleculeToKet(struct);
+  } = moleculeToKet(struct, undefined, options);
 
   return {
     rlogic,
     fragments: fragmentIds.map((fragmentId) => {
       const { atoms, bonds, sgroups } = moleculeToKet(
         struct.clone(struct.getFragmentIds(fragmentId)),
+        undefined,
+        options,
       );
       return {
         atoms,

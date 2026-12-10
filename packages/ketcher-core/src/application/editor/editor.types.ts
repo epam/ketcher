@@ -105,6 +105,7 @@ export interface RotateController {
 }
 
 export interface Editor {
+  centerViewportAccordingToStruct(): unknown;
   isDitrty: () => boolean;
   setOrigin: () => void;
   struct: (

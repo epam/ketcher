@@ -76,6 +76,7 @@ jobs:
       # kept, because in a public repository a job log and an artifact are
       # both public.
       - name: Review the pull request
+        id: review
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -92,9 +93,11 @@ jobs:
       # after an error. A job that GitHub cancels or times out runs no code of
       # the hub at all, so the label would stay on and the next round would
       # need it taken off by hand. A label that is already gone is not an
-      # error here.
+      # error here. A round in which no model run gave a result keeps the
+      # label on purpose, so the pull request shows that its review is still
+      # due: the hub then sets the keep-labels output, and this step skips.
       - name: Take the review labels off
-        if: always()
+        if: always() && steps.review.outputs.keep-labels != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-

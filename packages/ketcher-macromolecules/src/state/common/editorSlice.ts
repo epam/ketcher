@@ -336,9 +336,9 @@ export const selectSelectedMenuGroupItemsState = (state: RootState) =>
 
 export const selectSelectedMenuGroupItem =
   (groupItemName: string | undefined) => (state: RootState) => {
-    return !groupItemName
-      ? undefined
-      : state.editor.selectedMenuGroupItems[groupItemName];
+    return groupItemName
+      ? state.editor.selectedMenuGroupItems[groupItemName]
+      : undefined;
   };
 
 export const selectLastSelectedSelectionMenuItem = (state): string => {

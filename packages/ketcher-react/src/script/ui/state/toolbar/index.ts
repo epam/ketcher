@@ -144,7 +144,7 @@ function addFreqAtom(
 ): Pick<ToolbarState, 'freqAtoms'> &
   Partial<Pick<ToolbarState, 'currentAtom'>> {
   label = capitalize(label);
-  if (basicAtoms.indexOf(label) > -1 || freqAtoms.indexOf(label) !== -1)
+  if (basicAtoms.includes(label) || freqAtoms.includes(label))
     return { freqAtoms };
 
   freqAtoms[index] = label;

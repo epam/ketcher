@@ -25,7 +25,7 @@ export const CommonLeftToolbar = (page: Page) => {
       .getByTestId('hand')
       .filter({ has: page.locator(':visible') }),
     areaSelectionDropdownButton: page
-      .getByTestId('select-rectangle')
+      .getByTestId('select-drop-down-button')
       .filter({ has: page.locator(':visible') }),
     areaSelectionDropdownExpandButton: page
       .getByTestId('select-drop-down-button')
@@ -47,7 +47,7 @@ export const CommonLeftToolbar = (page: Page) => {
       .filter({ has: page.locator(':visible') }),
   };
 
-  return {
+  const pageObject = {
     ...locators,
 
     async handTool() {
@@ -57,22 +57,81 @@ export const CommonLeftToolbar = (page: Page) => {
     async areaSelectionTool(
       toolType: SelectionToolType = SelectionToolType.Rectangle,
     ) {
-      if (await locators.areaSelectionDropdownExpandButton.isVisible()) {
-        await locators.areaSelectionDropdownExpandButton.click();
+      if (
+        (await this.isAreaSelectionToolActive()) &&
+        (await this.isAreaSelectionToolSelected(toolType))
+      ) {
+        return;
+      }
+
+      if (
+        !(await this.isAreaSelectionToolActive()) &&
+        (await this.isAreaSelectionToolSelected(toolType))
+      ) {
+        await locators.areaSelectionDropdownButton.click();
+        return;
+      }
+
+      if (
+        (await this.isAreaSelectionToolActive()) &&
+        !(await this.isAreaSelectionToolSelected(toolType))
+      ) {
+        await page.waitForTimeout(100);
+        await locators.areaSelectionDropdownButton.click();
+        await page
+          .getByTestId('multi-tool-dropdown')
+          .filter({ visible: true })
+          .first()
+          .waitFor({ state: 'visible', timeout: 5000 });
         await page
           .getByTestId(toolType)
           .filter({ has: page.locator(':visible') })
           .first()
           .click();
-      } else {
+        await page
+          .getByTestId('multi-tool-dropdown')
+          .filter({ visible: true })
+          .first()
+          .waitFor({ state: 'detached', timeout: 5000 });
+        return;
+      }
+
+      if (
+        !(await this.isAreaSelectionToolActive()) &&
+        !(await this.isAreaSelectionToolSelected(toolType))
+      ) {
         await locators.areaSelectionDropdownButton.click();
+        await page.waitForTimeout(100);
+        await locators.areaSelectionDropdownButton.click();
+        await page
+          .getByTestId('multi-tool-dropdown')
+          .filter({ visible: true })
+          .first()
+          .waitFor({ state: 'visible', timeout: 5000 });
+        await page
+          .getByTestId(toolType)
+          .filter({ has: page.locator(':visible') })
+          .first()
+          .click();
+        await page
+          .getByTestId('multi-tool-dropdown')
+          .filter({ visible: true })
+          .first()
+          .waitFor({ state: 'detached', timeout: 5000 });
+        return;
       }
     },
 
-    async erase() {
-      await waitForRender(page, async () => {
-        await locators.eraseButton.click();
-      });
+    // Set timeOut to zero if you are not expacting anything to be deleted
+    // once button is pressed
+    async erase({ timeOut }: { timeOut?: number } = {}) {
+      await waitForRender(
+        page,
+        async () => {
+          await locators.eraseButton.click();
+        },
+        timeOut,
+      );
     },
 
     async expandBondSelectionDropdown() {
@@ -103,7 +162,7 @@ export const CommonLeftToolbar = (page: Page) => {
       }
 
       // alternative way to open the dropdown (doesn't work on Macro mode)
-      await this.handTool();
+      await pageObject.handTool();
       await locators.bondSelectionDropdownButton.click({
         force: true,
         timeout: bondToolbarActionTimeout,
@@ -120,15 +179,15 @@ export const CommonLeftToolbar = (page: Page) => {
 
     async bondTool(bondTool: MacroBondTool | MicroBondTool) {
       if (
-        (await this.isBondToolActive()) &&
-        (await this.isBondToolSelected(bondTool))
+        (await pageObject.isBondToolActive()) &&
+        (await pageObject.isBondToolSelected(bondTool))
       ) {
         return;
       }
 
       if (
-        !(await this.isBondToolActive()) &&
-        (await this.isBondToolSelected(bondTool))
+        !(await pageObject.isBondToolActive()) &&
+        (await pageObject.isBondToolSelected(bondTool))
       ) {
         await locators.bondSelectionDropdownButton.click();
         return;
@@ -143,7 +202,7 @@ export const CommonLeftToolbar = (page: Page) => {
         .first();
       while (attempts < maxAttempts) {
         try {
-          await this.expandBondSelectionDropdown();
+          await pageObject.expandBondSelectionDropdown();
           await locators.toolSelectionDropdownPanel.waitFor({
             state: 'visible',
             timeout: bondTypeButtonVisibleTimeout,
@@ -170,12 +229,27 @@ export const CommonLeftToolbar = (page: Page) => {
       );
     },
 
-    async isBondToolActive() {
-      return !(await locators.bondSelectionDropdownButton.isVisible())
+    async isAreaSelectionToolActive() {
+      return !(await locators.areaSelectionDropdownButton.isVisible())
         ? false
-        : (await locators.bondSelectionDropdownButton.getAttribute(
+        : (await locators.areaSelectionDropdownButton.getAttribute(
             'data-is-selected',
           )) === 'true';
+    },
+
+    async isAreaSelectionToolSelected(areaSelectionTool: SelectionToolType) {
+      const ccc = await locators.areaSelectionDropdownButton
+        .getByTestId(areaSelectionTool)
+        .isVisible();
+      return ccc;
+    },
+
+    async isBondToolActive() {
+      return (await locators.bondSelectionDropdownButton.isVisible())
+        ? (await locators.bondSelectionDropdownButton.getAttribute(
+            'data-is-selected',
+          )) === 'true'
+        : false;
     },
 
     async isBondToolSelected(bondTool: MacroBondTool | MicroBondTool) {
@@ -184,6 +258,8 @@ export const CommonLeftToolbar = (page: Page) => {
         .isVisible();
     },
   };
+
+  return pageObject;
 };
 
 export type CommonLeftToolbarType = ReturnType<typeof CommonLeftToolbar>;

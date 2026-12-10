@@ -6,7 +6,6 @@ import {
   takeEditorScreenshot,
   copyContentToClipboard,
   pasteFromClipboardAndAddToMacromoleculesCanvas,
-  copyContentToClipboard,
   MacroFileType,
   clickInTheMiddleOfTheCanvas,
   takeMonomerLibraryScreenshot,

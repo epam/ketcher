@@ -240,6 +240,11 @@ export const Editor = (props: Props) => {
 
     // Preserve the structure before the child's passive cleanup destroys its
     // imperative editor. Drop that instance before it can be enabled again.
+    const captureViewport =
+      macromoleculesEditorRef.current?.captureViewportForModeSwitch;
+    if (typeof captureViewport === 'function') {
+      captureViewport.call(macromoleculesEditorRef.current);
+    }
     macromoleculesEditor.switchToMicromolecules();
     macromoleculesEditorRef.current = undefined;
     // eslint-disable-next-line react-hooks/set-state-in-effect

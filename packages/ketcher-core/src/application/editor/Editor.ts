@@ -3170,6 +3170,14 @@ export class CoreEditor {
     };
   }
 
+  private getMicroClientAreaOrigin(): { left: number; top: number } {
+    const clientArea = this.micromoleculesEditor?.render?.clientArea;
+    const getBounds = clientArea?.getBoundingClientRect;
+    const bounds =
+      typeof getBounds === 'function' ? getBounds.call(clientArea) : undefined;
+    return { left: bounds?.left ?? 0, top: bounds?.top ?? 0 };
+  }
+
   private keepStructurePositionInMicroViewport(macroZoomTransform: {
     k: number;
     x: number;
@@ -3182,13 +3190,7 @@ export class CoreEditor {
       x: this.canvasOffset.left + tx,
       y: this.canvasOffset.top + ty,
     };
-    const getBounds = render.clientArea?.getBoundingClientRect;
-    const bounds =
-      typeof getBounds === 'function'
-        ? getBounds.call(render.clientArea)
-        : undefined;
-    const left = bounds?.left ?? 0;
-    const top = bounds?.top ?? 0;
+    const { left, top } = this.getMicroClientAreaOrigin();
     const zoom = viewport.zoom;
 
     render.options.zoom = zoom;
@@ -3211,13 +3213,7 @@ export class CoreEditor {
 
     const { minX, minY } = render.viewBox;
     const zoom = render.options.zoom;
-    const getBounds = render.clientArea?.getBoundingClientRect;
-    const bounds =
-      typeof getBounds === 'function'
-        ? getBounds.call(render.clientArea)
-        : undefined;
-    const left = bounds?.left ?? 0;
-    const top = bounds?.top ?? 0;
+    const { left, top } = this.getMicroClientAreaOrigin();
 
     return {
       zoom,

@@ -79,6 +79,7 @@ const callRescaleStructForModeTransition = (
 describe('CoreEditor', () => {
   describe('mode viewport transfer', () => {
     const methods = CoreEditor.prototype as unknown as {
+      getMicroClientAreaOrigin: () => { left: number; top: number };
       keepStructurePositionInMicroViewport: (transform: {
         k: number;
         x: number;
@@ -127,6 +128,7 @@ describe('CoreEditor', () => {
             event: { zoomChanged: { dispatch: vi.fn() } },
           },
           zoomTool,
+          getMicroClientAreaOrigin: methods.getMicroClientAreaOrigin,
         };
 
         for (let cycle = 0; cycle < 3; cycle++) {

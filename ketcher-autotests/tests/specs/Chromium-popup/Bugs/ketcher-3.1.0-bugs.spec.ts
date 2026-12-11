@@ -11,6 +11,7 @@ import {
   pasteFromClipboardToCanvasByKeyboard,
   takeElementScreenshot,
   copyContentToClipboard,
+  moveMouseAway,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 
@@ -440,6 +441,7 @@ test.describe('Ketcher bugs in 3.1.0', () => {
     await copyFromCanvasToClipboardByKeyboard(page);
     await page.mouse.move(500, 500);
     await pasteFromClipboardToCanvasByKeyboard(page);
+    await moveMouseAway(page);
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,

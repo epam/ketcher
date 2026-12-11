@@ -14,7 +14,9 @@ import {
   zoomOutByKeyboard,
   zoomInByKeyboard,
   MacroFileType,
+  openFileAndAddToCanvasAsNewProjectMacro,
 } from '@utils';
+import { getCanvasByMode } from '@utils/canvas/canvasLocators';
 import {
   connectMonomersWithBonds,
   getMonomerLocator,
@@ -377,4 +379,54 @@ test.describe('Zoom Tool', () => {
     await page.setViewportSize({ width: 435, height: 291 });
     await takePageScreenshot(page);
   });
+
+  for (const layoutMode of [LayoutMode.Flex, LayoutMode.Sequence]) {
+    test(`Arrows and pluses are brought into the visible canvas area when a file without monomers is opened in ${layoutMode} mode`, async ({
+      page,
+    }) => {
+      /*
+    Bug: https://github.com/epam/ketcher/issues/7375
+    Description: Autozoom fits reaction arrows, multi-tailed arrows and pluses
+    into the visible canvas area even when the file contains no monomers.
+    Scenario:
+    1. Go to Macro - Flex or Sequence mode with autozoom enabled
+    2. Open a file with arrows, a multi-tailed arrow and a plus placed far from the origin
+    3. Check that every arrow and plus is inside the visible canvas area
+    */
+      await MacromoleculesTopToolbar(page).selectLayoutModeTool(layoutMode);
+      await page.evaluate(() => {
+        globalThis.window._ketcher_isAutozoomDisabled = false;
+      });
+
+      await openFileAndAddToCanvasAsNewProjectMacro(
+        page,
+        'KET/Bugs/Arrows appear outside visible canvas area when reopening saved file.ket',
+      );
+
+      const canvasBox = await getCanvasByMode(
+        page,
+        'macromolecules',
+      ).boundingBox();
+      expect(canvasBox).not.toBeNull();
+
+      const reactionEntities = page.locator(
+        '[data-testid="rxn-arrow"], [data-testid="multitail-arrow"], [data-testid="rxn-plus"]',
+      );
+      await expect(reactionEntities).not.toHaveCount(0);
+
+      // The arrow element is wider than the drawn arrow (it has a hover area),
+      // so check that the center of every entity is inside the canvas.
+      for (const entity of await reactionEntities.all()) {
+        const box = await entity.boundingBox();
+        expect(box).not.toBeNull();
+        if (!box || !canvasBox) continue;
+        const centerX = box.x + box.width / 2;
+        const centerY = box.y + box.height / 2;
+        expect(centerX).toBeGreaterThan(canvasBox.x);
+        expect(centerY).toBeGreaterThan(canvasBox.y);
+        expect(centerX).toBeLessThan(canvasBox.x + canvasBox.width);
+        expect(centerY).toBeLessThan(canvasBox.y + canvasBox.height);
+      }
+    });
+  }
 });

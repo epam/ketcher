@@ -504,12 +504,13 @@ export class ZoomTool implements BaseTool {
     const OFFSET_FROM_CANVAS_BORDER = 2;
     const canvasWrapperSize = this.canvasWrapperSize;
 
-    if (structureBbox.width >= canvasWrapperSize.width / 2) {
-      return;
+    // Only a small structure is zoomed in; a large one keeps the zoom but is
+    // still scrolled into view, otherwise it can stay outside the canvas.
+    if (structureBbox.width < canvasWrapperSize.width / 2) {
+      const scale = canvasWrapperSize.width / 2 / structureBbox.width;
+      this.zoomTo(Math.min(scale, MAX_AUTOSCALE));
     }
 
-    const scale = canvasWrapperSize.width / 2 / structureBbox.width;
-    this.zoomTo(Math.min(scale, MAX_AUTOSCALE));
     this.scrollTo(
       new Vec2(structureBbox.left, structureBbox.top),
       false,

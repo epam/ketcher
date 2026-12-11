@@ -37,12 +37,16 @@ import { writeMarker } from './state.mjs';
  * @property {Finding[]} findings every confirmed finding
  * @property {Finding[]} overflow confirmed, did not fit the comment cap
  * @property {Finding[]} outsideDiff confirmed, on a line outside the diff
- * @property {string[]} failedPasses passes that gave no result
+ * @property {import('./runner.mjs').FailedPass[]} failedPasses passes that
+ *   gave no result, with the reason
  * @property {number} skippedFiles files left out of the finder passes
  * @property {Finding[]} [inline] confirmed, meant for an inline comment
  * @property {string} [inlineFailure] why the inline review could not be posted
  * @property {CodeSource} [source] makes every location a link
  */
+
+/** The longest reason of a failed pass that the brief and the log state. */
+const MAX_REASON_LENGTH = 200;
 
 /** Put after `@`, so GitHub does not notify the named account. */
 const ZERO_WIDTH_SPACE = String.fromCodePoint(0x200b);
@@ -156,6 +160,31 @@ export function plain(text) {
   const oneLine = text.replaceAll(/\s+/g, ' ').trim().replaceAll('\\`', '`');
   return oneLine.split(CODE_SPAN).map(safePart).join('');
 }
+
+/**
+ * The reason of a failed pass on one short line, for the brief and the job
+ * log. The reason is the run's error, which can end in the tail of its
+ * stderr, so it is cut: a reader needs the kind of failure, such as
+ * `run failed (HTTP 401): Not logged in`, not the whole output. One line
+ * also keeps it from starting a line of its own in the log.
+ * @param {string} reason
+ */
+export function reasonText(reason) {
+  const oneLine = reason.replace(/\s+/g, ' ').trim();
+  if (oneLine.length <= MAX_REASON_LENGTH) {
+    return oneLine;
+  }
+  return `${oneLine.slice(0, MAX_REASON_LENGTH - 1)}…`;
+}
+
+/**
+ * A pass without a result, as the brief lists it: its name and why. The
+ * reason is not model text, but it can quote the run's stderr, so it is made
+ * safe like model text.
+ * @param {import('./runner.mjs').FailedPass} failure
+ */
+const failedPassLine = (failure) =>
+  `- ${code(failure.pass)}: ${plain(reasonText(failure.reason))}`;
 
 /**
  * Splits confirmed findings into inline comments and lines for the brief.
@@ -394,7 +423,7 @@ export function brief(input, maxRounds = MAX_ROUNDS) {
     ),
     ...section(
       'Passes without a result',
-      input.failedPasses.map((pass) => `- ${code(pass)}`),
+      input.failedPasses.map(failedPassLine),
     ),
     ...feedbackAsk(input.findings.length - briefCount, briefCount),
   ].join('\n');

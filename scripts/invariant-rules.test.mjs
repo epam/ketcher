@@ -241,7 +241,7 @@ test('every ALLOWED_UI_IMPORTS entry still suppresses a real react-device-detect
     for (const specifier of entry.imports) {
       assert.ok(
         new RegExp(
-          `from ['"]${specifier.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`,
+          `from ['"]${specifier.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}['"]`,
         ).test(text),
         `${entry.file} no longer imports ${specifier}. Update ALLOWED_UI_IMPORTS.`,
       );

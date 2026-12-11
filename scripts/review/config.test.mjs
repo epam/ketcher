@@ -45,6 +45,19 @@ test('model IDs are exact IDs, not aliases', () => {
   }
 });
 
+test('glob patterns consume wildcard tokens without skipping following characters', () => {
+  for (const [pattern, matching, nonmatching] of [
+    ['a/**/b?.js', ['a/b1.js', 'a/x/y/b2.js'], ['a/b12.js', 'a/x/b.js']],
+    ['a/**.js', ['a/b.js', 'a/x/b.js'], ['a/b.ts']],
+    ['a/*.js', ['a/b.js'], ['a/x/b.js']],
+    ['a/***/b', ['a/x/b'], ['a/b']],
+  ]) {
+    const re = globToRegExp(pattern);
+    for (const path of matching) assert.match(path, re);
+    for (const path of nonmatching) assert.doesNotMatch(path, re);
+  }
+});
+
 test('no source file is skipped', () => {
   const skip = SKIP_PATHS.map(globToRegExp);
   for (const file of [

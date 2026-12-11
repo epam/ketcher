@@ -138,11 +138,13 @@ test('a lint claim is checked against the ESLint level for a file in Scope', () 
     ['npx', ['--no-install', 'eslint', '--print-config', 'src/a.js']],
   ]);
 
-  const passing = memoryRepo({ [RULE_FILE]: rules, 'src/a.js': '' }, () => ({
-    status: 0,
-    stdout: JSON.stringify({ rules: { 'no-alert': [2] } }),
-  }));
-  assert.deepEqual(check(passing, CHECKS), []);
+  for (const level of [2, 'error']) {
+    const passing = memoryRepo({ [RULE_FILE]: rules, 'src/a.js': '' }, () => ({
+      status: 0,
+      stdout: JSON.stringify({ rules: { 'no-alert': [level] } }),
+    }));
+    assert.deepEqual(check(passing, CHECKS), []);
+  }
 });
 
 test('an agent file that asks before committing contradicts AGENTS.md, unless it is a user-reviewed commit flow', () => {
@@ -245,7 +247,7 @@ for (const [fixture, exitCode, namedFiles] of cases) {
     for (const file of namedFiles) {
       assert.match(
         result.stderr,
-        new RegExp(file.replaceAll(/[.*+?^${}()|[\]\\/]/g, '\\$&')),
+        new RegExp(file.replaceAll(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`)),
       );
     }
   });
@@ -257,4 +259,21 @@ test('CLI exits 2 when the root is not a git work tree', () => {
   });
   assert.equal(result.status, 2);
   assert.match(result.stderr, /not a git work tree/);
+});
+
+test('CLI consumes repeated root options and rejects incomplete arguments', () => {
+  const root = join(FIXTURES, 'ok');
+  const repeated = spawnSync(
+    process.execPath,
+    [CLI, '--root', '/', '--root', root],
+    { encoding: 'utf8' },
+  );
+  assert.equal(repeated.status, 0, repeated.stderr);
+  for (const args of [['--root'], ['--root', root, 'extra']]) {
+    const result = spawnSync(process.execPath, [CLI, ...args], {
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /usage: check-agent-docs/);
+  }
 });

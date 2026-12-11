@@ -24,6 +24,8 @@ The **central** serializer — the only one that handles **both** micro `Struct`
 
 - **Micro:** deserialization parses the JSON, validates it against a schema, and dispatches each node to the matching "from KET" converter; serialization prepares the structure and emits each node via its "to KET" converter, tagging the document with a KET version.
 - **Macro:** parse-and-validate, then deserialize macromolecules entities converting into drawing entities (there is also a path to deserialize straight into a `Struct`); serialization emits nodes, connections, and templates.
+- **Data S-group label position:** the reader takes `x`, `y` of a data S-group (y axis up) as the label position. With `placement: false` the position is an offset from the centre of the group's atoms. `0, 0` or no position means none is stored and the label is placed when it is drawn. The writer does not emit `x`, `y` yet.
+- **Stereo flag position:** a fragment keeps a flag position only when the KET has `stereoFlagPosition`. Without it the flag is placed at its default position when it is drawn, so it stays next to the fragment after the structure is rescaled, and the saved KET has no `stereoFlagPosition` either.
 - Imported monomer `seqid` values are preserved in KET exports and used for amino-acid and base numbering. Sequence edits remove the affected sequence's IDs, restoring positional numbering; undo restores the imported IDs. Moving monomers or switching layouts does not reset them.
 
 ### MOL and SDF
@@ -59,4 +61,5 @@ A provider abstraction exposes a mode (`standalone` or `remote`) and a factory t
 
 - KET is the interchange format between the model and Indigo for all non-KET formats.
 - Coordinate systems differ between browser and chemistry conventions; the KET serializer flips the Y-axis.
+- **Nothing is changed after Indigo returns.** The server formatter deserializes Indigo's KET and does not read the source text again or patch the result. A difference from an older Ketcher parser is fixed in Indigo, or in the KET reader or the editor for every format, never for one format after the conversion.
 - **`FormatterFactory` routes only KET to a local formatter** ([invariants.md#a7](../invariants.md)); every other format case — MOL V2000 and V3000, SDF, RXN, SMILES/SMARTS, InChI, CML, CDX/CDXML, FASTA, HELM, IDT, BILN, AxoLabs — resolves to the server formatter (Indigo). A user-facing import bug in a non-local format belongs in Indigo or in how Ketcher consumes Indigo's KET/error result — not in a new client-side parser.

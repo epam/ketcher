@@ -194,6 +194,11 @@ test.describe('Indigo Tools - Clean Tools', () => {
   });
 
   test('Structure with R-Groups', async () => {
+    // Indigo layout puts the members of an R-group next to each other with no gap.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4120',
+    );
     /*
     Test case: EPMLSOPKET-1794
     Description: Structures with R-group are cleaned correctly.

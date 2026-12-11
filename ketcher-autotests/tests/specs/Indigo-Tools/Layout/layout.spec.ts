@@ -235,6 +235,11 @@ test.describe('Indigo Tools - Layout', () => {
   test('Layout action on part of structure with different properties', async ({
     page,
   }) => {
+    // Indigo layout puts the members of an R-group next to each other with no gap.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4120',
+    );
     /*
      * Test case: EPMLSOPKET-1823
      * Description: Layout action is implemented for the whole canvas.

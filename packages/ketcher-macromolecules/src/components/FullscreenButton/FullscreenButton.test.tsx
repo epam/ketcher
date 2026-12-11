@@ -1,12 +1,8 @@
-import { type Mock, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { FullscreenButton } from '.';
-
-const { mockGetFullscreenElement } = vi.hoisted(() => ({
-  mockGetFullscreenElement: vi.fn(),
-}));
 
 vi.mock('ketcher-react', () => ({
   IconButton: ({
@@ -27,7 +23,6 @@ vi.mock('ketcher-react', () => ({
       onClick={onClick}
     />
   ),
-  getFullscreenElement: () => mockGetFullscreenElement(),
 }));
 
 describe('FullscreenButton component', () => {
@@ -48,15 +43,25 @@ describe('FullscreenButton component', () => {
       value: mockExitFullscreen,
     });
 
-    const container = document.createElement('div') as HTMLDivElement & {
-      requestFullscreen: Mock;
-    };
-    container.requestFullscreen = mockRequestFullscreen;
-    mockGetFullscreenElement.mockReturnValue(container);
+    Object.defineProperty(document.documentElement, 'requestFullscreen', {
+      configurable: true,
+      value: mockRequestFullscreen,
+    });
   });
 
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('should request fullscreen for the whole page, as F11 does (#13063)', () => {
+    render(<FullscreenButton />);
+
+    fireEvent.click(screen.getByTestId('fullscreen-mode-button'));
+
+    expect(mockRequestFullscreen).toHaveBeenCalledTimes(1);
+    expect(mockRequestFullscreen.mock.contexts[0]).toBe(
+      document.documentElement,
+    );
   });
 
   it('should show the Fullscreen mode tooltip (#4170)', () => {

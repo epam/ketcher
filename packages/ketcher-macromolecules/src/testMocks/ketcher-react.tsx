@@ -191,7 +191,6 @@ export const EditorClassName = 'Ketcher-editor';
 export const KETCHER_MACROMOLECULES_ROOT_NODE_SELECTOR =
   '.Ketcher-polymer-editor-root, .Ketcher-macromolecules-root';
 
-export const getFullscreenElement = () => null;
 export const calculateBondPreviewPosition = () => ({}) as const;
 export const PresetPosition = 'Library';
 

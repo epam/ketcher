@@ -2,14 +2,14 @@
 <cml>
     <molecule>
         <atomArray>
-            <atom id="a0" elementType="S" x2="0.768159" y2="-9.87519"/>
-            <atom id="a1" elementType="C" x2="1.63428" y2="-10.3751"/>
-            <atom id="a2" elementType="C" x2="2.5003" y2="-9.87519"/>
-            <atom id="a3" elementType="C" mrvQueryProps="u1;" x2="3.36631" y2="-10.3751"/>
-            <atom id="a4" elementType="C" x2="4.23243" y2="-9.87519" exactChange="1"/>
-            <atom id="a5" elementType="C" x2="5.09845" y2="-10.3751"/>
-            <atom id="a6" elementType="C" x2="5.96447" y2="-9.87519"/>
-            <atom id="a7" elementType="C" x2="6.83059" y2="-10.3751"/>
+            <atom id="a0" elementType="S" x2="0.768145" y2="-9.87519"/>
+            <atom id="a1" elementType="C" x2="1.63426" y2="-10.3751"/>
+            <atom id="a2" elementType="C" x2="2.50028" y2="-9.87519"/>
+            <atom id="a3" elementType="C" mrvQueryProps="u1;" x2="3.3663" y2="-10.3751"/>
+            <atom id="a4" elementType="C" x2="4.23242" y2="-9.87519" exactChange="1"/>
+            <atom id="a5" elementType="C" x2="5.09844" y2="-10.3751"/>
+            <atom id="a6" elementType="C" x2="5.96446" y2="-9.87519"/>
+            <atom id="a7" elementType="C" x2="6.83058" y2="-10.3751"/>
             <atom id="a8" elementType="C" x2="7.6966" y2="-9.87519">
                 <atomParity atomRefs4="a7 a38 a9 a8">1</atomParity>
             </atom>
@@ -22,17 +22,17 @@
             <atom id="a13" elementType="C" x2="12.027" y2="-10.3751"/>
             <atom id="a14" elementType="C" x2="12.8931" y2="-9.87519"/>
             <atom id="a15" elementType="C" mrvQueryProps="H0" x2="13.7591" y2="-10.3751"/>
-            <atom id="a16" elementType="C" x2="14.6252" y2="-9.87519"/>
+            <atom id="a16" elementType="C" x2="14.6251" y2="-9.87519"/>
             <atom id="a17" elementType="C" mrvQueryProps="s*;" x2="15.4913" y2="-10.3751"/>
             <atom id="a18" elementType="C" x2="16.3573" y2="-9.87519"/>
             <atom id="a19" elementType="R" rgroupRef="2" x2="17.2233" y2="-10.3751"/>
-            <atom id="a20" elementType="C" isotope="13" isotopeNumber="13" x2="14.6252" y2="-8.87507"/>
+            <atom id="a20" elementType="C" isotope="13" isotopeNumber="13" x2="14.6251" y2="-8.87507"/>
             <atom id="a21" elementType="C" x2="15.4913" y2="-8.37506"/>
             <atom id="a22" elementType="C" x2="15.4913" y2="-7.37494"/>
             <atom id="a23" elementType="C" spinMultiplicity="1" radical="divalent1" x2="16.3573" y2="-6.87493"/>
             <atom id="a24" elementType="C" x2="16.3573" y2="-5.87501"/>
             <atom id="a25" elementType="C" x2="17.2233" y2="-5.375"/>
-            <atom id="a26" elementType="C" formalCharge="2" x2="14.6252" y2="-6.87493"/>
+            <atom id="a26" elementType="C" formalCharge="2" x2="14.6251" y2="-6.87493"/>
             <atom id="a27" elementType="C" x2="13.7591" y2="-7.37494"/>
             <atom id="a28" elementType="C" x2="12.8931" y2="-6.87493" reactionStereo="Inv">
                 <atomParity atomRefs4="a27 a34 a29 a28">1</atomParity>
@@ -44,14 +44,16 @@
             <atom id="a33" elementType="C" x2="8.56272" y2="-7.37494"/>
             <atom id="a34" elementType="C" x2="12.8931" y2="-5.87501"/>
             <atom id="a35" elementType="C" x2="12.027" y2="-5.375"/>
-            <atom id="a36" elementType="R" rgroupRef="1" x2="12.027" y2="-4.37488"/>
+            <atom id="a36" elementType="R" rgroupRef="1" x2="12.027" y2="-4.37487"/>
             <atom id="a37" elementType="C" x2="11.161" y2="-5.87501"/>
             <atom id="a38" elementType="C" x2="7.6966" y2="-8.87507"/>
-            <atom id="a39" elementType="C" x2="6.83059" y2="-8.37506"/>
-            <atom id="a40" elementType="O" x2="6.83059" y2="-7.37494"/>
+            <atom id="a39" elementType="C" x2="6.83058" y2="-8.37506"/>
+            <atom id="a40" elementType="O" x2="6.83058" y2="-7.37494"/>
             <atom id="a41" elementType="N" x2="10.2949" y2="-11.3751"/>
-            <atom id="a42" elementType="F" x2="2.5003" y2="-8.87507"/>
-            <atom id="a43" elementType="C" x2="16.3573" y2="-8.87507"/>
+            <atom id="a42" elementType="F" x2="2.50028" y2="-8.87507"/>
+            <atom id="a43" elementType="C" x2="16.3573" y2="-8.87507">
+                <atomParity atomRefs4="a21 a44 a43 a22">1</atomParity>
+            </atom>
             <atom id="a44" elementType="C" x2="17.2233" y2="-8.37506"/>
             <atom id="a45" elementType="C" x2="18.0893" y2="-8.87507"/>
             <atom id="a46" elementType="C" x2="18.9554" y2="-8.37506"/>
@@ -65,7 +67,7 @@
             <atom id="a54" elementType="C" x2="25.8838" y2="-8.37506"/>
             <atom id="a55" elementType="C" x2="26.7498" y2="-8.87507"/>
             <atom id="a56" elementType="C" x2="27.6158" y2="-8.37506"/>
-            <atom id="a57" elementType="C" mrvQueryProps="L!C!Si!Ge!As: " x2="28.4818" y2="-8.87507"/>
+            <atom id="a57" elementType="C" mrvQueryProps="L!C!Si!Ge!As: " x2="28.4819" y2="-8.87507"/>
             <atom id="a58" elementType="C" mrvAlias="CYC" x2="20.6875" y2="-7.37504"/>
             <atom id="a59" elementType="C" mrvPseudo="X" x2="24.1517" y2="-7.37504"/>
             <atom id="a60" elementType="B" mrvQueryProps="L,B,C,N,P: " x2="25.8838" y2="-7.37504"/>

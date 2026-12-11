@@ -17,31 +17,6 @@
 import type { Bond } from 'domain/entities/bond';
 import type { Neighbor, Struct } from 'domain/entities/struct';
 
-// S, P, Se and As stay tetrahedral with a double bond (sulfoxide, phosphine
-// oxide). Any other atom with a double, triple or aromatic bond is flat.
-const ATOMS_TETRAHEDRAL_WITH_MULTIPLE_BOND = new Set(['S', 'P', 'Se', 'As']);
-// Bond types double, triple and aromatic. The numbers are used here because
-// importing Bond as a value would make an import cycle.
-const MULTIPLE_BOND_TYPES = new Set<number>([2, 3, 4]);
-
-function isFlatAtom(
-  atomId: number,
-  neighbors: Array<Neighbor> | undefined,
-  struct: Struct,
-) {
-  const atomLabel = struct.atoms.get(atomId)?.label;
-
-  if (!atomLabel || ATOMS_TETRAHEDRAL_WITH_MULTIPLE_BOND.has(atomLabel)) {
-    return false;
-  }
-
-  return Boolean(
-    neighbors?.some((neighbor) =>
-      MULTIPLE_BOND_TYPES.has(Number(struct.bonds.get(neighbor.bid)?.type)),
-    ),
-  );
-}
-
 function isCorrectStereoCenter(
   bond: Bond,
   beginNeighs: Array<Neighbor> | undefined,
@@ -87,5 +62,4 @@ function isCorrectStereoCenter(
 
 export const StereoValidator = {
   isCorrectStereoCenter,
-  isFlatAtom,
 };

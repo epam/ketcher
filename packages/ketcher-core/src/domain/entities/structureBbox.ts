@@ -13,18 +13,19 @@ export interface StructureBbox {
 export function getStructureBbox(
   drawingEntities: DrawingEntity[],
 ): StructureBbox {
-  let left = 0;
-  let right = 0;
-  let top = 0;
-  let bottom = 0;
+  const firstPosition = drawingEntities[0]?.position;
+  let left = firstPosition?.x ?? 0;
+  let right = left;
+  let top = firstPosition?.y ?? 0;
+  let bottom = top;
 
   drawingEntities.forEach((drawingEntity) => {
     const monomerPosition = drawingEntity.position;
 
-    left = left ? Math.min(left, monomerPosition.x) : monomerPosition.x;
-    right = right ? Math.max(right, monomerPosition.x) : monomerPosition.x;
-    top = top ? Math.min(top, monomerPosition.y) : monomerPosition.y;
-    bottom = bottom ? Math.max(bottom, monomerPosition.y) : monomerPosition.y;
+    left = Math.min(left, monomerPosition.x);
+    right = Math.max(right, monomerPosition.x);
+    top = Math.min(top, monomerPosition.y);
+    bottom = Math.max(bottom, monomerPosition.y);
   });
 
   return {

@@ -15,6 +15,7 @@ import type { AtomRenderer } from 'application/render/renderers/AtomRenderer';
 import type { BondRenderer } from 'application/render/renderers/BondRenderer';
 import { editorEvents } from 'application/editor/editorEvents';
 import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
+import { Coordinates } from 'application/editor/shared/coordinates';
 import paperjs from 'paper';
 
 type PaperPath = InstanceType<typeof paperjs.Path>;
@@ -26,13 +27,11 @@ const DEFAULT_PADDING_VECTOR = new Vec2(0.2, 0.4);
 const COP_PADDING_VECTOR = new Vec2(1.2, 1.2);
 const BRACKET_STROKE = '#a9a9a9';
 const FONT_FAMILY = 'Arial';
-// Matches AtomRenderer/BondRenderer label sizing: Math.ceil(1.9 * (macroModeScale / 6)).
 const FONT_SIZE_SCALE_MULTIPLIER = 1.9;
 const FONT_SIZE_SCALE_BASE = 6;
 const LINE_WIDTH_SCALE_BASE = 20;
 const ATTACHED_LABEL_VERTICAL_SHIFT_FACTOR = 0.8;
 const INDEX_LABEL_VERTICAL_SHIFT = 4;
-// Canvas-pixel margin used to make the hover contour cover both structure and brackets.
 const HOVER_RECT_PADDING = 4;
 const HOVER_RECT_RADIUS = 4;
 
@@ -50,8 +49,16 @@ interface DrawBracketsOptions {
   indexAttribute?: Record<string, string>;
 }
 
+interface DataSGroupValueElement {
+  element: D3SvgElementSelection<SVGGElement, void>;
+  initialPosition: Vec2;
+  labelShift: Vec2;
+}
+
 export class SGroupRenderer extends BaseRenderer {
   private labelElements: D3SvgElementSelection<SVGElement, void>[] = [];
+  private dataSGroupValueElements: DataSGroupValueElement[] = [];
+
   private atomRenderers = new Map<number, AtomRenderer>();
   private bondRenderers = new Map<number, BondRenderer>();
 
@@ -74,6 +81,28 @@ export class SGroupRenderer extends BaseRenderer {
       : null;
   }
 
+  public get selectionPoints(): Vec2[] | undefined {
+    const canvasBox = this.canvasWrapper.node()?.getBoundingClientRect();
+    if (!this.sgroupDrawingEntity.isSelectableDataSGroup || !canvasBox) {
+      return undefined;
+    }
+
+    return this.dataSGroupValueElements.flatMap(({ element }) => {
+      const box = element.node()?.getBoundingClientRect();
+      // Remove the canvas's page offset before reversing zoom so the label and selection gesture use the same coordinate system.
+      return box
+        ? [
+            Coordinates.viewToCanvas(
+              new Vec2(
+                box.x + box.width / 2 - canvasBox.x,
+                box.y + box.height / 2 - canvasBox.y,
+              ),
+            ),
+          ]
+        : [];
+    });
+  }
+
   private addLabelElement<ElementType extends SVGElement>(
     element: D3SvgElementSelection<ElementType, void>,
   ): D3SvgElementSelection<ElementType, void> {
@@ -85,7 +114,7 @@ export class SGroupRenderer extends BaseRenderer {
   }
 
   public show(): void {
-    if (this.sgroup.data.fieldName === 'MRV_IMPLICIT_H') {
+    if (this.sgroupDrawingEntity.isHidden) {
       return;
     }
 
@@ -431,7 +460,12 @@ export class SGroupRenderer extends BaseRenderer {
     scaledPosition: Vec2,
     getLabelShift: (bbox: SVGRect) => Vec2,
   ): void {
-    const valueGroup = this.addLabelElement(this.canvas.append('g'));
+    const valueGroup = this.canvas.append('g');
+    if (this.sgroupDrawingEntity.isSelectableDataSGroup) {
+      valueGroup.datum(this);
+      this.bindHoverEvents(valueGroup);
+    }
+    this.addLabelElement(valueGroup);
     const textElement = this.appendText(
       scaledPosition,
       this.sgroup.data.fieldValue,
@@ -444,9 +478,7 @@ export class SGroupRenderer extends BaseRenderer {
       return;
     }
 
-    const valueBackgroundColor = this.sgroup.selected
-      ? SELECTION_COLOR
-      : CANVAS_BACKGROUND_COLOR;
+    const valueBackgroundColor = this.getValueBackgroundColor();
 
     valueGroup
       .insert('rect', 'text')
@@ -468,6 +500,11 @@ export class SGroupRenderer extends BaseRenderer {
     const labelShift = getLabelShift(valueBBox);
 
     valueGroup.attr('transform', `translate(${labelShift.x},${labelShift.y})`);
+    this.dataSGroupValueElements.push({
+      element: valueGroup,
+      initialPosition: new Vec2(scaledPosition),
+      labelShift,
+    });
   }
 
   private appendText(
@@ -517,6 +554,7 @@ export class SGroupRenderer extends BaseRenderer {
       labelElement.remove();
     });
     this.labelElements = [];
+    this.dataSGroupValueElements = [];
   }
 
   public setVisibility(isVisible: boolean): void {
@@ -527,11 +565,44 @@ export class SGroupRenderer extends BaseRenderer {
   }
 
   public drawSelection(): void {
-    // S-groups are rendered as non-selectable macro overlays.
+    const valueBackgroundColor = this.getValueBackgroundColor();
+
+    this.dataSGroupValueElements.forEach(({ element }) => {
+      element
+        .select('rect')
+        .attr('fill', valueBackgroundColor)
+        .attr('stroke', valueBackgroundColor);
+    });
+  }
+
+  private getValueBackgroundColor(): string {
+    return this.sgroupDrawingEntity.selected
+      ? SELECTION_COLOR
+      : CANVAS_BACKGROUND_COLOR;
   }
 
   public moveSelection(): void {
-    // S-groups are rendered as non-selectable macro overlays.
+    if (!this.sgroupDrawingEntity.isSelectableDataSGroup) {
+      return;
+    }
+
+    const currentPosition = Scale.modelToCanvas(
+      this.sgroupDrawingEntity.center,
+      this.editorSettings,
+    );
+
+    // Reuse the SVG group to avoid measuring and rebuilding the label on every drag frame.
+    this.dataSGroupValueElements.forEach(
+      ({ element, initialPosition, labelShift }) => {
+        const movement = currentPosition.sub(initialPosition);
+        element.attr(
+          'transform',
+          `translate(${labelShift.x + movement.x},${
+            labelShift.y + movement.y
+          })`,
+        );
+      },
+    );
   }
 
   private getScaledBracketBox(): Box2Abs | undefined {
@@ -683,7 +754,11 @@ export class SGroupRenderer extends BaseRenderer {
   }
 
   protected appendHoverAreaElement(): void {
-    if (!this.rootElement || !this.sgroup.bracketBox) {
+    if (
+      !this.rootElement ||
+      !this.sgroup.bracketBox ||
+      this.sgroupDrawingEntity.isSelectableDataSGroup
+    ) {
       return;
     }
 
@@ -700,7 +775,13 @@ export class SGroupRenderer extends BaseRenderer {
 
     this.setHoverRectAttributes(this.hoverAreaElement);
 
-    this.hoverAreaElement
+    this.bindHoverEvents(this.hoverAreaElement);
+  }
+
+  private bindHoverEvents<ElementType extends SVGElement>(
+    element: D3SvgElementSelection<ElementType, void>,
+  ): void {
+    element
       .on('mouseover', (event) => {
         editorEvents.mouseOverDrawingEntity.dispatch(event);
         this.appendHover();

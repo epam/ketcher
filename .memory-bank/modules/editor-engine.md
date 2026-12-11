@@ -59,6 +59,20 @@ Snake mode's row packing and molecule placement are described in [snake-layout](
 
 Tools follow the same pattern as the micromolecules side: a map of tool constructors keyed by name, and a shared base class. The macromolecules tool set covers monomer placement, bond creation, erasing, selection variants, rotation, zoom, and sequence editing.
 
+### Data S-group selection
+
+`SGroupDrawingEntity` represents the independently selectable value for detached
+data S-groups. Its `position` and `center` both read the label's `sgroup.pp`;
+`DrawingEntityMoveOperation` updates that position through the shared history.
+Attached values and hidden `MRV_IMPLICIT_H` annotations are excluded.
+`DrawingEntitiesManager` maintains a selectable S-group map on registration,
+restoration, merge, and deletion. `SGroupRenderer` supplies visible label centers
+for rectangle/lasso selection, binds label hover to the structure highlight,
+and moves existing value SVG groups with transforms rather than rebuilding them.
+Selected values also participate in flips and rotation history. Their movement
+commands preserve shared label coordinates and subtract the wrapper's movement
+when the owning CHEM wrapper is selected too, so each value moves only once.
+
 ### Event bus
 
 Each macromolecules editor instance builds its **own** event bus on construction — there is no shared global bus, so multiple editor instances on the same page do not leak events into each other. The bus is a collection of about 74 typed subscriptions covering tool selection, mode switching, monomer/preset selection, bond creation, clipboard operations, layout commands, flip and rotation, and mode-switch triggers between the two editor domains. On teardown every handler is removed.

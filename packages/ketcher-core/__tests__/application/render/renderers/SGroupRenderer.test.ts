@@ -6,6 +6,7 @@ import { Peptide } from 'domain/entities/Peptide';
 import { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import { createPolymerEditorCanvas } from '../../../helpers/dom';
 import { peptideMonomerItem } from '../../../mock-data';
+import { HOVER_STROKE } from 'application/render/renderers/constants';
 
 vi.mock('paper', () => ({ default: { setup: vi.fn() } }));
 
@@ -43,7 +44,7 @@ describe('SGroupRenderer hover', () => {
     const area = canvas.querySelector('[data-testid="s-group"] > rect');
     expect(area).not.toBeNull();
     area?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-    expect(canvas.querySelector('[stroke="#0097A8"]')).not.toBeNull();
+    expect(canvas.querySelector(`[stroke="${HOVER_STROKE}"]`)).not.toBeNull();
     expect(onRenderComplete).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(250);

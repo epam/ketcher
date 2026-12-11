@@ -50,12 +50,12 @@ export abstract class BaseMode {
     modeName: LayoutMode,
     isUndo = false,
   ): void {
-    editor.events.layoutModeChange.dispatch(modeName);
     const ModeConstructor = getModeConstructor(modeName);
     const previousModeName = editor.mode.modeName;
     editor.mode.destroy();
     editor.setMode(new ModeConstructor(previousModeName));
     editor.mode.initialize(true, isUndo, false, false, true);
+    editor.events.layoutModeChange.dispatch(modeName);
   }
 
   private async copyCanvasAsImage(): Promise<void> {

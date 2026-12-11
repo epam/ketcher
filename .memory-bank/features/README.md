@@ -24,6 +24,7 @@ The main features, distilled from [documentation/help.md](../../documentation/he
 3. [Reactions](./reactions.md) — arrows, pluses, atom mapping, pathway & multi-step reactions
 4. [Stereochemistry](./stereochemistry.md) — stereo bonds, CIP labels, enhanced stereochemistry
 5. [Templates, Functional Groups & Structural Groups](./templates-and-groups.md) — templates, functional groups, R-Groups, S-Groups
+5a. [Attachment Groups](./attachment-groups.md) — haptic-ligand π systems: charge/radical persistence, label placement, center-marker appearance
 
 ### Macromolecules mode (polymers)
 

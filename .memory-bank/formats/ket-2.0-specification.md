@@ -10,6 +10,7 @@ Ketcher: starting from
 
 - "ket_version" at the top json level
 - extended text object introduced
+- molecule `attachmentGroups` may carry optional `charge` and `radical` (π-system properties; omit when 0)
 
 ## General Structure
 
@@ -230,6 +231,11 @@ KET format is represented by JSON, with the following structure (object properti
 | atoms | yes | array of objects | | specifies a list of atoms within the molecule | |
 | • location | no | 2 or 3 elements array of floats | | specifies atom, rg-label, or atom-list coordinates | `"location": [6.875, -8.275, 0]` |
 | • type | no | string | atom, rg-label, atom-list. | default value is "atom" | `"type":"atom-list"` |
+| attachmentGroups | no | array of objects | | π-system groups used as haptic-bond endpoints | |
+| • id | yes | string | | group id within the molecule | `"id": "0"` |
+| • atoms | yes | array of integers | indexes into `atoms` | member atoms of the group | `"atoms": [0, 1, 2, 3, 4, 5]` |
+| • charge | no | integer | | charge of the π system as a whole; omit when 0 | `"charge": -1` |
+| • radical | no | integer | 0–3 | same encoding as atom radical; omit when 0 | `"radical": 2` |
 
 ### Fields for "atom" type
 

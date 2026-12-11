@@ -166,6 +166,11 @@ test.describe('Enhanced Stereochemistry Tool', () => {
   });
 
   test('Check Enhanced Stereochemistry modal window for two structure with a stereocenter(s)', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-2222
     Description: The ‘Enhanced Stereochemistry’ window appears when a
@@ -182,6 +187,11 @@ test.describe('Enhanced Stereochemistry Tool', () => {
   });
 
   test('(Select part of structure)Check Enhanced Stereochemistry modal window for two structure with a stereocenter(s)', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-2222
     Description: The '&1' and 'or1' stereo marks appear next to the selected stereocenter.

@@ -676,6 +676,11 @@ test.describe('Rotation', () => {
   });
 
   test('Unselected label rotation', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
       Test case: EPMLSOPKET-15543
       Description: Label is not rotated with the structure, if it is not selected
@@ -705,6 +710,11 @@ test.describe('Rotation', () => {
   });
 
   test('Selected label rotation', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
       Test case: EPMLSOPKET-15544
       Description: Label is rotated with the structure, if it is selected

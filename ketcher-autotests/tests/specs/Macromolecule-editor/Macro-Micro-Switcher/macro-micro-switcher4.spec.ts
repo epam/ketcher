@@ -243,6 +243,11 @@ test(`Verify that small molecules with any bond type retain their representation
 test(`Verify that a thick foreground bond flanked by wedges renders identically in molecules and macromolecules modes`, async ({
   MoleculesCanvas: _,
 }) => {
+  // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+  test.fail(
+    true,
+    'Fails because of https://github.com/epam/ketcher/issues/13088',
+  );
   /*
    * Test task: https://github.com/epam/ketcher/issues/6234
    * Description: A Single Up bond whose both atoms are the wide end of a

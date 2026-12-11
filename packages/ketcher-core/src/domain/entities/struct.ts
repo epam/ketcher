@@ -1554,6 +1554,14 @@ export class Struct {
           atom.stereoParity = stereoProperty.stereoParity;
         }
       }
+
+      // The fragment draws its stereo flag from the atoms it knows, so an atom
+      // that got its label here has to be added to it.
+      if (atom.stereoLabel) {
+        this.frags
+          .get(atom.fragment)
+          ?.updateStereoAtom(this, id, atom.fragment, true);
+      }
     });
   }
 

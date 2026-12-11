@@ -306,11 +306,11 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   public get labelText() {
-    if (this.atom.properties.atomList) {
-      return this.atom.properties.atomList.label();
-    }
     if (this.atom.properties.alias) {
       return this.atom.properties.alias;
+    }
+    if (this.atom.properties.atomList) {
+      return this.atom.properties.atomList.label();
     }
     if (this.atom.properties.rglabel) {
       return getRGroupAtomLabel(this.atom.properties.rglabel);

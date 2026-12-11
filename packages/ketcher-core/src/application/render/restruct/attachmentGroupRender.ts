@@ -1,6 +1,7 @@
 import type { AttachmentGroup } from 'domain/entities/attachmentGroup';
 import { Vec2 } from 'domain/entities/vec2';
 import type { Struct } from 'domain/entities/struct';
+import { Scale } from 'domain/helpers';
 import {
   AG_CHARGE_FONT_SCALE,
   AG_RADICAL_SCALE,
@@ -9,8 +10,7 @@ import {
   getAttachmentGroupMarkerOuterRadius,
   getOccupiedLabelOffsets,
   getUnoccupiedLabelOffsets,
-  Scale,
-} from 'domain/helpers';
+} from 'domain/helpers/attachmentGroupLabelPlacement';
 import { LayerMap } from './generalEnumTypes';
 import type { Render } from '../raphaelRender';
 import type Visel from './visel';

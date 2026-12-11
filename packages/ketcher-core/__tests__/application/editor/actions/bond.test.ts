@@ -139,12 +139,8 @@ describe('atomForNewBond', () => {
       type: Bond.PATTERN.TYPE.TRIPLE,
     });
 
-    expect((tripleResult.pos as Vec2).x).toBeCloseTo(
-      (doubleResult.pos as Vec2).x,
-    );
-    expect((tripleResult.pos as Vec2).y).toBeCloseTo(
-      (doubleResult.pos as Vec2).y,
-    );
+    expect(tripleResult.pos.x).toBeCloseTo(doubleResult.pos.x);
+    expect(tripleResult.pos.y).toBeCloseTo(doubleResult.pos.y);
   });
 
   it('still places a Triple bond 180 deg opposite an existing Single bond when the atom has only one neighbor', () => {
@@ -157,8 +153,8 @@ describe('atomForNewBond', () => {
       type: Bond.PATTERN.TYPE.TRIPLE,
     });
 
-    expect((tripleResult.pos as Vec2).x).toBeCloseTo(1);
-    expect((tripleResult.pos as Vec2).y).toBeCloseTo(0);
+    expect(tripleResult.pos.x).toBeCloseTo(1);
+    expect(tripleResult.pos.y).toBeCloseTo(0);
   });
 });
 

@@ -286,15 +286,8 @@ function fromMonomerSGroupExpansionLayout(
       const otherMonomerStereoValue =
         otherMonomerStereo ?? Bond.PATTERN.STEREO.NONE;
 
-      let hasEffectiveCurrentStereo = hasCurrentStereo;
-      let hasEffectiveOtherStereo = hasOtherStereo;
-      if (expanded !== otherMonomerIsExpanded) {
-        if (hasCurrentStereo && expanded) {
-          hasEffectiveOtherStereo = false;
-        } else if (otherMonomerIsExpanded && hasOtherStereo) {
-          hasEffectiveCurrentStereo = false;
-        }
-      }
+      const hasEffectiveCurrentStereo = hasCurrentStereo && expanded;
+      const hasEffectiveOtherStereo = hasOtherStereo && otherMonomerIsExpanded;
 
       if (hasEffectiveCurrentStereo && !hasEffectiveOtherStereo) {
         if (bondToOutside.begin === atomInsideCurrentMonomer) {
@@ -324,7 +317,7 @@ function fromMonomerSGroupExpansionLayout(
             ),
           );
         }
-      } else if (hasEffectiveCurrentStereo && hasEffectiveOtherStereo) {
+      } else if (hasCurrentStereo || hasOtherStereo) {
         action.addOp(
           new BondAttribute(bondId, 'stereo', Bond.PATTERN.STEREO.NONE),
         );
@@ -694,8 +687,6 @@ export function fromSgroupDeletion(
 
   // After SGroup is deleted, resolve leaving groups on plain structure
   if (sG instanceof MonomerMicromolecule) {
-    const isExpanded = sG.isExpanded();
-    const monomerCaps = sG.monomer?.monomerItem?.props?.MonomerCaps ?? {};
     cachedAttachmentPoints?.forEach((attachmentPoint) => {
       const leaveAtomId = attachmentPoint.leaveAtomId;
       const attachmentAtomId = attachmentPoint.atomId;
@@ -742,12 +733,10 @@ export function fromSgroupDeletion(
           },
         );
         action.addOp(new AtomDelete(leaveAtomId));
-      } else if (isExpanded) {
-        action.addOp(new AtomAttribute(leaveAtomId, 'rglabel', null));
       } else {
-        const apLabel = `R${attachmentPoint.attachmentPointNumber ?? 0}`;
-        const newLabel = monomerCaps?.[apLabel] || 'H';
-        action.addOp(new AtomAttribute(leaveAtomId, 'label', newLabel));
+        // The leaving atom already has its chemical element from the monomer
+        // template. MonomerCaps is only a collapsed display label (e.g. OH),
+        // so preserve the atom's label when removing the grouping.
         action.addOp(new AtomAttribute(leaveAtomId, 'rglabel', null));
       }
     });
@@ -1094,7 +1083,7 @@ function getAtomsBondIds(struct: Struct, atoms: number[]): number[] {
 
   return [...struct.bonds.keys()].filter((bid) => {
     const bond = struct.bonds.get(bid);
-    return !bond ? false : atomSet.has(bond.begin) && atomSet.has(bond.end);
+    return bond ? atomSet.has(bond.begin) && atomSet.has(bond.end) : false;
   });
 }
 

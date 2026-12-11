@@ -134,10 +134,10 @@ export const CommonTopRightToolbar = (page: Page) => {
 
       if (!(await macromoleculesCanvas.isVisible())) {
         await switcher.waitFor({ state: 'visible' });
-        const ketcherId = await switcher.evaluate((element) =>
-          element
-            .closest('[data-ketcher-editor]')
-            ?.getAttribute('data-ketcher-id'),
+        const ketcherId = await switcher.evaluate(
+          (element) =>
+            element.closest<HTMLElement>('[data-ketcher-editor]')?.dataset
+              .ketcherId,
         );
         if (!ketcherId) {
           throw new Error('Cannot identify the active Ketcher editor.');
@@ -187,10 +187,10 @@ export const CommonTopRightToolbar = (page: Page) => {
 
       if (!(await moleculesCanvas.isVisible())) {
         await switcher.waitFor({ state: 'visible' });
-        const ketcherId = await switcher.evaluate((element) =>
-          element
-            .closest('[data-ketcher-editor]')
-            ?.getAttribute('data-ketcher-id'),
+        const ketcherId = await switcher.evaluate(
+          (element) =>
+            element.closest<HTMLElement>('[data-ketcher-editor]')?.dataset
+              .ketcherId,
         );
         if (!ketcherId) {
           throw new Error('Cannot identify the active Ketcher editor.');

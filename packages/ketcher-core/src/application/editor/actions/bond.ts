@@ -239,12 +239,14 @@ export function fromBondsAttributes(
       return;
     }
 
-    const resultingType =
-      'type' in attributes
-        ? attributes.type
-        : shouldReset
-          ? Bond.attrGetDefault('type')
-          : bond.type;
+    let resultingType: number | undefined;
+    if ('type' in attributes) {
+      resultingType = attributes.type;
+    } else if (shouldReset) {
+      resultingType = Bond.attrGetDefault('type');
+    } else {
+      resultingType = bond.type;
+    }
     if (
       typeof resultingType === 'number' &&
       !isBondTypeAllowedForEndpoints(struct, bond, resultingType)
@@ -256,10 +258,10 @@ export function fromBondsAttributes(
     let shouldUpdateStereo = false;
 
     Object.keys(Bond.attrlist).forEach((key) => {
-      if (!(key in attributes) && !shouldReset) return;
+      const hasAttribute = Object.hasOwn(attributes, key);
+      if (!hasAttribute && !shouldReset) return;
 
-      const value =
-        key in attributes ? attributes[key] : Bond.attrGetDefault(key);
+      const value = hasAttribute ? attributes[key] : Bond.attrGetDefault(key);
 
       action.addOp(
         new BondAttribute(
@@ -271,7 +273,7 @@ export function fromBondsAttributes(
       if (key === 'type') {
         shouldRecalculateImplicitH = true;
       }
-      if (key !== 'stereo' || !(key in attributes)) {
+      if (key !== 'stereo' || !hasAttribute) {
         return;
       }
 

@@ -120,14 +120,14 @@ describe('deserialize', () => {
     });
   });
 
-  it('should return null for invalid input', () => {
-    expect(deserialize('')).toBeNull();
-    expect(deserialize('123')).toBeNull();
-    expect(deserialize('Zzzz')).toBeNull();
+  it('should return undefined for invalid input', () => {
+    expect(deserialize('')).toBeUndefined();
+    expect(deserialize('123')).toBeUndefined();
+    expect(deserialize('Zzzz')).toBeUndefined();
   });
 
-  it('should return null for unknown element labels', () => {
-    expect(deserialize('Zz')).toBeNull();
+  it('should return undefined for unknown element labels', () => {
+    expect(deserialize('Zz')).toBeUndefined();
   });
 
   it('should deserialize generic labels', () => {

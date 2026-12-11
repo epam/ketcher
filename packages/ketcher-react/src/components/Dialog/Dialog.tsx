@@ -102,13 +102,11 @@ export const Dialog: FC<PropsWithChildren & Props> = (props) => {
   // [data-draggable="true"] overlay (set by Modal.tsx for opted-in dialogs).
   // parentElement check (not closest) so nested inline dialogs don't inherit it.
   // ---------------------------------------------------------------------------
-  const [overlayElement, setOverlayElement] = useState<HTMLElement | null>(
-    null,
-  );
+  const [overlayElement, setOverlayElement] = useState<HTMLElement>();
 
   useLayoutEffect(() => {
     const parent = dialogRef.current?.parentElement;
-    setOverlayElement(parent instanceof HTMLElement ? parent : null);
+    setOverlayElement(parent instanceof HTMLElement ? parent : undefined);
   }, []);
 
   const isDraggable = overlayElement?.dataset?.draggable === 'true';
@@ -124,7 +122,7 @@ export const Dialog: FC<PropsWithChildren & Props> = (props) => {
     setPreferredHeight,
   } = useSettingsPanelDrag({
     panelRef: dialogRef,
-    boundsElement: isDraggable ? overlayElement : null,
+    boundsElement: isDraggable ? overlayElement : undefined,
     gutter: 0,
   });
 
@@ -180,7 +178,7 @@ export const Dialog: FC<PropsWithChildren & Props> = (props) => {
       `${KETCHER_ROOT_NODE_CSS_SELECTOR} .${CLIP_AREA_BASE_CLASS}`,
     );
 
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     if (focusable && dialogElement) {
       timeoutId = setTimeout(() => {
         dialogElement.focus();
@@ -190,7 +188,7 @@ export const Dialog: FC<PropsWithChildren & Props> = (props) => {
     return () => {
       // Cancel the pending focus-on-open timeout so it cannot fire after
       // unmount and focus a detached element.
-      if (timeoutId !== null) {
+      if (timeoutId !== undefined) {
         clearTimeout(timeoutId);
       }
       // Defer focus restoration so the browser can first move focus to

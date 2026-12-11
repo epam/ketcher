@@ -275,10 +275,7 @@ interface LabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
   children?: React.ReactNode;
 }
 
-function renderLabelContent(
-  title: string,
-  tooltip: string | null,
-): React.ReactNode {
+function renderLabelContent(title: string, tooltip?: string): React.ReactNode {
   if (!title) {
     return '';
   }
@@ -306,7 +303,7 @@ function renderLabelContent(
 
 function renderLabelContentAfter(
   title: string,
-  tooltip: string | null,
+  tooltip?: string,
 ): React.ReactNode {
   if (!title) {
     return '';
@@ -341,7 +338,7 @@ function Label({
 }: Readonly<LabelProps>) {
   const { t } = useTranslation();
   const resolvedTitle = resolveTranslatableText(title, t) ?? '';
-  const resolvedTooltip = resolveTranslatableText(tooltip, t) ?? null;
+  const resolvedTooltip = resolveTranslatableText(tooltip, t);
   return (
     <label {...props}>
       {labelPos !== 'after' &&

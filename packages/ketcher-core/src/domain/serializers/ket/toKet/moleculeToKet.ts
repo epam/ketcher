@@ -248,6 +248,7 @@ function sgroupToKet(struct: Struct, source: SGroup): KetSGroupNode {
       ifDef(result, 'fieldName', data.fieldName);
       ifDef(result, 'fieldData', data.fieldValue);
       ifDef(result, 'bonds', SGroup.getBonds(struct, source));
+      setDataSGroupLabelPosition(result, struct, source);
       break;
     }
     case 'GEN':
@@ -276,4 +277,22 @@ function sgroupAttachmentPointToKet(
   );
 
   return result;
+}
+
+// The opposite of what the KET reader does: a relative position is written as
+// an offset from the centre of the group's atoms, with the y axis up. A label
+// that has no position yet is written without one.
+function setDataSGroupLabelPosition(
+  result: KetSGroupNode,
+  struct: Struct,
+  sgroup: SGroup,
+): void {
+  if (!sgroup.pp) {
+    return;
+  }
+  const position = sgroup.data.absolute
+    ? sgroup.pp
+    : Vec2.diff(sgroup.pp, SGroup.getMassCentre(struct, sgroup.atoms));
+  result.x = position.x;
+  result.y = -position.y;
 }

@@ -183,6 +183,11 @@ test.describe('Indigo Tools - Layout', () => {
   test('Layout action on part of structure with Stereobonds', async ({
     page,
   }) => {
+    // Indigo reads K+ with implicit H count 0 and layout then gives it valence III.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4115',
+    );
     /*
      * Test case: EPMLSOPKET-1822
      * Description: Layout action is correct for the selected part.

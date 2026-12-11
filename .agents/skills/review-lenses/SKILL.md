@@ -1,5 +1,5 @@
 ---
-name: code-review
+name: review-lenses
 description: Review a Ketcher diff for correctness, reuse, security, performance, code-quality, or documentation-accuracy defects, one lens per reviewer, and verify findings with the verifier role. Run via /review-pr, the review hub, a ketcher-flow review round, or directly when asked for one of these reviews of changed code.
 ---
 

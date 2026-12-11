@@ -7,7 +7,7 @@
 // runner, so that no change here can turn them off.
 
 /** Folder of the lens and role prompts, relative to the base checkout. */
-export const PROMPT_DIR = '.agents/skills/code-review';
+export const PROMPT_DIR = '.agents/skills/review-lenses';
 
 // The lenses of a review come from scripts/review-panel.mjs, so the hub,
 // /review-pr and ketcher-flow pick the same lenses for the same diff.

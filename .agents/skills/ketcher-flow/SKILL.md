@@ -84,7 +84,7 @@ A test that times out only while several builds run at once is load, not code. A
 
 ## Proof in the app
 
-Every change a user can see in the editor is proven with the `verify-ketcher` skill ([its SKILL.md](../verify-ketcher/SKILL.md)) before review: the **verifier** role follows [VERIFY.md](roles/VERIFY.md). The verdict and its evidence go in the PR body, as `ketcher-pr` says.
+Every change a user can see in the editor is proven with the `verify-ketcher` skill ([its SKILL.md](../verify-ketcher/SKILL.md)) before review: the **verifier** role follows [VERIFY.md](roles/VERIFY.md). The verdict and its evidence go in the PR body, as `write-pr-description` says.
 
 ## Landing
 

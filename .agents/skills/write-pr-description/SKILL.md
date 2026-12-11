@@ -1,5 +1,5 @@
 ---
-name: ketcher-pr
+name: write-pr-description
 description: 'Use when writing the title and body of a Ketcher PR: opening one, or rewriting its description.'
 metadata:
   credits:

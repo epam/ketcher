@@ -106,6 +106,7 @@ import {
   StandardAmbiguousRnaBase,
 } from 'domain/constants/monomers';
 import type { Chain } from 'domain/entities/monomer-chains/Chain';
+import { areSingleNucleotidesPairedAtBaseAndPhosphate } from 'domain/helpers/chains';
 import { ReinitializeModeOperation } from 'application/editor/operations/modes';
 import { SnakeLayoutModel } from './snake-layout-model/SnakeLayoutModel';
 import {
@@ -778,6 +779,7 @@ export class DrawingEntitiesManager {
     isPartialRotation = true,
   ) {
     const command = new Command();
+    const zeroOffset = new Vec2(0, 0);
 
     [
       ...this.atoms.values(),
@@ -821,7 +823,11 @@ export class DrawingEntitiesManager {
         drawingEntity.firstMonomer.selected ||
         drawingEntity.secondMonomer?.selected
       ) {
-        command.addOperation(this.movePolymerBond(drawingEntity));
+        // Recompute the bond from its moved endpoints without translating it again;
+        // the reversible move command also refreshes its geometry on undo and redo.
+        command.merge(
+          this.createDrawingEntityMovingCommand(drawingEntity, zeroOffset),
+        );
       }
     });
 
@@ -2187,6 +2193,7 @@ export class DrawingEntitiesManager {
         ...this.monomers.values(),
       ]);
       chainsCollection.rearrange();
+      const monomerToChain = chainsCollection.monomerToChain;
 
       const snakeLayoutModel = new SnakeLayoutModel(
         chainsCollection,
@@ -2265,38 +2272,45 @@ export class DrawingEntitiesManager {
               const senseNode = twoStrandedSnakeLayoutNode.senseNode;
               const antisenseNode = twoStrandedSnakeLayoutNode.antisenseNode;
 
-              if (senseNode) {
-                if (senseNode instanceof SugarWithBaseSnakeLayoutNode) {
-                  command.merge(
-                    this.rearrangeSugarWithBaseSnakeLayoutNode(
-                      senseNode,
-                      newSenseNodePosition,
-                      rearrangedMonomersSet,
-                      shouldRepositionMonomers,
-                    ),
-                  );
-                  hasRnaInRow = true;
-                } else if (senseNode instanceof SingleMonomerSnakeLayoutNode) {
-                  command.merge(
-                    this.rearrangeSingleMonomerSnakeLayoutNode(
-                      senseNode,
-                      newSenseNodePosition,
-                      rearrangedMonomersSet,
-                      shouldRepositionMonomers,
-                    ),
-                  );
-                }
+              if (senseNode instanceof SugarWithBaseSnakeLayoutNode) {
+                command.merge(
+                  this.rearrangeSugarWithBaseSnakeLayoutNode(
+                    senseNode,
+                    newSenseNodePosition,
+                    rearrangedMonomersSet,
+                    shouldRepositionMonomers,
+                  ),
+                );
+                hasRnaInRow = true;
+              } else if (senseNode instanceof SingleMonomerSnakeLayoutNode) {
+                command.merge(
+                  this.rearrangeSingleMonomerSnakeLayoutNode(
+                    senseNode,
+                    newSenseNodePosition,
+                    rearrangedMonomersSet,
+                    shouldRepositionMonomers,
+                  ),
+                );
               }
 
               if (antisenseNode) {
+                // Leave room between facing phosphates by shifting the whole paired strand.
+                const antisenseOffset =
+                  areSingleNucleotidesPairedAtBaseAndPhosphate(
+                    twoStrandedSnakeLayoutNode.chain,
+                    monomerToChain.get(antisenseNode.monomers[0]),
+                  )
+                    ? SnakeLayoutCellWidth * 0.7
+                    : 0;
+                const antisensePosition = new Vec2(
+                  newSenseNodePosition.x + antisenseOffset,
+                  newSenseNodePosition.y + SnakeLayoutCellWidth * 3,
+                );
                 if (antisenseNode instanceof SugarWithBaseSnakeLayoutNode) {
                   command.merge(
                     this.rearrangeSugarWithBaseSnakeLayoutNode(
                       antisenseNode,
-                      new Vec2(
-                        newSenseNodePosition.x,
-                        newSenseNodePosition.y + SnakeLayoutCellWidth * 3,
-                      ),
+                      antisensePosition,
                       rearrangedMonomersSet,
                       shouldRepositionMonomers,
                       true,
@@ -2309,10 +2323,7 @@ export class DrawingEntitiesManager {
                   command.merge(
                     this.rearrangeSingleMonomerSnakeLayoutNode(
                       antisenseNode,
-                      new Vec2(
-                        newSenseNodePosition.x,
-                        newSenseNodePosition.y + SnakeLayoutCellWidth * 3,
-                      ),
+                      antisensePosition,
                       rearrangedMonomersSet,
                       shouldRepositionMonomers,
                     ),

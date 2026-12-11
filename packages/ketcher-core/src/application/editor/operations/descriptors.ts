@@ -20,4 +20,5 @@ import { RestoreDescriptorsPosition } from './RestoreDescriptorsPosition';
 AlignDescriptors.InverseConstructor = RestoreDescriptorsPosition;
 RestoreDescriptorsPosition.InverseConstructor = AlignDescriptors;
 
-export { AlignDescriptors, RestoreDescriptorsPosition };
+export { AlignDescriptors } from './AlignDescriptors';
+export { RestoreDescriptorsPosition } from './RestoreDescriptorsPosition';

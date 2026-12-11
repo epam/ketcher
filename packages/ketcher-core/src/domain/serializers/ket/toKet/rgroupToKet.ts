@@ -14,6 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
+import { omit } from 'lodash';
 import type { Struct } from 'domain/entities/struct';
 import { ifDef } from 'utilities';
 import { moleculeToKet } from './moleculeToKet';
@@ -32,13 +33,12 @@ export function rgroupToKet(struct: Struct, data) {
 
   // Each fragment is one member of the R-group. Written together they would
   // be read as a single member made of several parts.
-  const {
-    atoms: _atoms,
-    bonds: _bonds,
-    sgroups: _sgroups,
-    type: _type,
-    ...rest
-  } = moleculeToKet(struct);
+  const rest = omit(moleculeToKet(struct), [
+    'atoms',
+    'bonds',
+    'sgroups',
+    'type',
+  ]);
 
   return {
     rlogic,

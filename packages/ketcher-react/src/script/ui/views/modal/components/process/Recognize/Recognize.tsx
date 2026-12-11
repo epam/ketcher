@@ -169,7 +169,10 @@ function RecognizeDialog(prop: Readonly<RecognizeDialogProps>) {
     };
   }, [structStr, server, ketcher]);
 
-  const currentPreview = preview?.source === structStr ? preview : null;
+  const currentPreview =
+    typeof structStr === 'string' && preview?.source === structStr
+      ? preview
+      : null;
 
   const clearFile = useCallback(() => {
     onImage(null);

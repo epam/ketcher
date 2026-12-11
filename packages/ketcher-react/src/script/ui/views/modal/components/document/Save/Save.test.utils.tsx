@@ -2,8 +2,8 @@ import { vi, type Mock } from 'vitest';
 
 import {
   applyMiddleware,
-  createStore,
-  type AnyAction,
+  legacy_createStore as createStore,
+  type UnknownAction,
   type Middleware,
   type Store,
 } from 'redux';
@@ -98,7 +98,7 @@ export function renderSaveDialog(
   const dropThunks: Middleware = () => (next) => (action) =>
     typeof action === 'function' ? undefined : next(action);
   const store = createStore(
-    (current: typeof state = state, action: AnyAction) =>
+    (current: typeof state = state, action: UnknownAction) =>
       action.type === 'UPDATE_FORM'
         ? {
             ...current,

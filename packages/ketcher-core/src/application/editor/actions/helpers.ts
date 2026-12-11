@@ -36,7 +36,14 @@ export function getStereoAtomsMap(
       bond.end,
     );
 
+    const stereoLabel = struct.atoms.get(bond.begin)?.stereoLabel;
+    // A flat atom keeps a label it already has, but it gets no default one.
+    const canHaveLabel =
+      stereoLabel != undefined ||
+      !StereoValidator.isFlatAtom(bond.begin, beginNeighs, struct);
+
     if (
+      canHaveLabel &&
       StereoValidator.isCorrectStereoCenter(
         bond,
         beginNeighs,
@@ -44,7 +51,6 @@ export function getStereoAtomsMap(
         struct,
       )
     ) {
-      const stereoLabel = struct.atoms.get(bond.begin)?.stereoLabel;
       if (
         stereoLabel == undefined ||
         stereoAtomsMap.get(bond.begin)?.stereoLabel == undefined

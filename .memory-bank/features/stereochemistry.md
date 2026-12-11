@@ -26,6 +26,20 @@ The system SHALL ensure that the selected centers are grouped accordingly and di
 - **WHEN** the user selects tetrahedral stereocenters and assigns Absolute / AND / OR in the _Enhanced Stereochemistry_ dialog
 - **THEN** the selected centers are grouped accordingly and displayed with the corresponding flags
 
+### Requirement: Default stereo label of a wedge atom
+
+The system SHALL give the default Absolute label to the atom a wedge bond starts from only when that atom can be tetrahedral. An atom with a double, triple or aromatic bond gets no default label, except sulfur, phosphorus, selenium and arsenic. A label the atom already has is kept.
+
+#### Scenario: Wedge on an aromatic ring atom
+
+- **WHEN** a structure has a wedge bond that starts from an aromatic ring atom without a stereo label
+- **THEN** the atom gets no stereo label and no stereo flag is shown for it
+
+#### Scenario: Wedge on a flat atom that has a label
+
+- **WHEN** a structure has a wedge bond that starts from an atom with a double bond that already has a stereo label
+- **THEN** the label is kept
+
 ### Requirement: Ignore chiral flag on import
 
 The system SHALL ensure that stereo flags are not displayed and stereocenter labels appear only for non-absolute groups.

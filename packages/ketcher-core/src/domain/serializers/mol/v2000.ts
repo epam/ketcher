@@ -166,9 +166,22 @@ function handleSimpleAtomProperty(
   propertyData: string,
   props: MPropertyProps,
 ): void {
-  if (!props.get(propertyName)) {
-    props.set(propertyName, sGroup.readKeyValuePairs(propertyData, false));
+  if (propertyName !== 'ringBondCount') {
+    if (!props.get(propertyName)) {
+      props.set(propertyName, sGroup.readKeyValuePairs(propertyData, false));
+    }
+    return;
   }
+
+  let values = props.get(propertyName);
+  if (!values) {
+    values = new Pool();
+    props.set(propertyName, values);
+  }
+
+  sGroup.readKeyValuePairs(propertyData, false).forEach((value, atomId) => {
+    values.set(atomId, value);
+  });
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   getLabelOffsetsAlongDirection,
   getOccupiedLabelOffsets,
   selectFreeAttachmentGroupQuadrant,
+  selectUnoccupiedAttachmentGroupQuadrant,
 } from '../attachmentGroupLabelPlacement';
 
 describe('getLabelOffsetsAlongDirection', () => {
@@ -197,5 +198,103 @@ describe('selectFreeAttachmentGroupQuadrant', () => {
     expect(
       selectFreeAttachmentGroupQuadrant(struct, attachmentGroupId, PROBE),
     ).toBe('top');
+  });
+});
+
+describe('selectUnoccupiedAttachmentGroupQuadrant', () => {
+  const LABEL_OFFSET = 0.25;
+
+  function createBentStruct(relativePositions: Vec2[]) {
+    const struct = new Struct();
+    const atomIds = relativePositions.map((pp) =>
+      struct.atoms.add(new Atom({ label: 'C', pp })),
+    );
+    struct.bonds.add(
+      new Bond({
+        type: Bond.PATTERN.TYPE.SINGLE,
+        begin: atomIds[0],
+        end: atomIds[1],
+      }),
+    );
+    struct.bonds.add(
+      new Bond({
+        type: Bond.PATTERN.TYPE.DOUBLE,
+        begin: atomIds[1],
+        end: atomIds[2],
+      }),
+    );
+    const attachmentGroup = new AttachmentGroup({ atomIds });
+    attachmentGroup.recalculatePosition(struct.atoms);
+    const attachmentGroupId = struct.addAttachmentGroup(attachmentGroup);
+    return { struct, attachmentGroupId };
+  }
+
+  it('avoids the double-bond side of an upward-opening V', () => {
+    // Propene-like: terminals up, vertex below. Top sits in the V interior
+    // next to the double bond’s inner stroke; clearance prefers left/bottom.
+    const { struct, attachmentGroupId } = createBentStruct([
+      new Vec2(-0.8, -0.5),
+      new Vec2(0, 0.2),
+      new Vec2(0.8, -0.5),
+    ]);
+    expect(
+      selectUnoccupiedAttachmentGroupQuadrant(
+        struct,
+        attachmentGroupId,
+        LABEL_OFFSET,
+      ),
+    ).not.toBe('top');
+    expect(
+      selectUnoccupiedAttachmentGroupQuadrant(
+        struct,
+        attachmentGroupId,
+        LABEL_OFFSET,
+      ),
+    ).not.toBe('right');
+  });
+
+  it('places labels on the open side for Y-flipped propene (apex up)', () => {
+    // KET import flips Y: apex above the AG. Toward-apex would pick top and
+    // overlap the double bond; clearance picks the open bottom.
+    const { struct, attachmentGroupId } = createBentStruct([
+      new Vec2(0, 0.707107),
+      new Vec2(0.707107, 0),
+      new Vec2(1.573132, 0.5),
+    ]);
+    expect(
+      selectUnoccupiedAttachmentGroupQuadrant(
+        struct,
+        attachmentGroupId,
+        LABEL_OFFSET,
+      ),
+    ).toBe('bottom');
+  });
+
+  it('matches free open sides for bent rotations', () => {
+    const openTop = createBentStruct([
+      new Vec2(0.786566, -0.353553),
+      new Vec2(0.079459, 0.353553),
+      new Vec2(-0.786566, -0.146447),
+    ]);
+    expect(
+      selectUnoccupiedAttachmentGroupQuadrant(
+        openTop.struct,
+        openTop.attachmentGroupId,
+        LABEL_OFFSET,
+      ),
+    ).toBe('top');
+
+    const openBottom = createBentStruct([
+      new Vec2(-0.786566, 0.353553),
+      new Vec2(-0.079459, -0.353553),
+      new Vec2(0.786566, 0.146447),
+    ]);
+    expect(
+      selectUnoccupiedAttachmentGroupQuadrant(
+        openBottom.struct,
+        openBottom.attachmentGroupId,
+        LABEL_OFFSET,
+      ),
+    ).toBe('bottom');
   });
 });

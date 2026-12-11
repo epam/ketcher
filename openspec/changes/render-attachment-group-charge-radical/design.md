@@ -42,13 +42,15 @@ Font: `fontszsubInPx * AG_CHARGE_FONT_SCALE` with `AG_CHARGE_FONT_SCALE = 0.6`. 
 
 **Alternative:** discrete tilt 0/−90/180/90 from ticket — rejected per product; continuous rotation matches “labels stick to the bond”.
 
-### Decision 3 — Unoccupied: binary free quadrant + priority + top fallback
+### Decision 3 — Unoccupied: max bond-clearance quadrant (with double-bond inner stroke)
 
-Quadrants are axis-aligned relative to the AG center (top / bottom / left / right). A quadrant is free if no bond segment and no atom center intersects a probe region for that quadrant (use `Box2Abs.segmentIntersection` / point-in-box style tests against nearby bonds and atoms; exclude the AG’s own center marker extent as needed). Selection order: top → bottom → left → right among free; if none free, top.
+Bent unoccupied AGs form a V. A half-box “free” probe often treats the empty wedge between the arms as free, but charge/radical there overlap the bonds — especially the inner stroke of a double bond. Pointing labels toward the closest member (apex) is also wrong: the AG sits inside the V, so “toward apex” puts labels next to the bond junction.
 
-Within the chosen quadrant, map occupied “up” to the quadrant’s outward unit vector and apply the same left-radical / right-charge offsets.
+Unoccupied placement instead scores each axis-aligned quadrant by the minimum distance from the charge and radical anchors to member-bond segments. Double and triple bonds contribute an extra parallel segment offset toward the AG center (`AG_DOUBLE_BOND_CLEARANCE`) so the inner stroke counts. The quadrant with the largest clearance wins; ties keep screen-top priority. Half-box free-quadrant helpers remain for geometry tests only.
 
-**Alternative:** continuous least-overlap score — deferred; detection cost is the same, scoring adds undefined metrics; free + fallback is enough.
+**Alternative:** binary free quadrant + priority — rejected: false-free V interior overlaps double bonds.
+**Alternative:** toward closest member (apex) — rejected after visual check on propene rotations: labels sit on the bond junction.
+**Alternative:** continuous least-overlap without snapping — deferred; four-quadrant clearance is enough for typical haptic ligands.
 
 ### Decision 4 — Draw labels from `ReAttachmentGroup.show`, not by piggybacking `ReAtom`
 

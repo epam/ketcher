@@ -59,24 +59,24 @@ With the haptic bond directed from the group center toward the other endpoint as
 
 ---
 
-### Requirement: Unoccupied attachment-group free-quadrant placement
+### Requirement: Unoccupied attachment-group bond-clearance placement
 
-When an attachment group has no haptic bond, the system SHALL place non-zero charge and radical labels in a free axis-aligned quadrant (top, bottom, left, right). A quadrant is free when no bond or atom passes through it. Preference SHALL be top, then bottom, then left, then right; if none are free, top.
+When an attachment group has no haptic bond, the system SHALL place non-zero charge and radical labels in the axis-aligned quadrant (top, bottom, left, right) whose label anchors have the greatest clearance from member-bond geometry, counting a double or triple bond’s inner stroke offset toward the group center. Labels SHALL NOT sit in the V interior next to a double bond when another quadrant is clearer.
 
-#### Scenario: Prefer a free top quadrant
+#### Scenario: Unoccupied bent AG opens upward
 
-- **WHEN** an unoccupied attachment group has charge and/or radical and the top quadrant is free
-- **THEN** the labels are drawn in the top quadrant
+- **WHEN** an unoccupied bent attachment group opens upward (terminals above the center, vertex below) and has charge and/or radical
+- **THEN** charge and radical are not placed in the top or right quadrant next to the double bond
 
-#### Scenario: Skip blocked higher-priority quadrants
+#### Scenario: Unoccupied propene after KET Y-flip (apex above center)
 
-- **WHEN** the top quadrant is blocked and the bottom quadrant is free
-- **THEN** the labels are drawn in the bottom quadrant
+- **WHEN** an unoccupied bent attachment group has its apex above the center (as after KET import of a propene-like ligand) and has charge and/or radical
+- **THEN** charge and radical are placed in the bottom quadrant (open side), not toward the apex onto the double bond
 
-#### Scenario: Fallback when every quadrant is blocked
+#### Scenario: Unoccupied bent AG rotated
 
-- **WHEN** no quadrant is free
-- **THEN** the labels are drawn in the top quadrant
+- **WHEN** an unoccupied bent attachment group is rotated so the open side is top or bottom and has charge and/or radical
+- **THEN** charge and radical are placed on that open side, away from the bond-occupied arms
 
 ---
 
@@ -86,7 +86,7 @@ Within the chosen unoccupied quadrant, radical SHALL sit to the left and charge 
 
 #### Scenario: Outward mapping keeps radical left and charge right
 
-- **WHEN** labels are drawn in a free quadrant of an unoccupied attachment group
+- **WHEN** labels are drawn for an unoccupied attachment group
 - **THEN** radical is on the left and charge on the right relative to the quadrant’s outward direction
 
 ---

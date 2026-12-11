@@ -25,7 +25,7 @@ macro mode, the S-group renderer dispatches it after drawing the hover.
 
 MVC layering: `Struct` (model) → a render-structure view-model → Raphael paper (SVG). Each domain entity gets a companion wrapper owning a **visel** (a set of Raphael paths plus bounding boxes).
 
-The render object owns the paper, viewBox, zoom, and connection table. There are wrappers for every entity type — atoms, bonds, S-groups (brackets/labels), reaction arrows and pluses, fragments, R-groups and their attachment points, data S-group data, enhanced flags, loops, simple objects, text, images, and multi-tail arrows — all sharing a common base wrapper.
+The render object owns the paper, viewBox, zoom, and connection table. There are wrappers for every entity type — atoms, bonds, attachment groups (center marking plus optional charge/radical labels), S-groups (brackets/labels), reaction arrows and pluses, fragments, R-groups and their attachment points, data S-group data, enhanced flags, loops, simple objects, text, images, and multi-tail arrows — all sharing a common base wrapper. Attachment-group charge and radical labels draw on the additional-info layer so marker redraws do not cover them; placement rules live in the attachment-groups feature.
 
 ### The render-structure update cycle
 

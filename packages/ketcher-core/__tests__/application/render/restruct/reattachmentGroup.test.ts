@@ -157,47 +157,87 @@ describe('ReAttachmentGroup marker states', () => {
     expect(container.querySelector('text')?.textContent).not.toBe('*');
   });
 
-  it('preserves the gray marker glyph and highlights its outline and stroke when hovered', () => {
+  it('keeps the black default marker on plain hover so charge/radical stay visible', () => {
     const { attachmentGroup, container, render } = renderAttachmentGroup();
+    const defaultBackground = container.querySelector(
+      'circle[data-attachment-group-marker-state="default"]',
+    );
     const defaultGlyph = container.querySelector(
       'path[data-attachment-group-marker-state="default"]',
     );
 
+    expect(defaultGlyph?.getAttribute('stroke')).toBe('#000000');
+    expect(defaultBackground?.getAttribute('fill')?.toLowerCase()).toBe(
+      '#ffffff',
+    );
+    expect(Number(defaultBackground?.getAttribute('fill-opacity'))).toBeCloseTo(
+      0.95,
+    );
+
     attachmentGroup.setHover(true, render);
 
-    const targetElements = container.querySelectorAll(
-      '[data-attachment-group-marker-state="hovered"]',
-    );
-    const targetOutline = container.querySelector(
-      'circle[data-attachment-group-marker-state="hovered"]',
-    );
-    const targetGlyph = container.querySelector(
-      'path[data-attachment-group-marker-state="hovered"]',
-    );
-
-    expect(targetElements).toHaveLength(3);
-    expect(targetOutline?.getAttribute('stroke')).toBe('#0097a8');
-    expect(targetGlyph?.getAttribute('stroke')).toBe('#0097a8');
-    expect(targetGlyph?.getAttribute('d')).toBe(
-      defaultGlyph?.getAttribute('d'),
-    );
-    expect(targetGlyph?.getAttribute('stroke-width')).toBe(
-      defaultGlyph?.getAttribute('stroke-width'),
-    );
-  });
-
-  it('renders the existing active marker when hovered and connected', () => {
-    const { attachmentGroup, container, render } = renderAttachmentGroup(true);
-    attachmentGroup.setHover(true, render);
-
+    // Plain hover does not re-draw the marker (avoids covering labels).
     expect(
       container.querySelectorAll(
-        '[data-attachment-group-marker-state="connectedHovered"]',
+        '[data-attachment-group-marker-state="hovered"]',
+      ),
+    ).toHaveLength(0);
+    expect(
+      container.querySelectorAll(
+        '[data-attachment-group-marker-state="default"]',
       ),
     ).toHaveLength(3);
   });
 
-  it('renders an unconnected selected marker without an outline until it is hovered', () => {
+  it('uses teal highlight with the unoccupied icon when haptic-targeted', () => {
+    const { attachmentGroup, container, render } = renderAttachmentGroup();
+    const defaultGlyph = container.querySelector(
+      'path[data-attachment-group-marker-state="default"]',
+    );
+    const defaultGlyphPath = defaultGlyph?.getAttribute('d');
+
+    attachmentGroup.setHover(true, render, true, true);
+
+    const targetOutline = container.querySelector(
+      'circle[data-attachment-group-marker-state="hapticTargeted"]',
+    );
+    const targetGlyph = container.querySelector(
+      'path[data-attachment-group-marker-state="hapticTargeted"]',
+    );
+
+    expect(targetOutline?.getAttribute('stroke')).toBe('#0097a8');
+    expect(targetOutline?.getAttribute('fill')?.toLowerCase()).toBe('#ffffff');
+    expect(Number(targetOutline?.getAttribute('fill-opacity'))).toBeCloseTo(
+      0.95,
+    );
+    expect(targetGlyph?.getAttribute('stroke')).toBe('#0097a8');
+    expect(targetGlyph?.getAttribute('d')).toBe(defaultGlyphPath);
+  });
+
+  it('keeps white fill on occupied hover with teal accent', () => {
+    const { attachmentGroup, container, render } = renderAttachmentGroup(true);
+    attachmentGroup.setHover(true, render);
+
+    const targetElements = container.querySelectorAll(
+      '[data-attachment-group-marker-state="connectedHovered"]',
+    );
+    const targetOutline = container.querySelector(
+      'circle[data-attachment-group-marker-state="connectedHovered"]',
+    );
+    const targetGlyph = container.querySelector(
+      'path[data-attachment-group-marker-state="connectedHovered"]',
+    );
+
+    expect(targetElements).toHaveLength(3);
+    expect(targetOutline?.getAttribute('stroke')).toBe('#0097a8');
+    expect(targetOutline?.getAttribute('fill')?.toLowerCase()).toBe('#ffffff');
+    expect(Number(targetOutline?.getAttribute('fill-opacity'))).toBeCloseTo(
+      0.95,
+    );
+    expect(targetGlyph?.getAttribute('stroke')).toBe('#0097a8');
+  });
+
+  it('renders an unconnected selected marker with selection fill and black icon', () => {
     const { attachmentGroup, attachmentGroupId, container, render, restruct } =
       renderAttachmentGroup();
 
@@ -214,14 +254,108 @@ describe('ReAttachmentGroup marker states', () => {
     expect(attachmentGroup.selected).toBe(true);
     expect(markerBackground?.getAttribute('fill')).toBe('#57ff8f');
     expect(markerBackground?.getAttribute('stroke')).toBe('none');
-    expect(markerGlyph?.getAttribute('stroke')).toBe('#0097a8');
+    expect(markerGlyph?.getAttribute('stroke')).toBe('#000000');
 
     attachmentGroup.setHover(true, render);
 
-    const hoveredMarkerBackground = container.querySelector(
-      'circle[data-attachment-group-marker-state="hovered"]',
+    // Plain hover while selected does not re-draw a marker overlay.
+    expect(
+      container.querySelectorAll(
+        '[data-attachment-group-marker-state="hovered"]',
+      ),
+    ).toHaveLength(0);
+  });
+
+  it('keeps charge and radical visible while hovering an unoccupied attachment group', () => {
+    const struct = new Struct();
+    const firstAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(0, 1) }),
     );
-    expect(hoveredMarkerBackground?.getAttribute('stroke')).toBe('#0097a8');
+    const secondAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(2, 1) }),
+    );
+    struct.bonds.add(
+      new Bond({
+        begin: firstAtomId,
+        end: secondAtomId,
+        type: Bond.PATTERN.TYPE.SINGLE,
+      }),
+    );
+    const attachmentGroupId = struct.addAttachmentGroup(
+      new AttachmentGroup({
+        atomIds: [firstAtomId, secondAtomId],
+        charge: -1,
+        radical: 2,
+      }),
+    );
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const render = new Render(container, options);
+    const restruct = new ReStruct(struct, render);
+    render.ctab = restruct;
+    restruct.update(true);
+
+    const attachmentGroup = restruct.attachmentGroups.get(attachmentGroupId)!;
+    attachmentGroup.setHover(true, render);
+
+    const charge = container.querySelector(
+      '[data-testid="attachment-group-charge"]',
+    );
+    expect(charge?.textContent).toBe('\u2013');
+    expect(charge?.getAttribute('fill')?.toLowerCase()).toBe('#000000');
+    expect(
+      container.querySelectorAll('[data-testid="attachment-group-radical"]')
+        .length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('tints charge and radical teal when the attachment group is highlighted', () => {
+    const struct = new Struct();
+    const firstAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(0, 1) }),
+    );
+    const secondAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(2, 1) }),
+    );
+    struct.bonds.add(
+      new Bond({
+        begin: firstAtomId,
+        end: secondAtomId,
+        type: Bond.PATTERN.TYPE.SINGLE,
+      }),
+    );
+    const attachmentGroupId = struct.addAttachmentGroup(
+      new AttachmentGroup({
+        atomIds: [firstAtomId, secondAtomId],
+        charge: -1,
+        radical: 2,
+      }),
+    );
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const render = new Render(container, options);
+    const restruct = new ReStruct(struct, render);
+    render.ctab = restruct;
+    restruct.update(true);
+
+    const attachmentGroup = restruct.attachmentGroups.get(attachmentGroupId)!;
+    attachmentGroup.setHover(true, render, true, true);
+
+    const charges = container.querySelectorAll(
+      '[data-testid="attachment-group-charge"]',
+    );
+    const radicals = container.querySelectorAll(
+      '[data-testid="attachment-group-radical"]',
+    );
+    const tealCharge = Array.from(charges).find(
+      (node) => node.getAttribute('fill')?.toLowerCase() === '#0097a8',
+    );
+    const tealRadical = Array.from(radicals).find(
+      (node) => node.getAttribute('fill')?.toLowerCase() === '#0097a8',
+    );
+
+    expect(tealCharge).toBeTruthy();
+    expect(tealRadical).toBeTruthy();
   });
 
   it('renders a connected selected marker without an outline until it is hovered', () => {
@@ -278,6 +412,45 @@ describe('ReAttachmentGroup marker states', () => {
     render.update(false);
 
     expect(getGroupHoverOutlines()).toHaveLength(1);
+  });
+
+  it('renders charge and radical labels for an unoccupied attachment group', () => {
+    const struct = new Struct();
+    const firstAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(0, 1) }),
+    );
+    const secondAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(2, 1) }),
+    );
+    struct.bonds.add(
+      new Bond({
+        begin: firstAtomId,
+        end: secondAtomId,
+        type: Bond.PATTERN.TYPE.SINGLE,
+      }),
+    );
+    struct.addAttachmentGroup(
+      new AttachmentGroup({
+        atomIds: [firstAtomId, secondAtomId],
+        charge: -1,
+        radical: 2,
+      }),
+    );
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const render = new Render(container, options);
+    const restruct = new ReStruct(struct, render);
+    render.ctab = restruct;
+    restruct.update(true);
+
+    expect(
+      container.querySelector('[data-testid="attachment-group-charge"]')
+        ?.textContent,
+    ).toBe('\u2013');
+    expect(
+      container.querySelectorAll('[data-testid="attachment-group-radical"]')
+        .length,
+    ).toBeGreaterThan(0);
   });
 
   it('updates the marker and connected haptic bond while member atoms are moved', () => {

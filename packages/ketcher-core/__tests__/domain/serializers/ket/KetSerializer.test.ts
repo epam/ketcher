@@ -575,6 +575,30 @@ describe('deserialize (ToStruct)', () => {
     expect(attachmentGroups[0].atomIds).toEqual([0, 1]);
     expect(struct.bonds.size).toEqual(1);
   });
+  it('deserializes attachment-group charge and radical from KET', () => {
+    const ketWithChargeRadical = JSON.stringify({
+      ket_version: '2.0.0',
+      root: {
+        nodes: [{ $ref: 'mol0' }],
+        connections: [],
+        templates: [],
+      },
+      mol0: {
+        type: 'molecule',
+        atoms: [
+          { label: 'C', location: [0, 0, 0] },
+          { label: 'C', location: [1, 0, 0] },
+        ],
+        bonds: [{ type: 1, atoms: [0, 1] }],
+        attachmentGroups: [{ id: '0', atoms: [0, 1], charge: -1, radical: 2 }],
+      },
+    });
+    const struct = ket.deserializeMicromolecules(ketWithChargeRadical);
+    const attachmentGroup = Array.from(struct.attachmentGroups.values())[0];
+
+    expect(attachmentGroup.charge).toBe(-1);
+    expect(attachmentGroup.radical).toBe(2);
+  });
   it('reuses one attachment group for multiple haptic connections', () => {
     const struct = ket.deserialize(sharedAttachmentGroupKet);
     const attachmentGroupIds = Array.from(struct.attachmentGroups.keys());
@@ -768,6 +792,29 @@ describe('serialize (ToKet)', () => {
     expect(result.root.connections).toEqual([]);
     expect(result.mol0.attachmentGroups).toEqual([{ id: '0', atoms: [0, 1] }]);
     expect(result.mol0.atoms.some((atom) => atom.label === '*')).toBe(false);
+  });
+  it('round-trips attachment-group charge and radical and omits zeros', () => {
+    const struct = createAttachmentGroupStruct();
+    const attachmentGroup = Array.from(struct.attachmentGroups.values())[0];
+    attachmentGroup.charge = -1;
+    attachmentGroup.radical = 2;
+
+    const withValues = JSON.parse(ket.serialize(struct));
+    expect(withValues.mol0.attachmentGroups).toEqual([
+      { id: '0', atoms: [0, 1], charge: -1, radical: 2 },
+    ]);
+
+    const reloaded = ket.deserializeMicromolecules(JSON.stringify(withValues));
+    const reloadedGroup = Array.from(reloaded.attachmentGroups.values())[0];
+    expect(reloadedGroup.charge).toBe(-1);
+    expect(reloadedGroup.radical).toBe(2);
+
+    attachmentGroup.charge = 0;
+    attachmentGroup.radical = 0;
+    const withoutZeros = JSON.parse(ket.serialize(struct));
+    expect(withoutZeros.mol0.attachmentGroups).toEqual([
+      { id: '0', atoms: [0, 1] },
+    ]);
   });
   it('reuses one serialized attachment group for multiple haptic bonds', () => {
     const result = JSON.parse(

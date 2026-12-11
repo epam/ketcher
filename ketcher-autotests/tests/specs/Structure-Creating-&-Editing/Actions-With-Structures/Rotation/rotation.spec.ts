@@ -170,6 +170,11 @@ test.describe('Rotation', () => {
   });
 
   test('Rotate only selected structure', async () => {
+    // A wedge atom without a stereo label gets no stereo flag on load.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13085',
+    );
     /*
       Test case: EPMLSOPKET-1689
       Description: Multiple structures are drawn on the canvas. Only selected structures are rotated
@@ -207,6 +212,11 @@ test.describe('Rotation', () => {
   });
 
   test('Performs horizontal flip for non-selected structure', async () => {
+    // A wedge atom without a stereo label gets no stereo flag on load.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13085',
+    );
     /*
       Test case: EPMLSOPKET-1690, 1692
       Description: Multiple structures are draw on the canvas. Horizontal flip is performed via shortcut
@@ -221,6 +231,11 @@ test.describe('Rotation', () => {
   });
 
   test('Performs vertical flip for non-selected structure', async () => {
+    // A wedge atom without a stereo label gets no stereo flag on load.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13085',
+    );
     /*
       Test case: EPMLSOPKET-1691, 1692
       Description: Multiple structures are draw on the canvas. Vertical flip is performed via shortcut

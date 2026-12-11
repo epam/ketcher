@@ -110,24 +110,31 @@ const fingerprints = (findings) =>
  * is still on the branch, and that the merge base is the one that round saw:
  * a base branch merged in since then moved the merge base, and its commits
  * are not this pull request's to review.
+ *
+ * The previous head comes from a comment, and a force push can drop it from
+ * the checkout, where every other git command on it fails. So it reaches git
+ * only through `isAncestor`, which never fails; after that only the checked
+ * `previousHead` is used, and without it the round reviews the whole pull
+ * request.
  * @param {GitHub} github
  * @param {PullRequest} pr
  * @param {{ round: number, previousHead?: string }} plan
  */
 async function roundRange(github, pr, plan) {
   const base = await github.mergeBase(pr.baseSha, pr.headSha);
-  const previousHeadIsAncestor = plan.previousHead
-    ? await github.isAncestor(plan.previousHead, pr.headSha)
-    : false;
-  const previousBase = plan.previousHead
-    ? await github.mergeBase(pr.baseSha, plan.previousHead)
+  const previousHead =
+    plan.previousHead &&
+    (await github.isAncestor(plan.previousHead, pr.headSha))
+      ? plan.previousHead
+      : undefined;
+  const previousBase = previousHead
+    ? await github.mergeBase(pr.baseSha, previousHead)
     : base;
   const range = reviewRange({
     round: plan.round,
     base,
     head: pr.headSha,
-    previousHead: plan.previousHead,
-    previousHeadIsAncestor,
+    previousHead,
     baseMoved: previousBase !== base,
   });
   return { base, range };

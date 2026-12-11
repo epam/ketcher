@@ -110,12 +110,17 @@ const earlierBrief = (state) => ({
 /**
  * A fake GitHub. Reads answer from the options; writes are recorded.
  * Every range has the diff of flow-source.diff.
+ *
+ * Its git knows the commits of `mergeBases`, each with its merge base with
+ * the base branch, and fails as git does on any other commit; git calls are
+ * recorded. A force-pushed checkout is one without the previous head.
  * @param {object} [options]
  * @param {object[]} [options.comments] earlier comments on the pull request
  * @param {Error} [options.failLinkedIssues] thrown by linkedIssues
  * @param {Error} [options.failPostReview] thrown by postReview
  * @param {(comment: object) => boolean} [options.refuseComment] refused alone
  * @param {string} [options.previousBase] merge base of the previous head
+ * @param {string[]} [options.missing] commits the checkout does not have
  * @param {string | ((from: string, to: string) => string)} [options.diffText]
  *   the diff of every range, or of the given range, instead of the fixture
  * @param {number[]} [options.linkedIssues] the issues the pull request links
@@ -126,17 +131,41 @@ function fakeGitHub({
   failPostReview,
   refuseComment,
   previousBase,
+  missing = [],
   diffText,
   linkedIssues = [],
 } = {}) {
   const writes = [];
   const diffs = [];
+  const gitCalls = [];
+  // Every known commit is on the branch, so each is an ancestor of HEAD.
+  const mergeBases = {
+    [BASE]: BASE,
+    [PREVIOUS_HEAD]: previousBase ?? BASE,
+    [HEAD]: BASE,
+  };
+  for (const sha of missing) delete mergeBases[sha];
+  const known = (sha) => Object.hasOwn(mergeBases, sha);
+  const check = (...shas) => {
+    const unknown = shas.find((sha) => !known(sha));
+    if (unknown) throw new Error(`fatal: Not a valid commit name ${unknown}`);
+  };
   const github = {
     comments: async () => comments,
-    mergeBase: async (_base, sha) =>
-      sha === PREVIOUS_HEAD ? (previousBase ?? BASE) : BASE,
-    isAncestor: async () => true,
+    mergeBase: async (base, sha) => {
+      gitCalls.push(['mergeBase', base, sha]);
+      check(base, sha);
+      return mergeBases[sha];
+    },
+    // Never throws: an unknown commit is no ancestor, as git's exit code 128
+    // is with reject: false.
+    isAncestor: async (ancestor, commit) => {
+      gitCalls.push(['isAncestor', ancestor, commit]);
+      return known(ancestor) && known(commit) && commit === HEAD;
+    },
     diff: async (from, to) => {
+      gitCalls.push(['diff', from, to]);
+      check(from, to);
       diffs.push([from, to]);
       const text =
         typeof diffText === 'function' ? diffText(from, to) : diffText;
@@ -160,7 +189,7 @@ function fakeGitHub({
     postComment: async (number, body) => writes.push(['comment', body]),
     removeLabel: async (number, label) => writes.push(['label', label]),
   };
-  return { github, writes, diffs };
+  return { github, writes, diffs, gitCalls };
 }
 
 const pullRequest = {
@@ -299,6 +328,29 @@ test('a later round reviews the whole pull request after a merge of master', asy
   assert.equal(log.round, 2);
   assert.equal(log.range.kind, 'full');
   assert.deepEqual(diffs[0], [BASE, HEAD]);
+});
+
+test('a later round reviews the whole pull request after a force push dropped the previous head', async () => {
+  const comments = [
+    earlierBrief({ round: 1, head: PREVIOUS_HEAD, posted: [] }),
+  ];
+  const { github, writes, diffs, gitCalls } = fakeGitHub({
+    comments,
+    missing: [PREVIOUS_HEAD],
+  });
+  const { run } = fakeRunner();
+  const log = await review({ github, run });
+
+  // The missing commit reaches git only in the ancestor check.
+  assert.deepEqual(
+    gitCalls.filter((call) => call.includes(PREVIOUS_HEAD)),
+    [['isAncestor', PREVIOUS_HEAD, HEAD]],
+  );
+  assert.equal(log.round, 2);
+  assert.equal(log.range.kind, 'full');
+  assert.deepEqual(diffs[0], [BASE, HEAD]);
+  const [briefText] = writesOf(writes, 'comment');
+  assert.match(briefText, /\*\*Reviewed:\*\* the whole pull request\./);
 });
 
 test('a source file whose name git quotes gets the lenses of a source change', async () => {

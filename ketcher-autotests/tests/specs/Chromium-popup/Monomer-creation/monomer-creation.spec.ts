@@ -4141,6 +4141,11 @@ for (const monomerToCreate of monomersToCreate56) {
      *
      * Version 3.7
      */
+    // Start in Flex regardless of the previous test's layout.
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
+    await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
     await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
     await deselectAtomAndBonds(page, ['0']);
 
@@ -4433,7 +4438,7 @@ for (const monomerToCreate of monomersToCreate) {
         monomerAlias: monomerToCreate.code,
       });
       await Library(page).dragMonomerOnCanvas(monomerConnectTo.monomer, {
-        x: 100,
+        x: 260,
         y: 100,
       });
       const monomerConnectToOnMacro = getMonomerLocator(

@@ -143,7 +143,7 @@ const createMockEditorForRGroupBond = (
 
 describe('Editor.isMonomerCreationWizardEnabled', () => {
   beforeEach(() => {
-    vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true);
+    vi.spyOn(globalThis, 'dispatchEvent').mockImplementation(() => true);
     setEditorInstance({} as unknown as CoreEditor);
   });
 
@@ -280,7 +280,7 @@ describe('Editor.isMonomerCreationWizardEnabled', () => {
     };
 
     afterEach(() => {
-      window.isPolymerEditorTurnedOn = false;
+      globalThis.isPolymerEditorTurnedOn = false;
       resetEditorInstance();
     });
 
@@ -313,7 +313,7 @@ describe('Editor.isMonomerCreationWizardEnabled', () => {
       const { editor, openMonomerCreationWizard, resolveLoad } = setUp();
 
       const opening = editor.openMonomerCreationWizardWhenLibraryLoaded();
-      window.isPolymerEditorTurnedOn = true;
+      globalThis.isPolymerEditorTurnedOn = true;
       resolveLoad();
       await opening;
 

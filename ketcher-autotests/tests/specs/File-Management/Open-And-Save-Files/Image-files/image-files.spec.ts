@@ -912,8 +912,8 @@ test.describe('Image files', () => {
 
     const resizeHandles = [
       { locator: image.rightMiddleHandle, moveX: 300, moveY: 0 },
-      { locator: image.topMiddleHandle, moveX: 0, moveY: -200 },
-      { locator: image.bottomLeftHandle, moveX: -200, moveY: 200 },
+      { locator: image.topMiddleHandle, moveX: 0, moveY: -150 },
+      { locator: image.bottomLeftHandle, moveX: -200, moveY: 150 },
     ];
 
     for (const handle of resizeHandles) {

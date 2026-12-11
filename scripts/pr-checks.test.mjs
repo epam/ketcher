@@ -250,6 +250,13 @@ test('sections: splits at ## and ###, drops comments, lowercases headings', () =
   );
 });
 
+test('sections: removes multiple comments and separators and normalizes whitespace', () => {
+  assert.deepEqual(
+    [...sections('## Title\nA <!-- first --> B <!-- second -->\n---\nC\t D')],
+    [['title', 'A B C D']],
+  );
+});
+
 test('memory bank: a missing line warns, any line passes', () => {
   assert.deepEqual(rules(checkPullRequest(pr({ body: '' })), 'warn'), [
     'memory-bank',

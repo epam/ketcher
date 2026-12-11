@@ -194,6 +194,31 @@ describe('moveTestData', () => {
     );
   });
 
+  it('rewrites every exact path without changing longer or dynamic literals', () => {
+    const root = makeRepo({
+      [POPUP_SPEC]: [
+        "open('KET/old/a.ket');",
+        'open("KET/old/a.ket");',
+        'open(`KET/old/a.ket`);',
+        "open('KET/old/a.ket.extra');",
+        'open(`KET/old/${name}.ket`);',
+      ].join('\n'),
+      [`${DATA}/KET/old/a.ket`]: 'a',
+    });
+    moveTestData(root, POPUP_SPEC);
+    const folder = 'KET/Chromium-popup/5359-Display-molecules';
+    assert.equal(
+      read(root, POPUP_SPEC),
+      [
+        `open('${folder}/a.ket');`,
+        `open("${folder}/a.ket");`,
+        `open(\`${folder}/a.ket\`);`,
+        "open('KET/old/a.ket.extra');",
+        'open(`KET/old/${name}.ket`);',
+      ].join('\n'),
+    );
+  });
+
   it('copies binary files as they are', () => {
     const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
     const root = makeRepo({ [POPUP_SPEC]: `open('CDX/old/a.cdx');` });

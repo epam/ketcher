@@ -280,16 +280,140 @@ export function selectFreeAttachmentGroupQuadrant(
   return 'top';
 }
 
+/** Half-gap used when scoring clearance against a double/triple bond’s inner stroke. */
+export const AG_DOUBLE_BOND_CLEARANCE = 0.2;
+
+function distancePointToSegment(point: Vec2, begin: Vec2, end: Vec2): number {
+  const span = Vec2.diff(end, begin);
+  const lengthSq = span.length() * span.length();
+  if (lengthSq < 1e-16) {
+    return Vec2.dist(point, begin);
+  }
+  const t = Math.max(
+    0,
+    Math.min(1, Vec2.dot(Vec2.diff(point, begin), span) / lengthSq),
+  );
+  return Vec2.dist(point, begin.add(span.scaled(t)));
+}
+
+/**
+ * Bond centerlines plus, for multiple bonds, a parallel segment offset toward
+ * the AG center (where the inner stroke sits in the V interior).
+ */
+function getAttachmentGroupBondClearanceSegments(
+  struct: Struct,
+  attachmentGroupCenter: Vec2,
+): Array<{ begin: Vec2; end: Vec2 }> {
+  const segments: Array<{ begin: Vec2; end: Vec2 }> = [];
+
+  struct.bonds.forEach((bond) => {
+    // Haptic AG bonds are not geometry blockers for unoccupied label placement.
+    if (bond.type === Bond.PATTERN.TYPE.HAPTIC) {
+      return;
+    }
+    const begin = struct.getBondEndpoint(bond.begin)?.pp;
+    const end = struct.getBondEndpoint(bond.end)?.pp;
+    if (!begin || !end) {
+      return;
+    }
+    segments.push({ begin, end });
+
+    if (
+      bond.type !== Bond.PATTERN.TYPE.DOUBLE &&
+      bond.type !== Bond.PATTERN.TYPE.TRIPLE
+    ) {
+      return;
+    }
+
+    const span = Vec2.diff(end, begin);
+    if (span.length() < 1e-8) {
+      return;
+    }
+    let normal = new Vec2(-span.y, span.x).normalized();
+    const mid = Vec2.centre(begin, end);
+    if (Vec2.dot(Vec2.diff(attachmentGroupCenter, mid), normal) < 0) {
+      normal = normal.negated();
+    }
+    const shift = normal.scaled(AG_DOUBLE_BOND_CLEARANCE);
+    segments.push({ begin: begin.add(shift), end: end.add(shift) });
+  });
+
+  return segments;
+}
+
+function getQuadrantLabelClearance(
+  center: Vec2,
+  quadrant: AttachmentGroupQuadrant,
+  offset: number,
+  segments: Array<{ begin: Vec2; end: Vec2 }>,
+): number {
+  const { charge, radical } = getLabelOffsetsAlongDirection(
+    getQuadrantOutwardDirection(quadrant),
+    offset,
+  );
+  let minDistance = Infinity;
+  for (const labelOffset of [charge, radical]) {
+    const point = center.add(labelOffset);
+    for (const segment of segments) {
+      minDistance = Math.min(
+        minDistance,
+        distancePointToSegment(point, segment.begin, segment.end),
+      );
+    }
+  }
+  return minDistance;
+}
+
+/**
+ * Pick the quadrant whose charge/radical anchors sit farthest from member
+ * bonds (counting a double bond’s inner stroke). Tie-break with screen-top
+ * priority. Avoids the V-interior / apex side that overlaps double bonds.
+ */
+export function selectUnoccupiedAttachmentGroupQuadrant(
+  struct: Struct,
+  attachmentGroupId: number,
+  offset: number = AG_LABEL_OFFSET_FACTOR,
+): AttachmentGroupQuadrant {
+  const attachmentGroup = struct.attachmentGroups.get(attachmentGroupId);
+  if (!attachmentGroup) {
+    return 'top';
+  }
+
+  const segments = getAttachmentGroupBondClearanceSegments(
+    struct,
+    attachmentGroup.pp,
+  );
+  if (segments.length === 0) {
+    return 'top';
+  }
+
+  let best: AttachmentGroupQuadrant = 'top';
+  let bestClearance = -Infinity;
+  for (const quadrant of AG_QUADRANT_PRIORITY) {
+    const clearance = getQuadrantLabelClearance(
+      attachmentGroup.pp,
+      quadrant,
+      offset,
+      segments,
+    );
+    if (clearance > bestClearance) {
+      bestClearance = clearance;
+      best = quadrant;
+    }
+  }
+  return best;
+}
+
 export function getUnoccupiedLabelOffsets(
   struct: Struct,
   attachmentGroupId: number,
   offset: number,
-  probeRadius: number,
+  _probeRadius: number,
 ): AttachmentGroupLabelOffsets {
-  const quadrant = selectFreeAttachmentGroupQuadrant(
+  const quadrant = selectUnoccupiedAttachmentGroupQuadrant(
     struct,
     attachmentGroupId,
-    probeRadius,
+    offset,
   );
   return getLabelOffsetsAlongDirection(
     getQuadrantOutwardDirection(quadrant),

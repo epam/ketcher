@@ -7,8 +7,8 @@ Indigo already stores charge and radical on an attachment group (AG) as properti
 ## What Changes
 
 - Persist optional `charge` and `radical` on the attachment-group domain entity and in KET read/write (same encoding as atoms: radical 0–3; omit keys when 0).
-- Render charge and radical for occupied AGs (relative to the haptic bond, continuous rotation) and unoccupied AGs (free quadrant with priority, fallback to top).
-- Update unoccupied AG marker: always black (not gray/teal), 41×41 view box, 95% paper background opacity; occupied hover keeps teal accent and fill.
+- Render charge and radical for occupied AGs (relative to the haptic bond, continuous rotation) and unoccupied AGs (quadrant with max clearance from member bonds, counting double-bond inner strokes).
+- Update unoccupied AG marker: always black (not gray/teal), 41×41 view box, 95% paper background opacity; occupied hover keeps teal accent.
 - **Out of scope:** UI to edit AG charge/radical; MOL/CDX handling in Ketcher (Indigo owns those); changing atom charge/radical tools.
 
 ## Capabilities

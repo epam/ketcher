@@ -30,6 +30,7 @@ import { useSelector } from 'react-redux';
 import { optionsSelector } from '../../../../state/options/selectors';
 import clsx from 'clsx';
 import AttachmentGroupActionMenuItem from './AttachmentGroupActionMenuItem';
+import RnaPresetMenuItems from './RnaPresetMenuItems';
 
 const bondNames = getBondNamesForSelectionContextMenu(tools);
 
@@ -158,14 +159,17 @@ const SelectionMenuItems: FC<MenuItemsProps<SelectionContextMenuProps>> = (
       </Submenu>
 
       {!isHidden(options, CREATE_MONOMER_TOOL_NAME) && (
-        <Item
-          {...props}
-          data-testid="Create a monomer-option"
-          onClick={handleCreateMonomer}
-          disabled={createMonomerDisabled}
-        >
-          {t('components:contextMenu.createMonomerAction')}
-        </Item>
+        <>
+          <RnaPresetMenuItems {...props} />
+          <Item
+            {...props}
+            data-testid="Create a monomer-option"
+            onClick={handleCreateMonomer}
+            disabled={createMonomerDisabled}
+          >
+            {t('components:contextMenu.createMonomerAction')}
+          </Item>
+        </>
       )}
 
       <AttachmentGroupActionMenuItem {...props} showCreate />

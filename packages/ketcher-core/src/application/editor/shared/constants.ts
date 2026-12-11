@@ -50,6 +50,9 @@ export enum MonomerGroups {
   NUCLEOTIDES = 'Nucleotides',
 }
 
+export const CUSTOM_PRESETS = 'ketcher_custom_presets';
+export const FAVORITE_ITEMS_UNIQUE_KEYS = 'favoriteItemsUniqueKeys';
+
 export enum MonomerGroupCodes {
   R = 'R',
   A = 'A',

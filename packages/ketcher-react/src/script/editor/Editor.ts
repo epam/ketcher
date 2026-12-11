@@ -33,10 +33,14 @@ import {
   type ComponentStructureUpdateData,
   type BaseMonomer,
   type MonomerCreationWizardRequest,
+  type RnaPresetCreationWizardRequest,
+  type RnaComponentAttachmentPoints,
+  type Command,
   CoreAtom,
   MonomerMicromolecule,
   provideEditorInstance,
   Action,
+  EditorHistory,
   Atom,
   AtomLabel,
   AttachmentPointName,
@@ -57,6 +61,7 @@ import {
   getAttachmentPointNumberFromLabel,
   getHELMClassByKetMonomerClass,
   getNextFreeAttachmentPoint,
+  getMonomerTemplateReferenceFromMonomerItem,
   IMAGE_KEY,
   isSingleRGroupAttachmentPoint,
   KetcherLogger,
@@ -137,6 +142,11 @@ import {
   getLibraryEditInitialValues,
   isSameMonomerType,
 } from '../ui/views/components/MonomerCreationWizard/MonomerCreationWizard.utils';
+import { prepareRnaPresetWizard } from '../ui/views/components/MonomerCreationWizard/MonomerCreationWizard.preset';
+import type { PreparedRnaPresetSave } from '../ui/views/components/MonomerCreationWizard/MonomerCreationWizard.presetSave';
+import { prepareRnaPresetCanvas } from '../ui/views/components/MonomerCreationWizard/MonomerCreationWizard.presetCanvas';
+import { saveLibraryPreset } from '../ui/views/components/MonomerCreationWizard/MonomerCreationWizard.library';
+import { KETCHER_ROOT_NODE_CSS_SELECTOR } from '../../constants';
 
 const SCALE = provideEditorSettings().microModeScale;
 const HISTORY_SIZE = 32; // put me to options
@@ -229,6 +239,8 @@ export interface Selection {
 export type FinishNewMonomersCreationOptions = {
   rnaPresetName?: string;
   phosphatePosition?: '3' | '5';
+  presetSave?: PreparedRnaPresetSave;
+  isPresetSaveCurrent?: () => boolean;
 };
 
 type EditableSGroupMonomer = {
@@ -262,6 +274,10 @@ type SaveNewMonomerData = {
   hidden?: boolean;
   structure: Struct;
   attachmentPoints: Map<AttachmentPointName, [number, number]>;
+  source?: {
+    monomerItem: MonomerItemType;
+    atomIdMap: ReadonlyMap<number, number>;
+  };
 };
 
 export type FinishNewMonomersCreationData = {
@@ -641,6 +657,10 @@ class Editor implements KetcherEditor {
       this.render.options,
     );
     const shiftVector = viewBoxCenterInProto.sub(structCenter);
+    if (this.monomerCreationState?.presetInitialValues) {
+      this.rnaPresetWizardAutomaticShift =
+        this.rnaPresetWizardAutomaticShift.add(shiftVector);
+    }
 
     const structureToMove = getSelectionMap(structure);
 
@@ -826,6 +846,16 @@ class Editor implements KetcherEditor {
     if (!state) return;
 
     state.rnaComponentAtoms ??= new Map();
+    if (
+      state.rnaComponentAttachmentPoints &&
+      !state.rnaComponentAttachmentPoints.has(componentKey)
+    ) {
+      state.rnaComponentAttachmentPoints.set(componentKey, new Map());
+      state.rnaComponentProblematicAttachmentPoints?.set(
+        componentKey,
+        new Set(),
+      );
+    }
 
     const prevComponentData = state.rnaComponentAtoms.get(componentKey);
     const prevAtomIds = prevComponentData?.atoms ?? [];
@@ -853,9 +883,51 @@ class Editor implements KetcherEditor {
 
     this.render.monomerCreationState = {
       ...currentState,
-      connectionAttachmentPoints: points,
+      ...(currentState.rnaComponentAttachmentPoints
+        ? { visibleConnectionAttachmentPoints: points }
+        : { connectionAttachmentPoints: points }),
     };
     this.render.update(true);
+  }
+
+  public setRnaComponentAttachmentPoints(
+    componentKey?: RnaPresetComponentKey,
+    componentConnections?: RnaComponentAttachmentPoints,
+  ) {
+    const state = this.monomerCreationState;
+    if (!state?.rnaComponentAttachmentPoints) return;
+    const points =
+      componentKey && state.rnaComponentAttachmentPoints.get(componentKey);
+    if (points === state.assignedAttachmentPoints && !componentConnections)
+      return;
+    const connections =
+      componentConnections ?? state.rnaComponentConnectionAttachmentPoints;
+    this.render.monomerCreationState = {
+      ...state,
+      assignedAttachmentPoints: points || new Map(),
+      rnaComponentConnectionAttachmentPoints: connections,
+      connectionAttachmentPoints:
+        (componentKey && connections?.get(componentKey)) || new Map(),
+      problematicAttachmentPoints:
+        (componentKey &&
+          state.rnaComponentProblematicAttachmentPoints?.get(componentKey)) ||
+        new Set(),
+      selectedMonomerClass: componentKey
+        ? (state.presetInitialValues?.initialValues[componentKey]?.monomerItem
+            .props.MonomerClass ??
+          {
+            sugar: KetMonomerClass.Sugar,
+            base: KetMonomerClass.Base,
+            phosphate: KetMonomerClass.Phosphate,
+          }[componentKey])
+        : 'rnaPreset',
+    };
+    this.render.update(true);
+  }
+
+  public setRnaComponentAttachmentPointsForAtom(atomId: number) {
+    const componentKey = this.getRnaComponentForAtom(atomId);
+    if (componentKey) this.setRnaComponentAttachmentPoints(componentKey);
   }
 
   /**
@@ -1229,7 +1301,18 @@ class Editor implements KetcherEditor {
   private changeEventSubscriber: EditorSubscriber<ChangeEventData[]> | null =
     null;
 
-  private onMonomerWizardFinish?: (hasSavedCanvas: boolean) => void;
+  private onMonomerWizardFinish?: (
+    hasSavedCanvas: boolean,
+    completePreset?: () => void,
+  ) => void | Promise<void>;
+
+  private readonly monomerWizardMacroAtomIds = new Map<
+    BaseMonomer['id'],
+    ReadonlyMap<number, number>
+  >();
+
+  private pendingRnaPresetSave?: PreparedRnaPresetSave;
+  private rnaPresetWizardAutomaticShift = new Vec2(0, 0);
 
   private completeMonomerWizardSession(hasSavedCanvas: boolean) {
     const onFinish = this.onMonomerWizardFinish;
@@ -1252,19 +1335,42 @@ class Editor implements KetcherEditor {
   }
 
   openMonomerCreationWizardFromMacro(
-    request: MonomerCreationWizardRequest,
-    onFinish: (hasSavedCanvas: boolean) => void,
+    request: MonomerCreationWizardRequest | RnaPresetCreationWizardRequest,
+    onFinish: (
+      hasSavedCanvas: boolean,
+      completePreset?: () => void,
+    ) => void | Promise<void>,
   ) {
-    const macroEditor = provideEditorInstance();
+    const macroEditor = provideEditorInstance(this.ketcherId);
+    if (!macroEditor)
+      throw new Error('The RNA preset editor is no longer available.');
     const selectedEntities =
       macroEditor.drawingEntitiesManager.selectedEntities;
     const isLibraryRequest =
       request.mode === 'library' || request.mode === 'duplicate';
+    const hasPresetTargets = 'kind' in request && request.targets.length > 0;
     const { struct, monomerToAtomIdMap } =
-      macroEditor.beginMonomerWizardSession(!isLibraryRequest);
-    this.onMonomerWizardFinish = (hasSavedCanvas) =>
-      onFinish(hasSavedCanvas && !isLibraryRequest);
+      macroEditor.beginMonomerWizardSession(
+        !isLibraryRequest || hasPresetTargets,
+      );
+    this.monomerWizardMacroAtomIds.clear();
+    monomerToAtomIdMap.forEach((atoms, monomer) =>
+      this.monomerWizardMacroAtomIds.set(monomer.id, atoms),
+    );
+    this.onMonomerWizardFinish = (hasSavedCanvas, completePreset) => {
+      const savedCanvas =
+        hasSavedCanvas && (!isLibraryRequest || hasPresetTargets);
+      return completePreset
+        ? onFinish(savedCanvas, completePreset)
+        : onFinish(savedCanvas);
+    };
     try {
+      if ('kind' in request) {
+        this.selection(null);
+        this.update(fromNewCanvas(this.render.ctab, struct), true);
+        this.openRnaPresetCreationWizard(request);
+        return;
+      }
       if (request.mode === 'library' || request.mode === 'duplicate') {
         assert(request.libraryItem);
         this.openLibraryMonomerCreationWizard(
@@ -1571,8 +1677,11 @@ class Editor implements KetcherEditor {
     selectionOverride?: Selection,
     editInstanceInitialValues?: MonomerCreationInitialValues,
     editInstanceAttachmentPoints?: ReadonlyArray<SGroupAttachmentPoint>,
+    presetInitialValues?: RnaPresetCreationWizardRequest,
   ) {
-    if (!provideEditorInstance()) {
+    if (
+      !provideEditorInstance(presetInitialValues ? this.ketcherId : undefined)
+    ) {
       return;
     }
 
@@ -1591,7 +1700,10 @@ class Editor implements KetcherEditor {
     };
 
     this.originalSelection = selection;
-    const selectedStruct = this.structSelected(selection);
+    const preset = presetInitialValues
+      ? prepareRnaPresetWizard(presetInitialValues)
+      : undefined;
+    const selectedStruct = preset?.struct ?? this.structSelected(selection);
 
     // Only the chemistry of S-groups enters the wizard, so abbreviations
     // show their atoms (#7637)
@@ -1600,7 +1712,7 @@ class Editor implements KetcherEditor {
       selectedStruct.sGroupDelete(sgid);
     });
 
-    if (editInstanceInitialValues) {
+    if (editInstanceInitialValues || preset) {
       this.terminalRGroupAtoms = [];
       this.potentialLeavingAtomsForAutoAssignment = [];
       this.potentialLeavingAtomsForManualAssignment = [];
@@ -1849,17 +1961,22 @@ class Editor implements KetcherEditor {
      * above). Read them off the wizard struct instead, otherwise no terminal
      * atom of an edited monomer could be marked as a leaving group.
      */
-    const potentialAttachmentPoints = editInstanceInitialValues
-      ? Editor.collectPotentialAttachmentPoints(
-          selectedStruct,
-          new Set(
-            Array.from(
-              assignedAttachmentPoints.values(),
-              ([, leavingAtomId]) => leavingAtomId,
+    const potentialAttachmentPoints =
+      editInstanceInitialValues || preset
+        ? Editor.collectPotentialAttachmentPoints(
+            selectedStruct,
+            new Set(
+              Array.from(
+                preset
+                  ? [...preset.rnaComponentAttachmentPoints.values()].flatMap(
+                      (points) => [...points.values()],
+                    )
+                  : assignedAttachmentPoints.values(),
+                ([, leavingAtomId]) => leavingAtomId,
+              ),
             ),
-          ),
-        )
-      : new Map<number, Set<number>>();
+          )
+        : new Map<number, Set<number>>();
     this.potentialLeavingAtomsForManualAssignment.forEach((leavingAtomId) => {
       const leavingAtom = currentStruct.atoms.get(leavingAtomId);
       assert(leavingAtom);
@@ -1917,6 +2034,23 @@ class Editor implements KetcherEditor {
       problematicAttachmentPoints: new Set(),
       hasDefaultAttachmentPoints,
       ...(editInstanceInitialValues ? { editInstanceInitialValues } : {}),
+      ...(preset
+        ? {
+            presetInitialValues,
+            rnaComponentAtoms: preset.rnaComponentAtoms,
+            rnaComponentAttachmentPoints: preset.rnaComponentAttachmentPoints,
+            rnaComponentSourceAtomIds: preset.rnaComponentSourceAtomIds,
+            rnaComponentProblematicAttachmentPoints: new Map(
+              [...preset.rnaComponentAttachmentPoints.keys()].map((key) => [
+                key,
+                new Set<AttachmentPointName>(),
+              ]),
+            ),
+            rnaConnectionLeavingAtoms: preset.connectionLeavingAtoms,
+            selectedMonomerClass: 'rnaPreset' as const,
+            isRnaPresetMode: true,
+          }
+        : {}),
       ...(attachmentAtomIdsWithExternalBonds.size > 0
         ? {
             attachmentAtomIdsWithExternalBonds,
@@ -1928,6 +2062,8 @@ class Editor implements KetcherEditor {
     this.originalHistoryPointer = this.historyPtr;
     this.originalStruct = currentStruct;
 
+    if (preset) this.rnaPresetWizardAutomaticShift = new Vec2(0, 0);
+
     this.historyStack = [];
     this.historyPtr = 0;
     this.struct(selectedStruct);
@@ -1935,7 +2071,12 @@ class Editor implements KetcherEditor {
     this.subscribeToChangeEventInMonomerCreationWizard();
   }
 
+  openRnaPresetCreationWizard(request: RnaPresetCreationWizardRequest) {
+    this.openMonomerCreationWizard(undefined, undefined, undefined, request);
+  }
+
   assignLeavingGroupAtom(atomId: number) {
+    this.setRnaComponentAttachmentPointsForAtom(atomId);
     const action = new Action([
       new AssignLeavingGroupAtomOperation(this.monomerCreationState, atomId),
     ]).perform(this.render.ctab);
@@ -1956,6 +2097,9 @@ class Editor implements KetcherEditor {
     leavingAtomPosition?: Vec2,
   ) {
     assert(this.monomerCreationState);
+
+    if (!assignedAttachmentPointsByMonomer)
+      this.setRnaComponentAttachmentPointsForAtom(atomId);
 
     const potentialLeavingAtoms =
       this.monomerCreationState.potentialAttachmentPoints.get(atomId);
@@ -2029,17 +2173,21 @@ class Editor implements KetcherEditor {
     }
 
     this.unsubscribeFromChangeEventInMonomerCreationWizard();
+    this.render.monomerCreationState = null;
 
     this.historyStack = this.originalHistoryStack;
     this.historyPtr = this.originalHistoryPointer;
 
     if (shouldRestoreOriginalStruct) {
-      this.struct(this.originalStruct, false);
+      this.selection(null);
+      this.update(fromNewCanvas(this.render.ctab, this.originalStruct), true);
+      this.hoverIcon.create();
       this.restoreViewBeforeMonomerCreationWizard();
     }
 
     this.viewBeforeMonomerCreationWizard = null;
     this.monomerCreationState = null;
+    this.monomerWizardMacroAtomIds.clear();
 
     this.tool('select');
     if (shouldNotifySession) {
@@ -2080,6 +2228,16 @@ class Editor implements KetcherEditor {
       aliasBILN,
       hidden,
     } = data;
+    const sourceMonomerItem = data.source?.monomerItem;
+    const sourceTemplate = sourceMonomerItem
+      ? provideEditorInstance(this.ketcherId)?.monomersLibraryParsedJson?.[
+          getMonomerTemplateReferenceFromMonomerItem(sourceMonomerItem)
+        ]
+      : undefined;
+    const originalTemplate =
+      sourceTemplate?.type === KetTemplateType.MONOMER_TEMPLATE
+        ? sourceTemplate
+        : undefined;
 
     const attachmentPoints: IKetAttachmentPoint[] = [];
     const sortedAttachmentPointsData = new Map<string, [number, number]>(
@@ -2097,12 +2255,62 @@ class Editor implements KetcherEditor {
           attachmentPointType = 'right';
         }
 
+        const sourcePoint = sourceMonomerItem?.attachmentPoints?.find(
+          (point) => {
+            const sourceAttachment = data.source?.atomIdMap.get(
+              point.attachmentAtom,
+            );
+            if (point.leavingGroup.atoms.length) {
+              return (
+                sourceAttachment === attachmentAtomId &&
+                data.source?.atomIdMap.get(point.leavingGroup.atoms[0]) ===
+                  leavingAtomId
+              );
+            }
+            if (
+              sourceAttachment !== leavingAtomId ||
+              sourceMonomerItem.struct.atoms.get(point.attachmentAtom)
+                ?.label !== 'R#' ||
+              data.structure.atoms.get(leavingAtomId)?.label !== 'R#'
+            )
+              return false;
+            const bonds = [...sourceMonomerItem.struct.bonds.values()].filter(
+              (bond) =>
+                bond.begin === point.attachmentAtom ||
+                bond.end === point.attachmentAtom,
+            );
+            const bond = bonds[0];
+            return (
+              bonds.length === 1 &&
+              bond.type === Bond.PATTERN.TYPE.SINGLE &&
+              data.source?.atomIdMap.get(
+                bond.begin === point.attachmentAtom ? bond.end : bond.begin,
+              ) === attachmentAtomId
+            );
+          },
+        );
+        const originalLeavingAtoms = sourcePoint?.leavingGroup.atoms.map((id) =>
+          data.source?.atomIdMap.get(id),
+        );
+        const hasOriginalLeavingGroup = originalLeavingAtoms?.every(
+          (id): id is number =>
+            id !== undefined && data.structure.atoms.has(id),
+        );
+
         const attachmentPoint: IKetAttachmentPoint = {
-          attachmentAtom: attachmentAtomId,
+          ...sourcePoint,
+          attachmentAtom:
+            sourcePoint?.leavingGroup.atoms.length === 0
+              ? leavingAtomId
+              : attachmentAtomId,
           leavingGroup: {
-            atoms: [leavingAtomId],
+            ...sourcePoint?.leavingGroup,
+            atoms: hasOriginalLeavingGroup
+              ? originalLeavingAtoms
+              : [leavingAtomId],
           },
           type: attachmentPointType,
+          ...(sourceMonomerItem ? { label: attachmentPointName } : {}),
         };
         attachmentPoints.push(attachmentPoint);
       },
@@ -2117,21 +2325,44 @@ class Editor implements KetcherEditor {
     );
 
     const monomerTemplate: IKetMonomerTemplate = {
+      ...originalTemplate,
+      ...(sourceMonomerItem
+        ? {
+            name: sourceMonomerItem.props.MonomerName,
+            naturalAnalog:
+              sourceMonomerItem.props.MonomerNaturalAnalogThreeLettersCode,
+            idtAliases: sourceMonomerItem.props.idtAliases,
+            aliasAxoLabs: sourceMonomerItem.props.aliasAxoLabs,
+            hidden: sourceMonomerItem.props.hidden,
+          }
+        : {}),
       type: KetTemplateType.MONOMER_TEMPLATE,
       id: monomerId,
       class: type,
-      classHELM: monomerHELMClass,
+      classHELM:
+        sourceMonomerItem?.props.MonomerClass === type
+          ? sourceMonomerItem.props.MonomerType
+          : monomerHELMClass,
       alias: symbol,
-      fullName: name,
-      naturalAnalogShort: naturalAnalogueToUse,
-      modificationTypes,
+      fullName:
+        sourceMonomerItem &&
+        name ===
+          (sourceMonomerItem.props.MonomerFullName ??
+            sourceMonomerItem.props.Name)
+          ? sourceMonomerItem.props.MonomerFullName
+          : name,
+      naturalAnalogShort: sourceMonomerItem
+        ? naturalAnalogue
+        : naturalAnalogueToUse,
+      modificationTypes:
+        modificationTypes ?? sourceMonomerItem?.props.modificationTypes,
       aliasHELM,
       aliasBILN,
       // TODO: Even though atoms positions are normalized, collapsing/expanding monomers still has some shift, investigate
       atoms: normalizeMonomerAtomsPositions(ketMicromolecule.mol0.atoms),
       bonds: ketMicromolecule.mol0.bonds,
       attachmentPoints,
-      ...(hidden ? { hidden: true } : {}),
+      ...(!sourceMonomerItem && hidden ? { hidden: true } : {}),
       root: {
         nodes: [],
         connections: [],
@@ -2143,8 +2374,43 @@ class Editor implements KetcherEditor {
       },
     };
 
-    const monomerItem =
+    let monomerItem =
       ketSerializer.convertMonomerTemplateToLibraryItem(monomerTemplate);
+    if (
+      [...data.structure.atoms.values()].some((atom) => atom.label === 'R#')
+    ) {
+      data.structure.atoms.forEach((atom, id) => {
+        if (atom.label !== 'R#') return;
+        const templateAtom = monomerItem.struct.atoms.get(id);
+        assert(templateAtom);
+        const copy = atom.clone();
+        copy.pp = templateAtom.pp;
+        copy.rglabel = [...data.attachmentPoints.values()].some(
+          ([, leavingAtomId]) => leavingAtomId === id,
+        )
+          ? templateAtom.rglabel
+          : null;
+        monomerItem.struct.atoms.set(id, copy);
+      });
+      const [Component] = monomerFactory(monomerItem);
+      const component = new Component(monomerItem);
+      const ketMonomer = JSON.parse(
+        ketSerializer.serializeMicromolecules(monomerItem.struct, component),
+      ).mol0;
+      monomerTemplate.atoms = normalizeMonomerAtomsPositions(ketMonomer.atoms);
+      monomerTemplate.bonds = ketMonomer.bonds;
+      monomerItem =
+        ketSerializer.convertMonomerTemplateToLibraryItem(monomerTemplate);
+    }
+    if (sourceMonomerItem) {
+      monomerItem.props = {
+        ...sourceMonomerItem.props,
+        ...monomerItem.props,
+        ...(sourceMonomerItem.props.MonomerCode !== undefined
+          ? { MonomerCode: symbol }
+          : {}),
+      };
+    }
     const [Monomer] = monomerFactory(monomerItem);
     const monomerBBox = data.structure.getCoordBoundingBoxObj();
     const monomerPosition = new Vec2(
@@ -2533,53 +2799,149 @@ class Editor implements KetcherEditor {
     });
   }
 
-  finishNewMonomersCreation(
-    monomersData: FinishNewMonomersCreationData[],
-    { rnaPresetName, phosphatePosition }: FinishNewMonomersCreationOptions = {},
+  private async finishRnaPresetCreation(
+    prepared: PreparedRnaPresetSave,
+    phosphatePosition?: '3' | '5',
+    isPresetSaveCurrent?: () => boolean,
   ) {
+    if (this.pendingRnaPresetSave) {
+      throw new Error('An RNA preset save is already in progress.');
+    }
+    this.pendingRnaPresetSave = prepared;
+    try {
+      const session = this.monomerCreationState;
+      const request = session?.presetInitialValues;
+      if (!session || !request)
+        throw new Error('The RNA preset wizard is not active.');
+      const wizardStruct = this.struct();
+      const wizardSelection = this.selection();
+      const original = this.originalStruct;
+      const serializer = new KetSerializer();
+      const originalSnapshot = serializer.serialize(original);
+      const snapshotWizard = () =>
+        JSON.stringify([
+          serializer.serialize(wizardStruct),
+          [
+            ...(this.monomerCreationState?.rnaComponentAttachmentPoints ?? []),
+          ].map(([role, points]) => [role, [...points]]),
+        ]);
+      const wizardSnapshot = snapshotWizard();
+      const candidate = prepareRnaPresetCanvas(
+        original,
+        request,
+        prepared,
+        this.monomerWizardMacroAtomIds,
+        this.rnaPresetWizardAutomaticShift,
+        phosphatePosition,
+      );
+      const coreEditor = provideEditorInstance(this.ketcherId);
+      if (!coreEditor)
+        throw new Error('The RNA preset editor is no longer available.');
+      const finishSession = this.onMonomerWizardFinish;
+      const macroCanvas =
+        finishSession && candidate
+          ? coreEditor.prepareMonomerWizardCanvas(candidate)
+          : undefined;
+      const ketcher = ketcherProvider.getKetcher(this.ketcherId);
+      await saveLibraryPreset(ketcher, prepared, async (publish) => {
+        const complete = () => {
+          if (
+            this.monomerCreationState?.presetInitialValues !== request ||
+            this.struct() !== wizardStruct ||
+            this.originalStruct !== original ||
+            serializer.serialize(original) !== originalSnapshot ||
+            snapshotWizard() !== wizardSnapshot ||
+            (isPresetSaveCurrent && !isPresetSaveCurrent()) ||
+            (macroCanvas && !macroCanvas.isCurrent())
+          )
+            throw new Error('The original RNA preset canvas has changed.');
+          const currentSession = this.monomerCreationState;
+          let rollback: () => void = () => undefined;
+          let action: Action | undefined;
+          let command: Command | undefined;
+          try {
+            publish(() => {
+              if (macroCanvas) {
+                const applied = coreEditor.applyMonomerWizardCanvas(
+                  macroCanvas.manager,
+                );
+                rollback = applied.rollback;
+                command = applied.command;
+              } else if (!finishSession) {
+                rollback = () => {
+                  this.render.monomerCreationState = currentSession;
+                  if (this.struct() !== wizardStruct)
+                    this.update(
+                      fromNewCanvas(this.render.ctab, wizardStruct),
+                      true,
+                    );
+                  this.selection(wizardSelection);
+                };
+                this.render.monomerCreationState = null;
+                this.update(fromNewCanvas(this.render.ctab, original), true);
+                if (candidate) {
+                  action = fromNewCanvas(this.render.ctab, candidate);
+                  this.update(action, true);
+                }
+              }
+            });
+          } catch (error) {
+            rollback();
+            throw error;
+          }
+          this.render.monomerCreationState = currentSession;
+          // Publication is committed. Observer errors must not offer a duplicate retry.
+          try {
+            this.closeMonomerCreationWizard(false, false);
+          } catch (error) {
+            KetcherLogger.error(
+              'Unable to notify the completed RNA preset wizard',
+              error,
+            );
+          }
+          try {
+            if (command) EditorHistory.getInstance(coreEditor).update(command);
+            else if (action) {
+              this.addHistoryAction(action);
+              this.selection(null);
+            }
+          } catch (error) {
+            KetcherLogger.error(
+              'Unable to notify the RNA preset canvas history',
+              error,
+            );
+          }
+        };
+        if (finishSession) await finishSession(Boolean(candidate), complete);
+        else complete();
+      });
+      this.onMonomerWizardFinish = undefined;
+    } finally {
+      this.pendingRnaPresetSave = undefined;
+    }
+  }
+
+  async finishNewMonomersCreation(
+    monomersData: FinishNewMonomersCreationData[],
+    {
+      rnaPresetName,
+      phosphatePosition,
+      presetSave,
+      isPresetSaveCurrent,
+    }: FinishNewMonomersCreationOptions = {},
+  ) {
+    if (presetSave)
+      return this.finishRnaPresetCreation(
+        presetSave,
+        phosphatePosition,
+        isPresetSaveCurrent,
+      );
     const ketcher = ketcherProvider.getKetcher(this.ketcherId);
     const isRnaType = Boolean(rnaPresetName);
     const editAllInitialValues =
       this.monomerCreationState?.editInstanceInitialValues;
 
-    const libraryItems = monomersData.map((monomerData) => {
-      const {
-        monomer,
-        monomerTemplate,
-        monomerRef,
-        monomerStructureInWizard,
-        atomIdMap,
-      } = monomerData;
-      const reversedAtomIdMap = new Map();
-
-      for (const [key, value] of atomIdMap.entries()) {
-        reversedAtomIdMap.set(value, key);
-      }
-      const sGroupAttachmentPoints =
-        MacromoleculesConverter.convertMonomerAttachmentPointsToSGroupAttachmentPoints(
-          monomer,
-          reversedAtomIdMap,
-        );
-
-      const action = fromSgroupAddition(
-        this.render.ctab,
-        SGroup.TYPES.SUP,
-        monomerStructureInWizard.atoms,
-        { expanded: true },
-        this.render.ctab.molecule.sgroups.newId(),
-        sGroupAttachmentPoints,
-        editAllInitialValues?.position ?? monomer.position,
-        true,
-        monomer.monomerItem.props.MonomerName,
-        null,
-        monomer,
-      );
-
-      this.render.ctab.molecule.clearFragments();
-      this.render.ctab.molecule.markFragments();
-
-      this.update(action);
-
+    const libraryItems = monomersData.map(({ monomerTemplate, monomerRef }) => {
       const { root: templateRoot, ...templateData } = monomerTemplate;
       const libraryItem = {
         root: {
@@ -2681,10 +3043,53 @@ class Editor implements KetcherEditor {
       ket.root.templates.push(getKetRef(templateRef));
       ket[templateRef] = libraryItem[templateRef];
     }
-    ketcher.updateMonomersLibrary(JSON.stringify(ket), {
-      format: 'ket',
-      shouldPersist: true,
-      needDispatchLibraryUpdateEvent: true,
+    const editorRoot = this.render.clientArea.closest<HTMLElement>(
+      KETCHER_ROOT_NODE_CSS_SELECTOR,
+    );
+    const wasInert = editorRoot?.inert ?? false;
+    // Keep the submitted structure and attachment points stable until the
+    // library write settles. A failed write leaves the wizard ready to edit.
+    if (editorRoot) editorRoot.inert = true;
+    try {
+      await ketcher.updateMonomersLibrary(JSON.stringify(ket), {
+        format: 'ket',
+        shouldPersist: true,
+        needDispatchLibraryUpdateEvent: true,
+      });
+    } finally {
+      if (editorRoot) editorRoot.inert = wasInert;
+    }
+
+    monomersData.forEach(({ monomer, monomerStructureInWizard, atomIdMap }) => {
+      const reversedAtomIdMap = new Map<number, number>();
+
+      for (const [key, value] of atomIdMap.entries()) {
+        reversedAtomIdMap.set(value, key);
+      }
+      const sGroupAttachmentPoints =
+        MacromoleculesConverter.convertMonomerAttachmentPointsToSGroupAttachmentPoints(
+          monomer,
+          reversedAtomIdMap,
+        );
+
+      const action = fromSgroupAddition(
+        this.render.ctab,
+        SGroup.TYPES.SUP,
+        monomerStructureInWizard.atoms,
+        { expanded: true },
+        this.render.ctab.molecule.sgroups.newId(),
+        sGroupAttachmentPoints,
+        editAllInitialValues?.position ?? monomer.position,
+        true,
+        monomer.monomerItem.props.MonomerName,
+        null,
+        monomer,
+      );
+
+      this.render.ctab.molecule.clearFragments();
+      this.render.ctab.molecule.markFragments();
+
+      this.update(action);
     });
 
     // Collect external bonds (bonds crossing the selection boundary)
@@ -3697,15 +4102,37 @@ class Editor implements KetcherEditor {
       return;
     }
 
+    const state = this.monomerCreationState;
+    const pointMaps = state.rnaComponentAttachmentPoints
+      ? [...state.rnaComponentAttachmentPoints].map(([key, points]) => ({
+          points,
+          problematicPoints:
+            state.rnaComponentProblematicAttachmentPoints?.get(key) ??
+            state.problematicAttachmentPoints,
+        }))
+      : [
+          {
+            points: state.assignedAttachmentPoints,
+            problematicPoints: state.problematicAttachmentPoints,
+          },
+        ];
+    const assignedPoints = () =>
+      pointMaps.flatMap(({ points, problematicPoints }) =>
+        [...points].map(([name, pair]) => ({
+          name,
+          pair,
+          points,
+          problematicPoints,
+        })),
+      );
+
     for (const [operation, ids] of changesMap.entries()) {
       switch (operation) {
         case OperationType.ATOM_DELETE: {
           {
             // Invalidate assigned attachment points – check if any of the atoms in the atom pair is deleted
-            const attachmentPointsToInvalidate = [
-              ...this.monomerCreationState.assignedAttachmentPoints.entries(),
-            ].filter(
-              ([, atomPair]) => ids.has(atomPair[0]) || ids.has(atomPair[1]),
+            const attachmentPointsToInvalidate = assignedPoints().filter(
+              ({ pair }) => ids.has(pair[0]) || ids.has(pair[1]),
             );
 
             if (!attachmentPointsToInvalidate) {
@@ -3713,32 +4140,28 @@ class Editor implements KetcherEditor {
             }
 
             attachmentPointsToInvalidate.forEach(
-              ([attachmentPointName, atomPair]) => {
+              ({ name: attachmentPointName, pair: atomPair, points }) => {
                 const [attachmentAtomId, leavingAtomId] = atomPair;
                 if (ids.has(attachmentAtomId)) {
                   // If attachment atom is deleted, remove the entire entry
-                  this.monomerCreationState?.assignedAttachmentPoints.delete(
-                    attachmentPointName,
-                  );
+                  points.delete(attachmentPointName);
                 } else if (ids.has(leavingAtomId)) {
                   // If leaving atom is deleted, try to find another suitable leaving atom
                   const potentialLeavingAtoms =
                     this.findPotentialLeavingAtoms(attachmentAtomId);
                   if (potentialLeavingAtoms.length === 0) {
                     // If no suitable leaving atom is found, remove the entire entry
-                    this.monomerCreationState?.assignedAttachmentPoints.delete(
-                      attachmentPointName,
-                    );
+                    points.delete(attachmentPointName);
                   } else {
                     // If a suitable leaving atom is found, update the entry with the new leaving atom
                     const newLeavingAtomId = this.struct().atoms.keyOf(
                       potentialLeavingAtoms[0],
                     );
                     assert(newLeavingAtomId !== null);
-                    this.monomerCreationState?.assignedAttachmentPoints.set(
-                      attachmentPointName,
-                      [attachmentAtomId, newLeavingAtomId],
-                    );
+                    points.set(attachmentPointName, [
+                      attachmentAtomId,
+                      newLeavingAtomId,
+                    ]);
                   }
                 }
               },
@@ -3789,24 +4212,24 @@ class Editor implements KetcherEditor {
             assert(bond);
 
             // Handle assigned attachment points
-            const attachmentPointWithBond = [
-              ...this.monomerCreationState.assignedAttachmentPoints.entries(),
-            ].find(([, atomPair]) => {
-              return (
-                (bond.begin === atomPair[0] && bond.end === atomPair[1]) ||
-                (bond.begin === atomPair[1] && bond.end === atomPair[0])
-              );
-            });
+            const attachmentPointWithBond = assignedPoints().find(
+              ({ pair: atomPair }) => {
+                return (
+                  (bond.begin === atomPair[0] && bond.end === atomPair[1]) ||
+                  (bond.begin === atomPair[1] && bond.end === atomPair[0])
+                );
+              },
+            );
 
             // If bond between attachment atom and leaving atom becomes non-suitable, mark the AP as problematic
             if (attachmentPointWithBond) {
               if (Editor.isBondSuitableForAttachmentPoint(bond)) {
-                this.monomerCreationState.problematicAttachmentPoints.delete(
-                  attachmentPointWithBond[0],
+                attachmentPointWithBond.problematicPoints.delete(
+                  attachmentPointWithBond.name,
                 );
               } else {
-                this.monomerCreationState.problematicAttachmentPoints.add(
-                  attachmentPointWithBond[0],
+                attachmentPointWithBond.problematicPoints.add(
+                  attachmentPointWithBond.name,
                 );
               }
             }
@@ -3857,21 +4280,20 @@ class Editor implements KetcherEditor {
             assert(bond);
 
             // Handle assigned attachment points - existing logic
-            const attachmentPointWithBondToLeavingAtom = [
-              ...this.monomerCreationState.assignedAttachmentPoints.entries(),
-            ].find(([, [attachmentAtomId, leavingAtomId]]) => {
-              return (
-                (bond.begin === leavingAtomId &&
-                  bond.end !== attachmentAtomId) ||
-                (bond.end === leavingAtomId && bond.begin !== attachmentAtomId)
-              );
-            });
+            const attachmentPointWithBondToLeavingAtom = assignedPoints().find(
+              ({ pair: [attachmentAtomId, leavingAtomId] }) => {
+                return (
+                  (bond.begin === leavingAtomId &&
+                    bond.end !== attachmentAtomId) ||
+                  (bond.end === leavingAtomId &&
+                    bond.begin !== attachmentAtomId)
+                );
+              },
+            );
 
             if (attachmentPointWithBondToLeavingAtom) {
-              const [attachmentPointName] =
-                attachmentPointWithBondToLeavingAtom;
-              this.monomerCreationState.assignedAttachmentPoints.delete(
-                attachmentPointName,
+              attachmentPointWithBondToLeavingAtom.points.delete(
+                attachmentPointWithBondToLeavingAtom.name,
               );
             }
 
@@ -3883,11 +4305,10 @@ class Editor implements KetcherEditor {
              * wizard on a previously saturated chain end.
              */
             if (Editor.isBondSuitableForAttachmentPoint(bond)) {
-              const { assignedAttachmentPoints, potentialAttachmentPoints } =
-                this.monomerCreationState;
+              const { potentialAttachmentPoints } = this.monomerCreationState;
               const assignedAtomIds = new Set<number>();
-              assignedAttachmentPoints.forEach(
-                ([attachmentAtomId, leavingAtomId]) => {
+              assignedPoints().forEach(
+                ({ pair: [attachmentAtomId, leavingAtomId] }) => {
                   assignedAtomIds.add(attachmentAtomId);
                   assignedAtomIds.add(leavingAtomId);
                 },

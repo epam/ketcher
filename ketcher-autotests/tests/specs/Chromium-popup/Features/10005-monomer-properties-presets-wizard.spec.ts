@@ -19,17 +19,16 @@ let dialog: ReturnType<typeof CreateMonomerDialog>;
 let presetSection: ReturnType<typeof NucleotidePresetSection>;
 
 test.describe('Autotests: Defining other monomer properties - presets in the monomer creation wizard', () => {
-  test.beforeAll(async ({ initMoleculesCanvas }) => {
+  // Keep the editor's library journal and browser storage fresh for each test.
+  test.beforeEach(async ({ initMoleculesCanvas }) => {
     page = await initMoleculesCanvas();
     dialog = CreateMonomerDialog(page);
     presetSection = NucleotidePresetSection(page);
   });
 
-  test.afterAll(async ({ closePage }) => {
+  test.afterEach(async ({ closePage }) => {
     await closePage();
   });
-
-  test.afterEach(async ({ MoleculesCanvas: _ }) => {});
 
   test('Case 1 - Verify ability to leave component properties undefined in monomer wizard', async () => {
     /*

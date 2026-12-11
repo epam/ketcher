@@ -1190,6 +1190,7 @@ test(`24. Check that if the user clicks on Summit, the new monomer (CHEM) gets s
   await CreateMonomerDialog(page).setCode(Chem.CHEM.alias);
   await CreateMonomerDialog(page).setName('CHEM Test monomer');
   await CreateMonomerDialog(page).submit();
+  await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
 
   await takeEditorScreenshot(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
@@ -1234,6 +1235,7 @@ test(`25. Check that if the user clicks on Summit, the new monomer (Peptide) get
     AminoAcidNaturalAnalogue.A,
   );
   await CreateMonomerDialog(page).submit({ ignoreWarning: true });
+  await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
 
   await takeEditorScreenshot(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
@@ -1278,6 +1280,7 @@ test(`26. Check that if the user clicks on Summit, the new monomer (Base) gets s
     NucleotideNaturalAnalogue.A,
   );
   await CreateMonomerDialog(page).submit({ ignoreWarning: true });
+  await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
 
   await takeEditorScreenshot(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
@@ -1319,9 +1322,7 @@ test(`27. Check that if the user clicks on Summit, the new monomer (Phosphate) g
   await CreateMonomerDialog(page).setCode(Phosphate.Phosphate.alias);
   await CreateMonomerDialog(page).setName('Phosphate Test monomer');
   await CreateMonomerDialog(page).submit({ ignoreWarning: true });
-  await getAtomLocator(page, { atomLabel: 'C' })
-    .nth(1)
-    .waitFor({ state: 'visible' });
+  await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
 
   await takeElementScreenshot(
     page,
@@ -1367,6 +1368,7 @@ test(`28. Check that if the user clicks on Summit, the new monomer (Sugar) gets 
   await CreateMonomerDialog(page).setCode(Sugar.Sugar.alias);
   await CreateMonomerDialog(page).setName('Sugar Test monomer');
   await CreateMonomerDialog(page).submit({ ignoreWarning: true });
+  await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
 
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
   await Library(page).hoverMonomer(Sugar.Sugar);
@@ -1410,6 +1412,7 @@ test(`29. Check that if the user clicks on Summit, the new monomer (Nucleotide) 
     NucleotideNaturalAnalogue.A,
   );
   await CreateMonomerDialog(page).submit({ ignoreWarning: true });
+  await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
 
   await takeEditorScreenshot(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();

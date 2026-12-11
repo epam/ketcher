@@ -71,7 +71,14 @@ class SGroupCreate extends BaseOperation {
     let sgroup: SGroup;
 
     if (oldSgroup && oldSgroup instanceof MonomerMicromolecule) {
-      sgroup = new MonomerMicromolecule(SGroup.TYPES.SUP, oldSgroup.monomer);
+      const monomerGroup = new MonomerMicromolecule(
+        SGroup.TYPES.SUP,
+        oldSgroup.monomer,
+      );
+      if (oldSgroup.monomerAtomIdMap) {
+        monomerGroup.monomerAtomIdMap = new Map(oldSgroup.monomerAtomIdMap);
+      }
+      sgroup = monomerGroup;
     } else if (this.monomer) {
       sgroup = new MonomerMicromolecule(SGroup.TYPES.SUP, this.monomer);
     } else {

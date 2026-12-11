@@ -102,6 +102,8 @@ interface ToolEventHandler {
 export type RnaPhosphatePosition = 'left' | 'right';
 
 export interface IRnaPreset {
+  // KET group identity; legacy RNA Builder presets may not have one.
+  id?: string;
   name?: string;
   nameInList?: string;
   base?: MonomerItemType;
@@ -132,6 +134,8 @@ export type LabeledNodesWithPositionInSequence = {
   sugarLabel?: string;
   phosphateLabel?: string;
   rnaBaseMonomerItem?: MonomerOrAmbiguousType;
+  sugarMonomerItem?: MonomerItemType;
+  phosphateMonomerItem?: MonomerItemType;
   isNucleosideConnectedAndSelectedWithPhosphate?: boolean;
   hasR1Connection?: boolean;
 };

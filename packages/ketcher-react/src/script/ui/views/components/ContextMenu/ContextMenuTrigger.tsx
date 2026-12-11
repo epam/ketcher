@@ -16,16 +16,22 @@
 
 import {
   CoordinateTransformation,
+  CREATE_MONOMER_TOOL_NAME,
+  EditorType,
   FunctionalGroup,
   ketcherProvider,
+  KetcherLogger,
   MULTITAIL_ARROW_KEY,
+  provideEditorInstance,
 } from 'ketcher-core';
-import { type FC, type PropsWithChildren, useCallback } from 'react';
+import { type FC, type PropsWithChildren, useCallback, useRef } from 'react';
+import { useSelector } from 'react-redux';
 import { useContextMenu } from 'react-contexify';
 import { useAppContext } from 'src/hooks';
 import type Editor from 'src/script/editor';
 import {
   type ContextMenuProps,
+  type RnaPresetMenuState,
   ContextMenuTriggerType,
   CONTEXT_MENU_ID,
 } from './contextMenu.types';
@@ -36,10 +42,14 @@ import {
   getMenuPropsForSelection,
 } from './ContextMenuTrigger.utils';
 import TemplateTool from 'src/script/editor/tool/template';
+import isHidden from '../../../action/isHidden';
+import { optionsSelector } from '../../../state/options/selectors';
 
 const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
   const { ketcherId } = useAppContext();
   const { show } = useContextMenu<ContextMenuProps>();
+  const options = useSelector(optionsSelector);
+  const menuRequest = useRef(0);
 
   const getSelectedGroupsInfo = useCallback(() => {
     const editor = ketcherProvider.getKetcher(ketcherId).editor as Editor;
@@ -86,8 +96,9 @@ const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
   }, [ketcherId]);
 
   const handleDisplay = useCallback<React.MouseEventHandler<HTMLDivElement>>(
-    (event) => {
+    async (event) => {
       event.preventDefault();
+      const request = ++menuRequest.current;
 
       const ketcher = ketcherProvider.getKetcher(ketcherId);
       const editor = ketcher.editor as Editor;
@@ -110,6 +121,15 @@ const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
             rLabelElement as HTMLElement | SVGElement
           ).dataset.attachmentPointAlias;
           if (attachmentPointName) {
+            const componentKey = (rLabelElement as HTMLElement | SVGElement)
+              .dataset.rnaComponent;
+            if (
+              componentKey === 'sugar' ||
+              componentKey === 'base' ||
+              componentKey === 'phosphate'
+            ) {
+              editor.setRnaComponentAttachmentPoints(componentKey);
+            }
             show({
               id: CONTEXT_MENU_ID.FOR_ATTACHMENT_POINT_LABEL + ketcherId,
               event,
@@ -132,6 +152,12 @@ const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
           )
         : null;
       const closestItem = attachmentGroupTarget ?? foundItem;
+      if (
+        editor.isMonomerCreationWizardActive &&
+        closestItem?.map === 'atoms'
+      ) {
+        editor.setRnaComponentAttachmentPointsForAtom(closestItem.id);
+      }
       const selection = editor.selection();
       const { selectedFunctionalGroups, selectedSGroupsIds } =
         getSelectedGroupsInfo();
@@ -208,14 +234,68 @@ const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
       }
 
       if (showProps) {
+        const coreEditor = provideEditorInstance(ketcherId);
+        let rnaPresetMenu: RnaPresetMenuState | undefined;
+        if (
+          coreEditor?.ketcherId === ketcherId &&
+          coreEditor._type === EditorType.Micromolecules &&
+          !editor.isMonomerCreationWizardActive &&
+          !isHidden(options, CREATE_MONOMER_TOOL_NAME) &&
+          (showProps.id === CONTEXT_MENU_ID.FOR_SELECTION + ketcherId ||
+            showProps.id === CONTEXT_MENU_ID.FOR_MACROMOLECULE + ketcherId)
+        ) {
+          const trigger = event.currentTarget;
+          const originalStruct = editor.struct();
+          const originalSelection = editor.selection();
+          const isCurrentRequest = () =>
+            request === menuRequest.current &&
+            trigger.isConnected &&
+            provideEditorInstance(ketcherId) === coreEditor &&
+            coreEditor._type === EditorType.Micromolecules &&
+            editor.struct() === originalStruct &&
+            editor.selection() === originalSelection &&
+            !editor.isMonomerCreationWizardActive &&
+            !editor.render.options.viewOnlyMode;
+          try {
+            const [helpers] = await Promise.all([
+              import('ketcher-macromolecules'),
+              coreEditor.ensureDefaultMonomersLibraryLoaded(),
+            ]);
+            if (!isCurrentRequest()) return;
+            const recognition = helpers.getRnaPresetRecognition(
+              coreEditor,
+              EditorType.Micromolecules,
+            );
+            if (recognition) {
+              rnaPresetMenu = {
+                recognition,
+                getRequest: (mode) => {
+                  if (!isCurrentRequest()) return undefined;
+                  return helpers.getRnaPresetCreationWizardRequest(
+                    coreEditor,
+                    EditorType.Micromolecules,
+                    mode,
+                    recognition,
+                  );
+                },
+              };
+            }
+          } catch (error) {
+            if (!isCurrentRequest()) return;
+            KetcherLogger.error(
+              'Unable to load RNA preset menu helpers',
+              error,
+            );
+          }
+        }
         show({
           id: showProps.id,
           event,
-          props: { ...showProps, ketcherId },
+          props: { ...showProps, ketcherId, rnaPresetMenu },
         });
       }
     },
-    [getSelectedGroupsInfo, show, ketcherId],
+    [getSelectedGroupsInfo, show, ketcherId, options],
   );
 
   return (

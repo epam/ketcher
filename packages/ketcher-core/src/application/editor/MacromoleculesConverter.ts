@@ -236,6 +236,7 @@ export class MacromoleculesConverter {
           reStruct?.atoms.set(atomId, new ReAtom(atom));
         });
 
+        monomerMicromolecule.monomerAtomIdMap = atomIdsMap;
         monomerMicromolecule.addAttachmentPoints(
           this.convertMonomerAttachmentPointsToSGroupAttachmentPoints(
             monomer,
@@ -1027,6 +1028,7 @@ export class MacromoleculesConverter {
     return {
       drawingEntitiesManager,
       modelChanges: command,
+      sgroupToMonomer,
       fragmentIdToMonomer,
       fragmentIdToAtomIdMap,
     };

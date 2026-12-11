@@ -63,15 +63,22 @@ test.describe('Open Ketcher', () => {
     Click the 'X' button.
     Click on the 'Custom Templates' button.
     */
+    const library = StructureLibraryDialog(page);
     await BottomToolbar(page).structureLibrary();
-    await StructureLibraryDialog(page).openTab(TabSection.FunctionalGroups);
-    await StructureLibraryDialog(page).openTab(TabSection.SaltsAndSolvents);
-    await PasteFromClipboardDialog(page).closeWindowButton.click();
+    await library.openTab(TabSection.FunctionalGroups);
+    await library.openTab(TabSection.SaltsAndSolvents);
+    await library.closeWindow();
+    await expect(library.saltsAndSalventsTab).toBeHidden();
+
     await BottomToolbar(page).structureLibrary();
+    await expect(library.saltsAndSalventsTab).toBeVisible();
+    await expect(library.saltsAndSalventsTab).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await expect(
       page.getByTestId(SaltsAndSolventsTabItems.TwoEthylhexanol).locator('svg'),
     ).toBeVisible();
-    await takeEditorScreenshot(page);
   });
 
   test('When switching between tabs-the focus is active', async ({ page }) => {

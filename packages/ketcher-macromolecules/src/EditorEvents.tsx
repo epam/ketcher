@@ -45,7 +45,11 @@ import {
   BondRenderer,
   SGroupRenderer,
   SettingsManager,
+  findExactRnaPreset,
   guardForMacromoleculesEditor,
+  hasSameRnaPresetComponent,
+  type MonomerItemType,
+  type RnaPresetComposition,
 } from 'ketcher-core';
 import { selectAllPresets } from 'state/rna-builder';
 import {
@@ -67,6 +71,23 @@ import {
 import { useIndigoVersionToRedux } from './hooks/useIndigoVersionToRedux';
 
 const noPreviewTools = new Set([ToolName.bondSingle, ToolName.selectRectangle]);
+
+function matchesDefaultPresetComponent(
+  component: MonomerItemType,
+  defaultComponent?: MonomerItemType,
+): boolean {
+  if (!defaultComponent) return false;
+  if (hasSameRnaPresetComponent(component, defaultComponent)) return true;
+
+  // Legacy monomer templates identify attachment points by array position.
+  const points = component.attachmentPoints;
+  return (
+    component.label === defaultComponent.label &&
+    component.props.Name === defaultComponent.props.Name &&
+    !!points?.length &&
+    points.every(({ label, type }) => label === undefined && type === undefined)
+  );
+}
 
 export const EditorEvents = () => {
   const editor = useAppSelector(selectEditor);
@@ -273,17 +294,13 @@ export const EditorEvents = () => {
       }
 
       if (isNucleotideOrNucleoside) {
-        const monomers =
+        const sugar = sequenceNode.sugar.monomerItem;
+        const base = sequenceNode.rnaBase.monomerItem;
+        const phosphate =
           sequenceNode instanceof Nucleotide
-            ? [
-                sequenceNode.sugar.monomerItem,
-                sequenceNode.rnaBase.monomerItem,
-                sequenceNode.phosphate?.monomerItem,
-              ]
-            : [
-                sequenceNode.sugar.monomerItem,
-                sequenceNode.rnaBase.monomerItem,
-              ];
+            ? sequenceNode.phosphate?.monomerItem
+            : undefined;
+        const monomers = phosphate ? [sugar, base, phosphate] : [sugar, base];
 
         if (sequenceNode.rnaBase instanceof AmbiguousMonomer) {
           const ambiguousMonomerPreviewData: AmbiguousMonomerPreviewState = {
@@ -297,12 +314,46 @@ export const EditorEvents = () => {
           return;
         }
 
-        const existingPreset = presets.find((preset) => {
-          const presetMonomers = [preset.sugar, preset.base, preset.phosphate];
-          return monomers.every((monomer, index) => {
-            return monomer?.props.Name === presetMonomers[index]?.props.Name;
-          });
-        });
+        const composition: RnaPresetComposition<MonomerItemType> =
+          phosphate && sequenceNode instanceof Nucleotide
+            ? {
+                sugar,
+                base,
+                phosphate,
+                phosphatePosition: sequenceNode.isFiveEndPhosphate
+                  ? 'left'
+                  : 'right',
+              }
+            : { sugar, base };
+        const candidates = presets.filter(
+          (preset) =>
+            preset.sugar?.props.id === sugar.props.id &&
+            preset.base?.props.id === base.props.id,
+        );
+        const existingPreset =
+          findExactRnaPreset(composition, candidates)?.properties ??
+          (sequenceNode instanceof Nucleoside
+            ? candidates.find(
+                (preset) =>
+                  preset.phosphate &&
+                  preset.sugar &&
+                  preset.base &&
+                  hasSameRnaPresetComponent(sugar, preset.sugar) &&
+                  hasSameRnaPresetComponent(base, preset.base),
+              )
+            : undefined) ??
+          presets.find(
+            (preset) =>
+              // Bundled presets use their code as the group ID.
+              preset.default &&
+              preset.name &&
+              preset.id === preset.name &&
+              matchesDefaultPresetComponent(sugar, preset.sugar) &&
+              matchesDefaultPresetComponent(base, preset.base) &&
+              (!phosphate ||
+                (preset.phosphatePosition === composition.phosphatePosition &&
+                  matchesDefaultPresetComponent(phosphate, preset.phosphate))),
+          );
 
         let position: PresetPosition;
         if (sequenceNode instanceof Nucleoside) {
@@ -321,8 +372,7 @@ export const EditorEvents = () => {
           name: existingPreset?.name,
           idtAliases: existingPreset?.idtAliases,
           aliasAxoLabs: existingPreset?.aliasAxoLabs,
-          phosphatePosition:
-            sequenceNode instanceof Nucleotide ? 'right' : undefined,
+          phosphatePosition: composition.phosphatePosition,
           position,
           target: e.target,
         };

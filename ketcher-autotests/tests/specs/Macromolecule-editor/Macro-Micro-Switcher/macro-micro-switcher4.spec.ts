@@ -662,7 +662,7 @@ test(`Verify that selecting a bond highlights it properly, even in complex struc
   await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Rectangle);
 
   const bondsToDrag = [
-    { bondType: BondType.Single, bondStereo: BondStereo.None, bondId: 138 },
+    { bondType: BondType.Single, bondStereo: BondStereo.None },
     { bondType: BondType.Double, bondStereo: BondStereo.None },
     { bondType: BondType.Triple },
     { bondType: BondType.Any },
@@ -680,7 +680,24 @@ test(`Verify that selecting a bond highlights it properly, even in complex struc
 
   for (const bond of bondsToDrag) {
     const bondLocator = getBondLocator(page, bond);
-    await bondLocator.first().click({ force: true });
+    let targetBond = bondLocator.first();
+    if (
+      bond.bondType === BondType.Single &&
+      bond.bondStereo === BondStereo.None
+    ) {
+      // The fixture uses the leftmost plain single bond for this screenshot.
+      await targetBond.waitFor({ state: 'visible' });
+      const leftmostIndex = await bondLocator.evaluateAll((bonds) => {
+        const centers = bonds.map((element) => {
+          const { left, width } = element.getBoundingClientRect();
+          return left + width / 2;
+        });
+        return centers.indexOf(Math.min(...centers));
+      });
+      targetBond = bondLocator.nth(leftmostIndex);
+    }
+
+    await targetBond.click({ force: true });
     await takeEditorScreenshot(page);
   }
 });

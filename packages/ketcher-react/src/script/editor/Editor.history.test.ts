@@ -45,7 +45,9 @@ describe('History across molecule and macromolecule modes', () => {
       configurable: true,
       value: () => ({ x: 0, y: 0, width: 10, height: 10 }),
     });
-    micro = new Editor(ketcherId, document as unknown as HTMLElement, {}, {});
+    const microCanvas = document.createElement('div');
+    document.body.appendChild(microCanvas);
+    micro = new Editor(ketcherId, microCanvas, {}, {});
     ketcherProvider.addKetcherInstance({
       id: ketcherId,
       editor: micro,
@@ -174,6 +176,60 @@ describe('History across molecule and macromolecule modes', () => {
     expect(micro.historySize()).toEqual({ undo: 3, redo: 0 });
   });
 
+  it('keeps the wizard editable when saving a monomer to the library fails', async () => {
+    vi.useFakeTimers();
+    addMicroStructure();
+    micro.openMonomerCreationWizard();
+    const wizardStruct = micro.struct();
+    const historyBeforeSave = micro.historySize();
+    const atomIdMap = new Map<number, number>();
+    const structure = wizardStruct.clone(
+      undefined,
+      undefined,
+      undefined,
+      atomIdMap,
+    );
+    const monomerData = micro.saveNewMonomer({
+      type: KetMonomerClass.CHEM,
+      symbol: 'RetryTest',
+      name: 'Retry test monomer',
+      naturalAnalogue: '',
+      aliasHELM: '',
+      aliasBILN: '',
+      structure,
+      attachmentPoints: new Map(),
+    });
+    const data = [
+      {
+        ...monomerData,
+        atomIdMap,
+        monomerStructureInWizard: {
+          atoms: [...wizardStruct.atoms.keys()],
+          bonds: [...wizardStruct.bonds.keys()],
+        },
+      },
+    ];
+    const libraryError = new Error(
+      'The monomer library has changed in another tab.',
+    );
+    vi.mocked(
+      ketcherProvider.getKetcher(ketcherId).updateMonomersLibrary,
+    ).mockRejectedValueOnce(libraryError);
+
+    await expect(micro.finishNewMonomersCreation(data)).rejects.toThrow(
+      libraryError,
+    );
+    expect(micro.isMonomerCreationWizardActive).toBe(true);
+    expect(micro.struct()).toBe(wizardStruct);
+    expect(micro.struct().sgroups.size).toBe(0);
+    expect(micro.historySize()).toEqual(historyBeforeSave);
+
+    await micro.finishNewMonomersCreation(data);
+    vi.runAllTimers();
+    expect(micro.isMonomerCreationWizardActive).toBe(false);
+    expect(micro.struct().sgroups.size).toBe(1);
+  });
+
   it.each([
     'flex-layout-mode',
     'snake-layout-mode',
@@ -240,7 +296,7 @@ describe('History across molecule and macromolecule modes', () => {
     { partialSelection: true, withAttachmentGroup: true },
   ])(
     'undoes a saved molecule monomer (partial selection: $partialSelection, attachment group: $withAttachmentGroup)',
-    ({ partialSelection, withAttachmentGroup }) => {
+    async ({ partialSelection, withAttachmentGroup }) => {
       vi.useFakeTimers();
       const struct = new Struct();
       for (let index = 0; index < 12; index++) {
@@ -326,7 +382,7 @@ describe('History across molecule and macromolecule modes', () => {
         structure,
         attachmentPoints: monomerCreationState.assignedAttachmentPoints,
       });
-      micro.finishNewMonomersCreation([
+      await micro.finishNewMonomersCreation([
         {
           ...monomerData,
           atomIdMap,
@@ -372,7 +428,7 @@ describe('History across molecule and macromolecule modes', () => {
     },
   );
 
-  it('preserves ABS after saving a monomer connected to a stereocenter', () => {
+  it('preserves ABS after saving a monomer connected to a stereocenter', async () => {
     vi.useFakeTimers();
     const struct = new Struct();
     ['N', 'C', 'N', 'C', 'C', 'N', 'C', 'N', 'C', 'C', 'C', 'C', 'C'].forEach(
@@ -436,7 +492,7 @@ describe('History across molecule and macromolecule modes', () => {
       structure,
       attachmentPoints: state.assignedAttachmentPoints,
     });
-    micro.finishNewMonomersCreation([
+    await micro.finishNewMonomersCreation([
       {
         ...monomerData,
         atomIdMap,

@@ -516,6 +516,18 @@ export const CreateMonomerDialog = (page: Page) => {
       });
     },
 
+    async waitForSavedMonomersOnCanvas(expectedCount: number) {
+      await locators.window.waitFor({ state: 'hidden' });
+      // The wizard closes before the queued canvas merge finishes.
+      await page.waitForFunction((count) => {
+        const { sgroups } = window.ketcher.editor.struct();
+        return (
+          [...sgroups.values()].filter((group) => group.isMonomer).length ===
+          count
+        );
+      }, expectedCount);
+    },
+
     async discard() {
       await locators.discardButton.click();
     },

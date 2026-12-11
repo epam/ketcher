@@ -10,6 +10,7 @@ import { ketcherProvider } from 'application/ketcherProvider';
 import type { FormatterFactory } from 'application/formatters';
 import type { StructService } from 'domain/services';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
+import { SettingsManager } from 'utilities';
 import {
   createPolymerEditorCanvas,
   createRenderersManager,
@@ -198,6 +199,32 @@ describe('Ketcher monomer library ordering vs. the lazy default load', () => {
     );
     expect(names).toContain(CONSUMER_MONOMER_NAME);
     expect(names).toContain(DEFAULT_MONOMER_NAME);
+  });
+
+  it('updates the live library when persistence is disabled while waiting for the lock', async () => {
+    const persistence = vi
+      .spyOn(SettingsManager, 'persistMonomerLibraryUpdates', 'get')
+      .mockReturnValue(true);
+    const lock = vi
+      .spyOn(SettingsManager, 'withMonomerLibraryLock')
+      .mockImplementation(async (update) => {
+        persistence.mockReturnValue(false);
+        return update();
+      });
+    const persist = vi
+      .spyOn(SettingsManager, 'addMonomerLibraryUpdate')
+      .mockImplementation(() => undefined);
+
+    await ketcher.updateMonomersLibrary(JSON.stringify(consumerMonomer), {
+      format: 'ket',
+      shouldPersist: true,
+    });
+
+    expect(lock).toHaveBeenCalledOnce();
+    expect(coreEditor.monomersLibraryParsedJson).toHaveProperty(
+      `monomerTemplate-${CONSUMER_MONOMER_NAME}`,
+    );
+    expect(persist).not.toHaveBeenCalled();
   });
 
   // The mirror image of the two races above: the consumer's call is the one

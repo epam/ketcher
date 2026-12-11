@@ -1213,6 +1213,7 @@ test.describe('Bugs: ketcher-3.11.0 — first trio', () => {
     });
 
     await dialog.submit();
+    await dialog.waitForSavedMonomersOnCanvas(3);
 
     await clickOnCanvas(page, 0, 0);
     await page.waitForTimeout(1000);

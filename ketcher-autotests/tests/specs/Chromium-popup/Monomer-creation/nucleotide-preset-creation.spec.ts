@@ -4,6 +4,7 @@ import { pasteFromClipboardAndOpenAsNewProject } from '@utils/files/readFile';
 import {
   MonomerType,
   PresetType,
+  getVisibleCanvas,
   takeEditorScreenshot,
   takeElementScreenshot,
 } from '@utils/index';
@@ -33,6 +34,7 @@ import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocato
 import { ContextMenu } from '@tests/pages/common/ContextMenu';
 import { MonomerWizardOption } from '@tests/pages/constants/contextMenu/Constants';
 import { NotificationBannerOnMicro } from '@tests/pages/molecules/canvas/NotificationBannerOnMicro';
+import { pageReloadMicro } from '@utils/common/helpers';
 
 // Default component codes are derived from the preset name (e.g. "<name>S")
 // and preset names must be unique, since all tests share one page.
@@ -76,6 +78,11 @@ test.afterAll(async ({ closePage }) => {
 test.beforeEach(async ({ MoleculesCanvas: _ }) => {});
 
 test.describe('Hidden components in nucleotide preset wizard', () => {
+  test.beforeEach(async () => {
+    // The canvas fixture clears storage, so reload the editor's library journal.
+    await pageReloadMicro(page);
+  });
+
   test('Components saved but hidden in Library', async () => {
     /*
      * Test task: https://github.com/epam/ketcher/issues/8857
@@ -826,5 +833,21 @@ test('Problematic atom is highlighted in red when Phosphate tab is active', asyn
 
   await dialog.submit();
 
-  await takeEditorScreenshot(page);
+  await expect(presetSection.phosphateTab).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const sharedAtom = getAtomLocator(page, { atomId: 4 });
+  const canvas = await getVisibleCanvas(page);
+  const redOutline = canvas.locator('circle[stroke="#f40724"]');
+  await expect(redOutline).toBeVisible();
+  await expect(redOutline).toHaveCSS('stroke', 'rgb(244, 7, 36)');
+  await expect(redOutline).toHaveAttribute(
+    'cx',
+    (await sharedAtom.getAttribute('cx')) ?? '',
+  );
+  await expect(redOutline).toHaveAttribute(
+    'cy',
+    (await sharedAtom.getAttribute('cy')) ?? '',
+  );
 });

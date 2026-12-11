@@ -12,21 +12,28 @@ import {
   getRnaPresetPhosphatePosition,
   setAmbiguousMonomerTemplatePrefix,
   isAmbiguousMonomerLibraryItem,
+  IKetMacromoleculesContent,
+  KetSerializer,
+  KetTemplateType,
 } from 'ketcher-core';
 import { getMonomerUniqueKey } from 'state/library';
 
 interface RnaPresetsTemplatesType
   extends
     Pick<IKetMonomerGroupTemplate, 'templates' | 'idtAliases' | 'aliasAxoLabs'>,
-    Partial<Pick<IKetMonomerGroupTemplate, 'connections'>>,
+    Partial<Pick<IKetMonomerGroupTemplate, 'connections' | 'id'>>,
     Pick<IRnaLabeledPreset, 'default' | 'favorite' | 'name'> {
   connections?: IKetTemplateConnection[];
 }
+
+export const getRnaPresetKey = (preset: Pick<IRnaPreset, 'id' | 'name'>) =>
+  preset.id ? `id:${preset.id}` : `name:${preset.name}`;
 
 export const getPresets = (
   monomers: ReadonlyArray<MonomerOrAmbiguousType>,
   rnaPresetsTemplates: ReadonlyArray<RnaPresetsTemplatesType>,
   isDefault?: boolean,
+  rawLibrary?: IKetMacromoleculesContent | null,
 ): IRnaPreset[] => {
   const monomerLibraryItemByMonomerIDMap = new Map<
     string,
@@ -48,6 +55,24 @@ export const getPresets = (
       return [monomerID, monomer];
     }),
   );
+  if (rawLibrary) {
+    const serializer = new KetSerializer();
+    for (const preset of rnaPresetsTemplates) {
+      for (const { $ref } of preset.templates) {
+        if (monomerLibraryItemByMonomerIDMap.has($ref)) continue;
+        const template = rawLibrary[$ref];
+        if (
+          template?.type === KetTemplateType.MONOMER_TEMPLATE &&
+          'atoms' in template
+        ) {
+          monomerLibraryItemByMonomerIDMap.set(
+            $ref,
+            serializer.convertMonomerTemplateToLibraryItem(template),
+          );
+        }
+      }
+    }
+  }
   return rnaPresetsTemplates
     .filter((rnaPresetsTemplate) => {
       return rnaPresetsTemplate.templates.every((rnaPartsMonomerTemplateRef) =>
@@ -92,6 +117,7 @@ export const getPresets = (
         });
 
       const result: IRnaPreset = {
+        ...(rnaPresetsTemplate.id && { id: rnaPresetsTemplate.id }),
         base: rnaBase ? { ...rnaBase, label: rnaBase.label } : undefined,
         name: rnaPresetsTemplate.name,
         phosphate: phosphate
@@ -105,7 +131,7 @@ export const getPresets = (
           connections,
         }),
         favorite: rnaPresetsTemplate.favorite,
-        default: isDefault || rnaPresetsTemplate.default,
+        default: rnaPresetsTemplate.default ?? (isDefault || undefined),
       };
 
       const presetWithAliases: IRnaPreset = {

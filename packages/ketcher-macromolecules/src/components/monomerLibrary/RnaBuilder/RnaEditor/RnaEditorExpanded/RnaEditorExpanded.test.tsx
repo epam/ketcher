@@ -3,8 +3,11 @@ import { withThemeAndStoreProvider } from 'src/testUtils/storeProviders';
 
 import {
   Entities,
+  KetTemplateType,
   MonomerItemType,
   MonomerOrAmbiguousType,
+  SettingsManager,
+  setMonomerGroupTemplatePrefix,
   Struct,
 } from 'ketcher-core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -129,6 +132,68 @@ describe('Test Rna Editor Expanded component', () => {
         expect(() => vi.advanceTimersByTime(100)).not.toThrow();
       },
     );
+  });
+
+  it('keeps a newer name when a queued preset save resumes', async () => {
+    const group = {
+      id: 'preset',
+      name: 'Original',
+      type: KetTemplateType.MONOMER_GROUP_TEMPLATE,
+      templates: [],
+    };
+    const updatePreset = vi.fn((preset: { name: string }) => ({
+      ...group,
+      name: preset.name,
+    }));
+    render(
+      withThemeAndStoreProvider(
+        <RnaEditorExpanded isEditMode onDuplicate={EmptyFunction} />,
+        {
+          editor: {
+            editor: {
+              events: mockEditorEvents,
+              monomersLibrary: [],
+              monomersLibraryParsedJson: {
+                [setMonomerGroupTemplatePrefix(group.id)]: group,
+              },
+              updateWizardRnaPresetFromBuilder: updatePreset,
+            },
+          },
+          rnaBuilder: {
+            isEditMode: true,
+            activePreset: {
+              id: group.id,
+              name: group.name,
+              sugar: { label: 'R', props: { MonomerName: 'R' } },
+              base: { label: 'A', props: { MonomerName: 'A' } },
+            },
+            activeRnaBuilderItem: RnaBuilderPresetsItem.Presets,
+            presetsDefault: [],
+            presetsCustom: [],
+          },
+        },
+      ),
+    );
+
+    const lock = Promise.withResolvers<void>();
+    const withLock = vi
+      .spyOn(SettingsManager, 'withMonomerLibraryLock')
+      .mockImplementation((save) => lock.promise.then(save));
+    const input = screen.getByTestId('name-your-structure-editbox');
+    fireEvent.change(input, { target: { value: 'First' } });
+    fireEvent.click(screen.getByTestId('save-btn'));
+    const queuedSave = withLock.mock.results[0]?.value;
+    withLock.mockRestore();
+    expect(queuedSave).toBeInstanceOf(Promise);
+
+    fireEvent.change(input, { target: { value: 'Second' } });
+    await act(async () => {
+      lock.resolve();
+      await queuedSave;
+    });
+
+    expect(updatePreset).not.toHaveBeenCalled();
+    expect(input).toHaveValue('Second');
   });
 
   it('brings back the duplicated preset when Duplicate and Edit is cancelled (#4447)', () => {

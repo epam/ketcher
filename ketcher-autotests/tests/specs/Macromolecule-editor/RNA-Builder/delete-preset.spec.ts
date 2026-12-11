@@ -1,6 +1,5 @@
 import { test, expect } from '@fixtures';
 import { waitForKetcherInit } from '@utils/common';
-import { takeMonomerLibraryScreenshot } from '@utils';
 import { Preset } from '@tests/pages/constants/monomers/Presets';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
@@ -19,8 +18,13 @@ test.describe('Macromolecules delete RNA presets', () => {
 
   test('Should not delete default RNA preset', async ({ page }) => {
     const libraryPresetA = Library(page).getMonomerLibraryCardLocator(Preset.A);
-    await ContextMenu(page, libraryPresetA).open();
-    await takeMonomerLibraryScreenshot(page);
+    const menu = ContextMenu(page, libraryPresetA);
+    await menu.open();
+    const deletePreset = menu.getOptionLocator(
+      LibraryPresetOption.DeletePreset,
+    );
+    await expect(deletePreset).toBeVisible();
+    await expect(deletePreset).toBeDisabled();
   });
 
   test('Delete copy RNA preset', async ({ page }) => {

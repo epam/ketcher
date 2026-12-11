@@ -133,6 +133,9 @@ export default function initEditor(
     onSelectionChange: () => {
       updateAction();
     },
+    onMonomerWizardStateChange: () => {
+      queueMicrotask(() => dispatch({ type: 'UPDATE' }));
+    },
     onElementEdit: async (selem: Atom | Atom[] | TextEditPayload) => {
       if (isTextEditPayload(selem)) {
         // TODO: move textdialog opening logic to another place

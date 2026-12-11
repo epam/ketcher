@@ -53,6 +53,8 @@ const generateLabeledNodes = (
           node.rnaBase instanceof AmbiguousMonomer
             ? node.rnaBase.variantMonomerItem
             : node.rnaBase.monomerItem,
+        sugarMonomerItem: node.sugar.monomerItem,
+        phosphateMonomerItem: node.phosphate.monomerItem,
         hasR1Connection,
         nodeIndexOverall,
         strandType,
@@ -67,6 +69,7 @@ const generateLabeledNodes = (
           node.rnaBase instanceof AmbiguousMonomer
             ? node.rnaBase.variantMonomerItem
             : node.rnaBase.monomerItem,
+        sugarMonomerItem: node.sugar.monomerItem,
         isNucleosideConnectedAndSelectedWithPhosphate,
         hasR1Connection,
         nodeIndexOverall,
@@ -77,6 +80,7 @@ const generateLabeledNodes = (
       labeledNodes.push({
         type: Entities.Phosphate,
         phosphateLabel: node?.monomer?.label,
+        phosphateMonomerItem: node.monomer.monomerItem,
         nodeIndexOverall,
         strandType,
         isInSelectedAntisensePair,

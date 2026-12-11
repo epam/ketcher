@@ -457,6 +457,7 @@ describe('Editor.options', () => {
   });
 
   afterEach(() => {
+    notifyRenderComplete.cancel();
     ketcherProvider.removeKetcherInstance(ketcherId);
   });
 

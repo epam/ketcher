@@ -351,7 +351,10 @@ function keyHandle(dispatch, getState, hotKeys, event) {
     return;
   }
 
-  if (isArrowKey(event.key)) {
+  if (
+    isArrowKey(event.key) &&
+    !Object.values(editor.contextMenu).some(Boolean)
+  ) {
     moveSelectedItems(editor, event.key, event.shiftKey);
   }
 }

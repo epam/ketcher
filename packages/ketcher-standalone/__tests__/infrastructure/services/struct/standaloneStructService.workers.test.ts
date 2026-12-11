@@ -1,6 +1,6 @@
 import { Command } from '../../../../src/infrastructure/services/struct/indigoWorker.types';
 import { vi } from 'vitest';
-import type StandaloneStructServiceClass from '../../../../src/infrastructure/services/struct/standaloneStructService';
+import StandaloneStructService from '../../../../src/infrastructure/services/struct/standaloneStructService';
 
 // Paper.js needs a canvas, which the test environment does not provide.
 vi.mock('paper', () => ({ default: {} }));
@@ -68,33 +68,22 @@ class FakeIndigoWorker {
   }
 }
 
-// A fresh module registry per test: the shim may keep a worker in module
-// state, and that must not leak from one test into the next.
-async function loadService(): Promise<typeof StandaloneStructServiceClass> {
-  vi.resetModules();
-  const module =
-    await import('../../../../src/infrastructure/services/struct/standaloneStructService');
-  return module.default as typeof StandaloneStructServiceClass;
-}
-
 describe('StandaloneStructService with several services on one page', () => {
   beforeEach(() => {
     FakeIndigoWorker.instances = [];
     FakeIndigoWorker.replying = true;
-    Object.assign(globalThis, {
-      Worker: FakeIndigoWorker,
-      // Node has no window; the service announces "Indigo is ready" on it.
-      dispatchEvent: vi.fn(),
-    });
+    vi.stubGlobal('Worker', FakeIndigoWorker);
+    // Node has no window; the service announces "Indigo is ready" on it.
+    vi.stubGlobal('dispatchEvent', vi.fn());
   });
 
   afterEach(() => {
     vi.clearAllTimers();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('answers info() of every service, as two editors on one page create two services', async () => {
-    const StandaloneStructService = await loadService();
     const first = new StandaloneStructService({});
     const second = new StandaloneStructService({});
 
@@ -114,7 +103,6 @@ describe('StandaloneStructService with several services on one page', () => {
   }, 10_000);
 
   it('keeps a service working after another one is destroyed', async () => {
-    const StandaloneStructService = await loadService();
     const first = new StandaloneStructService({});
     const second = new StandaloneStructService({});
 
@@ -130,7 +118,6 @@ describe('StandaloneStructService with several services on one page', () => {
   it('leaves a call that was pending at destroy() unsettled instead of timing it out', async () => {
     vi.useFakeTimers();
     FakeIndigoWorker.replying = false;
-    const StandaloneStructService = await loadService();
     const service = new StandaloneStructService({});
     let rejected = false;
     service.info().catch(() => {

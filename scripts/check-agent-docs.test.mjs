@@ -247,7 +247,7 @@ for (const [fixture, exitCode, namedFiles] of cases) {
     for (const file of namedFiles) {
       assert.match(
         result.stderr,
-        new RegExp(file.replace(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`)),
+        new RegExp(file.replaceAll(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`)),
       );
     }
   });

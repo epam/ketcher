@@ -108,9 +108,9 @@ function scopeSlug(sortedGlobs) {
     sortedGlobs
       .join(',')
       .toLowerCase()
-      .replace(/\*/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'all'
+      .replaceAll('*', '')
+      .replaceAll(/[^a-z0-9]+/g, '-')
+      .replaceAll(/^-+|-+$/g, '') || 'all'
   );
 }
 

@@ -1,5 +1,5 @@
 
-  -INDIGO-12112617532D
+  -INDIGO-12122607222D
 
  10  9  0  0  1  0  0  0  0  0999 V2000
    11.5938   -7.6250    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
@@ -26,6 +26,6 @@ M  SLB  1   1   1
 M  SAL   1  2   5   6
 M  SBL   1  1   5
 M  SDT   1 Purity                                                               
-M  SDD   1     0.4330   -0.2500    DR    ALL  1       1  
+M  SDD   1    -1.2852   -2.0790    DR    ALL  1       1  
 M  SED   1 Purity = 96%
 M  END

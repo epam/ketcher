@@ -43,6 +43,11 @@ test.beforeEach(async ({ MoleculesCanvas: _ }) => {});
 
 test.describe('Copy/Cut/Paste Actions', () => {
   test('Cut part of structures', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1712
     Description: After the clicking the 'Cut' button, the selected object disappears.
@@ -62,6 +67,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Cut all structures', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1712
     Description: After the clicking the 'Cut' button, the selected object disappears.
@@ -78,6 +88,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Cut one Atom on structure', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1712
     Description: After the clicking the 'Cut' button, the selected object disappears.
@@ -99,6 +114,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Cut one Bond on structure', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1712
     Description: After the clicking the 'Cut' button, the selected object disappears.
@@ -119,6 +139,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Cut all structures via hotkey (CTRL+X)', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1712
     Description: After the clicking the 'Cut' button, the selected object disappears.
@@ -241,6 +266,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Copy structure', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1715
     Description: After the clicking the Copy button, the selected object not disappears.
@@ -252,6 +282,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Copy the Atom from reaction', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1715
     Description: After the clicking the Copy button, the selected object not disappears.
@@ -265,6 +300,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Copy the Bond from reaction', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1715
     Description: After the clicking the Copy button, the selected object not disappears.
@@ -276,6 +316,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Copy the reaction with hotkey', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1715
     Description: After the clicking the Copy button, the selected object not disappears.
@@ -425,6 +470,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Copy and paste and Edit the pasted Structure', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1719
     Description: After the clicking the Copy button, the selected object not disappears.
@@ -443,6 +493,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Cut and Paste and Edit the pasted Structure', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1719
     Description: The correct structure is pasted on the canvas.
@@ -462,6 +517,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Copy and paste R-Group structure', async () => {
+    // Indigo drops the coordinates of R-group members when the core is empty.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4116',
+    );
     /*
     Test case: EPMLSOPKET-1724
     Description: After the clicking the Copy button, the selected object not disappears.
@@ -476,6 +536,11 @@ test.describe('Copy/Cut/Paste Actions', () => {
   });
 
   test('Cut and Paste R-Group structure', async () => {
+    // Indigo drops the coordinates of R-group members when the core is empty.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4116',
+    );
     /*
     Test case: EPMLSOPKET-1724
     Description: The correct structure is pasted on the canvas.

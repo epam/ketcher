@@ -17,7 +17,6 @@ export function getStructure(
   const formatter = formatterFactory.create(
     structureFormat,
     serverSettings,
-    undefined,
     struct,
   );
   const drawingEntitiesManagerCloningResult = drawingEntitiesManager?.mergeInto(

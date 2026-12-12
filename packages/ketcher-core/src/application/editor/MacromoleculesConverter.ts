@@ -172,8 +172,21 @@ export class MacromoleculesConverter {
       const stereoFlag =
         drawingEntitiesManager.getStereoFlagForMonomer(monomer);
       if (stereoFlag) {
+        // A flag that still sits at its default place gets no fixed position,
+        // so it stays next to the fragment when the structure is rescaled.
+        const defaultPosition = Fragment.getDefaultStereoFlagPosition(
+          monomerStruct,
+          0,
+        );
+        const isAtDefaultPosition =
+          defaultPosition !== undefined &&
+          Vec2.dist(defaultPosition, stereoFlag.position) < 1e-6;
+
         monomerStruct.frags.forEach((fragment) => {
-          if (fragment?.enhancedStereoFlag) {
+          if (!fragment?.enhancedStereoFlag) {
+            return;
+          }
+          if (fragment.stereoFlagPosition || !isAtDefaultPosition) {
             fragment.stereoFlagPosition = new Vec2(stereoFlag.position);
           }
         });

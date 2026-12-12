@@ -14,7 +14,12 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { MolSerializer } from 'ketcher-core';
+import {
+  getStructure,
+  KetcherLogger,
+  ketcherProvider,
+  SupportedFormat,
+} from 'ketcher-core';
 import type { GetHiddenState, UiAction } from './action.types';
 import type Editor from '../../editor/Editor';
 import isHidden from './isHidden';
@@ -37,17 +42,27 @@ const debugObj: DebugActions = {
   'qs-serialize': {
     shortcut: 'Alt+Shift+r',
     action: (editor: Editor) => {
-      const molSerializer = new MolSerializer();
-      const molStr = molSerializer.serialize(editor.struct());
-      const molQs = 'mol=' + encodeURIComponent(molStr).replace(/%20/g, '+');
-      const qs = document.location.search;
-      if (!qs) {
-        document.location.search = '?' + molQs;
-      } else if (qs.search('mol=') === -1) {
-        document.location.search = qs + '&' + molQs;
-      } else {
-        document.location.search = qs.replace(/mol=[^&$]*/, molQs);
-      }
+      getStructure(
+        editor.ketcherId,
+        ketcherProvider.getKetcher(editor.ketcherId).formatterFactory,
+        editor.struct(),
+        SupportedFormat.mol,
+      )
+        .then((molStr) => {
+          const molQs =
+            'mol=' + encodeURIComponent(molStr).replace(/%20/g, '+');
+          const qs = document.location.search;
+          if (!qs) {
+            document.location.search = '?' + molQs;
+          } else if (qs.search('mol=') === -1) {
+            document.location.search = qs + '&' + molQs;
+          } else {
+            document.location.search = qs.replace(/mol=[^&$]*/, molQs);
+          }
+        })
+        .catch((error) => {
+          KetcherLogger.error('debug.ts::qs-serialize', error);
+        });
     },
   },
   hidden: (options) => isHidden(options, 'qs-serialize'),

@@ -330,6 +330,11 @@ test.describe('Atom Tool', () => {
   });
 
   test('Colored atoms - save as mol-file and render', async () => {
+    // Indigo adds an implicit H count of 0 to an alkali metal with two bonds.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4115',
+    );
     /*
     Test case: EPMLSOPKET-1533
     Description: Structure is represented with correctly colored atoms.

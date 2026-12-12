@@ -16,6 +16,7 @@
 
 import { SGroup } from 'domain/entities/sgroup';
 import { Struct } from 'domain/entities/struct';
+import { Vec2 } from 'domain/entities/vec2';
 import { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
 import { ifDef } from 'utilities';
 import {
@@ -80,6 +81,7 @@ export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
       if (hasOriginalAtoms && sgroup.atoms.length === 0) {
         return; // all references were invalid — skip this malformed S-group
       }
+      setDataSGroupLabelPosition(struct, sgroup, sgroupData);
       const id = struct.sgroups.add(sgroup);
       sgroup.id = id;
     });
@@ -91,6 +93,27 @@ export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
   struct.bindSGroupsToFunctionalGroups();
 
   return struct;
+}
+
+// A data S-group keeps the label position the KET gives. A relative position
+// is counted from the centre of the group's atoms. Without a position the
+// label is placed when it is drawn. Indigo writes 0, 0 for "no position".
+function setDataSGroupLabelPosition(
+  struct: Struct,
+  sgroup: SGroup,
+  source: KetSGroupNode,
+): void {
+  const { x, y } = source;
+  if (sgroup.type !== 'DAT' || typeof x !== 'number' || typeof y !== 'number') {
+    return;
+  }
+  if (x === 0 && y === 0) {
+    return;
+  }
+  const position = new Vec2(x, -y);
+  sgroup.pp = sgroup.data.absolute
+    ? position
+    : position.add(SGroup.getMassCentre(struct, sgroup.atoms));
 }
 
 type KetAttachmentPoint = KetSGroupAttachmentPointNode & {
@@ -112,7 +135,8 @@ export function sgroupToStruct(source: KetSGroupNode): SGroup {
       break;
     }
     case 'COP': {
-      ifDef(sgroup.data, 'subtype', source.subtype);
+      // Indigo writes the subtype in upper case, the editor keeps it in lower case.
+      ifDef(sgroup.data, 'subtype', source.subtype?.toLowerCase());
       ifDef(sgroup.data, 'connectivity', source.connectivity?.toLowerCase());
       break;
     }

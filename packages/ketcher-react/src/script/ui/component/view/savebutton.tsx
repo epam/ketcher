@@ -30,7 +30,7 @@ type Props = {
   server?: StructService | null;
   filename: string;
   data?: Blob | string;
-  getData?: () => Blob | string;
+  getData?: () => Blob | string | Promise<Blob | string>;
   type?: string;
   mode?: string;
   options?: GenerateImageOptions;
@@ -65,7 +65,7 @@ const SaveButton = (props: SaveButtonProps) => {
 
   const saveFile = async () => {
     try {
-      const dataToSave = getData ? getData() : data;
+      const dataToSave = getData ? await getData() : data;
       if (dataToSave) {
         const saver: SaverType = await fileSaver(server);
         saver(dataToSave, filename, type);

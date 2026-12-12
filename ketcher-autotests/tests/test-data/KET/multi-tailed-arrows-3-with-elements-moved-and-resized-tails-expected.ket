@@ -120,8 +120,8 @@
                 "type": "image",
                 "format": "image/png",
                 "boundingBox": {
-                    "x": 8.514005207583216,
-                    "y": -2.873952233767734,
+                    "x": 8.51400520758325,
+                    "y": -2.8739522337677474,
                     "z": 0,
                     "width": 2.850000000000006,
                     "height": 3.050000000000006
@@ -132,11 +132,11 @@
                 "type": "image",
                 "format": "image/svg+xml",
                 "boundingBox": {
-                    "x": 10.439005207583214,
-                    "y": -3.7239522337677347,
+                    "x": 10.43900520758325,
+                    "y": -3.723952233767759,
                     "z": 0,
                     "width": 2.1750000000000043,
-                    "height": 5.225000000000001
+                    "height": 5.225000000000002
                 },
                 "data": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNjAwIj4KPHBhdGggZD0ibTcuNyw0MDQuNmMwLDAgMTE1LjIsMTI5LjcgMTM4LjIsMTgyLjY4bDk5LDBjNDEuNS0xMjYuNyAyMDIuNy00MjkuMSAzNDAuOTItNTM1LjFjMjguNi0zNi44LTQzLjMtNTItMTAxLjM1LTI3LjYyLTg3LjUsMzYuNy0yNTIuNSwzMTcuMi0yODMuMywzODQuNjQtNDMuNywxMS41LTg5LjgtNzMuNy04OS44NC03My43eiIgZmlsbD0iIzgxNTYwMCIvPgo8L3N2Zz4="
             },

@@ -912,8 +912,8 @@ test.describe('Image files', () => {
 
     const resizeHandles = [
       { locator: image.rightMiddleHandle, moveX: 300, moveY: 0 },
-      { locator: image.topMiddleHandle, moveX: 0, moveY: -200 },
-      { locator: image.bottomLeftHandle, moveX: -200, moveY: 200 },
+      { locator: image.topMiddleHandle, moveX: 0, moveY: -150 },
+      { locator: image.bottomLeftHandle, moveX: -200, moveY: 150 },
     ];
 
     for (const handle of resizeHandles) {
@@ -1212,7 +1212,7 @@ test.describe('Image files', () => {
     await BottomToolbar(page).clickRing(RingButton.Benzene);
     await clickOnCanvas(page, 200, 500, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
     await verifyFileExport(

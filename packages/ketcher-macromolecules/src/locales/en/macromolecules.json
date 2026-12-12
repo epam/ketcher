@@ -23,7 +23,12 @@
     "structureSelection": "Structure Selection ({shortcut})",
     "erase": "Erase ({shortcut})",
     "singleBond": "Single Bond (1)",
-    "hydrogenBond": "Hydrogen Bond (2)"
+    "hydrogenBond": "Hydrogen Bond (2)",
+    "shapeEllipse": "Shape Ellipse",
+    "shapeRectangle": "Shape Rectangle",
+    "shapeLine": "Shape Line",
+    "addText": "Add text",
+    "addImage": "Add Image"
   },
   "floatingTools": {
     "flipHorizontally": "Flip horizontally",

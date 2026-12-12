@@ -21,6 +21,8 @@ import { selectIsSettingsPanelOpen } from 'state/modal';
 import { hotkeysShortcuts } from 'components/ZoomControls/helpers';
 import { SELECT_SUBMENU_ID } from 'components/menu/constants';
 import { useTranslation } from 'react-i18next';
+import { IMAGE_KEY } from 'ketcher-core';
+import { StyledLeftMenu } from './StyledLeftMenu';
 
 export function LeftMenuComponent() {
   const { t } = useTranslation('macromolecules');
@@ -36,77 +38,106 @@ export function LeftMenuComponent() {
   };
 
   return (
-    <Menu
-      testId="left-toolbar"
-      onItemClick={menuItemChanged}
-      activeMenuItems={activeMenuItems}
-    >
-      <Menu.Group divider={true}>
-        <Menu.Item
-          itemId="hand"
-          title={t('leftMenu.handTool', { shortcut: hotkeysShortcuts.hand })}
-          testId="hand"
-          disabled={isSettingsPanelOpen}
-        />
-        <Menu.Submenu
-          testId="select-drop-down-button"
-          disabled={isSettingsPanelOpen}
-          subMenuId={SELECT_SUBMENU_ID}
-          needOpenByMenuItemClick={true}
-          openByMenuItemClickOnlyWhenActive={true}
-        >
+    <StyledLeftMenu data-testid="left-toolbar">
+      <Menu onItemClick={menuItemChanged} activeMenuItems={activeMenuItems}>
+        <Menu.Group divider={true}>
           <Menu.Item
-            itemId="select-rectangle"
-            title={t('leftMenu.selectRectangle', {
-              shortcut: hotkeysShortcuts.switchSelectTool,
-            })}
-            testId="select-rectangle"
+            itemId="hand"
+            title={t('leftMenu.handTool', { shortcut: hotkeysShortcuts.hand })}
+            testId="hand"
             disabled={isSettingsPanelOpen}
           />
-          <Menu.Item
-            itemId="select-lasso"
-            title={t('leftMenu.lassoSelection', {
-              shortcut: hotkeysShortcuts.switchSelectTool,
-            })}
-            testId="select-lasso"
+          <Menu.Submenu
+            testId="select-drop-down-button"
             disabled={isSettingsPanelOpen}
-          />
+            subMenuId={SELECT_SUBMENU_ID}
+            needOpenByMenuItemClick={true}
+            openByMenuItemClickOnlyWhenActive={true}
+          >
+            <Menu.Item
+              itemId="select-rectangle"
+              title={t('leftMenu.selectRectangle', {
+                shortcut: hotkeysShortcuts.switchSelectTool,
+              })}
+              testId="select-rectangle"
+              disabled={isSettingsPanelOpen}
+            />
+            <Menu.Item
+              itemId="select-lasso"
+              title={t('leftMenu.lassoSelection', {
+                shortcut: hotkeysShortcuts.switchSelectTool,
+              })}
+              testId="select-lasso"
+              disabled={isSettingsPanelOpen}
+            />
+            <Menu.Item
+              itemId="select-structure"
+              title={t('leftMenu.structureSelection', {
+                shortcut: hotkeysShortcuts.switchSelectTool,
+              })}
+              testId="select-structure"
+              disabled={isSettingsPanelOpen}
+            />
+          </Menu.Submenu>
           <Menu.Item
-            itemId="select-structure"
-            title={t('leftMenu.structureSelection', {
-              shortcut: hotkeysShortcuts.switchSelectTool,
-            })}
-            testId="select-structure"
-            disabled={isSettingsPanelOpen}
+            itemId="erase"
+            title={t('leftMenu.erase', { shortcut: hotkeysShortcuts.erase })}
+            testId="erase"
+            disabled={isDisabled}
           />
-        </Menu.Submenu>
-        <Menu.Item
-          itemId="erase"
-          title={t('leftMenu.erase', { shortcut: hotkeysShortcuts.erase })}
-          testId="erase"
-          disabled={isDisabled}
-        />
-      </Menu.Group>
-      <Menu.Group>
-        <Menu.Submenu
-          disabled={isDisabled}
-          testId="bonds-drop-down-button"
-          needOpenByMenuItemClick={false}
-        >
+        </Menu.Group>
+        <Menu.Group>
+          <Menu.Submenu
+            disabled={isDisabled}
+            testId="bonds-drop-down-button"
+            needOpenByMenuItemClick={false}
+          >
+            <Menu.Item
+              itemId="bond-single"
+              title={t('leftMenu.singleBond')}
+              testId="single-bond"
+              disabled={isDisabled}
+            />
+            <Menu.Item
+              itemId="bond-hydrogen"
+              title={t('leftMenu.hydrogenBond')}
+              testId="hydrogen-bond"
+              disabled={isDisabled}
+            />
+          </Menu.Submenu>
+        </Menu.Group>
+      </Menu>
+      <Menu onItemClick={menuItemChanged} activeMenuItems={activeMenuItems}>
+        <Menu.Group>
+          <Menu.Submenu disabled={isDisabled} needOpenByMenuItemClick={false}>
+            <Menu.Item
+              itemId="shape-ellipse"
+              title={t('leftMenu.shapeEllipse')}
+              disabled={isDisabled}
+            />
+            <Menu.Item
+              itemId="shape-rectangle"
+              title={t('leftMenu.shapeRectangle')}
+              disabled={isDisabled}
+            />
+            <Menu.Item
+              itemId="shape-line"
+              title={t('leftMenu.shapeLine')}
+              disabled={isDisabled}
+            />
+          </Menu.Submenu>
           <Menu.Item
-            itemId="bond-single"
-            title={t('leftMenu.singleBond')}
-            testId="single-bond"
+            itemId="text"
+            title={t('leftMenu.addText')}
             disabled={isDisabled}
           />
           <Menu.Item
-            itemId="bond-hydrogen"
-            title={t('leftMenu.hydrogenBond')}
-            testId="hydrogen-bond"
+            itemId={IMAGE_KEY}
+            title={t('leftMenu.addImage')}
             disabled={isDisabled}
           />
-        </Menu.Submenu>
-      </Menu.Group>
-    </Menu>
+        </Menu.Group>
+      </Menu>
+    </StyledLeftMenu>
   );
 }

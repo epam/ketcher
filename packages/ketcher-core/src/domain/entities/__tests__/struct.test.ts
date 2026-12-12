@@ -1,5 +1,6 @@
 import { Atom } from 'domain/entities/atom';
 import { Bond } from 'domain/entities/bond';
+import { Image } from 'domain/entities/image';
 import { SimpleObject, SimpleObjectMode } from 'domain/entities/simpleObject';
 import { Struct } from 'domain/entities/struct';
 import { Vec2 } from 'domain/entities/vec2';
@@ -178,5 +179,21 @@ describe('Struct.rescale', () => {
         expect(shapeDiagonal(struct)).toBeCloseTo(before, 6);
       },
     );
+  });
+});
+
+describe('Struct.scale', () => {
+  it('scales image center and size together', () => {
+    const struct = new Struct();
+    struct.images.add(
+      new Image('data:image/png;base64,AA==', new Vec2(4, 6), new Vec2(1, 2)),
+    );
+
+    struct.scale(0.5);
+
+    const image = struct.images.get(0);
+    expect(image?.center()).toEqual(new Vec2(2, 3));
+    expect(image?.getTopLeftPosition()).toEqual(new Vec2(1.5, 2));
+    expect(image?.getBottomRightPosition()).toEqual(new Vec2(2.5, 4));
   });
 });

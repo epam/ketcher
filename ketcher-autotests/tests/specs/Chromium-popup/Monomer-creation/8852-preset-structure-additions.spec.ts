@@ -97,7 +97,9 @@ test.describe('Additions to the structure: ', () => {
 
     // Verify the addition is recognized in Base component
     await presetSection.openTab(NucleotidePresetTab.Base);
-    await takeElementScreenshot(page, dialog.window);
+    // In the 800px popup the collapsed top toolbar shifts the canvas by a
+    // fraction of a pixel, which flips a single anti-aliased pixel between runs
+    await takeElementScreenshot(page, dialog.window, { maxDiffPixels: 1 });
 
     await dialog.discard();
   });

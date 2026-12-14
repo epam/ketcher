@@ -373,4 +373,27 @@ describe('detached data S-group selection', () => {
     expect(atom.position).toEqual(new Vec2(0, 0));
     expect(group.pp).toEqual(new Vec2(4, 0));
   });
+
+  it('removes a cleared label from selection and restores it through undo/redo', () => {
+    const { entity } = addDataGroup();
+    const manager = editor.drawingEntitiesManager;
+    const history = EditorHistory.getInstance(editor);
+    const clear = manager.deleteAllEntities();
+    history.update(clear);
+    editor.renderersContainer.update(clear);
+    expect(manager.sgroups.has(entity.id)).toBe(false);
+    expect(manager.allEntitiesArray).not.toContain(entity);
+    expect(canvas.querySelector('[data-testid="s-group-label"]')).toBeNull();
+
+    history.undo();
+    expect(manager.sgroups.get(entity.id)).toBe(entity);
+    expect(
+      manager.allEntitiesArray.filter((item) => item === entity),
+    ).toHaveLength(1);
+    manager.selectDrawingEntity(entity).execute(editor.renderersContainer);
+    expect(manager.selectedEntitiesArr).toEqual([entity]);
+    history.redo();
+    expect(manager.sgroups.has(entity.id)).toBe(false);
+    expect(manager.allEntitiesArray).not.toContain(entity);
+  });
 });

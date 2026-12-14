@@ -798,26 +798,7 @@ export class DrawingEntitiesManager {
         .rotateAroundOrigin(angleInDegrees, center)
         .sub(drawingEntity.position);
 
-    [
-      ...this.atoms.values(),
-      ...this.monomers.values(),
-      ...this.rxnArrows.values(),
-      ...this.multitailArrows.values(),
-      ...this.rxnPluses.values(),
-      ...this.selectableSgroups.values(),
-    ].forEach((drawingEntity) => {
-      if (
-        drawingEntity instanceof BaseMonomer &&
-        drawingEntity.monomerItem.props.isMicromoleculeFragment &&
-        !isMonomerSgroupWithAttachmentPoints(drawingEntity)
-      ) {
-        return;
-      }
-
-      if (!drawingEntity.selected) {
-        return;
-      }
-
+    this.getSelectedTransformableDrawingEntities().forEach((drawingEntity) => {
       const positionDelta = this.getIndependentMovementOffset(
         drawingEntity,
         getPositionDelta(drawingEntity),
@@ -898,26 +879,7 @@ export class DrawingEntitiesManager {
       return newPosition.sub(position);
     };
 
-    [
-      ...this.atoms.values(),
-      ...this.monomers.values(),
-      ...this.rxnArrows.values(),
-      ...this.multitailArrows.values(),
-      ...this.rxnPluses.values(),
-      ...this.selectableSgroups.values(),
-    ].forEach((drawingEntity) => {
-      if (
-        drawingEntity instanceof BaseMonomer &&
-        drawingEntity.monomerItem.props.isMicromoleculeFragment &&
-        !isMonomerSgroupWithAttachmentPoints(drawingEntity)
-      ) {
-        return;
-      }
-
-      if (!drawingEntity.selected) {
-        return;
-      }
-
+    this.getSelectedTransformableDrawingEntities().forEach((drawingEntity) => {
       const positionDelta = this.getIndependentMovementOffset(
         drawingEntity,
         getPositionDelta(drawingEntity),
@@ -995,6 +957,25 @@ export class DrawingEntitiesManager {
     return bbox
       ? new Vec2(bbox.left + bbox.width / 2, bbox.top + bbox.height / 2)
       : null;
+  }
+
+  private getSelectedTransformableDrawingEntities(): DrawingEntity[] {
+    return [
+      ...this.atoms.values(),
+      ...this.monomers.values(),
+      ...this.rxnArrows.values(),
+      ...this.multitailArrows.values(),
+      ...this.rxnPluses.values(),
+      ...this.selectableSgroups.values(),
+    ].filter(
+      (drawingEntity) =>
+        drawingEntity.selected &&
+        !(
+          drawingEntity instanceof BaseMonomer &&
+          drawingEntity.monomerItem.props.isMicromoleculeFragment &&
+          !isMonomerSgroupWithAttachmentPoints(drawingEntity)
+        ),
+    );
   }
 
   private getIndependentMovementOffset(

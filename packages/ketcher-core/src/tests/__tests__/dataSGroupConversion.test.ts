@@ -63,7 +63,7 @@ describe('macro data S-group conversion', () => {
   });
 
   it.each([true, false])(
-    'should render, select and move macro data S-group field values (absolute=%s)',
+    'converts detached data S-groups into selectable rendered values (absolute=%s)',
     (absolute) => {
       editor = new CoreEditor({
         canvas,
@@ -82,8 +82,6 @@ describe('macro data S-group conversion', () => {
       editor.renderersContainer.update(modelChanges);
 
       const valueElement = canvas.querySelector('[data-label-text="Value"]');
-      const valueGroup = valueElement?.parentElement;
-      const initialTransform = valueGroup?.getAttribute('transform');
       expect(valueElement).toBeTruthy();
       expect(
         [...editor.renderersContainer.sgroups.values()][0].labelTooltipText,
@@ -93,39 +91,10 @@ describe('macro data S-group conversion', () => {
         ...editor.drawingEntitiesManager.sgroups.values(),
       ][0];
       expect(sgroupDrawingEntity.isSelectableDataSGroup).toBe(true);
-      expect(
-        (valueElement as SVGElement & { __data__?: unknown }).__data__,
-      ).toBe(sgroupDrawingEntity.renderer);
-      expect(
-        (valueElement?.previousSibling as SVGElement & { __data__?: unknown })
-          .__data__,
-      ).toBe(sgroupDrawingEntity.renderer);
-      const { command } =
-        editor.drawingEntitiesManager.getAllSelectedEntitiesForEntities([
-          sgroupDrawingEntity,
-        ]);
-      editor.renderersContainer.update(command);
-
-      expect(sgroupDrawingEntity.selected).toBe(true);
-      expect(editor.drawingEntitiesManager.selectedEntitiesArr).toEqual([
+      expect(editor.drawingEntitiesManager.allEntitiesArray).toContain(
         sgroupDrawingEntity,
-      ]);
-      expect(
-        (valueElement?.previousSibling as SVGElement).getAttribute('fill'),
-      ).toBe('#57FF8F');
-
-      const moveCommand =
-        editor.drawingEntitiesManager.moveSelectedDrawingEntities(
-          new Vec2(1, 1),
-        );
-      editor.renderersContainer.update(moveCommand);
-
-      expect(sgroup.pp).toEqual(new Vec2(3, 3));
-      expect(struct.atoms.get(0)?.pp).toEqual(new Vec2(0, 0));
-      expect(canvas.querySelector('[data-label-text="Value"]')).toBe(
-        valueElement,
       );
-      expect(valueGroup?.getAttribute('transform')).not.toBe(initialTransform);
+      expect(sgroup.pp).toEqual(new Vec2(2, 2));
     },
   );
 
@@ -150,8 +119,10 @@ describe('macro data S-group conversion', () => {
     ][0];
     expect(sgroupDrawingEntity.isSelectableDataSGroup).toBe(false);
     const attachedValueElements = Array.from(
-      canvas.querySelectorAll('[data-label-text="Value"]'),
-    ) as (SVGElement & { __data__?: unknown })[];
+      canvas.querySelectorAll<SVGElement & { __data__?: unknown }>(
+        '[data-label-text="Value"]',
+      ),
+    );
     expect(attachedValueElements).toHaveLength(2);
     expect(
       attachedValueElements.every((element) => element.__data__ === undefined),

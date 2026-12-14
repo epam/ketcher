@@ -167,4 +167,79 @@ describe('DrawingEntitiesManager simple objects', () => {
     expect(shape.pos).toEqual([new Vec2(1, 1), new Vec2(3, 2)]);
     expect(shape.center).toEqual(new Vec2(2, 1.5));
   });
+
+  it('resizes a shape and restores the previous size on undo', () => {
+    const manager = new DrawingEntitiesManager();
+    const shape = manager.addSimpleObject(SimpleObjectMode.rectangle, [
+      new Vec2(0, 0),
+      new Vec2(2, 1),
+    ]).operations[0].simpleObject as CoreSimpleObject;
+
+    const command = manager.resizeSimpleObject(
+      shape,
+      shape.getResizedPositions('bottomRight', new Vec2(4, 3)),
+    );
+    command.execute(renderersManager as never);
+    expect(shape.pos).toEqual([new Vec2(0, 0), new Vec2(4, 3)]);
+
+    command.invert(renderersManager as never);
+    expect(shape.pos).toEqual([new Vec2(0, 0), new Vec2(2, 1)]);
+  });
+});
+
+describe('CoreSimpleObject handles', () => {
+  const rectangle = () =>
+    new CoreSimpleObject(SimpleObjectMode.rectangle, [
+      new Vec2(4, 3),
+      new Vec2(0, 0),
+    ]);
+
+  it('lists eight box handles for a rectangle in any point order', () => {
+    expect(rectangle().handles).toEqual({
+      topLeft: new Vec2(0, 0),
+      top: new Vec2(2, 0),
+      topRight: new Vec2(4, 0),
+      right: new Vec2(4, 1.5),
+      bottomRight: new Vec2(4, 3),
+      bottom: new Vec2(2, 3),
+      bottomLeft: new Vec2(0, 3),
+      left: new Vec2(0, 1.5),
+    });
+  });
+
+  it('lists the two ends of a line', () => {
+    const line = new CoreSimpleObject(SimpleObjectMode.line, [
+      new Vec2(1, 1),
+      new Vec2(5, 2),
+    ]);
+
+    expect(line.handles).toEqual({
+      start: new Vec2(1, 1),
+      end: new Vec2(5, 2),
+    });
+  });
+
+  it.each([
+    ['left', new Vec2(-1, 9), [new Vec2(-1, 0), new Vec2(4, 3)]],
+    ['top', new Vec2(9, -2), [new Vec2(0, -2), new Vec2(4, 3)]],
+    ['topRight', new Vec2(6, 1), [new Vec2(0, 1), new Vec2(6, 3)]],
+    ['bottom', new Vec2(9, 5), [new Vec2(0, 0), new Vec2(4, 5)]],
+  ] as const)(
+    'moves only the %s side of the box',
+    (handle, point, expected) => {
+      expect(rectangle().getResizedPositions(handle, point)).toEqual(expected);
+    },
+  );
+
+  it('moves only the dragged end of a line', () => {
+    const line = new CoreSimpleObject(SimpleObjectMode.line, [
+      new Vec2(1, 1),
+      new Vec2(5, 2),
+    ]);
+
+    expect(line.getResizedPositions('start', new Vec2(0, 0))).toEqual([
+      new Vec2(0, 0),
+      new Vec2(5, 2),
+    ]);
+  });
 });

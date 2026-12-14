@@ -11,11 +11,13 @@ import {
 } from 'application/render/renderers/constants';
 
 const SIMPLE_OBJECT_STROKE_WIDTH = 2;
+const HANDLE_RADIUS = 4;
 
 type ShapeElement = D3SvgElementSelection<SVGElement, void>;
 
 export class SimpleObjectRenderer extends BaseRenderer {
   private selectionElement?: ShapeElement;
+  private handlesElement?: D3SvgElementSelection<SVGGElement, void>;
 
   constructor(public simpleObject: SimpleObject) {
     super(simpleObject);
@@ -200,11 +202,44 @@ export class SimpleObjectRenderer extends BaseRenderer {
       .attr('stroke-linejoin', 'round');
 
     this.selectionElement = selectionGroup as never as ShapeElement;
+    this.appendHandles();
+  }
+
+  private appendHandles() {
+    if (!this.rootElement) {
+      return;
+    }
+
+    const handlesElement = this.rootElement
+      .append('g')
+      .attr('class', 'dynamic-element') as never as D3SvgElementSelection<
+      SVGGElement,
+      void
+    >;
+
+    Object.entries(this.simpleObject.handles).forEach(([name, position]) => {
+      const canvasPosition = Coordinates.modelToCanvas(position);
+
+      handlesElement
+        .append('circle')
+        .attr('data-testid', 'simple-object-handle')
+        .attr('data-handle', name)
+        .attr('cx', canvasPosition.x)
+        .attr('cy', canvasPosition.y)
+        .attr('r', HANDLE_RADIUS)
+        .attr('fill', '#000')
+        .attr('pointer-events', 'all')
+        .style('cursor', 'pointer');
+    });
+
+    this.handlesElement = handlesElement;
   }
 
   public removeSelection() {
     this.selectionElement?.remove();
     this.selectionElement = undefined;
+    this.handlesElement?.remove();
+    this.handlesElement = undefined;
   }
 
   public move() {

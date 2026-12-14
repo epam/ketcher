@@ -3993,7 +3993,7 @@ for (const monomerToCreate of monomersToCreate54) {
     });
     await expect(monomerOnMicro).toBeVisible();
 
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await monomerOnMicro.click();
     await expect(monomerOnMicro).not.toBeVisible();
   });
@@ -4073,7 +4073,7 @@ for (const monomerToCreate of monomersToCreate55) {
     });
     await expect(monomerOnMacro).toBeVisible();
 
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await monomerOnMacro.click();
     await expect(monomerOnMacro).not.toBeVisible();
   });

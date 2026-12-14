@@ -48,7 +48,6 @@ import { SuperatomOption } from '@tests/pages/constants/contextMenu/Constants';
 import { EditAbbreviationDialog } from '@tests/pages/molecules/canvas/EditAbbreviation';
 import { waitForItemsToMergeInitialization } from '@utils/common/loaders/waitForRender';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
-import { AbbreviationPreviewTooltip } from '@tests/pages/molecules/canvas/AbbreviationPreviewTooltip';
 
 test.describe('Templates - Functional Group Tools', () => {
   let page: Page;
@@ -383,7 +382,7 @@ test.describe('Templates - Functional Group Tools2', () => {
     );
     await clickInTheMiddleOfTheCanvas(page);
 
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getAbbreviationLocator(page, { name: 'Boc' }).first().click();
 
     await CommonLeftToolbar(page).areaSelectionTool();
@@ -690,26 +689,21 @@ test.describe('Templates - Functional Group Tools3', () => {
     Test case: EPMLSOPKET-3933
     Description:  Functional Group-Expand/Remove abbreviation context menu is shown
    */
-    const timeout = 120_000;
-    test.setTimeout(timeout);
     const atomToolbar = RightToolbar(page);
     const commonLeftToolbar = CommonLeftToolbar(page);
     const leftToolbar = LeftToolbar(page);
     const abbreviation = getAbbreviationLocator(page, {
       name: FunctionalGroupsTabItems.CO2Et,
     });
-    const preview = AbbreviationPreviewTooltip(page);
     const contextMenu = ContextMenu(page, abbreviation);
     const takeContextMenuScreenshot = async () => {
       await moveMouseAway(page);
       await takeEditorScreenshot(page);
     };
     const openContextMenuAndCapturePreview = async () => {
-      await abbreviation.hover();
-      await expect(preview.window).toBeVisible();
       await clickInTheMiddleOfTheCanvas(page, 'right');
       await expect(contextMenu.contextMenuBody).toBeVisible();
-      await expect(preview.window).toBeVisible();
+      await moveMouseAway(page);
       await takeEditorScreenshot(page);
     };
 

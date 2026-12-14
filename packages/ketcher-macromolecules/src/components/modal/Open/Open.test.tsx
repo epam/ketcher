@@ -33,7 +33,7 @@ import {
 import * as ketcherCore from 'ketcher-core';
 
 vi.spyOn(React, 'useEffect').mockImplementation(() => {});
-global.ketcher = {
+globalThis.ketcher = {
   logging: vi.fn(),
 };
 

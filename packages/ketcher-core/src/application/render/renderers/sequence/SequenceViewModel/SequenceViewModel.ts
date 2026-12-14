@@ -332,11 +332,19 @@ export class SequenceViewModel {
     let lastHandledAntisenseNode: SubChainNode | undefined;
     let antisenseNodeIndex = 0;
     let lastHandledAntisenseChain: Chain | undefined;
+    let lastHandledSenseChain: Chain | undefined;
 
     for (let i = this.nodes.length - 1; i >= 0; i--) {
       const node = this.nodes[i];
       const senseNode = node.senseNode;
       const antisenseNode = node.antisenseNode;
+
+      // A backbone dash joins two nodes of one sense chain, so the walk must
+      // not carry the last sense node over from the next chain (#7110).
+      if (node.chain !== lastHandledSenseChain) {
+        lastHandledSenseNode = undefined;
+        lastHandledSenseChain = node.chain;
+      }
 
       if (!senseNode) {
         const previousConnectedSenseNode = lastHandledSenseNode

@@ -1,6 +1,9 @@
 import type { BaseRenderer } from 'application/render';
 import { DrawingEntity } from 'domain/entities/DrawingEntity';
-import { SimpleObjectMode } from 'domain/entities/simpleObject';
+import {
+  SimpleObjectMode,
+  resizeSimpleObjectByAnchor,
+} from 'domain/entities/simpleObject';
 import { Vec2 } from 'domain/entities/vec2';
 import type { SimpleObjectRenderer } from 'application/render/renderers/SimpleObjectRenderer';
 import type { initiallySelectedType } from 'domain/entities/BaseMicromoleculeEntity';
@@ -87,37 +90,18 @@ export class SimpleObject extends DrawingEntity {
     handle: SimpleObjectHandle,
     point: Vec2,
   ): [Vec2, Vec2] {
-    if (handle === 'start') {
-      return [new Vec2(point), new Vec2(this.pos[1])];
+    const pos: [Vec2, Vec2] = [new Vec2(this.pos[0]), new Vec2(this.pos[1])];
+    const anchor = this.handles[handle];
+
+    if (anchor) {
+      resizeSimpleObjectByAnchor(
+        this.mode,
+        pos,
+        new Vec2(anchor),
+        new Vec2(point),
+      );
     }
 
-    if (handle === 'end') {
-      return [new Vec2(this.pos[0]), new Vec2(point)];
-    }
-
-    let { left, top, right, bottom } = this.box;
-
-    if (handle === 'topLeft' || handle === 'left' || handle === 'bottomLeft') {
-      left = point.x;
-    }
-    if (
-      handle === 'topRight' ||
-      handle === 'right' ||
-      handle === 'bottomRight'
-    ) {
-      right = point.x;
-    }
-    if (handle === 'topLeft' || handle === 'top' || handle === 'topRight') {
-      top = point.y;
-    }
-    if (
-      handle === 'bottomLeft' ||
-      handle === 'bottom' ||
-      handle === 'bottomRight'
-    ) {
-      bottom = point.y;
-    }
-
-    return [new Vec2(left, top), new Vec2(right, bottom)];
+    return pos;
   }
 }

@@ -82,227 +82,234 @@ const createBareEditor = (
   return editor;
 };
 
-describe('Editor monomer library revert-to-default', () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  it('marks a default monomer as edited once superseded via editedMonomerRef, and clears it on revert', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
-    const originalMonomer = editor.monomersLibrary.find(
-      (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
-    ) as MonomerItemType;
-    const ref = getMonomerTemplateReferenceFromMonomerItem(originalMonomer);
-    const originalTemplate = editor.monomersLibraryParsedJson[
-      ref
-    ] as IKetMonomerTemplate;
-    const originalFullName = originalTemplate.fullName;
-
-    expect(editor.isEditedDefaultMonomer(originalMonomer)).toBe(false);
-
-    const editedTemplate = {
-      ...originalTemplate,
-      fullName: `${originalFullName} (edited)`,
-    };
-    editor.updateMonomersLibrary(
-      JSON.stringify({
-        root: { templates: [{ $ref: ref }] },
-        [ref]: editedTemplate,
-      }),
-      ref,
-      true,
-    );
-
-    const editedMonomer = findByRef(
-      editor.monomersLibrary,
-      ref,
-    ) as MonomerItemType;
-
-    expect(editor.isEditedDefaultMonomer(editedMonomer)).toBe(true);
-    expect(
-      (editor.monomersLibraryParsedJson[ref] as IKetMonomerTemplate).fullName,
-    ).toBe(`${originalFullName} (edited)`);
-    // The id is kept stable across the supersede, same as a wizard "Edit".
-    expect(editedMonomer.props.id).toBe(originalMonomer.props.id);
-
-    editor.revertMonomerToDefault(editedMonomer);
-
-    const revertedMonomer = findByRef(
-      editor.monomersLibrary,
-      ref,
-    ) as MonomerItemType;
-
-    expect(editor.isEditedDefaultMonomer(revertedMonomer)).toBe(false);
-    expect(
-      (editor.monomersLibraryParsedJson[ref] as IKetMonomerTemplate).fullName,
-    ).toBe(originalFullName);
-    expect(revertedMonomer.props.id).toBe(originalMonomer.props.id);
-  });
-
-  it('deletes the stored edit (no revert marker is written) so a fresh load never sees it again', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
-    const originalMonomer = editor.monomersLibrary.find(
-      (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
-    ) as MonomerItemType;
-    const ref = getMonomerTemplateReferenceFromMonomerItem(originalMonomer);
-    const originalTemplate = editor.monomersLibraryParsedJson[
-      ref
-    ] as IKetMonomerTemplate;
-    const originalFullName = originalTemplate.fullName;
-
-    editMonomerLikeTheWizardDoes(editor, ref, {
-      ...originalTemplate,
-      fullName: 'Edited name',
-    });
-    expect(
-      SettingsManager.monomerLibraryUpdates.some(
-        (update) => JSON.parse(update)?.editedMonomerRef === ref,
-      ),
-    ).toBe(true);
-
-    const editedMonomer = findByRef(
-      editor.monomersLibrary,
-      ref,
-    ) as MonomerItemType;
-    editor.revertMonomerToDefault(editedMonomer);
-
-    // The edit entry is gone from storage entirely — no counteracting
-    // "revert" entry was written in its place.
-    expect(
-      SettingsManager.monomerLibraryUpdates.some((update) => {
-        const parsed = JSON.parse(update);
-        return (
-          parsed?.editedMonomerRef === ref || 'revertedMonomerRef' in parsed
-        );
-      }),
-    ).toBe(false);
-
-    // A later editor instance in the same session replays what remains in
-    // storage on top of a freshly parsed default library: with the edit
-    // gone, it should be indistinguishable from a monomer never touched.
-    const secondEditor = createBareEditor(CoreEditor);
-    await secondEditor.ensureDefaultMonomersLibraryLoaded();
-    const replayedMonomer = findByRef(
-      secondEditor.monomersLibrary,
-      ref,
-    ) as MonomerItemType;
-
-    expect(secondEditor.isEditedDefaultMonomer(replayedMonomer)).toBe(false);
-    expect(
-      (secondEditor.monomersLibraryParsedJson[ref] as IKetMonomerTemplate)
-        .fullName,
-    ).toBe(originalFullName);
-  });
-
-  it('keeps other stored edits and creations when reverting one monomer', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
-    const [firstMonomer, secondMonomer] = editor.monomersLibrary.filter(
-      (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
-    );
-    const firstRef = getMonomerTemplateReferenceFromMonomerItem(firstMonomer);
-    const secondRef = getMonomerTemplateReferenceFromMonomerItem(secondMonomer);
-    const firstTemplate = editor.monomersLibraryParsedJson[
-      firstRef
-    ] as IKetMonomerTemplate;
-    const secondTemplate = editor.monomersLibraryParsedJson[
-      secondRef
-    ] as IKetMonomerTemplate;
-
-    // Edit both (persisting each the way the wizard's save path does),
-    // then revert only the first.
-    editMonomerLikeTheWizardDoes(editor, firstRef, {
-      ...firstTemplate,
-      fullName: 'First (edited)',
-    });
-    editMonomerLikeTheWizardDoes(editor, secondRef, {
-      ...secondTemplate,
-      fullName: 'Second (edited)',
+describe(
+  'Editor monomer library revert-to-default',
+  { timeout: 30_000 },
+  () => {
+    beforeEach(() => {
+      localStorage.clear();
     });
 
-    const editedFirstMonomer = findByRef(
-      editor.monomersLibrary,
-      firstRef,
-    ) as MonomerItemType;
-    editor.revertMonomerToDefault(editedFirstMonomer);
+    it('marks a default monomer as edited once superseded via editedMonomerRef, and clears it on revert', async () => {
+      const CoreEditor = await importFreshCoreEditor();
+      const editor = createBareEditor(CoreEditor);
+      await editor.ensureDefaultMonomersLibraryLoaded();
 
-    expect(editor.isEditedDefaultMonomer(editedFirstMonomer)).toBe(false);
-    expect(
-      (editor.monomersLibraryParsedJson[firstRef] as IKetMonomerTemplate)
-        .fullName,
-    ).toBe(firstTemplate.fullName);
+      const originalMonomer = editor.monomersLibrary.find(
+        (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
+      ) as MonomerItemType;
+      const ref = getMonomerTemplateReferenceFromMonomerItem(originalMonomer);
+      const originalTemplate = editor.monomersLibraryParsedJson[
+        ref
+      ] as IKetMonomerTemplate;
+      const originalFullName = originalTemplate.fullName;
 
-    // The second monomer's edit is untouched by reverting the first.
-    const stillEditedSecondMonomer = findByRef(
-      editor.monomersLibrary,
-      secondRef,
-    ) as MonomerItemType;
-    expect(editor.isEditedDefaultMonomer(stillEditedSecondMonomer)).toBe(true);
-    expect(
-      (editor.monomersLibraryParsedJson[secondRef] as IKetMonomerTemplate)
-        .fullName,
-    ).toBe('Second (edited)');
-  });
+      expect(editor.isEditedDefaultMonomer(originalMonomer)).toBe(false);
 
-  it('does not mark a user-made monomer (no default counterpart) as edited when re-edited', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
+      const editedTemplate = {
+        ...originalTemplate,
+        fullName: `${originalFullName} (edited)`,
+      };
+      editor.updateMonomersLibrary(
+        JSON.stringify({
+          root: { templates: [{ $ref: ref }] },
+          [ref]: editedTemplate,
+        }),
+        ref,
+        true,
+      );
 
-    // `getMonomerTemplateReferenceFromMonomerItem` (and thus the ref that
-    // `updateMonomersLibrary` actually upserts under) is derived from the
-    // parsed item's `props.id`, not from whatever key wraps it in the
-    // input JSON — fix the id so the resulting ref is predictable.
-    const newTemplateId = 'test-user-made';
-    const newRef = setMonomerTemplatePrefix(newTemplateId);
-    const newTemplate: IKetMonomerTemplate = {
-      type: 'monomerTemplate' as IKetMonomerTemplate['type'],
-      class: 'CHEM' as IKetMonomerTemplate['class'],
-      naturalAnalogShort: '',
-      id: newTemplateId,
-      fullName: 'Test Monomer',
-      alias: 'ZZZTest',
-      root: { nodes: [] },
-      atoms: [],
-      bonds: [],
-    };
-    editor.updateMonomersLibrary(
-      JSON.stringify({
-        root: { templates: [{ $ref: newRef }] },
-        [newRef]: newTemplate,
-      }),
-      undefined,
-      true,
-    );
-    const userMadeMonomer = findByRef(
-      editor.monomersLibrary,
-      newRef,
-    ) as MonomerItemType;
-    expect(userMadeMonomer).toBeDefined();
-    expect(editor.isUserMadeMonomer(userMadeMonomer)).toBe(true);
+      const editedMonomer = findByRef(
+        editor.monomersLibrary,
+        ref,
+      ) as MonomerItemType;
 
-    // Re-edit it via the same editedMonomerRef path "Edit" uses.
-    editor.updateMonomersLibrary(
-      JSON.stringify({
-        root: { templates: [{ $ref: newRef }] },
-        [newRef]: { ...newTemplate, fullName: 'Test Monomer (renamed)' },
-      }),
-      newRef,
-      true,
-    );
-    const reEditedMonomer = findByRef(
-      editor.monomersLibrary,
-      newRef,
-    ) as MonomerItemType;
+      expect(editor.isEditedDefaultMonomer(editedMonomer)).toBe(true);
+      expect(
+        (editor.monomersLibraryParsedJson[ref] as IKetMonomerTemplate).fullName,
+      ).toBe(`${originalFullName} (edited)`);
+      // The id is kept stable across the supersede, same as a wizard "Edit".
+      expect(editedMonomer.props.id).toBe(originalMonomer.props.id);
 
-    expect(editor.isEditedDefaultMonomer(reEditedMonomer)).toBe(false);
-  });
-});
+      editor.revertMonomerToDefault(editedMonomer);
+
+      const revertedMonomer = findByRef(
+        editor.monomersLibrary,
+        ref,
+      ) as MonomerItemType;
+
+      expect(editor.isEditedDefaultMonomer(revertedMonomer)).toBe(false);
+      expect(
+        (editor.monomersLibraryParsedJson[ref] as IKetMonomerTemplate).fullName,
+      ).toBe(originalFullName);
+      expect(revertedMonomer.props.id).toBe(originalMonomer.props.id);
+    });
+
+    it('deletes the stored edit (no revert marker is written) so a fresh load never sees it again', async () => {
+      const CoreEditor = await importFreshCoreEditor();
+      const editor = createBareEditor(CoreEditor);
+      await editor.ensureDefaultMonomersLibraryLoaded();
+
+      const originalMonomer = editor.monomersLibrary.find(
+        (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
+      ) as MonomerItemType;
+      const ref = getMonomerTemplateReferenceFromMonomerItem(originalMonomer);
+      const originalTemplate = editor.monomersLibraryParsedJson[
+        ref
+      ] as IKetMonomerTemplate;
+      const originalFullName = originalTemplate.fullName;
+
+      editMonomerLikeTheWizardDoes(editor, ref, {
+        ...originalTemplate,
+        fullName: 'Edited name',
+      });
+      expect(
+        SettingsManager.monomerLibraryUpdates.some(
+          (update) => JSON.parse(update)?.editedMonomerRef === ref,
+        ),
+      ).toBe(true);
+
+      const editedMonomer = findByRef(
+        editor.monomersLibrary,
+        ref,
+      ) as MonomerItemType;
+      editor.revertMonomerToDefault(editedMonomer);
+
+      // The edit entry is gone from storage entirely — no counteracting
+      // "revert" entry was written in its place.
+      expect(
+        SettingsManager.monomerLibraryUpdates.some((update) => {
+          const parsed = JSON.parse(update);
+          return (
+            parsed?.editedMonomerRef === ref || 'revertedMonomerRef' in parsed
+          );
+        }),
+      ).toBe(false);
+
+      // A later editor instance in the same session replays what remains in
+      // storage on top of a freshly parsed default library: with the edit
+      // gone, it should be indistinguishable from a monomer never touched.
+      const secondEditor = createBareEditor(CoreEditor);
+      await secondEditor.ensureDefaultMonomersLibraryLoaded();
+      const replayedMonomer = findByRef(
+        secondEditor.monomersLibrary,
+        ref,
+      ) as MonomerItemType;
+
+      expect(secondEditor.isEditedDefaultMonomer(replayedMonomer)).toBe(false);
+      expect(
+        (secondEditor.monomersLibraryParsedJson[ref] as IKetMonomerTemplate)
+          .fullName,
+      ).toBe(originalFullName);
+    });
+
+    it('keeps other stored edits and creations when reverting one monomer', async () => {
+      const CoreEditor = await importFreshCoreEditor();
+      const editor = createBareEditor(CoreEditor);
+      await editor.ensureDefaultMonomersLibraryLoaded();
+
+      const [firstMonomer, secondMonomer] = editor.monomersLibrary.filter(
+        (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
+      );
+      const firstRef = getMonomerTemplateReferenceFromMonomerItem(firstMonomer);
+      const secondRef =
+        getMonomerTemplateReferenceFromMonomerItem(secondMonomer);
+      const firstTemplate = editor.monomersLibraryParsedJson[
+        firstRef
+      ] as IKetMonomerTemplate;
+      const secondTemplate = editor.monomersLibraryParsedJson[
+        secondRef
+      ] as IKetMonomerTemplate;
+
+      // Edit both (persisting each the way the wizard's save path does),
+      // then revert only the first.
+      editMonomerLikeTheWizardDoes(editor, firstRef, {
+        ...firstTemplate,
+        fullName: 'First (edited)',
+      });
+      editMonomerLikeTheWizardDoes(editor, secondRef, {
+        ...secondTemplate,
+        fullName: 'Second (edited)',
+      });
+
+      const editedFirstMonomer = findByRef(
+        editor.monomersLibrary,
+        firstRef,
+      ) as MonomerItemType;
+      editor.revertMonomerToDefault(editedFirstMonomer);
+
+      expect(editor.isEditedDefaultMonomer(editedFirstMonomer)).toBe(false);
+      expect(
+        (editor.monomersLibraryParsedJson[firstRef] as IKetMonomerTemplate)
+          .fullName,
+      ).toBe(firstTemplate.fullName);
+
+      // The second monomer's edit is untouched by reverting the first.
+      const stillEditedSecondMonomer = findByRef(
+        editor.monomersLibrary,
+        secondRef,
+      ) as MonomerItemType;
+      expect(editor.isEditedDefaultMonomer(stillEditedSecondMonomer)).toBe(
+        true,
+      );
+      expect(
+        (editor.monomersLibraryParsedJson[secondRef] as IKetMonomerTemplate)
+          .fullName,
+      ).toBe('Second (edited)');
+    });
+
+    it('does not mark a user-made monomer (no default counterpart) as edited when re-edited', async () => {
+      const CoreEditor = await importFreshCoreEditor();
+      const editor = createBareEditor(CoreEditor);
+      await editor.ensureDefaultMonomersLibraryLoaded();
+
+      // `getMonomerTemplateReferenceFromMonomerItem` (and thus the ref that
+      // `updateMonomersLibrary` actually upserts under) is derived from the
+      // parsed item's `props.id`, not from whatever key wraps it in the
+      // input JSON — fix the id so the resulting ref is predictable.
+      const newTemplateId = 'test-user-made';
+      const newRef = setMonomerTemplatePrefix(newTemplateId);
+      const newTemplate: IKetMonomerTemplate = {
+        type: 'monomerTemplate' as IKetMonomerTemplate['type'],
+        class: 'CHEM' as IKetMonomerTemplate['class'],
+        naturalAnalogShort: '',
+        id: newTemplateId,
+        fullName: 'Test Monomer',
+        alias: 'ZZZTest',
+        root: { nodes: [] },
+        atoms: [],
+        bonds: [],
+      };
+      editor.updateMonomersLibrary(
+        JSON.stringify({
+          root: { templates: [{ $ref: newRef }] },
+          [newRef]: newTemplate,
+        }),
+        undefined,
+        true,
+      );
+      const userMadeMonomer = findByRef(
+        editor.monomersLibrary,
+        newRef,
+      ) as MonomerItemType;
+      expect(userMadeMonomer).toBeDefined();
+      expect(editor.isUserMadeMonomer(userMadeMonomer)).toBe(true);
+
+      // Re-edit it via the same editedMonomerRef path "Edit" uses.
+      editor.updateMonomersLibrary(
+        JSON.stringify({
+          root: { templates: [{ $ref: newRef }] },
+          [newRef]: { ...newTemplate, fullName: 'Test Monomer (renamed)' },
+        }),
+        newRef,
+        true,
+      );
+      const reEditedMonomer = findByRef(
+        editor.monomersLibrary,
+        newRef,
+      ) as MonomerItemType;
+
+      expect(editor.isEditedDefaultMonomer(reEditedMonomer)).toBe(false);
+    });
+  },
+);

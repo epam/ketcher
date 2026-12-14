@@ -41,6 +41,16 @@ export type { EditorTemplate, PasteItems } from './template.types';
 const benzeneMoleculeName = 'Benzene';
 const cyclopentadieneMoleculeName = 'Cyclopentadiene';
 const benzeneDoubleBondIndexes = new Set([2, 4]);
+const ringTemplateNames = new Set([
+  benzeneMoleculeName,
+  cyclopentadieneMoleculeName,
+  'Cyclopropane',
+  'Cyclobutane',
+  'Cyclopentane',
+  'Cyclohexane',
+  'Cycloheptane',
+  'Cyclooctane',
+]);
 
 export function fromTemplateOnCanvas(
   restruct: ReStruct,
@@ -560,7 +570,11 @@ function fromTemplateOnBond(
   };
   const mergeParams = utils.mergeBondsParams(struct, bond, tmpl, bondAtoms);
   if (!mergeParams) return [action, { atoms: [], bonds: [] }];
-  const { angle, scale } = mergeParams;
+  let { angle, scale } = mergeParams;
+  if (ringTemplateNames.has(tmpl.name)) {
+    angle = utils.fracAngle(angle, null);
+    scale = 1;
+  }
 
   const frid = struct.getBondFragment(bid);
 

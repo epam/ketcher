@@ -131,6 +131,12 @@ import {
 import { getMonomerTemplateReferenceFromMonomerItem } from 'domain/serializers/ket/helpers';
 import type { KetFileNode } from 'domain/serializers/serializers.types';
 import { RxnPlus } from 'domain/entities/CoreRxnPlus';
+import { SimpleObject } from 'domain/entities/CoreSimpleObject';
+import type { SimpleObjectMode } from 'domain/entities/simpleObject';
+import {
+  SimpleObjectAddOperation,
+  SimpleObjectDeleteOperation,
+} from 'domain/entities/CoreSimpleObjectOperations';
 import {
   RxnPlusAddOperation,
   RxnPlusDeleteOperation,
@@ -239,6 +245,7 @@ export class DrawingEntitiesManager {
   public rxnArrows: Map<number, RxnArrow> = new Map();
   public multitailArrows: Map<number, MultitailArrow> = new Map();
   public rxnPluses: Map<number, RxnPlus> = new Map();
+  public simpleObjects: Map<number, SimpleObject> = new Map();
   public stereoFlags: Map<number, CoreStereoFlag> = new Map();
   public sgroups: Map<number, SGroupDrawingEntity> = new Map();
   public rgroups: Map<number, RGroupDrawingEntity> = new Map();
@@ -370,6 +377,7 @@ export class DrawingEntitiesManager {
       ...(this.rxnArrows as Map<number, DrawingEntity>),
       ...(this.multitailArrows as Map<number, DrawingEntity>),
       ...(this.rxnPluses as Map<number, DrawingEntity>),
+      ...(this.simpleObjects as Map<number, DrawingEntity>),
       ...(this.stereoFlags as Map<number, DrawingEntity>),
     ];
   }
@@ -535,6 +543,8 @@ export class DrawingEntitiesManager {
       return this.deleteMultitailArrow(drawingEntity);
     } else if (drawingEntity instanceof RxnPlus) {
       return this.deleteRxnPlus(drawingEntity);
+    } else if (drawingEntity instanceof SimpleObject) {
+      return this.deleteSimpleObject(drawingEntity);
     } else if (drawingEntity instanceof CoreStereoFlag) {
       return this.deleteStereoFlag(drawingEntity);
     } else {
@@ -700,6 +710,7 @@ export class DrawingEntitiesManager {
       ...this.rxnArrows.values(),
       ...this.multitailArrows.values(),
       ...this.rxnPluses.values(),
+      ...this.simpleObjects.values(),
       ...this.stereoFlags.values(),
     ].forEach((drawingEntity) => {
       if (
@@ -2439,6 +2450,7 @@ export class DrawingEntitiesManager {
     this.micromoleculesHiddenEntities.rxnArrows = new Pool();
     this.micromoleculesHiddenEntities.rxnPluses = new Pool();
     this.micromoleculesHiddenEntities.multitailArrows = new Pool();
+    this.micromoleculesHiddenEntities.simpleObjects = new Pool();
     // R-group definitions and attachment points now have their own macro
     // drawing entities (RGroupDrawingEntity / RGroupAttachmentPointDrawingEntity)
     // and are rebuilt on the way back to micro mode from there (see
@@ -2635,6 +2647,23 @@ export class DrawingEntitiesManager {
       mergedDrawingEntities.rxnPluses.set(addedPlus.id, addedPlus);
     });
 
+    this.simpleObjects.forEach((simpleObject) => {
+      const simpleObjectAddCommand =
+        targetDrawingEntitiesManager.addSimpleObject(
+          simpleObject.mode,
+          simpleObject.pos,
+          simpleObject.initiallySelected,
+        );
+      const addedSimpleObject = simpleObjectAddCommand.operations[0]
+        .simpleObject as SimpleObject;
+
+      command.merge(simpleObjectAddCommand);
+      mergedDrawingEntities.simpleObjects.set(
+        addedSimpleObject.id,
+        addedSimpleObject,
+      );
+    });
+
     this.micromoleculesHiddenEntities.mergeInto(
       targetDrawingEntitiesManager.micromoleculesHiddenEntities,
     );
@@ -2809,6 +2838,13 @@ export class DrawingEntitiesManager {
           entity.initiallySelected,
           entity,
         );
+      } else if (entity instanceof SimpleObject) {
+        filteredDrawingEntitiesManager.addSimpleObjectModelChange(
+          entity.mode,
+          entity.pos,
+          entity.initiallySelected,
+          entity,
+        );
       }
     });
 
@@ -2885,6 +2921,11 @@ export class DrawingEntitiesManager {
       editor.renderersContainer.addRxnPlus(rxnPlus);
     });
 
+    this.simpleObjects.forEach((simpleObject) => {
+      editor.renderersContainer.deleteSimpleObject(simpleObject);
+      editor.renderersContainer.addSimpleObject(simpleObject);
+    });
+
     this.sgroups.forEach((sgroup) => {
       editor.renderersContainer.deleteSGroup(sgroup);
       editor.renderersContainer.addSGroup(sgroup);
@@ -2956,6 +2997,10 @@ export class DrawingEntitiesManager {
 
     this.rxnPluses.forEach((rxnPlus) => {
       editor.renderersContainer.deleteRxnPlus(rxnPlus);
+    });
+
+    this.simpleObjects.forEach((simpleObject) => {
+      editor.renderersContainer.deleteSimpleObject(simpleObject);
     });
 
     this.stereoFlags.forEach((stereoFlag) => {
@@ -4854,6 +4899,68 @@ export class DrawingEntitiesManager {
         rxnPlus.position,
         rxnPlus.initiallySelected,
       ),
+    );
+
+    command.addOperation(operation);
+
+    return command;
+  }
+
+  private deleteSimpleObjectModelChange(simpleObject: SimpleObject) {
+    this.simpleObjects.delete(simpleObject.id);
+  }
+
+  private addSimpleObjectModelChange(
+    mode: SimpleObjectMode,
+    pos: [Vec2, Vec2],
+    initiallySelected?: initiallySelectedType,
+    _simpleObject?: SimpleObject,
+  ) {
+    if (_simpleObject) {
+      this.simpleObjects.set(_simpleObject.id, _simpleObject);
+
+      return _simpleObject;
+    }
+
+    const simpleObject = new SimpleObject(
+      mode,
+      [new Vec2(pos[0]), new Vec2(pos[1])],
+      DrawingEntitiesManager.normalizeInitiallySelected(initiallySelected),
+    );
+
+    this.simpleObjects.set(simpleObject.id, simpleObject);
+
+    return simpleObject;
+  }
+
+  public addSimpleObject(
+    mode: SimpleObjectMode,
+    pos: [Vec2, Vec2],
+    initiallySelected?: initiallySelectedType,
+  ) {
+    const command = new Command();
+    const operation = new SimpleObjectAddOperation(
+      this.addSimpleObjectModelChange.bind(this, mode, pos, initiallySelected),
+      this.deleteSimpleObjectModelChange.bind(this),
+    );
+
+    command.addOperation(operation);
+
+    return command;
+  }
+
+  public deleteSimpleObject(simpleObject: SimpleObject) {
+    const command = new Command();
+    const operation = new SimpleObjectDeleteOperation(
+      simpleObject,
+      this.deleteSimpleObjectModelChange.bind(this),
+      (deletedSimpleObject: SimpleObject) =>
+        this.addSimpleObjectModelChange(
+          deletedSimpleObject.mode,
+          deletedSimpleObject.pos,
+          deletedSimpleObject.initiallySelected,
+          deletedSimpleObject,
+        ),
     );
 
     command.addOperation(operation);

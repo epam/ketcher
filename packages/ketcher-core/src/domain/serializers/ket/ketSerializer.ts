@@ -24,6 +24,7 @@ import {
   RxnArrow as MicromoleculeRxnArrow,
   MultitailArrow as MicromoleculeMultitailArrow,
   RxnPlus as MicromoleculeRxnPlus,
+  SimpleObject as MicromoleculeSimpleObject,
 } from 'domain/entities';
 import type { Point } from 'domain/entities/vec2';
 import { arrowToKet, plusToKet } from './toKet/rxnToKet';
@@ -1144,6 +1145,16 @@ export class KetSerializer implements Serializer<Struct> {
       });
 
       struct.rxnPluses.add(micromoleculeRxnPlus);
+    });
+
+    drawingEntitiesManager.simpleObjects.forEach((simpleObject) => {
+      struct.simpleObjects.add(
+        new MicromoleculeSimpleObject({
+          mode: simpleObject.mode,
+          pos: simpleObject.pos,
+          initiallySelected: simpleObject.initiallySelected,
+        }),
+      );
     });
 
     drawingEntitiesManager.micromoleculesHiddenEntities.mergeInto(struct);

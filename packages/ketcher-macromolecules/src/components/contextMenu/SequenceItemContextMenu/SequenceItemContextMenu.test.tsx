@@ -223,6 +223,7 @@ describe('SequenceItemContextMenu', () => {
         rxnArrows: new Map(),
         rxnPluses: new Map(),
         multitailArrows: new Map(),
+        simpleObjects: new Map(),
         monomersArray: [],
       },
     };

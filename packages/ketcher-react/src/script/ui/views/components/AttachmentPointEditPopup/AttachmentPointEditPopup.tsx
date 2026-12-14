@@ -213,7 +213,7 @@ const AttachmentPointEditPopup = ({
 
   return (
     <div
-      className={clsx(selectStyles.selectContainer, styles.popup)}
+      className={styles.popup}
       ref={popupRef}
       data-testid="attachment-point-edit-popup"
     >
@@ -222,7 +222,7 @@ const AttachmentPointEditPopup = ({
         data={selectsData}
         onNameChange={handleNameChange}
         onLeavingAtomChange={handleLeavingAtomChange}
-        className={styles.selectsWrapper}
+        className={clsx(selectStyles.selectContainer, styles.selectsWrapper)}
         isPopup
       />
     </div>

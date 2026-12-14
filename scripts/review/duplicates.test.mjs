@@ -147,7 +147,7 @@ test('a run merges the pairs it is sure about', async () => {
 test('a failed run merges nothing and is named', async () => {
   const run = async () => ({
     ok: false,
-    reason: 'max turns',
+    error: 'run ended with error_max_turns',
     costUsd: 0,
     durationMs: 1,
     models: [],
@@ -158,5 +158,7 @@ test('a failed run merges nothing and is named', async () => {
     settings: settingsWith(run),
   });
   assert.deepEqual(result.findings, [xss, xssAgain]);
-  assert.deepEqual(result.failed, ['duplicates']);
+  assert.deepEqual(result.failed, [
+    { pass: 'duplicates', reason: 'run ended with error_max_turns' },
+  ]);
 });

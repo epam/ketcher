@@ -84,8 +84,10 @@ export const getMonomerCreationMenuState = (
   );
   const monomer = monomers[0];
   const hasAtoms = [...manager.atoms.values()].some((atom) => atom.selected);
+  const candidates =
+    monomer && monomers.length <= 1 ? manager.monomersArray : monomers;
   const matchingMonomers = monomer
-    ? (monomers.length > 1 ? monomers : manager.monomersArray).filter(
+    ? candidates.filter(
         (candidate) =>
           !candidate.monomerItem.props.isMicromoleculeFragment &&
           isSameMonomer(candidate, monomer),

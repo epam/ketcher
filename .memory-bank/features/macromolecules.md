@@ -189,6 +189,32 @@ The system SHALL ensure that _Create monomer_ appears above _Delete_ in Flex, Sn
 - **THEN** _Create monomer_ appears above _Delete_ in Flex, Snake, and Sequence modes
 - **AND** choosing it temporarily opens the structure in the molecules-mode wizard without retaining the selected monomers' library attributes
 
+### Requirement: Creating a monomer from a selection with S-groups
+
+The system SHALL enable _Create monomer_ when the selection contains S-groups that are each fully selected and are not monomers, and SHALL load only their chemical structure into the monomer creation wizard, with abbreviations expanded.
+
+#### Scenario: Selection holds a whole data S-group
+
+- **WHEN** the selection contains every atom of a data S-group
+- **THEN** _Create monomer_ is enabled
+- **AND** the wizard opens the atoms and bonds without the data S-group
+
+#### Scenario: Selection holds contracted abbreviations
+
+- **WHEN** the selection contains a contracted functional-group or salt/solvent abbreviation
+- **THEN** _Create monomer_ is enabled
+- **AND** the wizard opens the abbreviation expanded into its atoms
+
+#### Scenario: Selection holds part of an S-group
+
+- **WHEN** the selection contains only some atoms of an S-group
+- **THEN** _Create monomer_ is disabled
+
+#### Scenario: Selection holds a monomer
+
+- **WHEN** the selection contains a monomer
+- **THEN** _Create monomer_ is disabled
+
 ### Requirement: Editing canvas monomers
 
 The system SHALL ensure that _Edit Monomer_ and _Edit All [code] (count)_ appear above _Delete_; and hovering _Edit All_ highlights the affected instances; saving replaces those instances with the new library monomer; and both editing options remain visible but disabled for sequence symbols representing multiple monomers.
@@ -209,6 +235,17 @@ The system SHALL ensure that _Edit_ loads the original attributes, while _Duplic
 - **WHEN** the user opens a non-ambiguous monomer card's three-dot menu
 - **THEN** _Edit_ loads the original attributes, while _Duplicate and Edit_ loads copied attributes with the existing copy suffix rules
 - **AND** saving a duplicate adds a new library monomer without replacing the original canvas instances
+
+### Requirement: Reverting an edited library monomer to its default
+
+The system SHALL ensure that a monomer card's three-dot menu offers _Revert to Default…_ only for a monomer that still shares its type and code with a bundled default monomer but whose content was since edited; choosing it restores that one library entry to the bundled version, leaving canvas instances and every other library entry untouched, closes the menu, and the option no longer appears for it afterward. If the monomer is on canvas and/or participates in a library preset the default version can still satisfy, a matching confirmation is shown first; if the default version is missing an attachment point the monomer currently has and it participates in a preset, reverting is blocked with an error instead, regardless of canvas presence.
+
+#### Scenario: Reverting an edited library monomer to its default
+
+- **WHEN** the user chooses _Revert to Default…_ for an edited default monomer
+- **THEN** the library entry is restored to the bundled default version, canvas instances and other library entries are untouched, the menu closes, and _Revert to Default…_ no longer appears for it
+- **AND** if the monomer is on canvas and/or participates in a satisfiable preset, a matching confirmation is shown before reverting
+- **AND** if the default version cannot satisfy a preset the monomer participates in, reverting is blocked with an error instead, regardless of canvas presence
 
 ### Requirement: Returning from the monomer wizard
 

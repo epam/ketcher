@@ -8,7 +8,7 @@ import { parseRules, RULE_FILE } from '../agent-docs/rules.mjs';
 /** @typedef {import('../agent-docs/rules.mjs').Rule} Rule */
 
 /** Statuses of rules that no longer apply to a review. */
-const CLOSED_STATUSES = ['retired', 'moved-to-lint'];
+const CLOSED_STATUSES = new Set(['retired', 'moved-to-lint']);
 
 /**
  * Whether the AI review checks this rule. Rules that lint, tsc, Danger or a
@@ -17,9 +17,7 @@ const CLOSED_STATUSES = ['retired', 'moved-to-lint'];
  * @param {Rule} rule
  */
 export function isReviewRule(rule) {
-  return (
-    rule.enforcedBy.kind === 'AI' && !CLOSED_STATUSES.includes(rule.status)
-  );
+  return rule.enforcedBy.kind === 'AI' && !CLOSED_STATUSES.has(rule.status);
 }
 
 /**

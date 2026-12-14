@@ -91,7 +91,7 @@ describe.each([
     const target = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     Object.assign(target, { __data__: monomer.renderer });
     tool.mousedown({ target } as unknown as MouseEvent);
-    expect(editor.canvas.hasAttribute('data-drawing-connection')).toBe(true);
+    expect(editor.canvas.dataset.drawingConnection !== undefined).toBe(true);
   };
 
   it('clears existing atomic bond hover when drawing starts', () => {
@@ -123,7 +123,7 @@ describe.each([
       } else {
         tool.destroy();
       }
-      expect(editor.canvas.hasAttribute('data-drawing-connection')).toBe(false);
+      expect(editor.canvas.dataset.drawingConnection !== undefined).toBe(false);
       expect(clearHover).not.toHaveBeenCalled();
       bondRenderer.appendHover();
       expect(editor.canvas.querySelector('.dynamic-element')).not.toBeNull();
@@ -145,14 +145,14 @@ describe.each([
     expect(
       editor.drawingEntitiesManager.addMonomerToAtomBond,
     ).toHaveBeenCalled();
-    expect(editor.canvas.hasAttribute('data-drawing-connection')).toBe(false);
+    expect(editor.canvas.dataset.drawingConnection !== undefined).toBe(false);
     expect(clearHover).not.toHaveBeenCalled();
   });
 
   it.each(['mouseup', 'destroy'] as const)(
     'clears stale drawing state on %s without a temporary renderer or clearing atomic hover',
     (action) => {
-      editor.canvas.setAttribute('data-drawing-connection', '');
+      editor.canvas.dataset.drawingConnection = '';
       bond.turnOnHover();
       bondRenderer.redrawHover();
       const cancel = vi.spyOn(
@@ -163,7 +163,7 @@ describe.each([
 
       tool[action]();
 
-      expect(editor.canvas.hasAttribute('data-drawing-connection')).toBe(false);
+      expect(editor.canvas.dataset.drawingConnection !== undefined).toBe(false);
       expect(cancel).not.toHaveBeenCalled();
       expect(clearHover).not.toHaveBeenCalled();
       expect(bond.hovered).toBe(true);
@@ -183,7 +183,7 @@ describe.each([
     editor.destroy();
 
     expect(cancel).toHaveBeenCalledTimes(1);
-    expect(editor.canvas.hasAttribute('data-drawing-connection')).toBe(false);
+    expect(editor.canvas.dataset.drawingConnection !== undefined).toBe(false);
     expect(editor.drawingEntitiesManager.polymerBonds.size).toBe(0);
     expect(bond.hovered).toBe(false);
   });
@@ -208,6 +208,6 @@ describe.each([
 
     expect(showHover).toHaveBeenCalled();
     expect(mouseUpAtom).toHaveBeenCalled();
-    expect(editor.canvas.hasAttribute('data-drawing-connection')).toBe(false);
+    expect(editor.canvas.dataset.drawingConnection !== undefined).toBe(false);
   });
 });

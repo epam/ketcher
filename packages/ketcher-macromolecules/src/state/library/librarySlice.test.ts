@@ -402,8 +402,10 @@ describe('selectMonomerGroups', () => {
     const groups = selectMonomerGroups([monomer]);
 
     expect(groups.map(({ groupTitle }) => groupTitle)).toEqual(['X']);
-    expect(groups[0].groupItems.map(({ props }) => props.MonomerName)).toEqual([
-      'Y88',
-    ]);
+    expect(
+      groups[0].groupItems.map(
+        (item) => (item as MonomerItemType).props.MonomerName,
+      ),
+    ).toEqual(['Y88']);
   });
 });

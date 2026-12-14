@@ -143,7 +143,7 @@ describe('DrawingEntitiesManager.applySnakeLayout', () => {
     );
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     Object.defineProperty(canvas, 'width', {
       configurable: true,
@@ -154,6 +154,7 @@ describe('DrawingEntitiesManager.applySnakeLayout', () => {
       theme: {},
       renderersContainer: createRenderersManager(testRenderTheme),
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
     vi.spyOn(SettingsManager, 'editorLineLength', 'get').mockReturnValue({
       'snake-layout-mode': LINE_LENGTH,
     } as never);

@@ -1,9 +1,6 @@
 import { vi } from 'vitest';
-import {
-  CoreEditor,
-  MACROMOLECULES_BOND_TYPES,
-  SequenceMode,
-} from 'application/editor';
+import { CoreEditor, SequenceMode } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { ClearTool } from 'application/editor/tools/Clear';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';

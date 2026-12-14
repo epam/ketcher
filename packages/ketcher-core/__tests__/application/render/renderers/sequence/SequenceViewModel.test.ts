@@ -1,4 +1,5 @@
-import { CoreEditor, MACROMOLECULES_BOND_TYPES } from 'application/editor';
+import { CoreEditor } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { SequenceViewModel } from 'application/render/renderers/sequence/SequenceViewModel/SequenceViewModel';
 import { Nucleotide } from 'domain/entities/Nucleotide';
 import { Nucleoside } from 'domain/entities/Nucleoside';

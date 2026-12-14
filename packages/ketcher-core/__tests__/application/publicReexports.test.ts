@@ -1,15 +1,15 @@
-import { MACROMOLECULES_BOND_TYPES, SgContexts } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES, SgContexts } from 'domain/constants';
 import { convertDraftToLexical } from 'application/render';
 
-describe('public names exported by the application barrels', () => {
-  it('exports the macromolecules bond types from application/editor', () => {
+describe('public names exported by the core barrels', () => {
+  it('exports the macromolecules bond types from domain/constants', () => {
     expect(MACROMOLECULES_BOND_TYPES).toEqual({
       SINGLE: 'single',
       HYDROGEN: 'hydrogen',
     });
   });
 
-  it('exports the S-group contexts from application/editor', () => {
+  it('exports the S-group contexts from domain/constants', () => {
     expect(SgContexts).toEqual({
       Fragment: 'Fragment',
       Multifragment: 'Multifragment',

@@ -1,1 +1,1 @@
-npx lint-staged --config lint-staged.pre-push.mjs --diff="origin/master...HEAD"
+npx lint-staged --config lint-staged.pre-push.mjs --diff="origin/master...HEAD" --concurrent false

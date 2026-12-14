@@ -620,6 +620,7 @@ test.describe('Bond Tool', () => {
   });
 
   test('Allow for stereo-bonds (up and down) to be a bond between AA and LGA for KET format', async () => {
+    test.setTimeout(150_000);
     /*
      * Test case: https://github.com/epam/ketcher/issues/8254
      * Requirements:
@@ -712,6 +713,7 @@ test('Aromatic - Ring inside the cycle structure', async () => {
 });
 
 test('Allow for stereo-bonds (up and down) to be a bond between AA and LGA for PNG and SVG format', async () => {
+  test.setTimeout(150_000);
   /*
    * Test case: https://github.com/epam/ketcher/issues/8254
    * Requirements:

@@ -78,8 +78,8 @@ function deleteAtomFromMoleculeStruct(atom: Atom) {
   };
 }
 export class AtomAddOperation implements Operation {
-  public atom: Atom;
   private deletedMoleculeStructItems?: DeletedMoleculeStructItems;
+  public atom: Atom;
   public priority = 2;
 
   constructor(
@@ -149,10 +149,12 @@ export class AtomDeleteOperation implements Operation {
   public invertAfterAllOperations(renderersManager: RenderersManager) {
     renderersManager.addAtom(this.atom);
     renderersManager.rerenderSGroups();
+    renderersManager.rerenderRGroups();
   }
 
   public executeAfterAllOperations(renderersManager: RenderersManager) {
     renderersManager.deleteAtom(this.atom);
     renderersManager.rerenderSGroups();
+    renderersManager.rerenderRGroups();
   }
 }

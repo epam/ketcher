@@ -31,6 +31,7 @@ Key capabilities:
 - **Selection** — get or set the current selection, including convenience modes like "select all" or "select descriptors".
 - **Update** — apply an Action, push it to history, and fire the change event so subscribers know the model changed.
 - **Hit testing** — given a DOM event, find the nearest canvas item at that position.
+- **Hover tracking** — merged hover targets stay tracked even when their renderers produce no combined outline, so the next hover change can clear the individual highlights.
 
 ### Tools
 
@@ -51,6 +52,8 @@ There are three concrete modes, all extending a shared abstract base:
 | Sequence | `sequence-layout-mode` |
 
 The default mode is Sequence. Each mode is registered by name and looked up by name at runtime. The base mode provides common behaviour: initialization, keyboard handling, copy/cut/paste (including conversion from non-KET clipboard content via Indigo), and abstract hooks that each concrete mode implements — how to position a newly added node, whether pasting is allowed, and how to scroll the view.
+
+Snake mode's row packing and molecule placement are described in [snake-layout](./snake-layout.md).
 
 ### Tools
 

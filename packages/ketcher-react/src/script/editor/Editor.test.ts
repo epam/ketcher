@@ -1,6 +1,17 @@
-import { Bond, ketcherProvider } from 'ketcher-core';
+import { vi } from 'vitest';
+
+import {
+  Bond,
+  ketcherProvider,
+  notifyRenderComplete,
+  resetEditorInstance,
+  setEditorInstance,
+  type CoreEditor,
+} from 'ketcher-core';
 import { Subscription } from 'subscription';
 import Editor from './Editor';
+
+vi.mock('paper', () => ({ default: { setup: vi.fn() } }));
 
 type MockBond = {
   begin: number;
@@ -132,11 +143,23 @@ const createMockEditorForRGroupBond = (
 
 describe('Editor.isMonomerCreationWizardEnabled', () => {
   beforeEach(() => {
-    jest.spyOn(globalThis, 'dispatchEvent').mockImplementation(() => true);
+    vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true);
+    setEditorInstance({} as unknown as CoreEditor);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
+    resetEditorInstance();
+  });
+
+  it('disables monomer creation when the macromolecules editor is unavailable', () => {
+    resetEditorInstance();
+    const editor = createMockEditorForRGroupBond(
+      Bond.PATTERN.TYPE.SINGLE,
+      Bond.PATTERN.STEREO.UP,
+    );
+
+    expect(getIsMonomerCreationWizardEnabled(editor)).toBe(false);
   });
 
   it('disables monomer creation for explicit R-group with non-compliant bond stereo', () => {
@@ -222,12 +245,177 @@ describe('Editor.isMonomerCreationWizardEnabled', () => {
     expect(terminalRGroupAtoms.length).toBe(1);
     expect(terminalRGroupAtoms[0][0]).toBe(0);
   });
+
+  it('does not open the wizard when the macromolecules editor is unavailable', () => {
+    resetEditorInstance();
+    const editor = Object.create(Editor.prototype) as Editor;
+
+    expect(() => editor.openMonomerCreationWizard()).not.toThrow();
+  });
+
+  describe('openMonomerCreationWizardWhenLibraryLoaded', () => {
+    const setUp = () => {
+      let resolveLoad!: () => void;
+      const libraryLoad = new Promise<void>((resolve) => {
+        resolveLoad = resolve;
+      });
+      const coreEditor = {
+        ensureDefaultMonomersLibraryLoaded: vi.fn(() => libraryLoad),
+      };
+      setEditorInstance(coreEditor as unknown as CoreEditor);
+      const editor = Object.create(Editor.prototype) as Editor;
+      let isWizardActive = false;
+      Object.defineProperty(editor, 'isMonomerCreationWizardEnabled', {
+        get: () => !isWizardActive,
+      });
+      const openMonomerCreationWizard = vi.fn(() => {
+        isWizardActive = true;
+      });
+      editor.openMonomerCreationWizard = openMonomerCreationWizard;
+      return {
+        editor,
+        openMonomerCreationWizard,
+        resolveLoad,
+      };
+    };
+
+    afterEach(() => {
+      window.isPolymerEditorTurnedOn = false;
+      resetEditorInstance();
+    });
+
+    it('opens the wizard only after the default monomers library has loaded', async () => {
+      const { editor, openMonomerCreationWizard, resolveLoad } = setUp();
+
+      const opening = editor.openMonomerCreationWizardWhenLibraryLoaded();
+      await Promise.resolve();
+      expect(openMonomerCreationWizard).not.toHaveBeenCalled();
+
+      resolveLoad();
+      await opening;
+      expect(openMonomerCreationWizard).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the wizard once when it is requested twice during the load', async () => {
+      const { editor, openMonomerCreationWizard, resolveLoad } = setUp();
+
+      const openings = [
+        editor.openMonomerCreationWizardWhenLibraryLoaded(),
+        editor.openMonomerCreationWizardWhenLibraryLoaded(),
+      ];
+      resolveLoad();
+      await Promise.all(openings);
+
+      expect(openMonomerCreationWizard).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not open the wizard when macromolecules mode is turned on during the load', async () => {
+      const { editor, openMonomerCreationWizard, resolveLoad } = setUp();
+
+      const opening = editor.openMonomerCreationWizardWhenLibraryLoaded();
+      window.isPolymerEditorTurnedOn = true;
+      resolveLoad();
+      await opening;
+
+      expect(openMonomerCreationWizard).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe('Editor.hover', () => {
+  describe('S-group render completion', () => {
+    const onRenderComplete = vi.fn();
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      notifyRenderComplete.cancel();
+      window.addEventListener('renderComplete', onRenderComplete);
+    });
+
+    afterEach(() => {
+      window.removeEventListener('renderComplete', onRenderComplete);
+      notifyRenderComplete.cancel();
+      vi.useRealTimers();
+    });
+
+    it.each([
+      { map: 'sgroupData' as const, type: 'DAT' },
+      { map: 'sgroups' as const, type: 'DAT' },
+      { map: 'sgroups' as const, type: 'SRU' },
+    ])('notifies after highlighting $map of type $type', ({ map, type }) => {
+      const group = { item: { type }, setHover: vi.fn() };
+      const data = { setHover: vi.fn() };
+      const render = {
+        ctab: {
+          sgroups: new Map([[1, group]]),
+          sgroupData: new Map([[1, data]]),
+        },
+      };
+      const editor = Object.create(Editor.prototype) as Editor;
+      Reflect.set(editor, '_tool', {});
+      Reflect.set(editor, 'render', render);
+
+      editor.hover({ map, id: 1 });
+      expect(group.setHover).toHaveBeenCalledWith(true, render);
+      if (type === 'DAT') {
+        expect(data.setHover).toHaveBeenCalledWith(true, render);
+      }
+      expect(onRenderComplete).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(250);
+      expect(onRenderComplete).toHaveBeenCalledTimes(1);
+
+      editor.hover({ map, id: 1 });
+      vi.advanceTimersByTime(250);
+      expect(onRenderComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not notify for an unrelated hover', () => {
+      const render = {
+        ctab: { atoms: new Map([[1, { setHover: vi.fn() }]]) },
+      };
+      const editor = Object.create(Editor.prototype) as Editor;
+      Reflect.set(editor, '_tool', {});
+      Reflect.set(editor, 'render', render);
+
+      editor.hover({ map: 'atoms', id: 1 });
+      vi.advanceTimersByTime(250);
+
+      expect(onRenderComplete).not.toHaveBeenCalled();
+    });
+  });
+
+  it('clears merged hover even when the renderers produce no combined outline', () => {
+    const groupRenderer = { setHover: vi.fn() };
+    const tool = {};
+    const render = {
+      ctab: {
+        sgroups: new Map([[1, groupRenderer]]),
+      },
+    };
+    const editor = Object.create(Editor.prototype) as Editor;
+    Reflect.set(editor, '_tool', tool);
+    Reflect.set(editor, 'render', render);
+    Reflect.set(editor, 'event', { showInfo: new Subscription() });
+    const target = {
+      map: 'merge' as const,
+      id: 'merged-group',
+      items: { sgroups: [1] },
+    };
+
+    editor.hover(target);
+    editor.hover(null);
+
+    expect(groupRenderer.setHover.mock.calls).toEqual([
+      [true, render, false],
+      [false, render, false],
+    ]);
+    expect(Reflect.get(tool, 'ci')).toBeUndefined();
+  });
+
   it('forwards Attachment Group hover to its renderer', () => {
     const attachmentGroupRenderer = {
-      setHover: jest.fn(),
+      setHover: vi.fn(),
     };
     const tool = {};
     const render = {
@@ -253,8 +441,8 @@ describe('Editor.hover', () => {
 describe('Editor.options', () => {
   const ketcherId = 'editor-options-test';
 
-  // Raphael cannot create a paper on a jsdom element, so the editor is given the
-  // document itself as its client area, like in rotate-controller.test.ts.
+  // The editor is given the document itself as its client area, like in
+  // rotate-controller.test.ts.
   const createEditor = () =>
     new Editor(ketcherId, document as unknown as HTMLElement, {
       bondThickness: 2,

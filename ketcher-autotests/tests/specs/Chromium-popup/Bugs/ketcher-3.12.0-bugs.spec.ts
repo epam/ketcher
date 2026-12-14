@@ -13,8 +13,8 @@ import { setAttachmentPoints } from '@tests/pages/molecules/canvas/AttachmentPoi
 import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Constants';
 import { Atom } from '@tests/pages/constants/atoms/atoms';
 import {
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   openFileAndAddToCanvasAsNewProject,
   selectAllStructuresOnCanvas,
   clickOnCanvas,
@@ -23,7 +23,6 @@ import {
   pasteFromClipboardAndAddToCanvas,
   takeElementScreenshot,
   takeEditorScreenshot,
-  dragMouseTo,
   clickInTheMiddleOfTheCanvas,
   takeTopToolbarScreenshot,
   dragTo,
@@ -328,8 +327,9 @@ test.describe('Bugs: ketcher-3.12.0', () => {
      */
     await RightToolbar(page).clickAtom(Atom.Oxygen);
     await clickOnCanvas(page, 120, 50);
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await Library(page).switchToCHEMTab();
     await Library(page).clickMonomerAutochain(Chem.Test_6_Ch);
     for (let i = 1; i <= 6; i++) {
@@ -425,8 +425,8 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     });
     await drawBenzeneRing(page);
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
-    await pasteFromClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await page.mouse.move(300, 650, { steps: 30 });
     await page.mouse.move(800, 650, { steps: 30 });
     await page.mouse.move(300, 650, { steps: 30 });
@@ -455,7 +455,9 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     await expect(CommonTopRightToolbar(page).zoomOutButton).toContainText(
       'Ctrl+Minus',
     );
-    await clickInTheMiddleOfTheCanvas(page);
+    await clickInTheMiddleOfTheCanvas(page, 'left', {
+      waitForRenderTimeOut: 0,
+    });
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await CommonTopRightToolbar(page).zoomSelector.click();
     await CommonTopRightToolbar(page).zoomOutButton.waitFor({
@@ -464,7 +466,9 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     await expect(CommonTopRightToolbar(page).zoomOutButton).toContainText(
       'Ctrl+Minus',
     );
-    await clickInTheMiddleOfTheCanvas(page);
+    await clickInTheMiddleOfTheCanvas(page, 'left', {
+      waitForRenderTimeOut: 0,
+    });
   });
 
   test('Case 15 — After clicking the "Clear Canvas" button multiple times, a user has to click the "Undo" button multiple times to return the structure', async ({
@@ -792,10 +796,6 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     );
 
     await LeftToolbar(page).createMonomer();
-
-    await CommonLeftToolbar(page).handTool();
-    await page.mouse.move(600, 300);
-    await dragMouseTo(page, 500, 300);
 
     await takeEditorScreenshot(page);
     await CreateMonomerDialog(page).discard();

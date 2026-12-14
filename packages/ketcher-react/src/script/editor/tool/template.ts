@@ -30,8 +30,8 @@ import {
   fromSgroupDeletion,
   Action,
   vectorUtils,
-  BondAttr,
-  AtomAttr,
+  BondAttribute,
+  AtomAttribute,
   MonomerMicromolecule,
   CoordinateTransformation,
 } from 'ketcher-core';
@@ -64,19 +64,18 @@ class TemplateTool implements Tool {
   private readonly mode: string | null;
   private readonly template: InternalTemplate;
   private readonly findItems: Array<string>;
-  public templatePreview: TemplatePreview | null;
   private dragCtx: DragContext | undefined;
   private targetGroupsIds: Array<number> = [];
   private readonly isSaltOrSolvent: boolean;
   private event: Event | undefined;
+  public templatePreview: TemplatePreview | null;
 
   constructor(editor: Editor, tmpl: TemplateToolInput) {
     this.editor = editor;
     this.mode = getTemplateMode(tmpl);
     this.editor.selection(null);
     this.isSaltOrSolvent = SGroup.isSaltOrSolvent(tmpl.struct.name);
-    const sGroup = tmpl.struct.sgroups.values().next().value as
-      SGroup | undefined;
+    const sGroup = tmpl.struct.sgroups.values().next().value;
 
     const frag = tmpl.struct;
     frag.rescale();
@@ -170,7 +169,7 @@ class TemplateTool implements Tool {
 
     const isTargetExpanded = functionalGroup?.isExpanded;
     const isTargetAtomOrBond =
-      this.targetGroupsIds.length && !this.isModeFunctionalGroup;
+      this.targetGroupsIds.length > 0 && !this.isModeFunctionalGroup;
 
     return Boolean(isTargetExpanded || isTargetAtomOrBond);
   }
@@ -197,14 +196,10 @@ class TemplateTool implements Tool {
     return targetId;
   }
 
-  private showRemoveAbbreviationPopup(): Promise<void> {
-    return this.editor.event.removeFG
-      .dispatch({ fgIds: this.targetGroupsIds })
-      .then(() => {
-        // case when we remove abbreviation group, click on benzene ring and try to add it
-        this.targetGroupsIds.length = 0;
-        return Promise.resolve();
-      });
+  private async showRemoveAbbreviationPopup(): Promise<void> {
+    await this.editor.event.removeFG.dispatch({ fgIds: this.targetGroupsIds });
+    // case when we remove abbreviation group, click on benzene ring and try to add it
+    this.targetGroupsIds.length = 0;
   }
 
   async mousedown(event: MouseEvent) {
@@ -215,7 +210,7 @@ class TemplateTool implements Tool {
 
     this.templatePreview?.hidePreview();
 
-    if (this.functionalGroups.size) {
+    if (this.functionalGroups.size > 0) {
       this.targetGroupsIds = getGroupIdsFromItemArrays(this.struct, {
         ...(this.closestItem?.map === 'atoms' && {
           atoms: [this.closestItem.id],
@@ -266,17 +261,19 @@ class TemplateTool implements Tool {
       return;
     }
 
-    if (ci.map === 'bonds' && !this.isModeFunctionalGroup) {
-      // calculate fragment center
-      const bond = this.struct.bonds.get(ci.id);
-      if (!bond) {
-        return;
-      }
-
-      // calculate default template flip
-      dragCtx.sign1 = getBondFlipSign(this.struct, bond);
-      dragCtx.sign2 = this.template.sign;
+    if (ci.map !== 'bonds' || this.isModeFunctionalGroup) {
+      return;
     }
+
+    // calculate fragment center
+    const bond = this.struct.bonds.get(ci.id);
+    if (!bond) {
+      return;
+    }
+
+    // calculate default template flip
+    dragCtx.sign1 = getBondFlipSign(this.struct, bond);
+    dragCtx.sign2 = this.template.sign;
   }
 
   mousemove(event: MouseEvent) {
@@ -439,7 +436,7 @@ class TemplateTool implements Tool {
     }
 
     // TODO: refactor after #2195 comes into effect
-    if (this.targetGroupsIds.length) this.targetGroupsIds.length = 0;
+    if (this.targetGroupsIds.length > 0) this.targetGroupsIds.length = 0;
   }
 
   mouseup(event?: Event) {
@@ -488,7 +485,7 @@ class TemplateTool implements Tool {
         this.functionalGroups,
       ) &&
       this.isModeFunctionalGroup &&
-      this.targetGroupsIds.length
+      this.targetGroupsIds.length > 0
     ) {
       const restruct = this.editor.render.ctab;
       const functionalGroupToReplace = this.struct.sgroups.get(ci.id);
@@ -588,11 +585,11 @@ class TemplateTool implements Tool {
       }
     }
     for (const id of restruct.molecule.bonds.keys()) {
-      new BondAttr(id, 'isPreview', false).perform(restruct);
+      new BondAttribute(id, 'isPreview', false).perform(restruct);
     }
 
     for (const id of restruct.molecule.atoms.keys()) {
-      new AtomAttr(id, 'isPreview', false).perform(restruct);
+      new AtomAttribute(id, 'isPreview', false).perform(restruct);
     }
     const completeAction = dragCtx.action;
     if (completeAction && !completeAction.isDummy(restruct)) {
@@ -674,10 +671,12 @@ function getTargetAtomId(
     return ci.id;
   }
 
-  if (ci.map === 'functionalGroups') {
-    const group = struct.sgroups.get(ci.id);
-    return group?.getAttachmentAtomId();
+  if (ci.map !== 'functionalGroups') {
+    return;
   }
+
+  const group = struct.sgroups.get(ci.id);
+  return group?.getAttachmentAtomId();
 }
 
 export default TemplateTool;

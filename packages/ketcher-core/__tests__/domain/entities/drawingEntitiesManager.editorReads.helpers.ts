@@ -45,7 +45,7 @@ const stubCanvasDimensions = (canvas: SVGSVGElement) => {
   });
 };
 
-export const createEditor = (mode?: BaseMode) => {
+export const createEditor = async (mode?: BaseMode) => {
   const canvas = createPolymerEditorCanvas();
 
   stubCanvasDimensions(canvas);
@@ -56,6 +56,9 @@ export const createEditor = (mode?: BaseMode) => {
     renderersContainer: createRenderersManager(renderTheme),
     mode,
   });
+
+  // The default monomer library loads asynchronously; the fixtures read it.
+  await editor.ensureDefaultMonomersLibraryLoaded();
 
   return { canvas, editor };
 };

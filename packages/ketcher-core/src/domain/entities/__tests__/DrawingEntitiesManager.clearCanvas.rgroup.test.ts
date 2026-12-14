@@ -1,5 +1,6 @@
 import { type Mock } from 'vitest';
 import { DrawingEntitiesManager } from '../DrawingEntitiesManager';
+import type { EditorPort } from '../EditorPort';
 import { Vec2 } from '../vec2';
 import { Atom } from '../CoreAtom';
 import type { BaseMonomer } from '../BaseMonomer';
@@ -51,7 +52,10 @@ describe('DrawingEntitiesManager.clearCanvas removes R-group renderers', () => {
     const renderersContainer = mockRenderersContainer();
     (provideEditorInstance as Mock).mockReturnValue({ renderersContainer });
 
-    const drawingEntitiesManager = new DrawingEntitiesManager();
+    // clearCanvas reads the renderers container through the manager's editor port.
+    const drawingEntitiesManager = new DrawingEntitiesManager({
+      editor: { renderersContainer } as unknown as EditorPort,
+    });
     drawingEntitiesManager.addRGroup(1, {}, [mockAtom(0, 0)]);
     drawingEntitiesManager.addRGroupAttachmentPoint(mockAtom(1, 1), 'primary');
 

@@ -108,8 +108,8 @@ const atomPositions = (dem: DrawingEntitiesManager) =>
 describe('DrawingEntitiesManager takes its editor as a port', () => {
   const editors: Array<{ editor: CoreEditor; canvas: SVGSVGElement }> = [];
 
-  const open = (mode?: BaseMode) => {
-    const created = createEditor(mode);
+  const open = async (mode?: BaseMode) => {
+    const created = await createEditor(mode);
 
     editors.push(created);
 
@@ -166,9 +166,9 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       expect(rerenderCount(sequencePort)).toBe(0);
     });
 
-    it('lays molecules out by the macro mode scale of the port', () => {
+    it('lays molecules out by the macro mode scale of the port', async () => {
       // The renderers read the last created editor, so one must exist.
-      const { editor } = open(new SnakeMode());
+      const { editor } = await open(new SnakeMode());
       const layoutWith = (macroModeScale: number) => {
         const dem = new DrawingEntitiesManager({
           editor: createFakePort({ macroModeScale }),
@@ -227,10 +227,10 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       expect([a.selected, b.selected]).toEqual([false, false]);
     });
 
-    it('treats the mode as neither sequence nor snake', () => {
+    it('treats the mode as neither sequence nor snake', async () => {
       const bare = new DrawingEntitiesManager();
       // Drawn by an editor in sequence mode that the manager must not consult.
-      const { editor } = open(new SequenceMode());
+      const { editor } = await open(new SequenceMode());
       const draw: Draw = (command) => editor.renderersContainer.update(command);
       const a = addPeptideAt(bare, 0, 10, draw);
       const b = addPeptideAt(bare, 3, 10, draw);
@@ -306,9 +306,9 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
   });
 
   describe('with two editors alive', () => {
-    it('follows the mode of the editor that created the manager', () => {
-      const editorB = open(new FlexMode()).editor;
-      const editorA = open(new SequenceMode()).editor;
+    it('follows the mode of the editor that created the manager', async () => {
+      const editorB = (await open(new FlexMode())).editor;
+      const editorA = (await open(new SequenceMode())).editor;
       const node = Nucleotide.createOnCanvas(
         editorA,
         'A',
@@ -328,9 +328,9 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       expect(inB.drawingEntities).toEqual([node!.sugar]);
     });
 
-    it('draws on the renderers of the editor that created the manager', () => {
-      const { editor: editorA } = open(new FlexMode());
-      const { editor: editorB } = open(new FlexMode());
+    it('draws on the renderers of the editor that created the manager', async () => {
+      const { editor: editorA } = await open(new FlexMode());
+      const { editor: editorB } = await open(new FlexMode());
       addPeptide(editorA, 'A', 0, 0);
       addPeptide(editorB, 'A', 0, 0);
       const deleteInA = vi.spyOn(editorA.renderersContainer, 'deleteMonomer');
@@ -349,8 +349,8 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
   });
 
   describe('after the editor is destroyed', () => {
-    it('behaves as a manager without an editor', () => {
-      const { editor } = open(new FlexMode());
+    it('behaves as a manager without an editor', async () => {
+      const { editor } = await open(new FlexMode());
       const dem = editor.drawingEntitiesManager;
       const { overlappedBond } = addOverlapFixture(editor);
       dem.detectBondsOverlappedByMonomers();
@@ -389,8 +389,8 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
         (manager: DrawingEntitiesManager) =>
           manager.getCurrentCenterPointOfCanvas(),
       ],
-    ])('throws MissingEditorError from %s', (_method, call) => {
-      const { editor } = open(new FlexMode());
+    ])('throws MissingEditorError from %s', async (_method, call) => {
+      const { editor } = await open(new FlexMode());
       const dem = editor.drawingEntitiesManager;
       addPeptide(editor, 'A', 0, 0);
       editor.destroy();
@@ -400,8 +400,8 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
   });
 
   describe('managers made by a manager', () => {
-    it('keeps the editor of the manager that filtered the selection', () => {
-      const { editor } = open(new FlexMode());
+    it('keeps the editor of the manager that filtered the selection', async () => {
+      const { editor } = await open(new FlexMode());
       const monomer = addPeptide(editor, 'A', 0, 0);
       editor.drawingEntitiesManager.selectDrawingEntities([monomer]);
       const deleteMonomer = vi.spyOn(
@@ -418,8 +418,8 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       ).toThrow(MissingEditorError);
     });
 
-    it('gives a merge result the editor of its target', () => {
-      const { editor } = open(new FlexMode());
+    it('gives a merge result the editor of its target', async () => {
+      const { editor } = await open(new FlexMode());
       const deleteAtom = vi.spyOn(editor.renderersContainer, 'deleteAtom');
 
       const { mergedDrawingEntities } = deserializeKet(ETHANE_KET).mergeInto(
@@ -435,8 +435,8 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       ).toThrow(MissingEditorError);
     });
 
-    it('initializes the view model of the editor when merging into an empty sibling', () => {
-      const { editor } = open(new FlexMode());
+    it('initializes the view model of the editor when merging into an empty sibling', async () => {
+      const { editor } = await open(new FlexMode());
       const initialize = vi.spyOn(editor.viewModel, 'initialize');
       deserializeKet(ETHANE_KET).mergeInto(editor.drawingEntitiesManager);
       initialize.mockClear();
@@ -451,8 +451,8 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       expect(mergedDrawingEntities.atoms.size).toBe(2);
     });
 
-    it('merges into the sibling of a bare manager without touching any view model', () => {
-      const { editor } = open(new FlexMode());
+    it('merges into the sibling of a bare manager without touching any view model', async () => {
+      const { editor } = await open(new FlexMode());
       const initialize = vi.spyOn(editor.viewModel, 'initialize');
       const bare = new DrawingEntitiesManager();
       deserializeKet(ETHANE_KET).mergeInto(bare);
@@ -467,8 +467,8 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
   });
 
   describe('merging into a target with no editor', () => {
-    it('merges and leaves the view model of any editor alone', () => {
-      const { editor } = open(new FlexMode());
+    it('merges and leaves the view model of any editor alone', async () => {
+      const { editor } = await open(new FlexMode());
       const initialize = vi.spyOn(editor.viewModel, 'initialize');
       const target = new DrawingEntitiesManager();
 

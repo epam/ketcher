@@ -27,7 +27,6 @@ env:
   DOCKER: true
   IGNORE_UNSTABLE_TESTS: true
   CI_ENVIRONMENT: true
-  USE_SEPARATE_INDIGO_WASM: true
   # The paths a run may commit. The expected file extensions are the ones the
   # specs use: the FileType values in
   # ketcher-autotests/tests/utils/files/receiveFileComparisonData.ts.
@@ -143,7 +142,6 @@ jobs:
           MODE=$MODE
           IGNORE_UNSTABLE_TESTS=$IGNORE_UNSTABLE_TESTS
           CI_ENVIRONMENT=$CI_ENVIRONMENT
-          USE_SEPARATE_INDIGO_WASM=$USE_SEPARATE_INDIGO_WASM
           EOF
       # A failing test does not stop the job: the missing baselines and expected files are still written.
       - name: Run the changed specs and write missing baselines and expected files

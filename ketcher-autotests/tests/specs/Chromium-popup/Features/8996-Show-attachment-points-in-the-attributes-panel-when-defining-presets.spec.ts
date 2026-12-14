@@ -66,7 +66,7 @@ async function openPresetWithExternalAttachmentPoints() {
 async function openPresetWithConnectedLeavingGroups() {
   await pasteFromClipboardAndOpenAsNewProject(
     page,
-    'CC([*:3])(C([*:1])C)CC[*:2] |$;;_R3;;_R1;;;;_R2$|',
+    'C1C([*:3])C([*:1])C.C1C[*:2] |$;;_R3;;_R1;;;;_R2$|',
   );
   await LeftToolbar(page).createMonomer();
   await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);

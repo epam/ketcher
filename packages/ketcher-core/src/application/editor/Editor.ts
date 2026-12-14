@@ -3245,6 +3245,7 @@ export class CoreEditor {
     const scaleFactor = sourceScale / targetScale;
 
     struct.scale(scaleFactor);
+    struct.scaleImageCenters(scaleFactor);
 
     if (direction === 'microToMacro') {
       // MonomerMicromolecule centers are skipped by Struct.scale() and need

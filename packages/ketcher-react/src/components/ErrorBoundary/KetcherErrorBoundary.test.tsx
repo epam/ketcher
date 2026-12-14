@@ -99,4 +99,73 @@ describe('KetcherErrorBoundary', () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('runs onCaught after onError, also when onError throws', () => {
+    const calls: string[] = [];
+    const onError = vi.fn(() => {
+      calls.push('onError');
+      throw new Error('host handler failed');
+    });
+    const onCaught = vi.fn(() => calls.push('onCaught'));
+
+    render(
+      <KetcherErrorBoundary scope="test" onError={onError} onCaught={onCaught}>
+        <Thrower />
+      </KetcherErrorBoundary>,
+    );
+
+    expect(calls).toEqual(['onError', 'onCaught']);
+    expect(KetcherLogger.error).toHaveBeenCalledWith(
+      'KetcherErrorBoundary::test::onError',
+      expect.any(Error),
+    );
+  });
+
+  it('logs an onCaught that throws and still renders the fallback', () => {
+    const onCaught = vi.fn(() => {
+      throw new Error('recovery failed');
+    });
+
+    render(
+      <KetcherErrorBoundary scope="test" onCaught={onCaught}>
+        <Thrower />
+      </KetcherErrorBoundary>,
+    );
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(KetcherLogger.error).toHaveBeenCalledWith(
+      'KetcherErrorBoundary::test::onCaught',
+      expect.any(Error),
+    );
+  });
+
+  it('renders its children again when a reset key changes', () => {
+    const MaybeThrower = ({ fail }: { fail: boolean }) => {
+      if (fail) throw new Error('render failed');
+      return <span>recovered</span>;
+    };
+
+    const { rerender } = render(
+      <KetcherErrorBoundary scope="test" resetKeys={[1]}>
+        <MaybeThrower fail />
+      </KetcherErrorBoundary>,
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    // Same key: the boundary keeps its fallback even though the child is fine.
+    rerender(
+      <KetcherErrorBoundary scope="test" resetKeys={[1]}>
+        <MaybeThrower fail={false} />
+      </KetcherErrorBoundary>,
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    rerender(
+      <KetcherErrorBoundary scope="test" resetKeys={[2]}>
+        <MaybeThrower fail={false} />
+      </KetcherErrorBoundary>,
+    );
+    expect(screen.getByText('recovered')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

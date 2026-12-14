@@ -125,20 +125,22 @@ function Modal(props: Props) {
 
   if (!modal) return null;
 
-  // A dialog that throws while rendering is closed; the canvas lives outside
-  // this subtree and keeps the structure. The key gives every dialog a fresh
-  // boundary, so a crash in one does not hide the next.
-  const handleDialogError = (message: string) => {
-    rest.onCancel?.();
-    errorHandler?.(message);
-  };
-
+  // A dialog that throws while rendering is closed (onCaught runs onCancel
+  // after the host is told); the canvas lives outside this subtree and keeps
+  // the structure.
+  //
+  // resetKeys, not a key: a key would remount ModalContent on every nested
+  // dialog switch (atom props -> periodic table -> atom props), and its
+  // unmount cleanup would move focus to the canvas behind the new dialog.
+  // Closing a crashed nested dialog restores its parent under another name,
+  // and the changed name clears the caught error.
   return (
     <KetcherErrorBoundary
-      key={modal.name}
+      resetKeys={[modal.name]}
       scope={`dialog:${modal.name}`}
       fallback={null}
-      onError={handleDialogError}
+      onError={errorHandler}
+      onCaught={rest.onCancel}
     >
       <ModalContent modal={modal} {...rest} />
     </KetcherErrorBoundary>

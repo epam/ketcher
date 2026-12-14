@@ -11,7 +11,7 @@ Ketcher has no React error boundary. An error thrown while React renders a Ketch
 - A crash in the macromolecules editor replaces only the macromolecules editor area with the same message. The host page and everything outside Ketcher keep working.
 - Each caught crash is reported through the host's existing `errorHandler` callback and written to the Ketcher log.
 - New translated strings for the fallback message in every shipped locale (`en`, `es`, `zh-CN`).
-- No change to the public API. No new runtime code is shipped for users who never hit a render error.
+- No change to the public API. The bundle grows only by the small boundary and fallback components; `react-error-boundary` is already shipped through `@lexical/react`. The boundaries wrap their subtrees on every render but do no work until something throws.
 
 Out of scope: errors thrown in event handlers, promises, timers, or the imperative SVG rendering in `ketcher-core`. React error boundaries cannot catch those, and they keep today's behavior.
 

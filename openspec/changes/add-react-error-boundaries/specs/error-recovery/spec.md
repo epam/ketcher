@@ -36,6 +36,24 @@ When the macromolecules editor throws an error while it renders, the editor SHAL
 - **WHEN** the macromolecules editor throws an error while rendering
 - **THEN** the macromolecules editor area shows the fallback message
 - **AND** the host page outside the editor stays visible and usable
+- **AND** the fallback still shows the mode switch, so the user can return to the molecules editor
+
+#### Scenario: Macromolecules editor crashes while Ketcher starts
+
+- **WHEN** the macromolecules editor throws an error while rendering before it has finished initializing
+- **AND** the molecules editor initializes normally
+- **THEN** the host's initialization callback is still called once
+
+#### Scenario: User returns to macromolecules mode after a crash
+
+- **WHEN** the macromolecules editor crashed earlier and the user switches to macromolecules mode again
+- **THEN** the editor tries to render the macromolecules editor again
+- **AND** if it renders without an error, the fallback message is replaced by the macromolecules editor
+
+#### Scenario: Macromolecules editor code failed to load
+
+- **WHEN** the macromolecules editor's code failed to download
+- **THEN** every later switch to macromolecules mode shows the fallback message again until the page is reloaded
 
 ### Requirement: Caught render errors are reported to the host
 

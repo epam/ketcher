@@ -387,14 +387,22 @@ export class ChainsCollection {
   private getFirstComplimentaryMonomer(monomer: BaseMonomer) {
     const hydrogenBond = monomer.hydrogenBonds[0];
 
-    if (hydrogenBond) {
-      return {
-        monomer,
-        complimentaryMonomer: hydrogenBond.getAnotherMonomer(monomer),
-      };
+    if (!hydrogenBond || monomer.hydrogenBonds.length > 1) {
+      return undefined;
     }
 
-    return undefined;
+    const complimentaryMonomer = hydrogenBond.getAnotherMonomer(monomer);
+
+    // A sense-antisense pair is one-to-one: either side with several
+    // hydrogen bonds is a side-chain interaction, not a pair
+    if (
+      !complimentaryMonomer ||
+      complimentaryMonomer.hydrogenBonds.length > 1
+    ) {
+      return undefined;
+    }
+
+    return { monomer, complimentaryMonomer };
   }
 
   private findCycledComplimentaryChains(

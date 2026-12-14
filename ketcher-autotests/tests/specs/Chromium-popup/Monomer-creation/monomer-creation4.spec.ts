@@ -12,12 +12,7 @@ import {
   takeElementScreenshot,
   takeTopToolbarScreenshot,
 } from '@utils/canvas';
-import {
-  clickOnCanvas,
-  clickInTheMiddleOfTheCanvas,
-  dragMouseTo,
-} from '@utils/index';
-import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
+import { clickOnCanvas, clickInTheMiddleOfTheCanvas } from '@utils/index';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { ContextMenu } from '@tests/pages/common/ContextMenu';
 import { ConnectionPointOption } from '@tests/pages/constants/contextMenu/Constants';

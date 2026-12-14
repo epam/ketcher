@@ -7,7 +7,6 @@ import {
   takeEditorScreenshot,
   takeElementScreenshot,
 } from '@utils/canvas';
-import { dragMouseTo } from '@utils/index';
 import {
   CreateMonomerDialog,
   deselectAtomAndBonds,

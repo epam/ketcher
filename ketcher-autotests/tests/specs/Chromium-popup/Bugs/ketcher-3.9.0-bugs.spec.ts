@@ -55,7 +55,6 @@ import {
   clickOnCanvas,
   clickInTheMiddleOfTheCanvas,
   copyFromCanvasToClipboardByKeyboard,
-  dragMouseTo,
   keyboardTypeOnCanvas,
   MacroFileType,
   MolFileFormat,

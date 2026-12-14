@@ -85,24 +85,24 @@ export class Sugar extends BaseMonomer {
   }
 
   public getValidSourcePoint(secondMonomer?: BaseMonomer) {
-    return !secondMonomer
-      ? this.firstFreeAttachmentPoint
-      : Sugar.getValidPoint(
+    return secondMonomer
+      ? Sugar.getValidPoint(
           this,
           secondMonomer,
           secondMonomer.potentialSecondAttachmentPointForBond,
-        );
+        )
+      : this.firstFreeAttachmentPoint;
   }
 
   public getValidTargetPoint(firstMonomer: BaseMonomer) {
     // same implementation for both source and target attachment points
-    return !firstMonomer
-      ? this.firstFreeAttachmentPoint
-      : Sugar.getValidPoint(
+    return firstMonomer
+      ? Sugar.getValidPoint(
           this,
           firstMonomer,
           firstMonomer.chosenFirstAttachmentPointForBond,
-        );
+        )
+      : this.firstFreeAttachmentPoint;
   }
 
   public get SubChainConstructor() {

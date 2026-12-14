@@ -265,7 +265,7 @@ export function sections(markdown) {
   let previous;
   do {
     previous = withoutComments;
-    withoutComments = withoutComments.replace(/<!--[\s\S]*?-->/g, '');
+    withoutComments = withoutComments.replaceAll(/<!--[\s\S]*?-->/g, '');
   } while (withoutComments !== previous);
   for (const line of withoutComments.split(/\r?\n/)) {
     const match = line.match(/^#{2,3}\s+(.+?)\s*$/);
@@ -283,8 +283,8 @@ export function sections(markdown) {
 
 function normalize(text) {
   return text
-    .replace(/^-{3,}$/gm, '')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/^-{3,}$/gm, '')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 }
 

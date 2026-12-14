@@ -505,12 +505,12 @@ export abstract class BaseSequenceItemRenderer extends BaseSequenceRenderer {
     if (!this.isSubChainNode(this.node)) return null;
 
     const subChain = this.chain.subChains.find((subChain) => {
-      return !this.isSubChainNode(this.node)
-        ? false
-        : subChain.nodes.includes(this.node);
+      return this.isSubChainNode(this.node)
+        ? subChain.nodes.includes(this.node)
+        : false;
     });
 
-    return !subChain ? null : subChain;
+    return subChain ? subChain : null;
   }
 
   // returns non-breaking sequence of ignored nodes before first node in subchain
@@ -567,9 +567,9 @@ export abstract class BaseSequenceItemRenderer extends BaseSequenceRenderer {
   }
 
   private get isNodeInFirstSubChain(): boolean {
-    return !this.isSubChainNode(this.node)
-      ? false
-      : this.chain.subChains[0].nodes.includes(this.node);
+    return this.isSubChainNode(this.node)
+      ? this.chain.subChains[0].nodes.includes(this.node)
+      : false;
   }
 
   // returns true if node is not in ignore list and is first node in subchain

@@ -208,8 +208,8 @@ export const ALLOWED_HTML_SINKS = [
   'packages/ketcher-react/src/script/ui/state/templates/init-lib.ts',
 ];
 
-const HTML_PROPERTIES = ['innerHTML', 'outerHTML'];
-const HTML_METHODS = ['insertAdjacentHTML'];
+const HTML_PROPERTIES = new Set(['innerHTML', 'outerHTML']);
+const HTML_METHODS = new Set(['insertAdjacentHTML']);
 const R18_MESSAGE =
   'R18: do not write HTML from a string. Build DOM nodes or React elements, or set textContent.';
 
@@ -271,7 +271,7 @@ const resolvesIntoApplication = (specifier, filepath) => {
   if (!specifier.startsWith('.')) {
     return false;
   }
-  const dir = path.posix.dirname(filepath.replace(/\\/g, '/'));
+  const dir = path.posix.dirname(filepath.replaceAll('\\', '/'));
   const resolved = path.posix.normalize(path.posix.join(dir, specifier));
   return /(^|\/)application(\/|$)/.test(resolved);
 };
@@ -313,7 +313,7 @@ const isTypeOnlyStatement = (node) => {
 const isAllowed = (allow, filename, specifier) =>
   allow.some(
     (entry) =>
-      filename.replace(/\\/g, '/').endsWith(entry.file) &&
+      filename.replaceAll('\\', '/').endsWith(entry.file) &&
       (entry.imports || []).includes(specifier),
   );
 
@@ -516,7 +516,7 @@ export const rules = {
       const allowedForFile = (patternKey) =>
         allowedFiles.some(
           (entry) =>
-            context.filename.replace(/\\/g, '/').endsWith(entry.file) &&
+            context.filename.replaceAll('\\', '/').endsWith(entry.file) &&
             entry.patterns.includes(patternKey),
         );
 
@@ -575,7 +575,7 @@ export const rules = {
     create(context) {
       const allowedFiles =
         context.options?.[0]?.allowedFiles ?? ALLOWED_HTML_SINKS;
-      const filename = context.filename.replace(/\\/g, '/');
+      const filename = context.filename.replaceAll('\\', '/');
       if (allowedFiles.some((file) => filename.endsWith(file))) {
         return {};
       }
@@ -590,7 +590,7 @@ export const rules = {
       return {
         AssignmentExpression(node) {
           if (
-            HTML_PROPERTIES.includes(propertyName(node.left)) &&
+            HTML_PROPERTIES.has(propertyName(node.left)) &&
             !isEmptyString(node.right)
           ) {
             context.report({ node, message: R18_MESSAGE });
@@ -602,7 +602,7 @@ export const rules = {
             name === 'write' &&
             node.callee.object.type === 'Identifier' &&
             node.callee.object.name === 'document';
-          if (HTML_METHODS.includes(name) || isDocumentWrite) {
+          if (HTML_METHODS.has(name) || isDocumentWrite) {
             context.report({ node, message: R18_MESSAGE });
           }
         },

@@ -82,8 +82,12 @@ export class SGroupRenderer extends BaseRenderer {
   }
 
   public get selectionPoints(): Vec2[] | undefined {
+    if (!this.sgroupDrawingEntity.isSelectableDataSGroup) {
+      return undefined;
+    }
+
     const canvasBox = this.canvasWrapper.node()?.getBoundingClientRect();
-    if (!this.sgroupDrawingEntity.isSelectableDataSGroup || !canvasBox) {
+    if (!canvasBox) {
       return undefined;
     }
 

@@ -62,7 +62,8 @@ Tools follow the same pattern as the micromolecules side: a map of tool construc
 ### Data S-group selection
 
 `SGroupDrawingEntity` represents the independently selectable value for detached
-data S-groups. Its `position` and `center` both read the label's `sgroup.pp`;
+data S-groups. Its `position` and `center` read the label's `sgroup.pp` when
+set, falling back to the center of the group's atoms before label layout;
 `DrawingEntityMoveOperation` updates that position through the shared history.
 Attached values and hidden `MRV_IMPLICIT_H` annotations are excluded.
 `DrawingEntitiesManager` maintains a selectable S-group map on registration,

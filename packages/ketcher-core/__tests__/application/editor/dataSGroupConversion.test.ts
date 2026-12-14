@@ -6,7 +6,7 @@ import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
 import {
   createPolymerEditorCanvas,
   createRenderersManager,
-} from '../../../__tests__/helpers/dom';
+} from '../../helpers/dom';
 
 function createStructWithSGroup(type = SGroup.TYPES.MUL) {
   const struct = new Struct();

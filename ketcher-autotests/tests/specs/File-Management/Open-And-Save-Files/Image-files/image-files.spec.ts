@@ -858,7 +858,7 @@ test.describe('Image files', () => {
     await CommonLeftToolbar(page).areaSelectionTool(
       SelectionToolType.Rectangle,
     );
-    await page.mouse.move(100, 100);
+    await page.mouse.move(110, 110);
     await dragMouseTo(page, 800, 800);
     await takeEditorScreenshot(page);
   });
@@ -874,9 +874,9 @@ test.describe('Image files', () => {
       SelectionToolType.Rectangle,
     );
     await page.keyboard.press('Shift+Tab');
-    await selectWithLasso(page, 100, 100, [
+    await selectWithLasso(page, 110, 110, [
       { x: 800, y: 800 },
-      { x: 100, y: 800 },
+      { x: 110, y: 800 },
     ]);
     await takeEditorScreenshot(page);
   });
@@ -912,8 +912,8 @@ test.describe('Image files', () => {
 
     const resizeHandles = [
       { locator: image.rightMiddleHandle, moveX: 300, moveY: 0 },
-      { locator: image.topMiddleHandle, moveX: 0, moveY: -200 },
-      { locator: image.bottomLeftHandle, moveX: -200, moveY: 200 },
+      { locator: image.topMiddleHandle, moveX: 0, moveY: -100 },
+      { locator: image.bottomLeftHandle, moveX: -100, moveY: 100 },
     ];
 
     for (const handle of resizeHandles) {

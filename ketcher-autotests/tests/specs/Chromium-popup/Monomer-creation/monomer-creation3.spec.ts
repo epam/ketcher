@@ -328,11 +328,6 @@ test(`4. Check that every R-group gets replaced with a hydrogen upon entering th
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
-
   await takeEditorScreenshot(page);
   await CreateMonomerDialog(page).discard();
 });
@@ -360,11 +355,6 @@ test(`5. Check that if the structure contains one and only one R1 group, that R1
   );
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   await takeEditorScreenshot(page);
   await CreateMonomerDialog(page).discard();
@@ -394,11 +384,6 @@ test(`6. Check that if the structure contains one and only one R2 group, that R2
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
-
   await takeEditorScreenshot(page);
   await CreateMonomerDialog(page).discard();
 });
@@ -425,11 +410,6 @@ test(`7. Check that in case of multiple R1 the one whose attachment atom is the 
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
-
   await takeEditorScreenshot(page);
   await CreateMonomerDialog(page).discard();
 });
@@ -455,11 +435,6 @@ test(`8. Check that in case of multiple R1 the one whose attachment atom is the 
   );
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   await takeEditorScreenshot(page);
   await CreateMonomerDialog(page).discard();
@@ -490,11 +465,6 @@ test(`9. Check that if the structure contains one and only one Rn group (where 2
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 200);
-
   await takeEditorScreenshot(page);
   await CreateMonomerDialog(page).discard();
 });
@@ -521,11 +491,6 @@ test(`9. Check that if the structure contains one and only one Rn group (where 2
 //   );
 //   await selectAllStructuresOnCanvas(page);
 //   await LeftToolbar(page).createMonomer();
-
-//   // to make molecule visible
-//   await CommonLeftToolbar(page).handTool();
-//   await page.mouse.move(600, 200);
-//   await dragMouseTo(page, 600, 250);
 
 //   const attachmentPointR1 = getAttachmentPointLocator(
 //     page,
@@ -567,11 +532,6 @@ test(`9. Check that if the structure contains one and only one Rn group (where 2
 //   );
 //   await selectAllStructuresOnCanvas(page);
 //   await LeftToolbar(page).createMonomer();
-
-//   // to make molecule visible
-//   await CommonLeftToolbar(page).handTool();
-//   await page.mouse.move(600, 200);
-//   await dragMouseTo(page, 600, 250);
 
 //   const attachmentPointR1 = getAttachmentPointLocator(
 //     page,
@@ -616,11 +576,6 @@ test(`12. Check that for already set APs the user can Delete the AP by r-clickin
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 600, 250);
-
   const attachmentPointR1 = getAttachmentPointLocator(
     page,
     AttachmentPoint.R1,
@@ -652,11 +607,6 @@ test(`13. Check that users can set a new AP by selecting a potential AA, and R-n
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCCCCCCC');
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 600, 250);
 
   const attachmentAtom = getAtomLocator(page, { atomId: 0 });
   await ContextMenu(page, attachmentAtom).click(
@@ -690,11 +640,6 @@ test(`14. Check that after an AP is set, it shows up in the Attributes panel wit
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCCCCCCC');
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 600, 250);
 
   const attachmentAtom = getAtomLocator(page, { atomId: 0 });
   await ContextMenu(page, attachmentAtom).click(
@@ -730,11 +675,6 @@ test(`15. Check that hovering over an already set AP on the canvas (over an AA),
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 600, 250);
-
   const attachmentAtom = getAtomLocator(page, { atomId: 0 });
   await ContextMenu(page, attachmentAtom).click(
     ConnectionPointOption.MarkAsConnectionPoint,
@@ -767,11 +707,6 @@ test(`16. Check that hovering over an already set AP on the canvas (over an LGA)
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCCCCCCC');
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 600, 250);
 
   const attachmentAtom = getAtomLocator(page, { atomId: 0 });
   await ContextMenu(page, attachmentAtom).click(
@@ -806,11 +741,6 @@ test(`17. Check that hovering over an already set AP on the canvas (over the bon
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 600, 250);
-
   const attachmentAtom = getAtomLocator(page, { atomId: 0 });
   await ContextMenu(page, attachmentAtom).click(
     ConnectionPointOption.MarkAsConnectionPoint,
@@ -844,11 +774,6 @@ test(`18. Check that for an already set APs the user can Delete the AP, by click
   );
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
 
   const attachmentPointR1 = getAttachmentPointLocator(
     page,
@@ -942,11 +867,6 @@ test(`19. Check that for an already set APs the user can change the R-group numb
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
-
   const attachmentPointR1 = getAttachmentPointLocator(
     page,
     AttachmentPoint.R1,
@@ -990,11 +910,6 @@ test(`20. Check that for an already set APs the user can change the LGA atom by 
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
-
   await CreateMonomerDialog(page).changeAttachmentPointAtom({
     attachmentPointName: AttachmentPointOption.R1,
     newAtom: AttachmentPointAtom.H,
@@ -1032,13 +947,7 @@ test(`21. Check that the APs in the Attributes panel are ordered by their R-numb
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
-
   await takeEditorScreenshot(page);
-
   await CreateMonomerDialog(page).discard();
 });
 
@@ -1064,11 +973,6 @@ test(`22. Check that if no APs were set for a monomer, and the user clicks on Su
   );
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
 
   await CreateMonomerDialog(page).selectType(MonomerType.CHEM);
   await CreateMonomerDialog(page).setCode('TestMonomer');
@@ -1110,11 +1014,6 @@ test(`23. Check that if the user clicks on Cancel all monomer information is rem
   );
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
 
   await CreateMonomerDialog(page).changeAttachmentPointName({
     oldName: AttachmentPointOption.R2,
@@ -1158,11 +1057,6 @@ test(`24. Check that if the user clicks on Summit, the new monomer (CHEM) gets s
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
-
   await CreateMonomerDialog(page).selectType(MonomerType.CHEM);
   await CreateMonomerDialog(page).setCode(Chem.CHEM.alias);
   await CreateMonomerDialog(page).setName('CHEM Test monomer');
@@ -1197,11 +1091,6 @@ test(`25. Check that if the user clicks on Summit, the new monomer (Peptide) get
   );
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
 
   await CreateMonomerDialog(page).selectType(MonomerType.AminoAcid);
   await CreateMonomerDialog(page).setCode(Peptide.Peptide.alias);
@@ -1241,11 +1130,6 @@ test(`26. Check that if the user clicks on Summit, the new monomer (Base) gets s
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
-
   await CreateMonomerDialog(page).selectType(MonomerType.Base);
   await CreateMonomerDialog(page).setCode(Base.Base.alias);
   await CreateMonomerDialog(page).setName('Base Test monomer');
@@ -1283,11 +1167,6 @@ test(`27. Check that if the user clicks on Summit, the new monomer (Phosphate) g
   );
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
 
   await CreateMonomerDialog(page).selectType(MonomerType.Phosphate);
   await CreateMonomerDialog(page).setCode(Phosphate.Phosphate.alias);
@@ -1331,11 +1210,6 @@ test(`28. Check that if the user clicks on Summit, the new monomer (Sugar) gets 
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
-
   await CreateMonomerDialog(page).selectType(MonomerType.Sugar);
   await CreateMonomerDialog(page).setCode(Sugar.Sugar.alias);
   await CreateMonomerDialog(page).setName('Sugar Test monomer');
@@ -1369,11 +1243,6 @@ test(`29. Check that if the user clicks on Summit, the new monomer (Nucleotide) 
   );
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 425, 200);
 
   await CreateMonomerDialog(page).selectType(MonomerType.NucleotideMonomer);
   await CreateMonomerDialog(page).setCode(Nucleotide.Nucleotide.alias);

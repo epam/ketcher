@@ -108,7 +108,7 @@ test.describe('Rotation', () => {
       x: 20,
       y: 100,
     });
-    await clickOnCanvas(page, 70, 90, {
+    await clickOnCanvas(page, 110, 110, {
       from: 'pageTopLeft',
     });
     await takeEditorScreenshot(page);
@@ -282,7 +282,7 @@ test.describe('Rotation', () => {
       x: 20,
       y: 100,
     });
-    await clickOnCanvas(page, 70, 90, {
+    await clickOnCanvas(page, 110, 110, {
       from: 'pageTopLeft',
     });
     await CommonTopLeftToolbar(page).undo();

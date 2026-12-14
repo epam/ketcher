@@ -2100,41 +2100,37 @@ export class SequenceMode extends BaseMode {
     return editor.drawingEntitiesManager.selectedEntities.length > 0;
   }
 
-  canPasteInMode(drawingEntitiesManager: DrawingEntitiesManager) {
+  private getPasteError(
+    drawingEntitiesManager: DrawingEntitiesManager,
+  ): string | undefined {
     if (!this.isEditMode) {
-      return true;
+      return undefined;
     }
 
-    return (
-      ChainsCollection.fromMonomers([
-        ...drawingEntitiesManager.monomers.values(),
-      ]).chains.length === 1
-    );
-  }
-
-  isPasteAllowedByMode(drawingEntitiesManager: DrawingEntitiesManager) {
-    const editor = provideEditorInstance();
-    if (!this.isEditMode) {
-      return true;
-    }
-
-    const chainsCollection = ChainsCollection.fromMonomers([
+    const { chains } = ChainsCollection.fromMonomers([
       ...drawingEntitiesManager.monomers.values(),
     ]);
 
-    if (chainsCollection.chains.length > 1) {
-      editor.events.error.dispatch(
-        'Paste of several fragments is prohibited in text-editing mode.',
-      );
+    if (chains.length > 1) {
+      return 'Paste of several fragments is prohibited in text-editing mode.';
+    }
+
+    return chains.length === 0 ? 'No copied fragments.' : undefined;
+  }
+
+  canPasteInMode(drawingEntitiesManager: DrawingEntitiesManager) {
+    return !this.getPasteError(drawingEntitiesManager);
+  }
+
+  isPasteAllowedByMode(drawingEntitiesManager: DrawingEntitiesManager) {
+    const pasteError = this.getPasteError(drawingEntitiesManager);
+
+    if (pasteError) {
+      provideEditorInstance().events.error.dispatch(pasteError);
       return false;
     }
 
-    if (chainsCollection.chains.length === 0) {
-      editor.events.error.dispatch('No copied fragments.');
-      return false;
-    }
-
-    return this.deleteSelection();
+    return this.isEditMode ? this.deleteSelection() : true;
   }
 
   private isR1Free(entity?: SequenceNode | BaseMonomer): boolean {

@@ -1,8 +1,5 @@
 {
-  "*.{js,jsx,ts,tsx,mjs,cjs}": [
-    "prettier --write",
-    "eslint --quiet --no-warn-ignored"
-  ],
+  "*.{js,jsx,ts,tsx,mjs,cjs}": ["prettier --write", "oxlint --quiet"],
   "*.json": ["prettier --write"],
   "*.{css,less}": ["stylelint --formatter verbose --fix --allow-empty-input"]
 }

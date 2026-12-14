@@ -55,6 +55,7 @@ describe('Save modal', () => {
           multitailArrows: [],
           rxnPluses: [],
           simpleObjects: [],
+          images: [],
         },
         viewModel: {
           initialize: vi.fn(),
@@ -134,6 +135,7 @@ describe('Save modal', () => {
         multitailArrows: [],
         rxnPluses: [],
         simpleObjects: [],
+        images: [],
       },
       monomersLibrary: {},
       canvas: document.createElement('canvas'),

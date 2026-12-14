@@ -7,6 +7,8 @@ import { RxnArrow as MicromoleculesRxnArrow } from 'domain/entities/rxnArrow';
 import { MultitailArrow as MicromoleculesMultitailArrow } from 'domain/entities/multitailArrow';
 import { RxnPlus as MicromoleculesRxnPlus } from 'domain/entities/rxnPlus';
 import { SimpleObject as MicromoleculesSimpleObject } from 'domain/entities/simpleObject';
+import { Image as MicromoleculesImage } from 'domain/entities/image';
+import { ReImage } from 'application/render/restruct/reImage';
 import { SGroup } from 'domain/entities/sgroup';
 import { Fragment } from 'domain/entities/fragment';
 import { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
@@ -37,6 +39,7 @@ import { cloneDeepWith, invert, isNumber } from 'lodash';
 import type { IKetAttachmentPoint } from 'application/formatters/types/ket';
 import type { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
 import type { Atom } from 'domain/entities/CoreAtom';
+import type { Image } from 'domain/entities/CoreImage';
 import type { CoreAtomLabel } from 'domain/constants';
 import { isMonomerSgroupWithAttachmentPoints } from '../../utilities/monomers';
 import { HydrogenBond } from 'domain/entities/HydrogenBond';
@@ -147,6 +150,18 @@ export class MacromoleculesConverter {
         );
       },
     );
+  }
+
+  public static convertImageToStruct(image: Image) {
+    const micromoleculeImage = new MicromoleculesImage(
+      image.bitmap,
+      image.center,
+      image.halfSize,
+    );
+
+    micromoleculeImage.initiallySelected = image.initiallySelected;
+
+    return micromoleculeImage;
   }
 
   public static convertDrawingEntitiesToStruct(
@@ -409,6 +424,14 @@ export class MacromoleculesConverter {
         simpleObjectId,
         new ReSimpleObject(micromoleculeSimpleObject),
       );
+    });
+
+    drawingEntitiesManager.images.forEach((image) => {
+      const micromoleculeImage =
+        MacromoleculesConverter.convertImageToStruct(image);
+      const imageId = struct.images.add(micromoleculeImage);
+
+      reStruct?.images.set(imageId, new ReImage(micromoleculeImage));
     });
 
     struct.findConnectedComponents();
@@ -968,6 +991,16 @@ export class MacromoleculesConverter {
           simpleObject.mode,
           [simpleObject.pos[0], simpleObject.pos[1]],
           simpleObject.initiallySelected,
+        ),
+      );
+    });
+
+    struct.images.forEach((image) => {
+      command.merge(
+        drawingEntitiesManager.addImage(
+          image.bitmap,
+          [image.getTopLeftPosition(), image.getBottomRightPosition()],
+          image.initiallySelected,
         ),
       );
     });

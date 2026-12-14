@@ -9,9 +9,9 @@ import {
   HOVER_STROKE_WIDTH,
   SELECTION_COLOR,
 } from 'application/render/renderers/constants';
+import { appendResizeHandles } from 'application/render/renderers/resizeHandles';
 
 const SIMPLE_OBJECT_STROKE_WIDTH = 2;
-const HANDLE_RADIUS = 4;
 
 type ShapeElement = D3SvgElementSelection<SVGElement, void>;
 
@@ -210,29 +210,11 @@ export class SimpleObjectRenderer extends BaseRenderer {
       return;
     }
 
-    const handlesElement = this.rootElement
-      .append('g')
-      .attr('class', 'dynamic-element') as never as D3SvgElementSelection<
-      SVGGElement,
-      void
-    >;
-
-    Object.entries(this.simpleObject.handles).forEach(([name, position]) => {
-      const canvasPosition = Coordinates.modelToCanvas(position);
-
-      handlesElement
-        .append('circle')
-        .attr('data-testid', 'simple-object-handle')
-        .attr('data-handle', name)
-        .attr('cx', canvasPosition.x)
-        .attr('cy', canvasPosition.y)
-        .attr('r', HANDLE_RADIUS)
-        .attr('fill', '#000')
-        .attr('pointer-events', 'all')
-        .style('cursor', 'pointer');
-    });
-
-    this.handlesElement = handlesElement;
+    this.handlesElement = appendResizeHandles(
+      this.rootElement,
+      this.simpleObject.handles,
+      'simple-object-handle',
+    );
   }
 
   public removeSelection() {

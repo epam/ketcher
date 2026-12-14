@@ -137,8 +137,16 @@ import type { SimpleObjectMode } from 'domain/entities/simpleObject';
 import {
   SimpleObjectAddOperation,
   SimpleObjectDeleteOperation,
-  SimpleObjectResizeOperation,
 } from 'domain/entities/CoreSimpleObjectOperations';
+import { Image } from 'domain/entities/CoreImage';
+import {
+  ImageAddOperation,
+  ImageDeleteOperation,
+} from 'domain/entities/CoreImageOperations';
+import {
+  ResizeOperation,
+  type ResizableEntity,
+} from 'domain/entities/ResizableEntity';
 import {
   RxnPlusAddOperation,
   RxnPlusDeleteOperation,
@@ -248,6 +256,7 @@ export class DrawingEntitiesManager {
   public multitailArrows: Map<number, MultitailArrow> = new Map();
   public rxnPluses: Map<number, RxnPlus> = new Map();
   public simpleObjects: Map<number, SimpleObject> = new Map();
+  public images: Map<number, Image> = new Map();
   public stereoFlags: Map<number, CoreStereoFlag> = new Map();
   public sgroups: Map<number, SGroupDrawingEntity> = new Map();
   public rgroups: Map<number, RGroupDrawingEntity> = new Map();
@@ -380,6 +389,7 @@ export class DrawingEntitiesManager {
       ...(this.multitailArrows as Map<number, DrawingEntity>),
       ...(this.rxnPluses as Map<number, DrawingEntity>),
       ...(this.simpleObjects as Map<number, DrawingEntity>),
+      ...(this.images as Map<number, DrawingEntity>),
       ...(this.stereoFlags as Map<number, DrawingEntity>),
     ];
   }
@@ -547,6 +557,8 @@ export class DrawingEntitiesManager {
       return this.deleteRxnPlus(drawingEntity);
     } else if (drawingEntity instanceof SimpleObject) {
       return this.deleteSimpleObject(drawingEntity);
+    } else if (drawingEntity instanceof Image) {
+      return this.deleteImage(drawingEntity);
     } else if (drawingEntity instanceof CoreStereoFlag) {
       return this.deleteStereoFlag(drawingEntity);
     } else {
@@ -713,6 +725,7 @@ export class DrawingEntitiesManager {
       ...this.multitailArrows.values(),
       ...this.rxnPluses.values(),
       ...this.simpleObjects.values(),
+      ...this.images.values(),
       ...this.stereoFlags.values(),
     ].forEach((drawingEntity) => {
       if (
@@ -2453,6 +2466,7 @@ export class DrawingEntitiesManager {
     this.micromoleculesHiddenEntities.rxnPluses = new Pool();
     this.micromoleculesHiddenEntities.multitailArrows = new Pool();
     this.micromoleculesHiddenEntities.simpleObjects = new Pool();
+    this.micromoleculesHiddenEntities.images = new Pool();
     // R-group definitions and attachment points now have their own macro
     // drawing entities (RGroupDrawingEntity / RGroupAttachmentPointDrawingEntity)
     // and are rebuilt on the way back to micro mode from there (see
@@ -2666,6 +2680,18 @@ export class DrawingEntitiesManager {
       );
     });
 
+    this.images.forEach((image) => {
+      const imageAddCommand = targetDrawingEntitiesManager.addImage(
+        image.bitmap,
+        image.pos,
+        image.initiallySelected,
+      );
+      const addedImage = imageAddCommand.operations[0].image as Image;
+
+      command.merge(imageAddCommand);
+      mergedDrawingEntities.images.set(addedImage.id, addedImage);
+    });
+
     this.micromoleculesHiddenEntities.mergeInto(
       targetDrawingEntitiesManager.micromoleculesHiddenEntities,
     );
@@ -2847,6 +2873,13 @@ export class DrawingEntitiesManager {
           entity.initiallySelected,
           entity,
         );
+      } else if (entity instanceof Image) {
+        filteredDrawingEntitiesManager.addImageModelChange(
+          entity.bitmap,
+          entity.pos,
+          entity.initiallySelected,
+          entity,
+        );
       }
     });
 
@@ -2971,6 +3004,11 @@ export class DrawingEntitiesManager {
       editor.renderersContainer.addSimpleObject(simpleObject);
     });
 
+    this.images.forEach((image) => {
+      editor.renderersContainer.deleteImage(image);
+      editor.renderersContainer.addImage(image);
+    });
+
     this.sgroups.forEach((sgroup) => {
       editor.renderersContainer.deleteSGroup(sgroup);
       editor.renderersContainer.addSGroup(sgroup);
@@ -3046,6 +3084,10 @@ export class DrawingEntitiesManager {
 
     this.simpleObjects.forEach((simpleObject) => {
       editor.renderersContainer.deleteSimpleObject(simpleObject);
+    });
+
+    this.images.forEach((image) => {
+      editor.renderersContainer.deleteImage(image);
     });
 
     this.stereoFlags.forEach((stereoFlag) => {
@@ -5041,26 +5083,90 @@ export class DrawingEntitiesManager {
     return command;
   }
 
-  private setSimpleObjectPositionModelChange(
-    simpleObject: SimpleObject,
-    position: [Vec2, Vec2],
-  ) {
-    simpleObject.pos = [new Vec2(position[0]), new Vec2(position[1])];
+  private deleteImageModelChange(image: Image) {
+    this.images.delete(image.id);
   }
 
-  public resizeSimpleObject(
-    simpleObject: SimpleObject,
-    nextPosition: [Vec2, Vec2],
-    previousPosition: [Vec2, Vec2] = simpleObject.pos,
+  private addImageModelChange(
+    bitmap: string,
+    pos: [Vec2, Vec2],
+    initiallySelected?: initiallySelectedType,
+    _image?: Image,
+  ) {
+    if (_image) {
+      this.images.set(_image.id, _image);
+
+      return _image;
+    }
+
+    const image = new Image(
+      bitmap,
+      [new Vec2(pos[0]), new Vec2(pos[1])],
+      DrawingEntitiesManager.normalizeInitiallySelected(initiallySelected),
+    );
+
+    this.images.set(image.id, image);
+
+    return image;
+  }
+
+  public addImage(
+    bitmap: string,
+    pos: [Vec2, Vec2],
+    initiallySelected?: initiallySelectedType,
   ) {
     const command = new Command();
 
     command.addOperation(
-      new SimpleObjectResizeOperation(
-        simpleObject,
+      new ImageAddOperation(
+        this.addImageModelChange.bind(this, bitmap, pos, initiallySelected),
+        this.deleteImageModelChange.bind(this),
+      ),
+    );
+
+    return command;
+  }
+
+  public deleteImage(image: Image) {
+    const command = new Command();
+
+    command.addOperation(
+      new ImageDeleteOperation(
+        image,
+        this.deleteImageModelChange.bind(this),
+        (deletedImage: Image) =>
+          this.addImageModelChange(
+            deletedImage.bitmap,
+            deletedImage.pos,
+            deletedImage.initiallySelected,
+            deletedImage,
+          ),
+      ),
+    );
+
+    return command;
+  }
+
+  private setEntityPositionModelChange(
+    entity: ResizableEntity,
+    position: [Vec2, Vec2],
+  ) {
+    entity.pos = [new Vec2(position[0]), new Vec2(position[1])];
+  }
+
+  public resizeEntity(
+    entity: ResizableEntity,
+    nextPosition: [Vec2, Vec2],
+    previousPosition: [Vec2, Vec2] = entity.pos,
+  ) {
+    const command = new Command();
+
+    command.addOperation(
+      new ResizeOperation(
+        entity,
         [new Vec2(previousPosition[0]), new Vec2(previousPosition[1])],
         [new Vec2(nextPosition[0]), new Vec2(nextPosition[1])],
-        this.setSimpleObjectPositionModelChange.bind(this),
+        this.setEntityPositionModelChange.bind(this),
       ),
     );
 

@@ -1237,7 +1237,7 @@ export class Struct {
       simpleObjects.pos = simpleObjects.pos.map((p) => p.scaled(scale));
     });
 
-    this.images.forEach((image) => image.scale(scale));
+    this.images.forEach((image) => image.rescaleSize(scale));
     this.multitailArrows.forEach((multitailArrow) =>
       multitailArrow.rescaleSize(scale),
     );
@@ -1247,6 +1247,12 @@ export class Struct {
           fragment.stereoFlagPosition?.scaled(scale);
       }
     });
+  }
+
+  scaleImageCenters(scale: number) {
+    if (scale === 1) return;
+
+    this.images.forEach((image) => image.scaleCenter(scale));
   }
 
   scaleMonomerMicromoleculeSgroups(scale: number) {

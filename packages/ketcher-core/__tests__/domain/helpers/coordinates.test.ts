@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Vec2 } from 'domain/entities/vec2';
 import { Coordinates, CoordinatesSource } from 'domain/helpers/coordinates';
 
@@ -29,17 +30,16 @@ describe('Coordinates in the domain', () => {
       'viewToCanvas',
     ] as const;
 
-    it.each(methods)('should throw from %s', (method) => {
-      jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const unbound = require('domain/helpers/coordinates').Coordinates;
+    it.each(methods)('should throw from %s', async (method) => {
+      vi.resetModules();
+      const { Coordinates: unbound } =
+        await import('domain/helpers/coordinates');
 
-        expect(() => unbound[method](position)).toThrow(
-          new Error(
-            'Coordinates: no source bound. Import application/editor/shared/coordinates.',
-          ),
-        );
-      });
+      expect(() => unbound[method](position)).toThrow(
+        new Error(
+          'Coordinates: no source bound. Import application/editor/shared/coordinates.',
+        ),
+      );
     });
   });
 

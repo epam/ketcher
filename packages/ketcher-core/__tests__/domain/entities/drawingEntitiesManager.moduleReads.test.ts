@@ -72,8 +72,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
   let canvas: SVGSVGElement;
   let editor: CoreEditor;
 
-  const open = () => {
-    ({ canvas, editor } = createEditor(new FlexMode()));
+  const open = async () => {
+    ({ canvas, editor } = await createEditor(new FlexMode()));
 
     return editor.drawingEntitiesManager;
   };
@@ -99,8 +99,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
   describe('sequence view', () => {
     // Three peptides in one chain, and one molecule of 2 atoms (a fourth
     // monomer to the manager).
-    const buildChainAndMolecule = () => {
-      const dem = open();
+    const buildChainAndMolecule = async () => {
+      const dem = await open();
       deserializeKet(ETHANE_KET).mergeInto(dem);
       const a = addPeptide(editor, 'A', 0, 5);
       const b = addPeptide(editor, 'A', 3, 5);
@@ -111,8 +111,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
       return dem;
     };
 
-    it('shows the returned chains once, after the molecules are redrawn', () => {
-      const dem = buildChainAndMolecule();
+    it('shows the returned chains once, after the molecules are redrawn', async () => {
+      const dem = await buildChainAndMolecule();
       // The real view needs a sequence-mode canvas; only the call is pinned.
       const show = vi
         .spyOn(SequenceRenderer, 'show')
@@ -130,8 +130,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
       );
     });
 
-    it('clears the sequence view only after every drawn entity is deleted', () => {
-      const dem = buildChainAndMolecule();
+    it('clears the sequence view only after every drawn entity is deleted', async () => {
+      const dem = await buildChainAndMolecule();
       const container = editor.renderersContainer;
       const deletes = [
         vi.spyOn(container, 'deleteMonomer'),
@@ -156,8 +156,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
       ['clearCanvas', 'clear'],
     ] as const)(
       'throws from %s without touching the sequence view once the editor is destroyed',
-      (method, rendererMember) => {
-        const dem = buildChainAndMolecule();
+      async (method, rendererMember) => {
+        const dem = await buildChainAndMolecule();
         editor.destroy();
         const rendererCall = vi
           .spyOn(SequenceRenderer, rendererMember)
@@ -170,8 +170,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
   });
 
   describe('canvas center under zoom and scale', () => {
-    beforeEach(() => {
-      open();
+    beforeEach(async () => {
+      await open();
       editor.canvasOffset = { width: 800, height: 600 } as DOMRect;
       provideEditorSettings().macroModeScale = NON_DEFAULT_SCALE;
       ZoomTool.instance.setZoomTransform(new ZoomTransform(2, 40, 20));
@@ -201,8 +201,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
 
   describe('replacing a monomer', () => {
     // a - b - c, bonded R2 to R1.
-    const buildChain = () => {
-      const dem = open();
+    const buildChain = async () => {
+      const dem = await open();
       const a = addPeptide(editor, 'A', 0, 0);
       const b = addPeptide(editor, 'A', 3, 0);
       const c = addPeptide(editor, 'A', 6, 0);
@@ -212,8 +212,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
       return { dem, a, b, c };
     };
 
-    it('re-establishes both bonds on a monomer with the same attachment points', () => {
-      const { dem, a, b, c } = buildChain();
+    it('re-establishes both bonds on a monomer with the same attachment points', async () => {
+      const { dem, a, b, c } = await buildChain();
 
       const { command, newMonomer } = dem.replaceMonomer(
         b,
@@ -229,8 +229,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
       expect(partnerOf(newMonomer, AttachmentPointName.R2)).toBe(c);
     });
 
-    it('loses the bond on an attachment point the new monomer lacks', () => {
-      const { dem, a, b, c } = buildChain();
+    it('loses the bond on an attachment point the new monomer lacks', async () => {
+      const { dem, a, b, c } = await buildChain();
 
       // The C-terminal amino cap has R1 only.
       const { command, newMonomer } = dem.replaceMonomer(
@@ -265,8 +265,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
       monomer ? [monomer.position.x, monomer.position.y] : undefined;
 
     // Two nucleotides, the first one's phosphate bonded to the second's sugar.
-    const buildTwoNucleotides = () => {
-      const dem = open();
+    const buildTwoNucleotides = async () => {
+      const dem = await open();
       const first = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0));
       const second = Nucleotide.createOnCanvas(editor, 'C', new Vec2(6, 0));
 
@@ -294,8 +294,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
           !replacedAndKept.some(({ node }) => node.monomers.includes(monomer)),
       );
 
-    const replaceFirstPreset = (phosphateOnLeft: boolean) => {
-      const { dem, first, second } = buildTwoNucleotides();
+    const replaceFirstPreset = async (phosphateOnLeft: boolean) => {
+      const { dem, first, second } = await buildTwoNucleotides();
       const { command, newSugar } = dem.replacePreset(
         first.node.sugar,
         rnaPreset(phosphateOnLeft),
@@ -316,24 +316,24 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
     };
 
     // At scale 20 the base sits 3 below the sugar and the phosphate 3 beside it.
-    it('puts a right phosphate to the right of the sugar and the base below it', () => {
-      const { newSugar, placeOfNew } = replaceFirstPreset(false);
+    it('puts a right phosphate to the right of the sugar and the base below it', async () => {
+      const { newSugar, placeOfNew } = await replaceFirstPreset(false);
 
       expect(placeOf(newSugar)).toEqual([10, 10]);
       expect(placeOfNew('A')).toEqual([10, 13]);
       expect(placeOfNew('P')).toEqual([13, 10]);
     });
 
-    it('puts a left phosphate to the left of the sugar, which stays at the drop point', () => {
-      const { newSugar, placeOfNew } = replaceFirstPreset(true);
+    it('puts a left phosphate to the left of the sugar, which stays at the drop point', async () => {
+      const { newSugar, placeOfNew } = await replaceFirstPreset(true);
 
       expect(placeOf(newSugar)).toEqual([10, 10]);
       expect(placeOfNew('A')).toEqual([10, 13]);
       expect(placeOfNew('P')).toEqual([7, 10]);
     });
 
-    it('re-establishes the outer bond on the new right phosphate', () => {
-      const { dem, second, newMonomer } = replaceFirstPreset(false);
+    it('re-establishes the outer bond on the new right phosphate', async () => {
+      const { dem, second, newMonomer } = await replaceFirstPreset(false);
 
       const newPhosphate = newMonomer('P');
 
@@ -343,8 +343,8 @@ describe('DrawingEntitiesManager reads of helpers, coordinates and the sequence 
       ).toBe(second.node.sugar);
     });
 
-    it('loses the outer bond when the new phosphate is on the left', () => {
-      const { dem, second } = replaceFirstPreset(true);
+    it('loses the outer bond when the new phosphate is on the left', async () => {
+      const { dem, second } = await replaceFirstPreset(true);
 
       expect(dem.polymerBonds.size).toBe(4);
       expect(

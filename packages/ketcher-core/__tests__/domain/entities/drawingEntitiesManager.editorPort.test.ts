@@ -335,8 +335,8 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
   describe('the reinitialize operation after an antisense', () => {
     // The nucleotide is drawn by a real editor, then copied into a manager
     // that reads a fake port.
-    const createSelectedNucleotideManager = (port: EditorPort) => {
-      const { editor } = open(new FlexMode());
+    const createSelectedNucleotideManager = async (port: EditorPort) => {
+      const { editor } = await open(new FlexMode());
       Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0));
       const dem = new DrawingEntitiesManager({ editor: port });
 
@@ -346,10 +346,10 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       return dem;
     };
 
-    it('puts the operation of the port last in the command in sequence mode', () => {
+    it('puts the operation of the port last in the command in sequence mode', async () => {
       const stub: Operation = { execute: vi.fn(), invert: vi.fn() };
       const createReinitializeModeOperation = vi.fn(() => stub);
-      const dem = createSelectedNucleotideManager(
+      const dem = await createSelectedNucleotideManager(
         createFakePort({
           mode: { modeName: 'sequence-layout-mode' },
           createReinitializeModeOperation,
@@ -363,10 +363,10 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       expect(command.operations.length).toBeGreaterThan(1);
     });
 
-    it('does not ask the port for the operation in flex mode', () => {
+    it('does not ask the port for the operation in flex mode', async () => {
       const stub: Operation = { execute: vi.fn(), invert: vi.fn() };
       const createReinitializeModeOperation = vi.fn(() => stub);
-      const dem = createSelectedNucleotideManager(
+      const dem = await createSelectedNucleotideManager(
         createFakePort({
           mode: { modeName: 'flex-layout-mode' },
           createReinitializeModeOperation,
@@ -380,8 +380,8 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       expect(command.operations.length).toBeGreaterThan(0);
     });
 
-    it('returns a ReinitializeModeOperation', () => {
-      const { editor } = open(new SequenceMode());
+    it('returns a ReinitializeModeOperation', async () => {
+      const { editor } = await open(new SequenceMode());
       const port = createEditorPort(editor);
 
       expect(port.createReinitializeModeOperation()).toBeInstanceOf(

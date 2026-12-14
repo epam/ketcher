@@ -22,7 +22,56 @@ import { execa } from 'execa';
  * @property {number} costUsd
  * @property {number} durationMs
  * @property {string[]} models the models that ran, from `modelUsage`
+ * @property {Tokens} tokens what the models read and wrote, from `modelUsage`
  */
+
+/**
+ * The tokens of one run or of several. `input` counts only what the model
+ * read past the prompt cache; `cacheRead` is what it read from the cache, and
+ * `cacheWrite` what it wrote into it. Each count sums every request of the
+ * run, so a run of several turns reads its context once per turn.
+ * @typedef {{ input: number, output: number, cacheRead: number, cacheWrite: number }} Tokens
+ */
+
+/** The tokens of a run that never reached a model. */
+export const NO_TOKENS = Object.freeze({
+  input: 0,
+  output: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+});
+
+/**
+ * The sum of token counts, such as the runs of a round.
+ * @param {Tokens[]} counts
+ * @returns {Tokens}
+ */
+export function sumTokens(counts) {
+  const sum = { ...NO_TOKENS };
+  for (const count of counts) {
+    for (const key of Object.keys(sum)) {
+      sum[key] += count[key];
+    }
+  }
+  return sum;
+}
+
+/**
+ * The tokens of a run, summed over the models of its `modelUsage`. A run can
+ * use more than one model, for example after a fallback. A count the output
+ * does not have is 0.
+ * @param {Record<string, Record<string, number>> | undefined} modelUsage
+ * @returns {Tokens}
+ */
+export function tokenUsage(modelUsage) {
+  const perModel = Object.values(modelUsage ?? {}).map((usage) => ({
+    input: usage.inputTokens ?? 0,
+    output: usage.outputTokens ?? 0,
+    cacheRead: usage.cacheReadInputTokens ?? 0,
+    cacheWrite: usage.cacheCreationInputTokens ?? 0,
+  }));
+  return sumTokens(perModel);
+}
 
 /**
  * A pass that gave no result, with the reason, for the log and the brief.
@@ -197,7 +246,8 @@ function failureReason(exitCode, data) {
 }
 
 /**
- * Reads the output of a finished run.
+ * Reads the output of a finished run. A failed run keeps its cost and its
+ * tokens when the output has them, as a run stopped by its budget does.
  * @param {{ exitCode: number | null, stdout: string, stderr: string, durationMs: number }} run
  * @returns {RunResult}
  */
@@ -207,6 +257,7 @@ export function parseResult({ exitCode, stdout, stderr, durationMs }) {
     costUsd: data?.total_cost_usd ?? 0,
     durationMs: data?.duration_ms ?? durationMs,
     models: Object.keys(data?.modelUsage ?? {}),
+    tokens: tokenUsage(data?.modelUsage),
   };
   const reason = failureReason(exitCode, data);
   if (reason) {
@@ -269,7 +320,14 @@ export async function runModel({
   const durationMs = Date.now() - started;
   const failure = processFailure(child, timeoutMs);
   if (failure) {
-    return { ok: false, error: failure, costUsd: 0, durationMs, models: [] };
+    return {
+      ok: false,
+      error: failure,
+      costUsd: 0,
+      durationMs,
+      models: [],
+      tokens: NO_TOKENS,
+    };
   }
   return parseResult({
     exitCode: child.exitCode,

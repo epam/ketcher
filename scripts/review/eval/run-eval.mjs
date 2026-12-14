@@ -31,7 +31,7 @@ import { AUTH_MODE, MAX_VERIFIED_FINDINGS } from '../config.mjs';
 import { parseDiff } from '../diff.mjs';
 import { runReview } from '../flow.mjs';
 import { createGitHub, githubToken } from '../github.mjs';
-import { runModel } from '../runner.mjs';
+import { runModel, sumTokens } from '../runner.mjs';
 import { FINDINGS_SCHEMA } from '../schemas.mjs';
 import { filterDiff } from '../scope.mjs';
 
@@ -176,6 +176,7 @@ const modelOf = (args) => args[args.indexOf('--model') + 1];
  * @property {string} model
  * @property {boolean} ok
  * @property {number} costUsd
+ * @property {import('../runner.mjs').Tokens} tokens
  * @property {number} durationMs
  * @property {number} startMs
  * @property {number} endMs
@@ -216,6 +217,7 @@ export function recordingRunner({
       model: modelOf(options.args),
       ok: result.ok,
       costUsd: result.costUsd,
+      tokens: result.tokens,
       durationMs: result.durationMs,
       startMs,
       endMs: now(),
@@ -264,6 +266,35 @@ export function evalGitHub(github, entry) {
 const sumCost = (records) =>
   records.reduce((sum, record) => sum + record.costUsd, 0);
 
+/** @param {RunRecord[]} records */
+const recordedTokens = (records) =>
+  sumTokens(records.map((record) => record.tokens));
+
+/**
+ * The tokens of a result, with the ones of its reused finder passes.
+ * Undefined when the source result was saved before runs recorded their
+ * tokens: a total without its finders would read as a cheaper round.
+ * @param {RunRecord[]} records
+ * @param {any} [source] result of the `findersFrom` configuration
+ */
+function resultTokens(records, source) {
+  if (!source) {
+    return {
+      initialFinder: recordedTokens(
+        records.filter((record) => record.phase === 'finders'),
+      ),
+      total: recordedTokens(records),
+    };
+  }
+  const initialFinder = source.tokens?.initialFinder;
+  return (
+    initialFinder && {
+      initialFinder,
+      total: sumTokens([initialFinder, recordedTokens(records)]),
+    }
+  );
+}
+
 /**
  * Wall time from the first start to the last end of the records, 0 for none.
  * @param {RunRecord[]} records
@@ -292,9 +323,9 @@ const resultFinding = (finding) => ({
 });
 
 /**
- * The result of one pull request under one configuration. Cost and time of
- * reused finder passes come from the source result, so every configuration
- * reports what a real round would cost.
+ * The result of one pull request under one configuration. Cost, tokens and
+ * time of reused finder passes come from the source result, so every
+ * configuration reports what a real round would cost.
  * @param {object} options
  * @param {{ pr: number, head: string }} options.entry
  * @param {EvalConfig} options.config
@@ -344,6 +375,7 @@ export function summarize({ entry, config, log, records, wallMs, source }) {
       verifierUsd: own.verifierCostUsd,
       totalUsd: own.finderCostUsd + own.verifierCostUsd + reused.costUsd,
     },
+    tokens: resultTokens(records, source),
     time: {
       initialFinderMs: source
         ? source.time.initialFinderMs

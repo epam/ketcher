@@ -52,6 +52,9 @@ function fakeClock() {
   return () => (now += 10);
 }
 
+/** The tokens of one fake run. */
+const TOKENS = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 };
+
 test('every eval set entry names full commits and unique expected IDs', () => {
   const ids = evalSet.entries.flatMap((entry) =>
     entry.expected.map((item) => item.id),
@@ -112,7 +115,13 @@ test('the recording runner tags phases and hides the parent session', async () =
   const seen = [];
   const run = async ({ env }) => {
     seen.push(env);
-    return { ok: true, costUsd: 0.5, durationMs: 5, models: [] };
+    return {
+      ok: true,
+      costUsd: 0.5,
+      durationMs: 5,
+      models: [],
+      tokens: TOKENS,
+    };
   };
   const recorder = recordingRunner({
     run,
@@ -133,6 +142,7 @@ test('the recording runner tags phases and hides the parent session', async () =
   assert.equal(seen[0].CLAUDECODE, undefined);
   assert.equal(seen[0].PATH, '/bin');
   assert.equal(recorder.records[0].model, 'claude-haiku-5-5');
+  assert.deepEqual(recorder.records[0].tokens, TOKENS);
 });
 
 test('the eval GitHub client reads the reviewed commit and never writes', async () => {
@@ -163,10 +173,13 @@ test('wall time spans the first start to the last end', () => {
   );
 });
 
-test('a result with reused finders adds their cost and time', () => {
+test('a result with reused finders adds their cost, tokens and time', () => {
   const config = CONFIGS.find((c) => c.findersFrom);
   const source = {
     cost: { initialFinderUsd: 1.5 },
+    tokens: {
+      initialFinder: { input: 5, output: 6, cacheRead: 7, cacheWrite: 8 },
+    },
     time: { initialFinderMs: 4000 },
   };
   const records = [
@@ -175,30 +188,40 @@ test('a result with reused finders adds their cost and time', () => {
       phase: 'after',
       ok: true,
       costUsd: 0.25,
+      tokens: TOKENS,
       startMs: 0,
       endMs: 1,
     },
   ];
-  const result = summarize({
+  const round = {
     entry: ENTRY,
     config,
     log: { confirmed: [], findings: [] },
     records,
     wallMs: 1000,
-    source,
-  });
+  };
+  const result = summarize({ ...round, source });
   assert.equal(result.cost.totalUsd, 1.75);
   assert.equal(result.cost.finderUsd, 1.5);
   assert.equal(result.time.totalMs, 5000);
   assert.equal(result.cost.initialFinderUsd, 1.5);
+  assert.deepEqual(result.tokens, {
+    initialFinder: source.tokens.initialFinder,
+    total: { input: 6, output: 8, cacheRead: 10, cacheWrite: 12 },
+  });
   assert.deepEqual(result.runErrors, []);
+
+  // A source saved before tokens were recorded leaves the total unknown.
+  const oldSource = { cost: source.cost, time: source.time };
+  assert.equal(summarize({ ...round, source: oldSource }).tokens, undefined);
 });
 
-test('a result lists each reason a run failed once', () => {
+test('a result lists each reason a run failed once, and counts the tokens of failed runs', () => {
   const failed = {
     role: 'finder',
     phase: 'finders',
     costUsd: 0,
+    tokens: TOKENS,
     startMs: 0,
     endMs: 1,
   };
@@ -215,6 +238,12 @@ test('a result lists each reason a run failed once', () => {
   });
   assert.equal(result.failedRuns, 2);
   assert.deepEqual(result.runErrors, ['run failed (HTTP 429): limit']);
+  assert.deepEqual(result.tokens.total, {
+    input: 3,
+    output: 6,
+    cacheRead: 9,
+    cacheWrite: 12,
+  });
 });
 
 test('a round runs as a dry run on the configured models', async () => {
@@ -251,7 +280,13 @@ test('a round runs as a dry run on the configured models', async () => {
       cost: { initialFinderUsd: 1 },
       time: { initialFinderMs: 100 },
     },
-    run: async () => ({ ok: true, costUsd: 0.1, durationMs: 1, models: [] }),
+    run: async () => ({
+      ok: true,
+      costUsd: 0.1,
+      durationMs: 1,
+      models: [],
+      tokens: TOKENS,
+    }),
     review,
     now: fakeClock(),
   });

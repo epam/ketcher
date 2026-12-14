@@ -17,6 +17,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { sumTokens } from '../runner.mjs';
 import { CONFIGS, resultPath } from './run-eval.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -80,6 +81,7 @@ export function scoreEntry(result, entry, matches = EMPTY_RUN) {
     falsePositives: count('false-positive'),
     unjudged: count('todo'),
     costUsd: result.cost.totalUsd,
+    tokens: result.tokens?.total,
     timeMs: result.time.totalMs,
     failedRuns: result.failedRuns,
     error: Boolean(result.error),
@@ -91,6 +93,24 @@ const sum = (values) => values.reduce((total, value) => total + value, 0);
 
 /** @param {number} part @param {number} whole */
 const ratio = (part, whole) => (whole === 0 ? undefined : part / whole);
+
+/**
+ * The average tokens per pull request, or undefined when a result has none,
+ * because it was saved before runs recorded their tokens.
+ * @param {(import('../runner.mjs').Tokens | undefined)[]} counts
+ */
+function averageTokens(counts) {
+  if (counts.length === 0 || counts.includes(undefined)) {
+    return undefined;
+  }
+  const { input, output, cacheRead, cacheWrite } = sumTokens(counts);
+  return {
+    input: input / counts.length,
+    output: output / counts.length,
+    cacheRead: cacheRead / counts.length,
+    cacheWrite: cacheWrite / counts.length,
+  };
+}
 
 /**
  * The row of one configuration: the scores of its pull requests added up.
@@ -117,6 +137,7 @@ export function configRow(config, scores) {
       confirmed - total('unjudged'),
     ),
     costPerPrUsd: ratio(total('costUsd'), scores.length),
+    tokensPerPr: averageTokens(scores.map((score) => score.tokens)),
     timePerPrMs: ratio(total('timeMs'), scores.length),
     failedRuns: total('failedRuns'),
     errors: total('error'),
@@ -126,6 +147,22 @@ export function configRow(config, scores) {
 /** @param {number | undefined} value */
 const percent = (value) =>
   value === undefined ? 'n/a' : `${Math.round(value * 100)}%`;
+
+const compactNumber = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+/**
+ * The counts in the order the column header names them.
+ * @param {import('../runner.mjs').Tokens | undefined} tokens
+ */
+const tokensCell = (tokens) =>
+  tokens
+    ? [tokens.input, tokens.output, tokens.cacheRead, tokens.cacheWrite]
+        .map((count) => compactNumber.format(count))
+        .join(' / ')
+    : 'n/a';
 
 /**
  * The rows as a Markdown table.
@@ -143,6 +180,7 @@ export function renderTable(rows) {
     'Unjudged',
     'Precision',
     'Cost / PR',
+    'Tokens / PR (input / output / cache read / cache write)',
     'Time / PR',
     'Failed runs',
   ];
@@ -160,6 +198,7 @@ export function renderTable(rows) {
       row.costPerPrUsd === undefined
         ? 'n/a'
         : `$${row.costPerPrUsd.toFixed(2)}`,
+      tokensCell(row.tokensPerPr),
       row.timePerPrMs === undefined
         ? 'n/a'
         : `${Math.round(row.timePerPrMs / 1000)} s`,

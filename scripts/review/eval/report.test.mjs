@@ -30,9 +30,10 @@ const finding = (fingerprint, location) => ({
 });
 
 /** A result file with the given confirmed findings. */
-const result = (confirmed, { costUsd = 1, timeMs = 2000 } = {}) => ({
+const result = (confirmed, { costUsd = 1, timeMs = 2000, tokens } = {}) => ({
   confirmed,
   cost: { totalUsd: costUsd },
+  ...(tokens && { tokens: { total: tokens } }),
   time: { totalMs: timeMs },
   failedRuns: 0,
 });
@@ -153,6 +154,28 @@ test('a configuration row adds up its pull requests', () => {
   const table = renderTable([row]);
   assert.match(table, /\| `cfg` \| 2 \| 50% \(1\/2\) \|/);
   assert.match(table, /\$1\.50/);
+});
+
+test('a row shows the average tokens per pull request, each count on its own', () => {
+  const score = (tokens) => scoreEntry(result([], { tokens }), CLEAN);
+  const first = { input: 100, output: 3000, cacheRead: 2e6, cacheWrite: 5e4 };
+  const second = { input: 300, output: 5000, cacheRead: 1e6, cacheWrite: 7e4 };
+
+  const row = configRow('cfg', [score(first), score(second)]);
+  assert.deepEqual(row.tokensPerPr, {
+    input: 200,
+    output: 4000,
+    cacheRead: 1.5e6,
+    cacheWrite: 6e4,
+  });
+  const table = renderTable([row]);
+  assert.ok(table.includes('| Cost / PR | Tokens / PR (input / output'));
+  assert.ok(table.includes('| $1.00 | 200 / 4K / 1.5M / 60K | 2 s |'));
+
+  // A result saved before tokens were recorded leaves the average unknown.
+  const mixed = configRow('cfg', [score(first), score(undefined)]);
+  assert.equal(mixed.tokensPerPr, undefined);
+  assert.ok(renderTable([mixed]).includes('| $1.00 | n/a | 2 s |'));
 });
 
 test('a row without judged findings has no precision', () => {

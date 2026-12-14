@@ -27,6 +27,7 @@ import { readRolePrompt, runFinderPasses } from './passes.mjs';
 import { prType } from './pr-type.mjs';
 import { redact, secretValues } from './redact.mjs';
 import { rulesText, selectRules } from './rules.mjs';
+import { sumTokens } from './runner.mjs';
 import { DEEPENING_LENSES } from './schemas.mjs';
 import { filterDiff, reviewRange } from './scope.mjs';
 import { latestState, nextRound } from './state.mjs';
@@ -39,6 +40,7 @@ import { runLinkedIssue, runVerification } from './verify.mjs';
 /** @typedef {import('./passes.mjs').ReviewContext} ReviewContext */
 /** @typedef {import('./passes.mjs').RunSettings} RunSettings */
 /** @typedef {import('./runner.mjs').FailedPass} FailedPass */
+/** @typedef {import('./runner.mjs').Tokens} Tokens */
 /** @typedef {import('./github.mjs').PullRequest} PullRequest */
 /** @typedef {ReturnType<import('./github.mjs').createGitHub>} GitHub */
 
@@ -93,6 +95,9 @@ const unique = (items) => [...new Set(items)];
 
 /** @param {{ costUsd: number }[]} runs */
 const totalCost = (runs) => runs.reduce((sum, run) => sum + run.costUsd, 0);
+
+/** @param {{ tokens: Tokens }[]} runs */
+const totalTokens = (runs) => sumTokens(runs.map((run) => run.tokens));
 
 /**
  * The fingerprints of the findings, with the ones merged into them, so a
@@ -342,7 +347,8 @@ async function runModels(
 /** @typedef {Awaited<ReturnType<typeof runModels>>} ModelResults */
 
 /**
- * Every model run of the round, for the cost and the models that ran.
+ * Every model run of the round, for the cost, the tokens and the models
+ * that ran.
  * @param {ModelResults} results
  */
 function allRuns({ finders, duplicates, verification, deepening, linked }) {
@@ -608,6 +614,7 @@ function roundLog(input, results, models) {
     failed: failedPasses(results),
     ranModels: ranModels(runs, models),
     costUsd: totalCost(runs),
+    tokens: totalTokens(runs),
   };
 }
 

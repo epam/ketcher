@@ -6,6 +6,7 @@ import { Pile } from 'domain/entities/pile';
 import { RxnArrow as MicromoleculesRxnArrow } from 'domain/entities/rxnArrow';
 import { MultitailArrow as MicromoleculesMultitailArrow } from 'domain/entities/multitailArrow';
 import { RxnPlus as MicromoleculesRxnPlus } from 'domain/entities/rxnPlus';
+import { SimpleObject as MicromoleculesSimpleObject } from 'domain/entities/simpleObject';
 import { SGroup } from 'domain/entities/sgroup';
 import { Fragment } from 'domain/entities/fragment';
 import { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
@@ -20,6 +21,7 @@ import {
   ReRxnArrow,
   ReRxnPlus,
   ReSGroup,
+  ReSimpleObject,
 } from 'application/render/restruct';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
@@ -391,6 +393,22 @@ export class MacromoleculesConverter {
       const rxnPlusId = struct.rxnPluses.add(micromoleculeRxnPlus);
 
       reStruct?.rxnPluses.set(rxnPlusId, new ReRxnPlus(micromoleculeRxnPlus));
+    });
+
+    drawingEntitiesManager.simpleObjects.forEach((simpleObject) => {
+      const micromoleculeSimpleObject = new MicromoleculesSimpleObject({
+        mode: simpleObject.mode,
+        pos: simpleObject.pos,
+        initiallySelected: simpleObject.initiallySelected,
+      });
+      const simpleObjectId = struct.simpleObjects.add(
+        micromoleculeSimpleObject,
+      );
+
+      reStruct?.simpleObjects.set(
+        simpleObjectId,
+        new ReSimpleObject(micromoleculeSimpleObject),
+      );
     });
 
     struct.findConnectedComponents();
@@ -942,6 +960,16 @@ export class MacromoleculesConverter {
       );
 
       command.merge(rxnPlusAddCommand);
+    });
+
+    struct.simpleObjects.forEach((simpleObject) => {
+      command.merge(
+        drawingEntitiesManager.addSimpleObject(
+          simpleObject.mode,
+          [simpleObject.pos[0], simpleObject.pos[1]],
+          simpleObject.initiallySelected,
+        ),
+      );
     });
 
     // R-group definitions: one macro overlay per R-group number, spanning

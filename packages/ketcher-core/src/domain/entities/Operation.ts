@@ -7,6 +7,7 @@ import type { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
 import type { RxnArrow } from 'domain/entities/CoreRxnArrow';
 import type { MultitailArrow } from 'domain/entities/CoreMultitailArrow';
 import type { RxnPlus } from 'domain/entities/CoreRxnPlus';
+import type { SimpleObject } from 'domain/entities/CoreSimpleObject';
 import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import type { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
 import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
@@ -21,6 +22,7 @@ export interface Operation {
   rxnArrow?: RxnArrow;
   multitailArrow?: MultitailArrow;
   rxnPlus?: RxnPlus;
+  simpleObject?: SimpleObject;
   sgroupDrawingEntity?: SGroupDrawingEntity;
   rgroupDrawingEntity?: RGroupDrawingEntity;
   rgroupAttachmentPointDrawingEntity?: RGroupAttachmentPointDrawingEntity;

@@ -17,6 +17,10 @@ three packages and corrects happy-dom where tests depend on it: it removes happy
 so stubs on `SVGElement.prototype.getBBox` apply, and makes `MutationObserver`'s `attributeFilter`
 case-sensitive.
 
+Core limits Vitest to four workers: higher parallelism can make lazy monomer-library
+imports exceed the per-test timeout during broad unit or pre-push related-test runs.
+Per-file isolation and the default test timeout remain unchanged.
+
 - **ketcher-core**: `packages/ketcher-core/__tests__/` and
   `packages/ketcher-core/src/**/__tests__/` (the former Jest `testMatch` also required
   `*.spec`/`*.test` filenames with `.ts` or `.js` extensions)

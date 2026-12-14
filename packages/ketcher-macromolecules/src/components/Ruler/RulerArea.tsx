@@ -142,11 +142,11 @@ export const RulerArea = () => {
   );
 
   const previewValue = useMemo(() => {
-    return !isDragging
-      ? lineLengthValue
-      : calculateLineLength(
+    return isDragging
+      ? calculateLineLength(
           getDragPosition(transform, translateValue, dragDelta),
-        );
+        )
+      : lineLengthValue;
   }, [
     isDragging,
     lineLengthValue,

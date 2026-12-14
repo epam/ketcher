@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import {
   type CoreEditor,
   type IKetMonomerGroupTemplate,
@@ -24,6 +25,36 @@ export const DELETE_CONFIRMATION = {
       'Deleting the monomer will not delete the instances of the monomer present on canvas, but will delete all library presets it participates in. Do you wish to proceed?',
   },
 };
+
+const getRevertConfirmationMessages = (t: TFunction) => ({
+  onCanvas: {
+    title: t('contextMenu.monomerLibrary.revertOnCanvasTitle'),
+    confirmationText: t('contextMenu.monomerLibrary.revertOnCanvasMessage'),
+  },
+  inPreset: {
+    title: t('contextMenu.monomerLibrary.revertInPresetTitle'),
+    confirmationText: t('contextMenu.monomerLibrary.revertInPresetMessage'),
+  },
+  onCanvasAndInPreset: {
+    title: t('contextMenu.monomerLibrary.revertOnCanvasAndInPresetTitle'),
+    confirmationText: t(
+      'contextMenu.monomerLibrary.revertOnCanvasAndInPresetMessage',
+    ),
+  },
+});
+
+/**
+Shown instead of any `getRevertConfirmationMessages` variant when the bundled
+default version of the monomer lacks an attachment point a referencing preset
+requires — reverting is blocked outright rather than merely warned about,
+regardless of canvas presence (issue #8926 §6.1.2.3/§6.1.2.4).
+*/
+export const getRevertBlockedByPresetError = (t: TFunction) => ({
+  errorTitle: t('contextMenu.monomerLibrary.revertBlockedByPresetErrorTitle'),
+  errorMessage: t(
+    'contextMenu.monomerLibrary.revertBlockedByPresetErrorMessage',
+  ),
+});
 
 /**
 Removes the monomer from the library together with every preset that
@@ -72,11 +103,11 @@ export const getReferencingCustomPresets = (
   );
   return customPresets.filter((preset) =>
     [preset.sugar, preset.base, preset.phosphate].some((component) => {
-      return !component
-        ? false
-        : setMonomerTemplatePrefix(
+      return component
+        ? setMonomerTemplatePrefix(
             component.props.id || getMonomerUniqueKey(component),
-          ) === ref;
+          ) === ref
+        : false;
     }),
   );
 };
@@ -90,5 +121,25 @@ export const getDeleteConfirmation = (
   }
   if (isOnCanvas) return DELETE_CONFIRMATION.onCanvas;
   if (hasReferencingPresets) return DELETE_CONFIRMATION.inPreset;
+  return;
+};
+
+/**
+`hasSatisfiablePresets` must already exclude the incompatible case (the
+caller checks `Editor.canDefaultMonomerSatisfyPresets` first and shows
+`getRevertBlockedByPresetError` instead of calling this when it fails) —
+this only chooses among the three confirmations, or no modal at all.
+*/
+export const getRevertConfirmation = (
+  isOnCanvas: boolean,
+  hasSatisfiablePresets: boolean,
+  t: TFunction,
+) => {
+  const revertConfirmation = getRevertConfirmationMessages(t);
+  if (isOnCanvas && hasSatisfiablePresets) {
+    return revertConfirmation.onCanvasAndInPreset;
+  }
+  if (isOnCanvas) return revertConfirmation.onCanvas;
+  if (hasSatisfiablePresets) return revertConfirmation.inPreset;
   return;
 };

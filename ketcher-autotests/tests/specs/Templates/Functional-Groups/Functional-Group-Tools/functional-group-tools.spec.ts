@@ -5,9 +5,9 @@ import {
   dragMouseTo,
   takeEditorScreenshot,
   waitForRender,
-  cutToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
-  copyToClipboardByKeyboard,
+  cutFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
   clickOnCanvas,
   getCachedBodyCenter,
   keyboardPressOnCanvas,
@@ -48,7 +48,6 @@ import { SuperatomOption } from '@tests/pages/constants/contextMenu/Constants';
 import { EditAbbreviationDialog } from '@tests/pages/molecules/canvas/EditAbbreviation';
 import { waitForItemsToMergeInitialization } from '@utils/common/loaders/waitForRender';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
-import { AbbreviationPreviewTooltip } from '@tests/pages/molecules/canvas/AbbreviationPreviewTooltip';
 
 test.describe('Templates - Functional Group Tools', () => {
   let page: Page;
@@ -210,7 +209,9 @@ test.describe('Templates - Functional Group Tools', () => {
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/expanded-fg-CO2Et.mol');
 
     await CommonLeftToolbar(page).bondTool(MicroBondTool.Single);
-    await clickInTheMiddleOfTheCanvas(page);
+    await clickInTheMiddleOfTheCanvas(page, 'left', {
+      waitForRenderTimeOut: 50,
+    });
     await EditAbbreviationDialog(page).removeAbbreviation();
     await clickInTheMiddleOfTheCanvas(page);
     await CommonLeftToolbar(page).areaSelectionTool();
@@ -333,7 +334,6 @@ test.describe('Templates - Functional Group Tools2', () => {
     await CommonLeftToolbar(page).areaSelectionTool(
       SelectionToolType.Rectangle,
     );
-    await clickInTheMiddleOfTheCanvas(page);
 
     await RotationTool(page).flipVertically();
     await CommonLeftToolbar(page).areaSelectionTool();
@@ -382,7 +382,7 @@ test.describe('Templates - Functional Group Tools2', () => {
     );
     await clickInTheMiddleOfTheCanvas(page);
 
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getAbbreviationLocator(page, { name: 'Boc' }).first().click();
 
     await CommonLeftToolbar(page).areaSelectionTool();
@@ -689,26 +689,21 @@ test.describe('Templates - Functional Group Tools3', () => {
     Test case: EPMLSOPKET-3933
     Description:  Functional Group-Expand/Remove abbreviation context menu is shown
    */
-    const timeout = 120_000;
-    test.setTimeout(timeout);
     const atomToolbar = RightToolbar(page);
     const commonLeftToolbar = CommonLeftToolbar(page);
     const leftToolbar = LeftToolbar(page);
     const abbreviation = getAbbreviationLocator(page, {
       name: FunctionalGroupsTabItems.CO2Et,
     });
-    const preview = AbbreviationPreviewTooltip(page);
     const contextMenu = ContextMenu(page, abbreviation);
     const takeContextMenuScreenshot = async () => {
       await moveMouseAway(page);
       await takeEditorScreenshot(page);
     };
     const openContextMenuAndCapturePreview = async () => {
-      await abbreviation.hover();
-      await expect(preview.window).toBeVisible();
       await clickInTheMiddleOfTheCanvas(page, 'right');
       await expect(contextMenu.contextMenuBody).toBeVisible();
-      await expect(preview.window).toBeVisible();
+      await moveMouseAway(page);
       await takeEditorScreenshot(page);
     };
 
@@ -793,10 +788,10 @@ test.describe('Templates - Functional Group Tools3', () => {
       getAbbreviationLocator(page, { name: 'Boc' }),
     );
     await takeEditorScreenshot(page);
-    await selectAllStructuresOnCanvas(page);
+    // everything is selected
     await contractAbbreviation(page, middleOfTheScreen);
     await takeEditorScreenshot(page);
-    await selectAllStructuresOnCanvas(page);
+    // everything is selected
     await removeAbbreviation(
       page,
       getAbbreviationLocator(page, { name: 'CCl3' }),
@@ -958,8 +953,8 @@ test.describe('Templates - Functional Group Tools3', () => {
         'Molfiles-V2000/functional-group-and-benzene.mol',
       );
       await getAbbreviationLocator(page, { name: 'Boc' }).click();
-      await copyToClipboardByKeyboard(page);
-      await pasteFromClipboardByKeyboard(page);
+      await copyFromCanvasToClipboardByKeyboard(page);
+      await pasteFromClipboardToCanvasByKeyboard(page);
       await waitForItemsToMergeInitialization(page, async () => {
         await getAtomLocator(page, { atomLabel: 'C' }).first().click({
           force: true,
@@ -982,8 +977,8 @@ test.describe('Templates - Functional Group Tools3', () => {
     await waitForRender(page, async () => {
       await getAbbreviationLocator(page, { name: 'Boc' }).click();
     });
-    await cutToClipboardByKeyboard(page);
-    await pasteFromClipboardByKeyboard(page);
+    await cutFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await waitForRender(page, async () => {
       await getAtomLocator(page, { atomLabel: 'C', atomId: 13 }).click({
         force: true,

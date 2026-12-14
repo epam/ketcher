@@ -118,6 +118,15 @@ describe('macromolecule monomer creation menu', () => {
     expect(state.canCreate).toBe(false);
   });
 
+  it('does not read all monomers when no monomer is selected', () => {
+    const allMonomers = vi.spyOn(manager, 'monomersArray', 'get');
+
+    expect(getMonomerCreationMenuState(manager, []).matchingMonomers).toEqual(
+      [],
+    );
+    expect(allMonomers).not.toHaveBeenCalled();
+  });
+
   it('limits Edit All to a homogeneous multi-selection', () => {
     const monomers = [createMonomer(), createMonomer(), createMonomer()];
     monomers.forEach((monomer, id) => manager.monomers.set(id, monomer));

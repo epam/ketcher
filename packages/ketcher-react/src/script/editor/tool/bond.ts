@@ -229,9 +229,9 @@ class BondTool implements Tool {
       return true;
     }
     if (this.dragCtx) {
-      return !this.isDragStartThresholdReached(event, this.dragCtx)
-        ? true
-        : this.handleDragMove(event);
+      return this.isDragStartThresholdReached(event, this.dragCtx)
+        ? this.handleDragMove(event)
+        : true;
     }
     this.editor.hover(
       this.editor.findItem(event, ['atoms', 'bonds', 'functionalGroups']),

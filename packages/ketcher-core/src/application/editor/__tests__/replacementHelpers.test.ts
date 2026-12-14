@@ -139,6 +139,17 @@ function makePreset(
   };
 }
 
+const makeLibraryPreset = (
+  opts: Partial<
+    Pick<IRnaPreset, 'base' | 'phosphate' | 'phosphatePosition'>
+  > = {},
+): Pick<IRnaPreset, 'base' | 'phosphate' | 'phosphatePosition'> => ({
+  base: makeMonomerItem('A') as unknown as IRnaPreset['base'],
+  phosphate: makeMonomerItem('P') as unknown as IRnaPreset['phosphate'],
+  phosphatePosition: 'right',
+  ...opts,
+});
+
 // ---------------------------------------------------------------------------
 // hasSamePresetGeometry
 // ---------------------------------------------------------------------------
@@ -488,14 +499,7 @@ describe('getPresetPhosphateFromSugar', () => {
 // ---------------------------------------------------------------------------
 
 describe('getPresetSugarForMonomer', () => {
-  const preset = (
-    opts: Partial<IRnaPreset> = {},
-  ): Pick<IRnaPreset, 'base' | 'phosphate' | 'phosphatePosition'> => ({
-    base: makeMonomerItem('A') as unknown as IRnaPreset['base'],
-    phosphate: makeMonomerItem('P') as unknown as IRnaPreset['phosphate'],
-    phosphatePosition: 'right',
-    ...opts,
-  });
+  const preset = makeLibraryPreset;
 
   it('returns the sugar itself when hovering a sugar (no base required)', () => {
     const sugar = makeSugar();
@@ -542,16 +546,7 @@ describe('getPresetSugarForMonomer', () => {
 // ---------------------------------------------------------------------------
 
 describe('getMatchingPresetComponents', () => {
-  const libPreset = (
-    opts: Partial<
-      Pick<IRnaPreset, 'base' | 'phosphate' | 'phosphatePosition'>
-    > = {},
-  ): Pick<IRnaPreset, 'base' | 'phosphate' | 'phosphatePosition'> => ({
-    base: makeMonomerItem('A') as unknown as IRnaPreset['base'],
-    phosphate: makeMonomerItem('P') as unknown as IRnaPreset['phosphate'],
-    phosphatePosition: 'right',
-    ...opts,
-  });
+  const libPreset = makeLibraryPreset;
 
   it('matches a full standard preset (sugar+base+phosphate on the right)', () => {
     const sugar = makeSugar();

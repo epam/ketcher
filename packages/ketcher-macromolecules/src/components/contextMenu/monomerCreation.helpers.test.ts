@@ -118,6 +118,15 @@ describe('macromolecule monomer creation menu', () => {
     expect(state.canCreate).toBe(false);
   });
 
+  it('does not read all monomers when no monomer is selected', () => {
+    const allMonomers = vi.spyOn(manager, 'monomersArray', 'get');
+
+    expect(getMonomerCreationMenuState(manager, []).matchingMonomers).toEqual(
+      [],
+    );
+    expect(allMonomers).not.toHaveBeenCalled();
+  });
+
   it('limits Edit All to a homogeneous multi-selection', () => {
     const monomers = [createMonomer(), createMonomer(), createMonomer()];
     monomers.forEach((monomer, id) => manager.monomers.set(id, monomer));
@@ -163,7 +172,7 @@ describe('macromolecule monomer creation menu', () => {
 
   it('restores hover state without changing the selection', () => {
     const monomer = createMonomer();
-    const redrawHover = jest.fn();
+    const redrawHover = vi.fn();
     monomer.renderer = { redrawHover } as unknown as BaseMonomer['renderer'];
     const clear = highlightMonomers([monomer]);
     expect(monomer.hovered).toBe(true);
@@ -177,8 +186,8 @@ describe('macromolecule monomer creation menu', () => {
 
   it('highlights sequence symbols using their background renderer', () => {
     const monomer = createMonomer();
-    const drawBackgroundElementHover = jest.fn();
-    const removeBackgroundElementHover = jest.fn();
+    const drawBackgroundElementHover = vi.fn();
+    const removeBackgroundElementHover = vi.fn();
     monomer.renderer = Object.assign(
       Object.create(BaseSequenceItemRenderer.prototype),
       { drawBackgroundElementHover, removeBackgroundElementHover },

@@ -8,6 +8,8 @@ import type { RxnArrow } from 'domain/entities/CoreRxnArrow';
 import type { MultitailArrow } from 'domain/entities/CoreMultitailArrow';
 import type { RxnPlus } from 'domain/entities/CoreRxnPlus';
 import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
+import type { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
+import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
 
 export interface Operation {
   priority?: number;
@@ -20,6 +22,8 @@ export interface Operation {
   multitailArrow?: MultitailArrow;
   rxnPlus?: RxnPlus;
   sgroupDrawingEntity?: SGroupDrawingEntity;
+  rgroupDrawingEntity?: RGroupDrawingEntity;
+  rgroupAttachmentPointDrawingEntity?: RGroupAttachmentPointDrawingEntity;
   execute(renderersManager: RenderersManager): void;
   invert(renderersManager: RenderersManager): void;
   executeAfterAllOperations?(renderersManager: RenderersManager): void;

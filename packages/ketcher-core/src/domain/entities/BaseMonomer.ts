@@ -74,7 +74,7 @@ export abstract class BaseMonomer extends DrawingEntity {
     for (let i = 1; i <= maxAttachmentPointNumber; i++) {
       const attachmentPointLabel = getAttachmentPointLabel(i);
 
-      if (attachmentPointLabel in this.attachmentPointsToBonds) {
+      if (Object.hasOwn(this.attachmentPointsToBonds, attachmentPointLabel)) {
         attachmentPointList.push(attachmentPointLabel);
       }
     }
@@ -126,7 +126,7 @@ export abstract class BaseMonomer extends DrawingEntity {
     bond: MonomerBond,
   ): AttachmentPointName | undefined {
     if (bond instanceof HydrogenBond) {
-      return this.hydrogenBonds.some((hydrogenBond) => hydrogenBond === bond)
+      return this.hydrogenBonds.includes(bond)
         ? AttachmentPointName.HYDROGEN
         : undefined;
     }
@@ -189,19 +189,15 @@ export abstract class BaseMonomer extends DrawingEntity {
   }
 
   public get R1AttachmentPoint(): AttachmentPointName | undefined {
-    if (this.attachmentPointsToBonds.R1 === null) {
-      return AttachmentPointName.R1;
-    }
-
-    return undefined;
+    return this.attachmentPointsToBonds.R1 === null
+      ? AttachmentPointName.R1
+      : undefined;
   }
 
   public get R2AttachmentPoint(): AttachmentPointName | undefined {
-    if (this.attachmentPointsToBonds.R2 === null) {
-      return AttachmentPointName.R2;
-    }
-
-    return undefined;
+    return this.attachmentPointsToBonds.R2 === null
+      ? AttachmentPointName.R2
+      : undefined;
   }
 
   public get hasFreeAttachmentPoint() {
@@ -226,12 +222,12 @@ export abstract class BaseMonomer extends DrawingEntity {
       attachmentPointName: AttachmentPointName,
     ) => void,
   ) {
-    for (const attachmentPointName in this.attachmentPointsToBonds) {
-      if (this.attachmentPointsToBonds[attachmentPointName]) {
-        callback(
-          this.attachmentPointsToBonds[attachmentPointName],
-          attachmentPointName as AttachmentPointName,
-        );
+    for (const attachmentPointName of Object.keys(
+      this.attachmentPointsToBonds,
+    )) {
+      const bond = this.attachmentPointsToBonds[attachmentPointName];
+      if (bond) {
+        callback(bond, attachmentPointName as AttachmentPointName);
       }
     }
 
@@ -319,8 +315,8 @@ export abstract class BaseMonomer extends DrawingEntity {
 
   public get hasBonds() {
     let hasBonds = false;
-    for (const bondName in this.attachmentPointsToBonds) {
-      if (this.attachmentPointsToBonds[bondName]) {
+    for (const bond of Object.values(this.attachmentPointsToBonds)) {
+      if (bond) {
         hasBonds = true;
       }
     }
@@ -363,10 +359,9 @@ export abstract class BaseMonomer extends DrawingEntity {
   }
 
   public get availableAttachmentPointForBondEnd() {
-    if (this.chosenSecondAttachmentPointForBond) {
-      return this.chosenSecondAttachmentPointForBond;
-    }
-    return this.firstFreeAttachmentPoint;
+    return this.chosenSecondAttachmentPointForBond
+      ? this.chosenSecondAttachmentPointForBond
+      : this.firstFreeAttachmentPoint;
   }
 
   public hasAttachmentPoint(attachmentPointName: AttachmentPointName) {
@@ -526,11 +521,9 @@ export abstract class BaseMonomer extends DrawingEntity {
       .filter((_, sgroup) => sgroup.isSuperatomWithoutLabel)
       ?.get(0);
 
-    if (!superatomWithoutLabel) {
-      return [];
-    }
-
-    return superatomWithoutLabel.getAttachmentPoints();
+    return superatomWithoutLabel
+      ? superatomWithoutLabel.getAttachmentPoints()
+      : [];
   }
 
   public getAttachmentPointDictFromAtoms(): AttachmentPointsToBonds {
@@ -633,10 +626,15 @@ export abstract class BaseMonomer extends DrawingEntity {
     const oldAttachmentPointsToBonds = this.attachmentPointsToBonds;
 
     this.attachmentPointsToBonds = this.getAttachmentPointDict();
-    for (const attachmentPointName in this.attachmentPointsToBonds) {
-      if (oldAttachmentPointsToBonds[attachmentPointName]) {
-        this.attachmentPointsToBonds[attachmentPointName] =
-          oldAttachmentPointsToBonds[attachmentPointName];
+    for (const attachmentPointName of Object.keys(
+      this.attachmentPointsToBonds,
+    )) {
+      const bond = oldAttachmentPointsToBonds[attachmentPointName];
+      if (
+        Object.hasOwn(oldAttachmentPointsToBonds, attachmentPointName) &&
+        bond
+      ) {
+        this.attachmentPointsToBonds[attachmentPointName] = bond;
       }
     }
 

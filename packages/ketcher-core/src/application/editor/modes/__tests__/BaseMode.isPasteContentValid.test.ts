@@ -1,31 +1,32 @@
+import { type Mock } from 'vitest';
 import { BaseMode } from 'application/editor/modes/BaseMode';
 import { Command } from 'domain/entities/Command';
 import { Vec2 } from 'domain/entities';
 import { provideEditorInstance } from '../../editorSingleton';
 
-jest.mock('../../editorSingleton', () => ({
-  provideEditorInstance: jest.fn(),
+vi.mock('../../editorSingleton', () => ({
+  provideEditorInstance: vi.fn(),
 }));
 
-jest.mock('application/ketcherProvider', () => ({
-  ketcherProvider: { getKetcher: jest.fn() },
+vi.mock('application/ketcherProvider', () => ({
+  ketcherProvider: { getKetcher: vi.fn() },
 }));
 
-jest.mock('application/formatters/identifyStructFormat', () => ({
-  identifyStructFormat: jest.fn(() => 'ket'),
+vi.mock('application/formatters/identifyStructFormat', () => ({
+  identifyStructFormat: vi.fn(() => 'ket'),
 }));
 
 const drawingEntitiesManager = { monomers: new Map() };
 
-jest.mock('domain/serializers/ket/ketSerializer', () => ({
-  KetSerializer: jest.fn().mockImplementation(() => ({
-    deserializeToDrawingEntities: jest.fn(() => ({ drawingEntitiesManager })),
-  })),
+vi.mock('domain/serializers/ket/ketSerializer', () => ({
+  KetSerializer: class {
+    deserializeToDrawingEntities = vi.fn(() => ({ drawingEntitiesManager }));
+  },
 }));
 
 class TestMode extends BaseMode {
-  isPasteAllowedByMode = jest.fn(() => true);
-  canPasteInMode = jest.fn(() => true);
+  isPasteAllowedByMode = vi.fn(() => true);
+  canPasteInMode = vi.fn(() => true);
 
   constructor() {
     super('sequence-layout-mode');
@@ -50,8 +51,8 @@ class TestMode extends BaseMode {
 
 describe('BaseMode.isPasteContentValid', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    (provideEditorInstance as jest.Mock).mockReturnValue({
+    vi.clearAllMocks();
+    (provideEditorInstance as Mock).mockReturnValue({
       ketcherId: 'ketcher-id',
     });
   });

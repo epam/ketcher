@@ -599,6 +599,10 @@ export function sGroupAttributeAction(id, attributes) {
   return action;
 }
 
+function isHydrogenBondType(bondType?: number) {
+  return bondType === Bond.PATTERN.TYPE.HYDROGEN;
+}
+
 export function fromSgroupDeletion(
   restruct: Restruct,
   id,
@@ -620,21 +624,18 @@ export function fromSgroupDeletion(
       if (atomsSet.has(aid)) {
         return;
       }
-      const isHydrogenBond =
-        struct.bonds.get(bid)?.type === Bond.PATTERN.TYPE.HYDROGEN;
-      if (!isMonomerGrouping || !isHydrogenBond) {
+      const bondType = struct.bonds.get(bid)?.type;
+      if (!isMonomerGrouping || !isHydrogenBondType(bondType)) {
         outsideConnections.push([atomId, aid] as const);
       }
     });
   });
 
-  // If both endpoint monomers are removed in the same batch, the bond may be
-  // targeted twice; the second BondDelete is a no-op.
   const hydrogenBondsToDelete: number[] = [];
   struct.bonds.forEach((bond, bondId) => {
     if (
       isMonomerGrouping &&
-      bond.type === Bond.PATTERN.TYPE.HYDROGEN &&
+      isHydrogenBondType(bond.type) &&
       (atomsSet.has(bond.begin) || atomsSet.has(bond.end))
     ) {
       hydrogenBondsToDelete.push(bondId);
@@ -732,7 +733,7 @@ export function fromSgroupDeletion(
           beginSuperatomAttachmentPointNumber,
           endSuperatomAttachmentPointNumber,
         }: BondAttributes) => {
-          if (bondType === Bond.PATTERN.TYPE.HYDROGEN) return false;
+          if (isHydrogenBondType(bondType)) return false;
           const isAttached =
             bondBegin === attachmentAtomId || bondEnd === attachmentAtomId;
           if (!isAttached) return false;

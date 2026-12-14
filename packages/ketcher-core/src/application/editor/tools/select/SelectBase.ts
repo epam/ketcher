@@ -42,10 +42,11 @@ import { getStructureBbox } from 'domain/entities/structureBbox';
 import { RotationView } from 'application/render/renderers/TransientView/RotationView';
 import { Atom } from 'domain/entities/CoreAtom';
 import { SimpleObjectRenderer } from 'application/render/renderers/SimpleObjectRenderer';
+import { ImageRenderer } from 'application/render/renderers/ImageRenderer';
 import type {
-  SimpleObject,
-  SimpleObjectHandle,
-} from 'domain/entities/CoreSimpleObject';
+  ResizableEntity,
+  ResizeHandle,
+} from 'domain/entities/ResizableEntity';
 
 type EmptySnapResult = {
   snapPosition: null;
@@ -96,8 +97,8 @@ abstract class SelectBase implements BaseTool {
     | 'rotating-center'
     | 'resizing' = 'standby';
   private resizeContext?: {
-    simpleObject: SimpleObject;
-    handle: SimpleObjectHandle;
+    entity: ResizableEntity;
+    handle: ResizeHandle;
     startPosition: [Vec2, Vec2];
   };
   /**
@@ -196,11 +197,10 @@ abstract class SelectBase implements BaseTool {
 
       const handle = (event.target as Element).getAttribute?.('data-handle');
 
-      if (handle && renderer instanceof SimpleObjectRenderer) {
-        this.startSimpleObjectResize(
-          renderer.simpleObject,
-          handle as SimpleObjectHandle,
-        );
+      const resizableEntity = this.getResizableEntity(renderer);
+
+      if (handle && resizableEntity) {
+        this.startResize(resizableEntity, handle as ResizeHandle);
         return;
       }
 
@@ -1110,40 +1110,48 @@ abstract class SelectBase implements BaseTool {
     );
   }
 
-  private startSimpleObjectResize(
-    simpleObject: SimpleObject,
-    handle: SimpleObjectHandle,
-  ) {
+  private getResizableEntity(
+    renderer: BaseRenderer,
+  ): ResizableEntity | undefined {
+    if (renderer instanceof SimpleObjectRenderer) {
+      return renderer.simpleObject;
+    }
+
+    if (renderer instanceof ImageRenderer) {
+      return renderer.image;
+    }
+
+    return undefined;
+  }
+
+  private startResize(entity: ResizableEntity, handle: ResizeHandle) {
     this.mode = 'resizing';
     this.resizeContext = {
-      simpleObject,
+      entity,
       handle,
-      startPosition: [
-        new Vec2(simpleObject.pos[0]),
-        new Vec2(simpleObject.pos[1]),
-      ],
+      startPosition: [new Vec2(entity.pos[0]), new Vec2(entity.pos[1])],
     };
   }
 
-  private resizeSimpleObject() {
+  private resize() {
     if (!this.resizeContext) {
       return;
     }
 
-    const { simpleObject, handle } = this.resizeContext;
+    const { entity, handle } = this.resizeContext;
     const cursorPosition = Coordinates.canvasToModel(
       this.editor.lastCursorPositionOfCanvas,
     );
 
     this.editor.renderersContainer.update(
-      this.editor.drawingEntitiesManager.resizeSimpleObject(
-        simpleObject,
-        simpleObject.getResizedPositions(handle, cursorPosition),
+      this.editor.drawingEntitiesManager.resizeEntity(
+        entity,
+        entity.getResizedPositions(handle, cursorPosition),
       ),
     );
   }
 
-  private finishSimpleObjectResize() {
+  private finishResize() {
     const resizeContext = this.resizeContext;
     this.resizeContext = undefined;
 
@@ -1151,16 +1159,16 @@ abstract class SelectBase implements BaseTool {
       return;
     }
 
-    const { simpleObject, startPosition } = resizeContext;
-    const hasChanged = simpleObject.pos.some(
+    const { entity, startPosition } = resizeContext;
+    const hasChanged = entity.pos.some(
       (position, index) => !position.equals(startPosition[index]),
     );
 
     if (hasChanged) {
       EditorHistory.getInstance(this.editor).update(
-        this.editor.drawingEntitiesManager.resizeSimpleObject(
-          simpleObject,
-          simpleObject.pos,
+        this.editor.drawingEntitiesManager.resizeEntity(
+          entity,
+          entity.pos,
           startPosition,
         ),
       );
@@ -1173,7 +1181,7 @@ abstract class SelectBase implements BaseTool {
     }
 
     if (this.mode === 'resizing') {
-      this.resizeSimpleObject();
+      this.resize();
       return;
     }
 
@@ -1311,7 +1319,7 @@ abstract class SelectBase implements BaseTool {
 
     try {
       if (this.mode === 'resizing') {
-        this.finishSimpleObjectResize();
+        this.finishResize();
         return;
       }
 

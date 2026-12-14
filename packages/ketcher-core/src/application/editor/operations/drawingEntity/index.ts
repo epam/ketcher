@@ -6,6 +6,7 @@ import { RxnArrow } from 'domain/entities/CoreRxnArrow';
 import { MultitailArrow } from 'domain/entities/CoreMultitailArrow';
 import { RxnPlus } from 'domain/entities/CoreRxnPlus';
 import { SimpleObject } from 'domain/entities/CoreSimpleObject';
+import { Image } from 'domain/entities/CoreImage';
 import { CoreStereoFlag } from 'domain/entities/CoreStereoFlag';
 import { Atom } from 'domain/entities/CoreAtom';
 import { Bond } from 'domain/entities/CoreBond';
@@ -74,6 +75,7 @@ export class DrawingEntityMoveOperation implements Operation {
       this.drawingEntity instanceof MultitailArrow ||
       this.drawingEntity instanceof RxnPlus ||
       this.drawingEntity instanceof SimpleObject ||
+      this.drawingEntity instanceof Image ||
       this.drawingEntity instanceof CoreStereoFlag
     ) {
       renderersManager.redrawDrawingEntity(this.drawingEntity);

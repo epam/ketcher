@@ -35,6 +35,7 @@ export const canCreateMonomer = (
       ...manager.rxnPluses.values(),
       ...manager.multitailArrows.values(),
       ...manager.simpleObjects.values(),
+      ...manager.images.values(),
     ].some((entity) => entity.selected)
   ) {
     return false;

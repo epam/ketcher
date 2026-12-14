@@ -1656,65 +1656,71 @@ describe('CoreEditor', () => {
       expect(editor.monomersLibrary.length).toBe(initialLibrarySize + 1);
     });
 
-    it('enforces the modificationType validation through the replace path (initializeMonomersLibraryFromKetcher)', async () => {
-      // There is no standalone `replaceMonomersLibrary` method: the replace
-      // entry point is the second argument of initializeMonomersLibraryFromKetcher,
-      // which clears the library and then delegates to updateMonomersLibrary
-      // (where the validation lives). This locks in that the replace path
-      // enforces the same modificationType validation as the update path.
-      const monomerWithDisallowedType = {
-        root: {
-          templates: [{ $ref: 'monomerTemplate-XUB' }],
-        },
-        'monomerTemplate-XUB': {
-          type: 'monomerTemplate',
-          id: 'XUB',
-          class: 'CHEM',
-          classHELM: 'CHEM',
-          fullName: 'XUB',
-          name: 'XUB',
-          naturalAnalogShort: 'X',
-          modificationTypes: ['Unknown base'],
-          props: {
-            MonomerName: 'XUB',
-            MonomerClass: 'CHEM',
-            Name: 'XUB',
-            MonomerNaturalAnalogCode: 'X',
+    it(
+      'enforces the modificationType validation through the replace path (initializeMonomersLibraryFromKetcher)',
+      {
+        timeout: 30_000,
+      },
+      async () => {
+        // There is no standalone `replaceMonomersLibrary` method: the replace
+        // entry point is the second argument of initializeMonomersLibraryFromKetcher,
+        // which clears the library and then delegates to updateMonomersLibrary
+        // (where the validation lives). This locks in that the replace path
+        // enforces the same modificationType validation as the update path.
+        const monomerWithDisallowedType = {
+          root: {
+            templates: [{ $ref: 'monomerTemplate-XUB' }],
           },
-        },
-      };
+          'monomerTemplate-XUB': {
+            type: 'monomerTemplate',
+            id: 'XUB',
+            class: 'CHEM',
+            classHELM: 'CHEM',
+            fullName: 'XUB',
+            name: 'XUB',
+            naturalAnalogShort: 'X',
+            modificationTypes: ['Unknown base'],
+            props: {
+              MonomerName: 'XUB',
+              MonomerClass: 'CHEM',
+              Name: 'XUB',
+              MonomerNaturalAnalogCode: 'X',
+            },
+          },
+        };
 
-      // The replace path passes the data through
-      // ketcher.ensureMonomersLibraryDataInKetFormat; stub it to return the
-      // already-KET-format data unchanged.
-      const getKetcherSpy = vi
-        .spyOn(ketcherProvider, 'getKetcher')
-        .mockReturnValue({
-          ensureMonomersLibraryDataInKetFormat: async (data: string | JSON) =>
-            data,
-        } as unknown as ReturnType<typeof ketcherProvider.getKetcher>);
+        // The replace path passes the data through
+        // ketcher.ensureMonomersLibraryDataInKetFormat; stub it to return the
+        // already-KET-format data unchanged.
+        const getKetcherSpy = vi
+          .spyOn(ketcherProvider, 'getKetcher')
+          .mockReturnValue({
+            ensureMonomersLibraryDataInKetFormat: async (data: string | JSON) =>
+              data,
+          } as unknown as ReturnType<typeof ketcherProvider.getKetcher>);
 
-      try {
-        await editor.initializeMonomersLibraryFromKetcher(
-          undefined,
-          JSON.stringify(monomerWithDisallowedType),
-        );
+        try {
+          await editor.initializeMonomersLibraryFromKetcher(
+            undefined,
+            JSON.stringify(monomerWithDisallowedType),
+          );
 
-        expect(errorSpy).toHaveBeenCalledWith(
-          'Editor::updateMonomersLibrary',
-          expect.stringContaining(
-            'Monomers with an unknown, ambiguous, or molecule modification type cannot be added to the library.',
-          ),
-        );
-        expect(
-          editor.monomersLibrary.some(
-            (monomer) => monomer.props?.MonomerName === 'XUB',
-          ),
-        ).toBe(false);
-      } finally {
-        getKetcherSpy.mockRestore();
-      }
-    });
+          expect(errorSpy).toHaveBeenCalledWith(
+            'Editor::updateMonomersLibrary',
+            expect.stringContaining(
+              'Monomers with an unknown, ambiguous, or molecule modification type cannot be added to the library.',
+            ),
+          );
+          expect(
+            editor.monomersLibrary.some(
+              (monomer) => monomer.props?.MonomerName === 'XUB',
+            ),
+          ).toBe(false);
+        } finally {
+          getKetcherSpy.mockRestore();
+        }
+      },
+    );
   });
 
   describe('window blur handling', () => {

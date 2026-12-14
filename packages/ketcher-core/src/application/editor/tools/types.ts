@@ -12,6 +12,7 @@ export enum ToolName {
   shapeEllipse = 'shape-ellipse',
   shapeRectangle = 'shape-rectangle',
   shapeLine = 'shape-line',
+  image = 'images',
 }
 
 export type MonomersAlignment = 'horizontal' | 'vertical';

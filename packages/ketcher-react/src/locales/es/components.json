@@ -141,5 +141,9 @@
     "removeAttachmentGroup": "Eliminar grupo de unión",
     "createAttachmentGroup": "Crear grupo de unión",
     "createAttachmentGroupDisabled": "La selección debe contener solo átomos continuos sin elementos ni enlaces adicionales"
+  },
+  "errorBoundary": {
+    "title": "El editor dejó de funcionar",
+    "message": "Se produjo un error inesperado. Recargue la página para continuar. Es posible que se pierdan los cambios no guardados."
   }
 }

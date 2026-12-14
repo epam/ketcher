@@ -78,6 +78,7 @@
     "react-contexify": "^6.0.0",
     "react-device-detect": "^2.2.2",
     "react-dropzone": "^11.7.1",
+    "react-error-boundary": "^6.0.0",
     "react-i18next": "^17.0.13",
     "react-intersection-observer": "^9.16.0",
     "react-redux": "^9.2.0",

@@ -14,7 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 
 import type { BaseCallProps, ModalContainerProps } from './modal.types';
 import classes from './Modal.module.less';
@@ -26,6 +26,8 @@ import useResizeObserver from 'use-resize-observer/polyfilled';
 import { ketcherProvider } from 'ketcher-core';
 import type Editor from '../../../editor';
 import type { ModalState } from '../../state/modal';
+import { ErrorsContext } from '../../../../contexts';
+import { KetcherErrorBoundary } from '../../../../components/ErrorBoundary';
 
 interface ModalProps extends BaseCallProps {
   modal: Pick<ModalState, 'name' | 'form' | 'prop'>;
@@ -119,8 +121,28 @@ function ModalContent({ modal, ketcherId, ...rest }: ModalContentProps) {
 
 function Modal(props: Props) {
   const { modal, ...rest } = props;
+  const { errorHandler } = useContext(ErrorsContext);
 
-  return modal ? <ModalContent modal={modal} {...rest} /> : null;
+  if (!modal) return null;
+
+  // A dialog that throws while rendering is closed; the canvas lives outside
+  // this subtree and keeps the structure. The key gives every dialog a fresh
+  // boundary, so a crash in one does not hide the next.
+  const handleDialogError = (message: string) => {
+    rest.onCancel?.();
+    errorHandler?.(message);
+  };
+
+  return (
+    <KetcherErrorBoundary
+      key={modal.name}
+      scope={`dialog:${modal.name}`}
+      fallback={null}
+      onError={handleDialogError}
+    >
+      <ModalContent modal={modal} {...rest} />
+    </KetcherErrorBoundary>
+  );
 }
 
 export type { ModalProps };

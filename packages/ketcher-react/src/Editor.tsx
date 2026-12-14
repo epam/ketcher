@@ -14,6 +14,7 @@ import {
 } from './MicromoleculesEditor';
 import { ModeControl } from './script/ui/views/toolbars/ModeControl';
 import { LoadingCircles } from './script/ui/views/components';
+import { KetcherErrorBoundary } from './components/ErrorBoundary';
 import styles from './Editor.module.less';
 import i18n from './i18n/i18n';
 import {
@@ -426,24 +427,33 @@ export const Editor = (props: Props) => {
             display: isMacromoleculesEditorTurnedOn ? undefined : 'none',
           }}
         >
-          <Suspense
-            fallback={
-              <div className={styles.switchingLoader}>
-                <LoadingCircles />
-              </div>
-            }
+          {/* Keeps a macromolecules render error, or a failed chunk load, out
+              of the host application's tree. */}
+          <KetcherErrorBoundary
+            scope="macromolecules-editor"
+            onError={restProps.errorHandler}
           >
-            {ketcherId && isMacromoleculesEditorEnabled && (
-              <MacromoleculesEditorComponent
-                togglerComponent={togglerComponent}
-                ketcherId={ketcherId}
-                isMacromoleculesEditorTurnedOn={isMacromoleculesEditorTurnedOn}
-                monomersLibraryUpdate={monomersLibraryUpdate}
-                monomersLibraryReplace={monomersLibraryReplace}
-                onInit={onInitMacromoleculesEditor}
-              />
-            )}
-          </Suspense>
+            <Suspense
+              fallback={
+                <div className={styles.switchingLoader}>
+                  <LoadingCircles />
+                </div>
+              }
+            >
+              {ketcherId && isMacromoleculesEditorEnabled && (
+                <MacromoleculesEditorComponent
+                  togglerComponent={togglerComponent}
+                  ketcherId={ketcherId}
+                  isMacromoleculesEditorTurnedOn={
+                    isMacromoleculesEditorTurnedOn
+                  }
+                  monomersLibraryUpdate={monomersLibraryUpdate}
+                  monomersLibraryReplace={monomersLibraryReplace}
+                  onInit={onInitMacromoleculesEditor}
+                />
+              )}
+            </Suspense>
+          </KetcherErrorBoundary>
         </div>
         <div
           data-ketcher-editor

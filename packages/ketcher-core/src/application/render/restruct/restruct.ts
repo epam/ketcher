@@ -26,7 +26,7 @@ import type { RGroupAttachmentPoint } from 'domain/entities/rgroupAttachmentPoin
 import type { Vec2 } from 'domain/entities/vec2';
 import { assert } from 'utilities';
 import { LayerMap } from './generalEnumTypes';
-import ReAtom from './reatom';
+import ReAtom, { CIP_LABEL_GAP } from './reatom';
 import { ReAttachmentGroup } from './reattachmentGroup';
 import ReBond from './rebond';
 import ReDataSGroupData from './redatasgroupdata';
@@ -668,6 +668,7 @@ class ReStruct {
     this.showAtoms();
     this.showAttachmentGroups();
     this.showBonds();
+    this.showCIPLabels();
     this.showRgroupAttachmentPoints();
     if (shouldUpdateLoops) this.showLoops();
     this.showReactionSymbols();
@@ -972,6 +973,17 @@ class ReStruct {
     this.atomsChanged.forEach((_value, aid) => {
       const atom = this.atoms.get(aid);
       if (atom) atom.show(this, aid, options);
+    });
+  }
+
+  private showCIPLabels(): void {
+    const options = this.render.options;
+    const bondBoxes = Array.from(this.bonds.values()).flatMap((bondRenderer) =>
+      bondRenderer.getCIPCollisionBoxes(options, CIP_LABEL_GAP),
+    );
+    this.atomsChanged.forEach((_value, aid) => {
+      const atom = this.atoms.get(aid);
+      if (atom) atom.showCIPLabel(this, aid, options, bondBoxes);
     });
   }
 

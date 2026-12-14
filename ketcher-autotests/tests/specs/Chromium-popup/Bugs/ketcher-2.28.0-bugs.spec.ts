@@ -94,6 +94,7 @@ test(`Case 1: Copy/Cut-Paste functionality not working for microstructures in Ma
   await selectAllStructuresOnCanvas(page);
   await copyFromCanvasToClipboardByKeyboard(page);
   await pasteFromClipboardToCanvasByKeyboard(page);
+  await moveMouseAway(page);
   await takeEditorScreenshot(page, {
     hideMonomerPreview: true,
     hideMacromoleculeEditorScrollBars: true,

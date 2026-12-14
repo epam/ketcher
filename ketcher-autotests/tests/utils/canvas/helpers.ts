@@ -20,6 +20,7 @@ import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Constants';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
+import { commitPastePreviewInFlexMode } from '@utils/macromolecules/pastePreview';
 
 const scrollBarHideCssPath = './tests/utils/hideScroll.css';
 
@@ -262,10 +263,18 @@ export async function pasteFromClipboardToCanvasByKeyboard(
   options?:
     | {
         delay?: number;
+        commitPreview?: boolean;
       }
     | undefined,
 ) {
-  await pressClipboardShortcut(page, 'KeyV', 'pasteComplete', options);
+  const { commitPreview = true, ...keyboardOptions } = options ?? {};
+  await pressClipboardShortcut(page, 'KeyV', 'pasteComplete', keyboardOptions);
+  if (commitPreview) {
+    // The preview ignores pointer events; force clicks its center on the canvas.
+    await commitPastePreviewInFlexMode(page, (preview) =>
+      preview.click({ force: true }),
+    );
+  }
 }
 
 async function pressClipboardShortcut(

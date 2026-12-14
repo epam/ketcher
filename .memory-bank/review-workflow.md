@@ -89,6 +89,8 @@ Both roles run on `claude-sonnet-5-5`, and the `Claude Review: Opus` label runs 
 
 A model run can fail, for example when the account has run out of usage. The hub prints the reason of every failed run to the job log, one line per run, without a secret value and without the run's input or answer. A round has no result when its finder passes ran and none answered, when findings went to verification and no verifier answered, or when it made model runs and none answered. A linked-issue answer alone is not a result, since it says nothing about the code. A round without a result posts no brief and no inline comment, so it writes no round marker: it does not count against the three rounds, and the next run repeats it on the same range. It fails the job with the reasons, and the review label stays on the PR, so the PR shows that its review is still due. To run the round again, take the label off and add it again. A round that fails only in part posts its brief, which names each pass without a result and its reason. A round that needs no model run, because no lens applies and no issue is linked, posts its brief as before.
 
+The evaluation in `scripts/review/eval/` measures the hub on merged PRs: some with maintainer findings, some approved with no comment. `run-eval.mjs` runs each PR once per model configuration as a dry run, at the reviewed commit, and posts nothing. `report.mjs` scores the results against the expected findings and the judgements in `matches.json`. It reports recall before and after verification, false positives, and cost and time per PR.
+
 `/review-pr` is the same review by hand, for local and agent runs. It shares the panel script, the lens files and the role prompts with the hub, and it posts nothing without approval.
 
 Planned:
@@ -96,7 +98,7 @@ Planned:
 - Module docs loaded by their `paths:` lists from Phase 1 (task 5.3).
 - Suggestion blocks in inline comments, and a second, independent verifier pass (task 5.4).
 - AI review may raise a risk tier, never lower it (task 5.5).
-- An evaluation set that measures recall and false positives on known PRs, and sets the default models from the result (follow-up of #12246).
+- Set the default models from the evaluation result (follow-up of #12246).
 
 ### Human review
 

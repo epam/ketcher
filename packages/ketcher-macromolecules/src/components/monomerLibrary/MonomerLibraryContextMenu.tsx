@@ -14,7 +14,7 @@ import {
   getReferencingCustomPresets,
   getRevertBlockedByPresetError,
   getRevertConfirmation,
-} from './MonomerLibraryContextMenu.utils';
+} from './MonomerLibraryContextMenu.utilities';
 
 type LibraryMenuProps = { libraryItem?: MonomerItemType };
 

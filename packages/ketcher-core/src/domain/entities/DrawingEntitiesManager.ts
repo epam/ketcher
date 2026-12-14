@@ -136,6 +136,7 @@ import type { SimpleObjectMode } from 'domain/entities/simpleObject';
 import {
   SimpleObjectAddOperation,
   SimpleObjectDeleteOperation,
+  SimpleObjectResizeOperation,
 } from 'domain/entities/CoreSimpleObjectOperations';
 import {
   RxnPlusAddOperation,
@@ -4964,6 +4965,32 @@ export class DrawingEntitiesManager {
     );
 
     command.addOperation(operation);
+
+    return command;
+  }
+
+  private setSimpleObjectPositionModelChange(
+    simpleObject: SimpleObject,
+    position: [Vec2, Vec2],
+  ) {
+    simpleObject.pos = [new Vec2(position[0]), new Vec2(position[1])];
+  }
+
+  public resizeSimpleObject(
+    simpleObject: SimpleObject,
+    nextPosition: [Vec2, Vec2],
+    previousPosition: [Vec2, Vec2] = simpleObject.pos,
+  ) {
+    const command = new Command();
+
+    command.addOperation(
+      new SimpleObjectResizeOperation(
+        simpleObject,
+        [new Vec2(previousPosition[0]), new Vec2(previousPosition[1])],
+        [new Vec2(nextPosition[0]), new Vec2(nextPosition[1])],
+        this.setSimpleObjectPositionModelChange.bind(this),
+      ),
+    );
 
     return command;
   }

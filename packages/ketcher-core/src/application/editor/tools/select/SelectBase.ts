@@ -41,6 +41,11 @@ import {
 import { getStructureBbox } from 'domain/entities/structureBbox';
 import { RotationView } from 'application/render/renderers/TransientView/RotationView';
 import { Atom } from 'domain/entities/CoreAtom';
+import { SimpleObjectRenderer } from 'application/render/renderers/SimpleObjectRenderer';
+import type {
+  SimpleObject,
+  SimpleObjectHandle,
+} from 'domain/entities/CoreSimpleObject';
 
 type EmptySnapResult = {
   snapPosition: null;
@@ -84,8 +89,17 @@ abstract class SelectBase implements BaseTool {
   private readonly canvasResizeObserver?: ResizeObserver;
   private firstMonomerPositionBeforeMove: Vec2 | undefined;
   public mode:
-    'moving' | 'selecting' | 'standby' | 'rotating' | 'rotating-center' =
-    'standby';
+    | 'moving'
+    | 'selecting'
+    | 'standby'
+    | 'rotating'
+    | 'rotating-center'
+    | 'resizing' = 'standby';
+  private resizeContext?: {
+    simpleObject: SimpleObject;
+    handle: SimpleObjectHandle;
+    startPosition: [Vec2, Vec2];
+  };
   /**
   Controls whether auto-scroll is active during a selection drag.
   Override to `false` in subclasses that should not auto-scroll
@@ -177,6 +191,16 @@ abstract class SelectBase implements BaseTool {
         );
         SequenceRenderer.unselectEmptyAndBackboneSequenceNodes();
         this.editor.renderersContainer.update(modelChanges);
+        return;
+      }
+
+      const handle = (event.target as Element).getAttribute?.('data-handle');
+
+      if (handle && renderer instanceof SimpleObjectRenderer) {
+        this.startSimpleObjectResize(
+          renderer.simpleObject,
+          handle as SimpleObjectHandle,
+        );
         return;
       }
 
@@ -411,7 +435,7 @@ abstract class SelectBase implements BaseTool {
   }
 
   public isSelectionRunning() {
-    return this.mode === 'selecting';
+    return this.mode === 'selecting' || this.mode === 'resizing';
   }
 
   protected abstract createSelectionView(): void;
@@ -1092,8 +1116,70 @@ abstract class SelectBase implements BaseTool {
     );
   }
 
+  private startSimpleObjectResize(
+    simpleObject: SimpleObject,
+    handle: SimpleObjectHandle,
+  ) {
+    this.mode = 'resizing';
+    this.resizeContext = {
+      simpleObject,
+      handle,
+      startPosition: [
+        new Vec2(simpleObject.pos[0]),
+        new Vec2(simpleObject.pos[1]),
+      ],
+    };
+  }
+
+  private resizeSimpleObject() {
+    if (!this.resizeContext) {
+      return;
+    }
+
+    const { simpleObject, handle } = this.resizeContext;
+    const cursorPosition = Coordinates.canvasToModel(
+      this.editor.lastCursorPositionOfCanvas,
+    );
+
+    this.editor.renderersContainer.update(
+      this.editor.drawingEntitiesManager.resizeSimpleObject(
+        simpleObject,
+        simpleObject.getResizedPositions(handle, cursorPosition),
+      ),
+    );
+  }
+
+  private finishSimpleObjectResize() {
+    const resizeContext = this.resizeContext;
+    this.resizeContext = undefined;
+
+    if (!resizeContext) {
+      return;
+    }
+
+    const { simpleObject, startPosition } = resizeContext;
+    const hasChanged = simpleObject.pos.some(
+      (position, index) => !position.equals(startPosition[index]),
+    );
+
+    if (hasChanged) {
+      EditorHistory.getInstance(this.editor).update(
+        this.editor.drawingEntitiesManager.resizeSimpleObject(
+          simpleObject,
+          simpleObject.pos,
+          startPosition,
+        ),
+      );
+    }
+  }
+
   mousemove(event: MouseEvent) {
     if (this.mode === 'standby') {
+      return;
+    }
+
+    if (this.mode === 'resizing') {
+      this.resizeSimpleObject();
       return;
     }
 
@@ -1230,6 +1316,11 @@ abstract class SelectBase implements BaseTool {
     const history = EditorHistory.getInstance(this.editor);
 
     try {
+      if (this.mode === 'resizing') {
+        this.finishSimpleObjectResize();
+        return;
+      }
+
       if (this.mode === 'rotating') {
         this.finishRotation();
         return;

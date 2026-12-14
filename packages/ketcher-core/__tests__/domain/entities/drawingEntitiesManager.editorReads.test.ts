@@ -2,10 +2,10 @@ import { vi } from 'vitest';
 import {
   CoreEditor,
   FlexMode,
-  MACROMOLECULES_BOND_TYPES,
   SequenceMode,
   SnakeMode,
 } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import type { BaseMode } from 'application/editor/modes/BaseMode';
 import { Command } from 'domain/entities/Command';
 import { ReinitializeModeOperation } from 'application/editor/operations/modes';
@@ -45,8 +45,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   let canvas: SVGSVGElement;
   let editor: CoreEditor;
 
-  const open = (mode?: BaseMode) => {
-    ({ canvas, editor } = createEditor(mode));
+  const open = async (mode?: BaseMode) => {
+    ({ canvas, editor } = await createEditor(mode));
 
     return editor.drawingEntitiesManager;
   };
@@ -58,8 +58,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   });
 
   describe('selection events', () => {
-    it('dispatches an empty selection when everything is unselected', () => {
-      const dem = open(new FlexMode());
+    it('dispatches an empty selection when everything is unselected', async () => {
+      const dem = await open(new FlexMode());
       const a = addPeptide(editor, 'A', 0, 0);
       const b = addPeptide(editor, 'A', 3, 0);
       dem.selectDrawingEntities([a, b]);
@@ -72,8 +72,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect([a.selected, b.selected]).toEqual([false, false]);
     });
 
-    it('dispatches every entity when everything is selected', () => {
-      const dem = open(new FlexMode());
+    it('dispatches every entity when everything is selected', async () => {
+      const dem = await open(new FlexMode());
       const a = addPeptide(editor, 'A', 0, 0);
       const b = addPeptide(editor, 'A', 3, 0);
       const dispatch = vi.spyOn(editor.events.selectEntities, 'dispatch');
@@ -85,8 +85,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect([a.selected, b.selected]).toEqual([true, true]);
     });
 
-    it('dispatches the requested entities and returns the expanded list in sequence mode', () => {
-      const dem = open(new SequenceMode());
+    it('dispatches the requested entities and returns the expanded list in sequence mode', async () => {
+      const dem = await open(new SequenceMode());
       const node = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0))?.node;
       const dispatch = vi.spyOn(editor.events.selectEntities, 'dispatch');
 
@@ -101,8 +101,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       ]);
     });
 
-    it('returns only the requested entities in flex mode', () => {
-      const dem = open(new FlexMode());
+    it('returns only the requested entities in flex mode', async () => {
+      const dem = await open(new FlexMode());
       const node = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0))?.node;
       const dispatch = vi.spyOn(editor.events.selectEntities, 'dispatch');
 
@@ -113,8 +113,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect(result.drawingEntities).toEqual([node!.sugar]);
     });
 
-    it('selects one entity and dispatches the cleared selection once', () => {
-      const dem = open(new FlexMode());
+    it('selects one entity and dispatches the cleared selection once', async () => {
+      const dem = await open(new FlexMode());
       const a = addPeptide(editor, 'A', 0, 0);
       const b = addPeptide(editor, 'A', 3, 0);
       dem.selectDrawingEntity(b);
@@ -126,8 +126,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect([a.selected, b.selected]).toEqual([true, false]);
     });
 
-    it('selects a list of entities and dispatches the cleared selection once', () => {
-      const dem = open(new FlexMode());
+    it('selects a list of entities and dispatches the cleared selection once', async () => {
+      const dem = await open(new FlexMode());
       const a = addPeptide(editor, 'A', 0, 0);
       const b = addPeptide(editor, 'A', 3, 0);
       const c = addPeptide(editor, 'A', 6, 0);
@@ -153,8 +153,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       new Vec2(-20, 20),
     ];
 
-    const buildPair = (mode: BaseMode) => {
-      const dem = open(mode);
+    const buildPair = async (mode: BaseMode) => {
+      const dem = await open(mode);
       const a = addPeptide(editor, 'A', 0, 0);
       const b = addPeptide(editor, 'A', 3, 0);
       const bond = bondPeptides(editor, a, b);
@@ -162,8 +162,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       return { dem, a, b, bond };
     };
 
-    it('selects a bond inside a rectangle in flex mode', () => {
-      const { dem, a, b, bond } = buildPair(new FlexMode());
+    it('selects a bond inside a rectangle in flex mode', async () => {
+      const { dem, a, b, bond } = await buildPair(new FlexMode());
 
       dem.selectIfLocatedInRectangle(topLeft, bottomRight, []);
 
@@ -174,8 +174,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       ]);
     });
 
-    it('selects a bond in a rectangle only when both its monomers are selected in sequence mode', () => {
-      const { dem, a, b, bond } = buildPair(new SequenceMode());
+    it('selects a bond in a rectangle only when both its monomers are selected in sequence mode', async () => {
+      const { dem, a, b, bond } = await buildPair(new SequenceMode());
 
       dem.selectIfLocatedInRectangle(topLeft, bottomRight, []);
 
@@ -194,8 +194,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       ]);
     });
 
-    it('selects a bond inside a polygon in flex mode', () => {
-      const { dem, a, b, bond } = buildPair(new FlexMode());
+    it('selects a bond inside a polygon in flex mode', async () => {
+      const { dem, a, b, bond } = await buildPair(new FlexMode());
 
       dem.selectIfLocatedInPolygon(polygon, []);
 
@@ -206,8 +206,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       ]);
     });
 
-    it('selects a bond in a polygon only when both its monomers are selected in sequence mode', () => {
-      const { dem, a, b, bond } = buildPair(new SequenceMode());
+    it('selects a bond in a polygon only when both its monomers are selected in sequence mode', async () => {
+      const { dem, a, b, bond } = await buildPair(new SequenceMode());
 
       dem.selectIfLocatedInPolygon(polygon, []);
 
@@ -220,8 +220,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   });
 
   describe('finishing a polymer bond', () => {
-    const finishBond = (mode: BaseMode) => {
-      const dem = open(mode);
+    const finishBond = async (mode: BaseMode) => {
+      const dem = await open(mode);
       const a = addPeptide(editor, 'A', 0, 0);
       const b = addPeptide(editor, 'A', 3, 0);
       const { command, polymerBond } = dem.startPolymerBondCreation(
@@ -245,16 +245,20 @@ describe('DrawingEntitiesManager reads of the editor', () => {
         (operation) => operation instanceof RecalculateCanvasMatrixOperation,
       );
 
-    it('recalculates the canvas matrix in snake mode', () => {
-      expect(recalculatesCanvasMatrix(finishBond(new SnakeMode()))).toBe(true);
+    it('recalculates the canvas matrix in snake mode', async () => {
+      expect(recalculatesCanvasMatrix(await finishBond(new SnakeMode()))).toBe(
+        true,
+      );
     });
 
-    it('does not recalculate the canvas matrix in flex mode', () => {
-      expect(recalculatesCanvasMatrix(finishBond(new FlexMode()))).toBe(false);
+    it('does not recalculate the canvas matrix in flex mode', async () => {
+      expect(recalculatesCanvasMatrix(await finishBond(new FlexMode()))).toBe(
+        false,
+      );
     });
 
-    it('creates the bond between the two monomers', () => {
-      const command = finishBond(new FlexMode());
+    it('creates the bond between the two monomers', async () => {
+      const command = await finishBond(new FlexMode());
 
       editor.renderersContainer.update(command);
 
@@ -263,8 +267,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   });
 
   describe('bonds overlapped by monomers', () => {
-    it('flags an overlapped bond in flex mode', () => {
-      const dem = open(new FlexMode());
+    it('flags an overlapped bond in flex mode', async () => {
+      const dem = await open(new FlexMode());
       const { overlappedBond, clearBond } = addOverlapFixture(editor);
 
       dem.detectBondsOverlappedByMonomers();
@@ -273,8 +277,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect(clearBond.isOverlappedByMonomer).toBe(false);
     });
 
-    it('flags nothing in sequence mode', () => {
-      const dem = open(new SequenceMode());
+    it('flags nothing in sequence mode', async () => {
+      const dem = await open(new SequenceMode());
       const { overlappedBond } = addOverlapFixture(editor);
 
       dem.detectBondsOverlappedByMonomers();
@@ -282,8 +286,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect(overlappedBond.isOverlappedByMonomer).toBe(false);
     });
 
-    it('flags an overlapped bond when it is moved in flex mode', () => {
-      const dem = open(new FlexMode());
+    it('flags an overlapped bond when it is moved in flex mode', async () => {
+      const dem = await open(new FlexMode());
       const { overlappedBond } = addOverlapFixture(editor);
 
       dem.moveDrawingEntityModelChange(overlappedBond);
@@ -291,8 +295,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect(overlappedBond.isOverlappedByMonomer).toBe(true);
     });
 
-    it('flags nothing when a bond is moved in sequence mode', () => {
-      const dem = open(new SequenceMode());
+    it('flags nothing when a bond is moved in sequence mode', async () => {
+      const dem = await open(new SequenceMode());
       const { overlappedBond } = addOverlapFixture(editor);
 
       dem.moveDrawingEntityModelChange(overlappedBond);
@@ -300,8 +304,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect(overlappedBond.isOverlappedByMonomer).toBe(false);
     });
 
-    it('re-renders only the bonds whose overlap changed in flex mode', () => {
-      const dem = open(new FlexMode());
+    it('re-renders only the bonds whose overlap changed in flex mode', async () => {
+      const dem = await open(new FlexMode());
       const { b, overlappedBond } = addOverlapFixture(editor);
       dem.selectDrawingEntity(b);
       const deleteBond = vi.spyOn(
@@ -325,8 +329,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect(addBond).toHaveBeenCalledTimes(1);
     });
 
-    it('does not touch the renderers in sequence mode', () => {
-      const dem = open(new SequenceMode());
+    it('does not touch the renderers in sequence mode', async () => {
+      const dem = await open(new SequenceMode());
       const { b, overlappedBond } = addOverlapFixture(editor);
       dem.selectDrawingEntity(b);
       const deleteBond = vi.spyOn(
@@ -344,8 +348,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   });
 
   describe('selection of a single entity depends on the mode', () => {
-    it('adds the base and the bond to a nucleotide sugar in sequence mode', () => {
-      const dem = open(new SequenceMode());
+    it('adds the base and the bond to a nucleotide sugar in sequence mode', async () => {
+      const dem = await open(new SequenceMode());
       const node = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0))?.node;
 
       const result = dem.getAllSelectedEntitiesForSingleEntity(node!.sugar);
@@ -362,8 +366,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       ]);
     });
 
-    it('returns only the entity itself in flex mode', () => {
-      const dem = open(new FlexMode());
+    it('returns only the entity itself in flex mode', async () => {
+      const dem = await open(new FlexMode());
       const node = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0))?.node;
 
       const result = dem.getAllSelectedEntitiesForSingleEntity(node!.sugar);
@@ -378,13 +382,13 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   });
 
   describe('antisense creation', () => {
-    const selectNucleotide = (dem: ReturnType<typeof open>) => {
+    const selectNucleotide = (dem: Awaited<ReturnType<typeof open>>) => {
       const node = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0))?.node;
       dem.selectDrawingEntities(node!.monomers);
     };
 
-    it('reinitializes the mode after creating an antisense in sequence mode', () => {
-      const dem = open(new SequenceMode());
+    it('reinitializes the mode after creating an antisense in sequence mode', async () => {
+      const dem = await open(new SequenceMode());
       selectNucleotide(dem);
 
       const command = dem.createAntisenseChain(false);
@@ -394,8 +398,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       );
     });
 
-    it('does not reinitialize the mode after creating an antisense in flex mode', () => {
-      const dem = open(new FlexMode());
+    it('does not reinitialize the mode after creating an antisense in flex mode', async () => {
+      const dem = await open(new FlexMode());
       selectNucleotide(dem);
 
       const command = dem.createAntisenseChain(false);
@@ -408,8 +412,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect(dem.monomers.size).toBe(6);
     });
 
-    it('reports a selected monomer that has no R2', () => {
-      const dem = open(new FlexMode());
+    it('reports a selected monomer that has no R2', async () => {
+      const dem = await open(new FlexMode());
       const node = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0))?.node;
       const pyrro = addPeptide(editor, 'Pyrro', 3, 0);
       dem.createPolymerBond(
@@ -430,8 +434,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       ]);
     });
 
-    it('reports a previous monomer that has no R1', () => {
-      const dem = open(new FlexMode());
+    it('reports a previous monomer that has no R1', async () => {
+      const dem = await open(new FlexMode());
       const node = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0))?.node;
       const middle = addPeptide(editor, 'A', 3, 0);
       // Bua- has no R1 in the library, yet a bond can be set on it.
@@ -463,8 +467,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
 
   describe('snake layout', () => {
     // Draws everything the way the editor does, so that the layout can move it.
-    const buildSenseWithAntisenseAndMolecule = () => {
-      const dem = open(new FlexMode());
+    const buildSenseWithAntisenseAndMolecule = async () => {
+      const dem = await open(new FlexMode());
       const first = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0));
       const second = Nucleotide.createOnCanvas(editor, 'C', new Vec2(3, 0));
       editor.renderersContainer.update(first!.modelChanges);
@@ -489,7 +493,7 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       return dem;
     };
 
-    const positions = (dem: ReturnType<typeof open>) => [
+    const positions = (dem: Awaited<ReturnType<typeof open>>) => [
       ...dem.monomersArray
         .filter((monomer) => !dem.molecules.includes(monomer))
         .map((monomer) => [
@@ -504,8 +508,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       ]),
     ];
 
-    it('lays chains and molecules out by the canvas width in snake mode', () => {
-      const dem = buildSenseWithAntisenseAndMolecule();
+    it('lays chains and molecules out by the canvas width in snake mode', async () => {
+      const dem = await buildSenseWithAntisenseAndMolecule();
 
       editor.renderersContainer.update(dem.applySnakeLayout(true));
 
@@ -527,8 +531,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       ]);
     });
 
-    it('leaves positions as they were when snake mode is off', () => {
-      const dem = buildSenseWithAntisenseAndMolecule();
+    it('leaves positions as they were when snake mode is off', async () => {
+      const dem = await buildSenseWithAntisenseAndMolecule();
       const before = positions(dem);
 
       dem.applySnakeLayout(false);
@@ -538,8 +542,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   });
 
   describe('view model on merge', () => {
-    it('initializes the view model with the bonds of the target after merging into it', () => {
-      const dem = open(new FlexMode());
+    it('initializes the view model with the bonds of the target after merging into it', async () => {
+      const dem = await open(new FlexMode());
       const initialize = vi.spyOn(editor.viewModel, 'initialize');
       const deserialized = deserializeKet(ETHANE_KET);
 
@@ -553,8 +557,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
       expect(mergedDrawingEntities.bonds.size).toBe(1);
     });
 
-    it('initializes the view model with the bonds of a detached clone', () => {
-      const dem = open(new FlexMode());
+    it('initializes the view model with the bonds of a detached clone', async () => {
+      const dem = await open(new FlexMode());
       deserializeKet(ETHANE_KET).mergeInto(dem);
       const a = addPeptide(editor, 'A', 0, 5);
       const b = addPeptide(editor, 'A', 3, 5);
@@ -574,8 +578,8 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   });
 
   describe('canvas offset', () => {
-    beforeEach(() => {
-      open(new FlexMode());
+    beforeEach(async () => {
+      await open(new FlexMode());
       editor.canvasOffset = { width: 800, height: 600 } as DOMRect;
     });
 
@@ -601,10 +605,10 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   });
 
   describe('renderers', () => {
-    let dem: ReturnType<typeof open>;
+    let dem: Awaited<ReturnType<typeof open>>;
 
-    beforeEach(() => {
-      dem = open(new FlexMode());
+    beforeEach(async () => {
+      dem = await open(new FlexMode());
       deserializeKet(ETHANE_KET).mergeInto(dem);
       const a = addPeptide(editor, 'A', 0, 5);
       const b = addPeptide(editor, 'A', 3, 5);
@@ -702,11 +706,11 @@ describe('DrawingEntitiesManager reads of the editor', () => {
   });
 
   describe('after the editor is destroyed', () => {
-    let dem: ReturnType<typeof open>;
+    let dem: Awaited<ReturnType<typeof open>>;
     let overlappedBond: PolymerBond;
 
-    beforeEach(() => {
-      dem = open(new FlexMode());
+    beforeEach(async () => {
+      dem = await open(new FlexMode());
       deserializeKet(ETHANE_KET).mergeInto(dem);
       ({ overlappedBond } = addOverlapFixture(editor));
       dem.detectBondsOverlappedByMonomers();

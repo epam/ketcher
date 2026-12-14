@@ -1,3 +1,4 @@
+import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import { vi } from 'vitest';
 import { CoreEditor, EditorHistory, SequenceMode } from 'application/editor';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
@@ -63,6 +64,14 @@ SVGElement.prototype.getBBox = vi
 describe('Sequence insertion before CHEM (#6529)', () => {
   let canvas: SVGSVGElement;
   let editor: CoreEditor;
+
+  // The editor's manager reads the editor through its port. A deserialized
+  // manager has none, so the fixture copies it into a sibling of the editor's.
+  const bindToEditor = (loaded: DrawingEntitiesManager) => {
+    const bound = editor.drawingEntitiesManager.createEmptySibling();
+    loaded.mergeInto(bound);
+    return bound;
+  };
   let mode: SequenceMode;
 
   beforeEach(async () => {
@@ -101,7 +110,9 @@ describe('Sequence insertion before CHEM (#6529)', () => {
     async ({ strand, sequenceType, ket }) => {
       const loaded = new KetSerializer().deserializeToDrawingEntities(ket);
       if (!loaded) throw new Error('Invalid issue fixture');
-      editor.drawingEntitiesManager = loaded.drawingEntitiesManager;
+      editor.drawingEntitiesManager = bindToEditor(
+        loaded.drawingEntitiesManager,
+      );
       const manager = editor.drawingEntitiesManager;
       editor.renderersContainer.update(
         manager.recalculateAntisenseChains(true),
@@ -184,7 +195,7 @@ describe('Sequence insertion before CHEM (#6529)', () => {
 
   it('inserts between an existing nucleotide and CHEM', async () => {
     const loaded = new KetSerializer().deserializeToDrawingEntities(senseKet)!;
-    editor.drawingEntitiesManager = loaded.drawingEntitiesManager;
+    editor.drawingEntitiesManager = bindToEditor(loaded.drawingEntitiesManager);
     const manager = editor.drawingEntitiesManager;
     const chem = [...manager.monomers.values()].find((m) => m instanceof Chem)!;
     const previous = Nucleotide.createOnCanvas(editor, 'A', new Vec2())!.node;

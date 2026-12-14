@@ -2121,7 +2121,7 @@ export class SequenceMode extends BaseMode {
       return false;
     }
 
-    return this.deleteSelection();
+    return true;
   }
 
   private isR1Free(entity?: SequenceNode | BaseMonomer): boolean {
@@ -2165,6 +2165,10 @@ export class SequenceMode extends BaseMode {
     if (!this.isEditMode) {
       return true;
     }
+
+    // Only an actual paste replaces the selection. Check attachment points at the resulting caret.
+    this.deleteSelection();
+
     const chainsCollection = ChainsCollection.fromMonomers([
       ...drawingEntitiesManager.monomers.values(),
     ]);

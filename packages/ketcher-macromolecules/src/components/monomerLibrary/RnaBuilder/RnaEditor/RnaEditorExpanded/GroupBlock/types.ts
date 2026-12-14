@@ -21,6 +21,7 @@ export interface IGroupBlockProps {
   groupName: MonomerGroups;
   iconName: IconName;
   monomerName?: string;
+  multiple?: boolean;
   testid?: string;
   selected?: boolean;
   onClick?: () => void;

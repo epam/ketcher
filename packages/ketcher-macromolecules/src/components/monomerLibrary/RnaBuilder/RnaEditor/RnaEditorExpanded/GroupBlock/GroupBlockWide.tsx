@@ -32,6 +32,7 @@ export const GroupBlockWide = ({
   groupName,
   iconName,
   monomerName,
+  multiple,
   selected: isSelected,
   onClick,
   testid,
@@ -50,7 +51,12 @@ export const GroupBlockWide = ({
       data-testid={testid}
     >
       <>
-        <GroupIcon name={iconName} selected={isSelected} empty={isEmpty} />
+        <GroupIcon
+          name={iconName}
+          selected={isSelected}
+          empty={isEmpty}
+          multiple={multiple}
+        />
         <TextContainer>
           <GroupName selected={isSelected}>
             {t(groupNameToRnaEditorItemLabelKey[groupName])}

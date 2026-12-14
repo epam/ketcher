@@ -1157,6 +1157,10 @@ export class KetSerializer implements Serializer<Struct> {
       );
     });
 
+    drawingEntitiesManager.images.forEach((image) => {
+      struct.images.add(MacromoleculesConverter.convertImageToStruct(image));
+    });
+
     drawingEntitiesManager.micromoleculesHiddenEntities.mergeInto(struct);
 
     return {

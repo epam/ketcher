@@ -175,7 +175,7 @@ describe('DrawingEntitiesManager simple objects', () => {
       new Vec2(2, 1),
     ]).operations[0].simpleObject as CoreSimpleObject;
 
-    const command = manager.resizeSimpleObject(
+    const command = manager.resizeEntity(
       shape,
       shape.getResizedPositions('bottomRight', new Vec2(4, 3)),
     );

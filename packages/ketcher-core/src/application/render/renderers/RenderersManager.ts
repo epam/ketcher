@@ -43,6 +43,8 @@ import type { RxnPlus } from 'domain/entities/CoreRxnPlus';
 import { RxnPlusRenderer } from 'application/render/renderers/RxnPlusRenderer';
 import type { SimpleObject } from 'domain/entities/CoreSimpleObject';
 import { SimpleObjectRenderer } from 'application/render/renderers/SimpleObjectRenderer';
+import type { Image } from 'domain/entities/CoreImage';
+import { ImageRenderer } from 'application/render/renderers/ImageRenderer';
 import type { CoreStereoFlag } from 'domain/entities/CoreStereoFlag';
 import { StereoFlagRenderer } from 'application/render/renderers/StereoFlagRenderer';
 import { Scale } from 'domain/helpers';
@@ -691,6 +693,16 @@ export class RenderersManager {
 
   public deleteSimpleObject(simpleObject: SimpleObject) {
     simpleObject.renderer?.remove();
+  }
+
+  public addImage(image: Image) {
+    const imageRenderer = new ImageRenderer(image);
+
+    imageRenderer.show();
+  }
+
+  public deleteImage(image: Image) {
+    image.renderer?.remove();
   }
 
   public addStereoFlag(stereoFlag: CoreStereoFlag) {

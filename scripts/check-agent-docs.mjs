@@ -75,7 +75,7 @@ const CONFLICTS = [
   },
 ];
 
-const LINT_ERROR_LEVELS = [2, 'error'];
+const LINT_ERROR_LEVELS = new Set([2, 'error']);
 
 // Checks
 
@@ -308,9 +308,9 @@ const lintClaims = {
         continue;
       }
       const [usable, level] =
-        levels.find(([, candidate]) => LINT_ERROR_LEVELS.includes(candidate)) ??
+        levels.find(([, candidate]) => LINT_ERROR_LEVELS.has(candidate)) ??
         levels[0];
-      if (!LINT_ERROR_LEVELS.includes(level)) {
+      if (!LINT_ERROR_LEVELS.has(level)) {
         findings.push({
           code: 'lint-claim-not-error',
           file: RULE_FILE,
@@ -535,9 +535,9 @@ function dependencyNames(manifestText) {
 
 function main(argv) {
   let root = ROOT;
-  for (let i = 0; i < argv.length; i++) {
+  for (let i = 0; i < argv.length; i += 2) {
     if (argv[i] === '--root' && argv[i + 1] !== undefined) {
-      root = resolve(argv[++i]);
+      root = resolve(argv[i + 1]);
     } else {
       process.stderr.write('usage: check-agent-docs [--root <dir>]\n');
       return 2;

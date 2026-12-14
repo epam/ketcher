@@ -43,9 +43,9 @@ export interface TextAttributes {
 }
 
 function preparePositions(positions?: Array<Point>) {
-  return !positions?.length
-    ? [new Vec2(), new Vec2(), new Vec2(), new Vec2()]
-    : positions.map((position) => new Vec2(position));
+  return positions?.length
+    ? positions.map((position) => new Vec2(position))
+    : [new Vec2(), new Vec2(), new Vec2(), new Vec2()];
 }
 
 export class Text extends BaseMicromoleculeEntity {

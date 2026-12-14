@@ -110,7 +110,10 @@ export class Indigo {
     options?: ConvertOptions,
   ): Promise<ConvertResult> {
     const outputFormat = options?.outputFormat ?? ChemicalMimeType.KET;
-    const inputFormat = options?.inputFormat;
+    // A Struct is serialized to KET below; a string keeps the caller's format
+    const inputFormat =
+      options?.inputFormat ??
+      (typeof struct === 'string' ? undefined : ChemicalMimeType.KET);
     const outputContentType = options?.outputContentType;
 
     return this.#structService.convert(

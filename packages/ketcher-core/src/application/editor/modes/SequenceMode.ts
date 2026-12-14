@@ -19,6 +19,7 @@ import { Command } from 'domain/entities/Command';
 import {
   AmbiguousMonomer,
   BaseMonomer,
+  Chem,
   LinkerSequenceNode,
   Phosphate,
   RNABase,
@@ -176,13 +177,16 @@ export class SequenceMode extends BaseMode {
   private _isEditInRNABuilderMode = false;
   private _isAntisenseEditMode = false;
   private _isSyncEditMode = true;
-  private isFirstInit = true;
+  // Only true when constructed without a previous mode, i.e. the very first mode
+  // the editor is initialized with, not when switching from another mode.
+  private isFirstInit: boolean;
   private selectionStarted = false;
   private selectionStartCaretPosition = -1;
   private mousemoveCounter = 0;
 
   constructor(previousMode?: LayoutMode) {
     super('sequence-layout-mode', previousMode);
+    this.isFirstInit = previousMode === undefined;
   }
 
   private async getSequenceForClipboard(
@@ -434,13 +438,15 @@ export class SequenceMode extends BaseMode {
 
     SequenceRenderer.startNewSequence(indexOfRowBefore);
 
-    if (SequenceRenderer.caretPosition === -1) {
-      const lastTwoStrandedNode =
-        SequenceRenderer.sequenceViewModel.lastTwoStrandedNode;
+    if (SequenceRenderer.caretPosition !== -1) {
+      return;
+    }
 
-      if (lastTwoStrandedNode) {
-        SequenceRenderer.setCaretPositionByNode(lastTwoStrandedNode);
-      }
+    const lastTwoStrandedNode =
+      SequenceRenderer.sequenceViewModel.lastTwoStrandedNode;
+
+    if (lastTwoStrandedNode) {
+      SequenceRenderer.setCaretPositionByNode(lastTwoStrandedNode);
     }
   }
 
@@ -724,39 +730,41 @@ export class SequenceMode extends BaseMode {
       return;
     }
 
-    if (isEventOnSequenceItem && this.isEditMode && !event.shiftKey) {
-      let sequenceItemBoundingBox = eventData.rootBoundingClientRect;
-
-      // Case when user clicks between symbols. In this case renderer stored in eventData
-      // is already destroyed during rerender in mousedownBetweenSequenceItems handler
-      if (!sequenceItemBoundingBox) {
-        sequenceItemBoundingBox = SequenceRenderer.getRendererByMonomer(
-          eventData.node.monomer,
-        )?.rootBoundingClientRect;
-      }
-
-      if (!sequenceItemBoundingBox) {
-        return;
-      }
-
-      const isRightSideOfSequenceItemClicked = sequenceItemBoundingBox
-        ? event.clientX >
-          sequenceItemBoundingBox.x + sequenceItemBoundingBox.width / 2
-        : false;
-
-      SequenceRenderer.setCaretPositionByMonomer(eventData.node.monomer);
-
-      if (isRightSideOfSequenceItemClicked) {
-        SequenceRenderer.moveCaretForwardOrToRowEnd();
-      }
-
-      SequenceRenderer.resetLastUserDefinedCaretPosition();
-
-      this.unselectAllEntities();
-      this.selectionStarted = true;
-      this.selectionStartCaretPosition = SequenceRenderer.caretPosition;
-      this.setAntisenseEditMode(Boolean(eventData.isAntisenseNode));
+    if (!isEventOnSequenceItem || !this.isEditMode || event.shiftKey) {
+      return;
     }
+
+    let sequenceItemBoundingBox = eventData.rootBoundingClientRect;
+
+    // Case when user clicks between symbols. In this case renderer stored in eventData
+    // is already destroyed during rerender in mousedownBetweenSequenceItems handler
+    if (!sequenceItemBoundingBox) {
+      sequenceItemBoundingBox = SequenceRenderer.getRendererByMonomer(
+        eventData.node.monomer,
+      )?.rootBoundingClientRect;
+    }
+
+    if (!sequenceItemBoundingBox) {
+      return;
+    }
+
+    const isRightSideOfSequenceItemClicked = sequenceItemBoundingBox
+      ? event.clientX >
+        sequenceItemBoundingBox.x + sequenceItemBoundingBox.width / 2
+      : false;
+
+    SequenceRenderer.setCaretPositionByMonomer(eventData.node.monomer);
+
+    if (isRightSideOfSequenceItemClicked) {
+      SequenceRenderer.moveCaretForwardOrToRowEnd();
+    }
+
+    SequenceRenderer.resetLastUserDefinedCaretPosition();
+
+    this.unselectAllEntities();
+    this.selectionStarted = true;
+    this.selectionStartCaretPosition = SequenceRenderer.caretPosition;
+    this.setAntisenseEditMode(Boolean(eventData.isAntisenseNode));
   }
 
   public mousemove(event: MouseEvent) {
@@ -904,12 +912,14 @@ export class SequenceMode extends BaseMode {
   ) {
     const editor = provideEditorInstance();
     const modelChanges = new Command();
+    const nextNodeInChain =
+      nextNodeToConnect instanceof BackBoneSequenceNode
+        ? nextNodeToConnect.secondConnectedNode
+        : nextNodeToConnect;
     const creationResult =
-      nextNodeToConnect instanceof Nucleotide ||
-      nextNodeToConnect instanceof Nucleoside ||
-      (nextNodeToConnect instanceof BackBoneSequenceNode &&
-        (nextNodeToConnect.secondConnectedNode instanceof Nucleotide ||
-          nextNodeToConnect.secondConnectedNode instanceof Nucleoside))
+      nextNodeInChain instanceof Nucleotide ||
+      nextNodeInChain instanceof Nucleoside ||
+      nextNodeInChain?.monomer instanceof Chem
         ? Nucleotide.createOnCanvas(
             enteredSymbol,
             newNodePosition,
@@ -938,9 +948,7 @@ export class SequenceMode extends BaseMode {
     modelChanges.merge(
       this.insertNewSequenceFragment(
         nodeToAdd,
-        nextNodeToConnect instanceof BackBoneSequenceNode
-          ? nextNodeToConnect.secondConnectedNode
-          : nextNodeToConnect,
+        nextNodeInChain,
         previousNodeToConnect instanceof BackBoneSequenceNode
           ? previousNodeToConnect.firstConnectedNode
           : previousNodeToConnect,
@@ -1547,7 +1555,7 @@ export class SequenceMode extends BaseMode {
         shortcut: ['Delete'],
         handler: () => {
           if (this.isEditInRNABuilderMode) return;
-          if (!this.isEditMode && SequenceRenderer.selections.length > 0) {
+          if (!this.isEditMode && this.hasSelectedEntities) {
             this.deleteSelection();
           } else {
             deleteNode(Direction.Right);
@@ -1558,7 +1566,7 @@ export class SequenceMode extends BaseMode {
         shortcut: ['Backspace'],
         handler: () => {
           if (this.isEditInRNABuilderMode) return;
-          if (!this.isEditMode && SequenceRenderer.selections.length > 0) {
+          if (!this.isEditMode && this.hasSelectedEntities) {
             this.deleteSelection();
           } else {
             deleteNode(Direction.Left);
@@ -2056,7 +2064,7 @@ export class SequenceMode extends BaseMode {
     const editor = provideEditorInstance();
     const selections = SequenceRenderer.selections;
 
-    if (selections.length > 0) {
+    if (this.hasSelectedEntities) {
       const monomersBeingDeleted = new Set<BaseMonomer>(
         editor.drawingEntitiesManager.selectedMonomers,
       );
@@ -2079,11 +2087,17 @@ export class SequenceMode extends BaseMode {
       this.finishNodesDeletion(
         deletionModelChanges,
         SequenceRenderer.caretPosition,
-        selections[0][0].nodeIndexOverall,
+        selections[0]?.[0].nodeIndexOverall,
       );
     }
 
     return true;
+  }
+
+  private get hasSelectedEntities() {
+    const editor = provideEditorInstance();
+
+    return editor.drawingEntitiesManager.selectedEntities.length > 0;
   }
 
   isPasteAllowedByMode(drawingEntitiesManager: DrawingEntitiesManager) {
@@ -2107,7 +2121,7 @@ export class SequenceMode extends BaseMode {
       return false;
     }
 
-    return this.deleteSelection();
+    return true;
   }
 
   private isR1Free(entity?: SequenceNode | BaseMonomer): boolean {
@@ -2151,6 +2165,10 @@ export class SequenceMode extends BaseMode {
     if (!this.isEditMode) {
       return true;
     }
+
+    // Only an actual paste replaces the selection. Check attachment points at the resulting caret.
+    this.deleteSelection();
+
     const chainsCollection = ChainsCollection.fromMonomers([
       ...drawingEntitiesManager.monomers.values(),
     ]);
@@ -2500,22 +2518,23 @@ export class SequenceMode extends BaseMode {
             strandType,
           );
 
-          if (editedBase) {
-            const mirroredBaseCommand = createMirroredBaseCommand({
-              drawingEntitiesManager: editor.drawingEntitiesManager,
-              editedBase,
-              previousNaturalAnalogue,
-              newBaseMonomerItem: monomerItem,
-              isSyncEditMode: this.isSyncEditMode,
-              resolveBaseLibraryItem: (label) =>
-                getRnaPartLibraryItem(editor, label, KetMonomerClass.Base),
-              partner: partnerBeforeEdit,
-              wasEditedBaseEligible,
-            });
+          if (!editedBase) {
+            return;
+          }
+          const mirroredBaseCommand = createMirroredBaseCommand({
+            drawingEntitiesManager: editor.drawingEntitiesManager,
+            editedBase,
+            previousNaturalAnalogue,
+            newBaseMonomerItem: monomerItem,
+            isSyncEditMode: this.isSyncEditMode,
+            resolveBaseLibraryItem: (label) =>
+              getRnaPartLibraryItem(editor, label, KetMonomerClass.Base),
+            partner: partnerBeforeEdit,
+            wasEditedBaseEligible,
+          });
 
-            if (mirroredBaseCommand) {
-              modelChanges.merge(mirroredBaseCommand);
-            }
+          if (mirroredBaseCommand) {
+            modelChanges.merge(mirroredBaseCommand);
           }
         });
       },
@@ -3167,22 +3186,23 @@ export class SequenceMode extends BaseMode {
           // A preset with no base sets no new natural analogue, so there is
           // nothing to mirror; resolveMirroredBaseLabel would refuse it
           // anyway, but skipping here keeps the intent explicit.
-          if (editedBase && preset.base) {
-            const mirroredBaseCommand = createMirroredBaseCommand({
-              drawingEntitiesManager: editor.drawingEntitiesManager,
-              editedBase,
-              previousNaturalAnalogue,
-              newBaseMonomerItem: preset.base,
-              isSyncEditMode: this.isSyncEditMode,
-              resolveBaseLibraryItem: (label) =>
-                getRnaPartLibraryItem(editor, label, KetMonomerClass.Base),
-              partner: partnerBeforeEdit,
-              wasEditedBaseEligible,
-            });
+          if (!editedBase || !preset.base) {
+            return;
+          }
+          const mirroredBaseCommand = createMirroredBaseCommand({
+            drawingEntitiesManager: editor.drawingEntitiesManager,
+            editedBase,
+            previousNaturalAnalogue,
+            newBaseMonomerItem: preset.base,
+            isSyncEditMode: this.isSyncEditMode,
+            resolveBaseLibraryItem: (label) =>
+              getRnaPartLibraryItem(editor, label, KetMonomerClass.Base),
+            partner: partnerBeforeEdit,
+            wasEditedBaseEligible,
+          });
 
-            if (mirroredBaseCommand) {
-              modelChanges.merge(mirroredBaseCommand);
-            }
+          if (mirroredBaseCommand) {
+            modelChanges.merge(mirroredBaseCommand);
           }
         });
       },

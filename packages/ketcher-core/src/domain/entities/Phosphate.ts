@@ -70,24 +70,24 @@ export class Phosphate extends BaseMonomer {
   }
 
   public getValidSourcePoint(secondMonomer: BaseMonomer) {
-    return !secondMonomer
-      ? this.firstFreeAttachmentPoint
-      : Phosphate.getValidPoint(
+    return secondMonomer
+      ? Phosphate.getValidPoint(
           this,
           secondMonomer,
           secondMonomer.potentialSecondAttachmentPointForBond,
-        );
+        )
+      : this.firstFreeAttachmentPoint;
   }
 
   public getValidTargetPoint(firstMonomer: BaseMonomer) {
     // same implementation for both source and target attachment points
-    return !firstMonomer
-      ? this.firstFreeAttachmentPoint
-      : Phosphate.getValidPoint(
+    return firstMonomer
+      ? Phosphate.getValidPoint(
           this,
           firstMonomer,
           firstMonomer.chosenFirstAttachmentPointForBond,
-        );
+        )
+      : this.firstFreeAttachmentPoint;
   }
 
   public isMonomerTypeDifferentForChaining(monomerToChain: SubChainNode) {

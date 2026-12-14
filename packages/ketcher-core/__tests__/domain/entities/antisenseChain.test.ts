@@ -19,7 +19,7 @@ import {
 
 const sortLabels = (labels: string[]) => labels.sort(compareStrings);
 
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
@@ -302,9 +302,7 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
     );
     const interFragmentBond = antisenseCovalentBonds.some((bond) => {
       const monomers = [bond.firstMonomer, bond.secondMonomer];
-      return phosphates.every((phosphate) =>
-        monomers.some((monomer) => monomer === phosphate),
-      );
+      return phosphates.every((phosphate) => monomers.includes(phosphate));
     });
 
     expect(interFragmentBond).toBe(false);

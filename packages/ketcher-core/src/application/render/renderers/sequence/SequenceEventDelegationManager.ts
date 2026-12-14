@@ -44,7 +44,7 @@ export class SequenceEventDelegationManager {
     if (!renderer) return null;
 
     const elementType = this.getElementType(target);
-    return !elementType ? null : { renderer, elementType };
+    return elementType ? { renderer, elementType } : null;
   }
 
   private getElementType(target: SVGElement): ElementType | null {
@@ -74,11 +74,13 @@ export class SequenceEventDelegationManager {
 
     const { renderer, elementType } = result;
 
-    if (elementType === 'text' || elementType === 'background') {
-      renderer.drawBackgroundElementHover();
-      if (elementType === 'text') {
-        editorEvents.mouseOverSequenceItem.dispatch(event);
-      }
+    if (elementType !== 'text' && elementType !== 'background') {
+      return;
+    }
+
+    renderer.drawBackgroundElementHover();
+    if (elementType === 'text') {
+      editorEvents.mouseOverSequenceItem.dispatch(event);
     }
   }
 

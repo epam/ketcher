@@ -149,6 +149,13 @@
       }
     },
     {
+      "files": ["demo/src/**/*.{ts,tsx}"],
+      "globals": {
+        "KetcherAPI": "readonly",
+        "KetcherFunctions": "readonly"
+      }
+    },
+    {
       "files": ["ketcher-autotests/**/*.{ts,tsx,js,jsx}"],
       "rules": {
         "no-unused-vars": [
@@ -379,9 +386,10 @@
     },
     // Oxlint's react/immutability reports a variable that is local to an
     // effect and reassigned in a callback inside it. React Compiler allows
-    // that, and the ESLint rule did not report these two files.
+    // that, and the ESLint rule did not report these files.
     {
       "files": [
+        "packages/ketcher-react/src/Editor.tsx",
         "packages/ketcher-react/src/hooks/useRequestAnimationFrame.ts",
         "packages/ketcher-react/src/script/ui/views/components/AttachmentPointEditPopup/AttachmentPointEditPopup.tsx"
       ],

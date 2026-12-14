@@ -100,6 +100,19 @@ test('Danger counts as machine-enforced, so an active Danger rule is not rendere
   assert.equal(renderInstructions(rules, 'rules.md').size, 0);
 });
 
+test('plain enforcers parse and machine-enforced rules are not rendered', () => {
+  for (const enforcer of ['tsc', 'test', 'Danger', 'AI', 'human']) {
+    const text = RULE_R1.replace('Enforced by: AI', `Enforced by: ${enforcer}`);
+    const { rules, findings } = parseRules(text, 'rules.md');
+    assert.deepEqual(findings, []);
+    assert.deepEqual(rules[0].enforcedBy, { kind: enforcer });
+    assert.equal(
+      renderInstructions(rules, 'rules.md').size,
+      ['test', 'AI', 'human'].includes(enforcer) ? 1 : 0,
+    );
+  }
+});
+
 test('renders only approved and active rules that a reviewer applies, grouped by Scope', () => {
   const text = [
     RULE_R1,

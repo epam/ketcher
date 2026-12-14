@@ -354,12 +354,12 @@ class ReStruct {
       let bb = isVisible
         ? Box2Abs.fromRelBox(util.relBox(path.getBBox()))
         : null;
-      const ext = pos && bb ? bb.translate(pos.negated()) : null;
+      const extension = pos && bb ? bb.translate(pos.negated()) : null;
       if (offset !== null) {
         path.translateAbs(offset.x, offset.y);
         bb = bb ? bb.translate(offset) : null;
       }
-      visel.add(path, bb, ext);
+      visel.add(path, bb, extension);
       path.insertBefore(this.layers[LayerMap[group]]);
     });
   }
@@ -433,9 +433,9 @@ class ReStruct {
     visel.clear();
   }
 
-  eachItem(func) {
+  eachItem(function_) {
     Object.keys(ReStruct.maps).forEach((map) => {
-      this[map].forEach(func);
+      this[map].forEach(function_);
     });
   }
 
@@ -498,13 +498,15 @@ class ReStruct {
     Object.keys(ReStruct.maps).forEach((elementKey) => {
       selection[elementKey]?.forEach((elementId) => {
         const element = this[elementKey].get(elementId);
-        if (element) {
-          const box = element.getVBoxObj(this.render);
-          if (box) {
-            boundingBox = boundingBox
-              ? Box2Abs.union(boundingBox, box)
-              : box.clone();
-          }
+        if (!element) {
+          return;
+        }
+
+        const box = element.getVBoxObj(this.render);
+        if (box) {
+          boundingBox = boundingBox
+            ? Box2Abs.union(boundingBox, box)
+            : box.clone();
         }
       });
     });
@@ -586,16 +588,18 @@ class ReStruct {
 
     this.molecule.attachmentGroups.forEach((attachmentGroup, id) => {
       if (
-        shouldForce ||
-        attachmentGroup.atomIds.some((atomId) => this.atomsChanged.has(atomId))
+        !shouldForce &&
+        !attachmentGroup.atomIds.some((atomId) => this.atomsChanged.has(atomId))
       ) {
-        attachmentGroup.recalculatePosition(this.molecule.atoms);
-        this.attachmentGroupsChanged.set(id, 1);
-        attachmentGroup.neighbors.forEach((halfBondId) => {
-          const halfBond = this.molecule.halfBonds.get(halfBondId);
-          if (halfBond) this.markBond(halfBond.bid, 1);
-        });
+        return;
       }
+
+      attachmentGroup.recalculatePosition(this.molecule.atoms);
+      this.attachmentGroupsChanged.set(id, 1);
+      attachmentGroup.neighbors.forEach((halfBondId) => {
+        const halfBond = this.molecule.halfBonds.get(halfBondId);
+        if (halfBond) this.markBond(halfBond.bid, 1);
+      });
     });
 
     this.atomsChanged.forEach((_value, aid) =>
@@ -807,11 +811,11 @@ class ReStruct {
     this.reloops.forEach((reloop) => {
       this.clearVisel(reloop.visel);
     });
-    const ret = this.molecule.findLoops();
-    ret.bondsToMark.forEach((bid) => {
+    const returnValue = this.molecule.findLoops();
+    returnValue.bondsToMark.forEach((bid) => {
       this.markBond(bid, 1);
     });
-    ret.newLoops.forEach((loopId) => {
+    returnValue.newLoops.forEach((loopId) => {
       const loop = this.molecule.loops.get(loopId);
       if (loop === undefined) return;
       this.reloops.set(loopId, new ReLoop(loop));

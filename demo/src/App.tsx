@@ -89,10 +89,8 @@ const App = () => {
             structServiceProvider={structServiceProvider}
             errorHandler={(error) => console.log(error)}
             onInit={(ketcher: Ketcher) => {
-              (globalThis as any).ketcher = ketcher;
-              (globalThis as any).KetcherFunctions = KetcherAPI(
-                globalThis.ketcher,
-              );
+              window.ketcher = ketcher;
+              window.KetcherFunctions = KetcherAPI(ketcher);
             }}
           />
         </KetcherBox>

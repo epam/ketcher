@@ -52,7 +52,7 @@ const ATW_EXCLUDED_ENTRYPOINTS = {
 // measured at the time of writing: each declares runtime values that no
 // emitted .js uses, and the list must shrink when they go. Stale entries fail
 // the check.
-const DTS_RUNTIME_CHECKED_PACKAGES = ['ketcher-core'];
+const DTS_RUNTIME_CHECKED_PACKAGES = new Set(['ketcher-core']);
 const DTS_RUNTIME_DECLARATION =
   /^export (?:declare )?(?:const (?!enum )|let |var |function |class |enum |abstract class |namespace |default )/m;
 const DTS_REEXPORT = /^export (\*(?: as \w+)?|\{([^}]*)\}) from /gm;
@@ -66,8 +66,6 @@ const DTS_WITHOUT_JS_EXEMPTIONS = {
     // of one of these paths would fail: a real gap, not just a type-only file.
     // Remove the entry once the barrel is emitted or deleted.
     'dist/domain/entities/internal.d.ts',
-    'dist/domain/services/index.d.ts',
-    'dist/domain/services/struct/index.d.ts',
     'dist/domain/types/index.d.ts',
     'dist/application/editor/modes/internal.d.ts',
     'dist/application/render/renderers/TransientView/index.d.ts',
@@ -88,13 +86,16 @@ function main() {
   rmSync(packageDir, { recursive: true, force: true });
   mkdirSync(packageDir, { recursive: true });
 
+  log('Checking internal dependencies pin the release version...');
+  checkInternalDependencyVersions();
+
   try {
     for (const packageName of PACKAGE_NAMES) {
       const pkgDir = join(repoRoot, 'packages', packageName);
       log(`Packing ${packageName}...`);
       const tarball = npmPack(pkgDir, packageDir);
 
-      if (DTS_RUNTIME_CHECKED_PACKAGES.includes(packageName)) {
+      if (DTS_RUNTIME_CHECKED_PACKAGES.has(packageName)) {
         log(
           `Checking runtime .d.ts files have .js siblings in ${packageName}...`,
         );
@@ -326,6 +327,47 @@ function declaresRuntimeReexport(source) {
     }
   }
   return false;
+}
+
+// The four packages ship together, so each must depend on the others at the
+// exact version it is published with. A range such as "*" lets npm resolve a
+// consumer's install to a different published version, for example
+// ketcher-macromolecules@latest next to ketcher-core@3.23.0-dev.2, and the
+// older package then imports exports that no longer exist.
+function checkInternalDependencyVersions() {
+  const manifests = PACKAGE_NAMES.map((packageName) =>
+    readJson(join(repoRoot, 'packages', packageName, 'package.json')),
+  );
+  const versions = new Set(manifests.map((manifest) => manifest.version));
+  if (versions.size !== 1) {
+    throw new Error(
+      `The packages must share one version, found: ${[...versions].join(', ')}.`,
+    );
+  }
+  const [version] = versions;
+  const problems = [];
+
+  for (const manifest of manifests) {
+    for (const field of [
+      'dependencies',
+      'peerDependencies',
+      'optionalDependencies',
+    ]) {
+      for (const [dependency, range] of Object.entries(manifest[field] ?? {})) {
+        if (PACKAGE_NAMES.includes(dependency) && range !== version) {
+          problems.push(
+            `${manifest.name} ${field}.${dependency} is "${range}", expected "${version}"`,
+          );
+        }
+      }
+    }
+  }
+
+  if (problems.length) {
+    throw new Error(
+      `Internal dependencies must pin the release version:\n  ${problems.join('\n  ')}`,
+    );
+  }
 }
 
 function run(command, args) {

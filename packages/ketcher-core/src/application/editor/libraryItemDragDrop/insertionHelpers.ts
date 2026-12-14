@@ -322,14 +322,16 @@ export function resolvePresetInsertion(params: {
     failure: 'preset-error',
   };
 
-  const externals: Record<
+  let externals: Record<
     'forward',
     { r1: PresetComponentName; r2: PresetComponentName }
-  > = hasPhosphate
-    ? params.phosphatePosition === 'right'
-      ? { forward: { r1: 'sugar', r2: 'phosphate' } }
-      : { forward: { r1: 'phosphate', r2: 'sugar' } }
-    : { forward: { r1: 'sugar', r2: 'sugar' } };
+  > = { forward: { r1: 'sugar', r2: 'sugar' } };
+  if (hasPhosphate) {
+    externals =
+      params.phosphatePosition === 'right'
+        ? { forward: { r1: 'sugar', r2: 'phosphate' } }
+        : { forward: { r1: 'phosphate', r2: 'sugar' } };
+  }
 
   const leftAp = getDefaultPartnerAp(left.kind, left.ap, 'sugar');
   const rightAp = getDefaultPartnerAp(right.kind, right.ap, 'sugar');

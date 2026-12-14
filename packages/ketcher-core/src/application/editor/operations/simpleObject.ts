@@ -15,14 +15,18 @@
  ***************************************************************************/
 /* eslint-disable @typescript-eslint/no-use-before-define */
 
-import { SimpleObject, SimpleObjectMode } from 'domain/entities/simpleObject';
+import {
+  SimpleObject,
+  SimpleObjectMode,
+  resizeSimpleObjectByAnchor,
+} from 'domain/entities/simpleObject';
 import { Vec2 } from 'domain/entities/vec2';
 
 import Base from './BaseOperation';
 import { OperationType } from './OperationType';
 import { ReSimpleObject, type ReStruct } from '../../render';
 import { Scale } from 'domain/helpers';
-import { getOrThrow, toFixed } from 'utilities';
+import { getOrThrow } from 'utilities';
 
 interface SimpleObjectAddData {
   id?: number;
@@ -191,34 +195,6 @@ interface SimpleObjectResizeData {
   toCircle: boolean;
 }
 
-function handleRectangleChangeWithAnchor(
-  item: SimpleObject,
-  anchor: Vec2,
-  current: Vec2,
-) {
-  const previousPos0 = item.pos[0].get_xy0();
-  const previousPos1 = item.pos[1].get_xy0();
-
-  if (toFixed(anchor.x) === toFixed(item.pos[1].x)) {
-    item.pos[1].x = anchor.x = current.x;
-    current.x = previousPos1.x;
-  }
-  if (toFixed(anchor.y) === toFixed(item.pos[1].y)) {
-    item.pos[1].y = anchor.y = current.y;
-    current.y = previousPos1.y;
-  }
-  if (toFixed(anchor.x) === toFixed(item.pos[0].x)) {
-    item.pos[0].x = anchor.x = current.x;
-    current.x = previousPos0.x;
-  }
-  if (toFixed(anchor.y) !== toFixed(item.pos[0].y)) {
-    return;
-  }
-
-  item.pos[0].y = anchor.y = current.y;
-  current.y = previousPos0.y;
-}
-
 export class SimpleObjectResize extends Base {
   readonly data: SimpleObjectResizeData;
 
@@ -252,10 +228,10 @@ export class SimpleObjectResize extends Base {
       `Simple object with id ${id} not found`,
     );
     const anchor = this.data.anchor;
-    if (item.mode === SimpleObjectMode.ellipse) {
-      if (anchor) {
-        handleRectangleChangeWithAnchor(item, anchor, current);
-      } else if (this.data.toCircle) {
+    if (anchor) {
+      resizeSimpleObjectByAnchor(item.mode, item.pos, anchor, current);
+    } else if (item.mode === SimpleObjectMode.ellipse) {
+      if (this.data.toCircle) {
         const previousPos1 = item.pos[1].get_xy0();
         const circlePoint = makeCircleFromEllipse(item.pos[0], current);
         item.pos[1].x = circlePoint.x;
@@ -267,31 +243,6 @@ export class SimpleObjectResize extends Base {
         item.pos[1].y = current.y;
         this.data.current = previousPos1;
       }
-    } else if (anchor && item.mode === SimpleObjectMode.line) {
-      const previousPos0 = item.pos[0].get_xy0();
-      const previousPos1 = item.pos[1].get_xy0();
-
-      if (
-        toFixed(anchor.x) === toFixed(item.pos[1].x) &&
-        toFixed(anchor.y) === toFixed(item.pos[1].y)
-      ) {
-        item.pos[1].x = anchor.x = current.x;
-        current.x = previousPos1.x;
-        item.pos[1].y = anchor.y = current.y;
-        current.y = previousPos1.y;
-      }
-
-      if (
-        toFixed(anchor.x) === toFixed(item.pos[0].x) &&
-        toFixed(anchor.y) === toFixed(item.pos[0].y)
-      ) {
-        item.pos[0].x = anchor.x = current.x;
-        current.x = previousPos0.x;
-        item.pos[0].y = anchor.y = current.y;
-        current.y = previousPos0.y;
-      }
-    } else if (anchor && item.mode === SimpleObjectMode.rectangle) {
-      handleRectangleChangeWithAnchor(item, anchor, current);
     } else item.pos[1].add_(d);
 
     getOrThrow(

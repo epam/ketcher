@@ -220,10 +220,10 @@ describe('CoreSimpleObject handles', () => {
   });
 
   it.each([
-    ['left', new Vec2(-1, 9), [new Vec2(-1, 0), new Vec2(4, 3)]],
-    ['top', new Vec2(9, -2), [new Vec2(0, -2), new Vec2(4, 3)]],
-    ['topRight', new Vec2(6, 1), [new Vec2(0, 1), new Vec2(6, 3)]],
-    ['bottom', new Vec2(9, 5), [new Vec2(0, 0), new Vec2(4, 5)]],
+    ['left', new Vec2(-1, 9), [new Vec2(4, 3), new Vec2(-1, 0)]],
+    ['top', new Vec2(9, -2), [new Vec2(4, 3), new Vec2(0, -2)]],
+    ['topRight', new Vec2(6, 1), [new Vec2(6, 3), new Vec2(0, 1)]],
+    ['bottom', new Vec2(9, 5), [new Vec2(4, 5), new Vec2(0, 0)]],
   ] as const)(
     'moves only the %s side of the box',
     (handle, point, expected) => {

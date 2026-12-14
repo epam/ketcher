@@ -59,6 +59,7 @@ type RescaleStructForModeTransitionContext = {
 type RescaleStructForModeTransitionStruct = {
   scale: Mock;
   scaleMonomerMicromoleculeSgroups: Mock;
+  scaleImageCenters: Mock;
 };
 
 type RescaleStructForModeTransitionMethod = (
@@ -254,6 +255,7 @@ describe('CoreEditor', () => {
       const struct = {
         scale: vi.fn(),
         scaleMonomerMicromoleculeSgroups: vi.fn(),
+        scaleImageCenters: vi.fn(),
       };
       const editor = {
         micromoleculesEditor: {
@@ -282,6 +284,7 @@ describe('CoreEditor', () => {
       const struct = {
         scale: vi.fn(),
         scaleMonomerMicromoleculeSgroups: vi.fn(),
+        scaleImageCenters: vi.fn(),
       };
       const editor = {
         micromoleculesEditor: {
@@ -303,6 +306,7 @@ describe('CoreEditor', () => {
 
       expect(scaleFactor).toBe(0.5);
       expect(struct.scale).toHaveBeenCalledWith(0.5);
+      expect(struct.scaleImageCenters).toHaveBeenCalledWith(0.5);
       expect(struct.scaleMonomerMicromoleculeSgroups).not.toHaveBeenCalled();
     });
 
@@ -310,6 +314,7 @@ describe('CoreEditor', () => {
       const struct = {
         scale: vi.fn(),
         scaleMonomerMicromoleculeSgroups: vi.fn(),
+        scaleImageCenters: vi.fn(),
       };
       const editor = {
         micromoleculesEditor: {

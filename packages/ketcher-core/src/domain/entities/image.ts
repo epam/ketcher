@@ -228,9 +228,8 @@ export class Image extends BaseMicromoleculeEntity {
     this.halfSize = this.halfSize.scaled(scale);
   }
 
-  scale(scale: number): void {
+  scaleCenter(scale: number): void {
     this._center = this._center.scaled(scale);
-    this.rescaleSize(scale);
   }
 
   center(): Vec2 {

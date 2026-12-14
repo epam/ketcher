@@ -32,6 +32,7 @@ import type Editor from 'src/script/editor';
 import type { ButtonsConfig } from '../../builders/ketcher/ButtonsConfig';
 import type { CustomButton } from '../../builders/ketcher/CustomButtons';
 import type { StoreOptions } from '../state/store.types';
+import { KetcherErrorBoundary } from '../../../components/ErrorBoundary';
 
 export interface InitAppOptions extends StoreOptions {
   buttons: ButtonsConfig;
@@ -86,7 +87,12 @@ function initApp(
               prevKetcherId,
             }}
           >
-            <App togglerComponent={togglerComponent} />
+            <KetcherErrorBoundary
+              scope="molecules-app"
+              onError={options.errorHandler ?? undefined}
+            >
+              <App togglerComponent={togglerComponent} />
+            </KetcherErrorBoundary>
           </AppContext.Provider>
         </ErrorsContext.Provider>
       </SettingsContext.Provider>

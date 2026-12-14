@@ -141,5 +141,9 @@
     "removeAttachmentGroup": "Remove attachment group",
     "createAttachmentGroup": "Create attachment group",
     "createAttachmentGroupDisabled": "Selection must contain only continuous atoms without extra elements or bonds"
+  },
+  "errorBoundary": {
+    "title": "The editor stopped working",
+    "message": "An unexpected error occurred. Reload the page to continue. Unsaved changes may be lost."
   }
 }

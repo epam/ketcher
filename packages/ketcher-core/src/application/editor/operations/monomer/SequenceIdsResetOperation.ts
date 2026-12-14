@@ -3,14 +3,14 @@ import type { Operation } from 'domain/entities/Operation';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import { PolymerBond } from 'domain/entities/PolymerBond';
 import type { RenderersManager } from 'application/render/renderers/RenderersManager';
-import { MonomerAddOperation } from './MonomerAddOperation';
-import { MonomerDeleteOperation } from './MonomerDeleteOperation';
-import { MonomerItemModifyOperation } from './MonomerItemModifyOperation';
+import { MonomerAddOperation } from 'domain/operations/monomer/MonomerAddOperation';
+import { MonomerDeleteOperation } from 'domain/operations/monomer/MonomerDeleteOperation';
+import { MonomerItemModifyOperation } from 'domain/operations/monomer/MonomerItemModifyOperation';
 import {
   PolymerBondDeleteOperation,
   PolymerBondFinishCreationOperation,
   ReconnectPolymerBondOperation,
-} from '../polymerBond';
+} from 'domain/operations/polymerBond';
 
 export class SequenceIdsResetOperation implements Operation {
   private readonly sequenceIds = new Map<BaseMonomer, number>();

@@ -1,9 +1,6 @@
 import { vi } from 'vitest';
-import {
-  FlexMode,
-  MACROMOLECULES_BOND_TYPES,
-  SnakeMode,
-} from 'application/editor';
+import { FlexMode, SnakeMode } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { ketcherProvider } from 'application/ketcherProvider';
 import type { BaseMode } from 'application/editor/modes/BaseMode';
 import {
@@ -78,10 +75,10 @@ const describeOperations = (command: Command) =>
 
 describe('DrawingEntitiesManager builds these operations', () => {
   let canvas: SVGSVGElement;
-  let editor: ReturnType<typeof createEditor>['editor'];
+  let editor: Awaited<ReturnType<typeof createEditor>>['editor'];
 
-  const open = (mode: BaseMode = new FlexMode()) => {
-    ({ canvas, editor } = createEditor(mode));
+  const open = async (mode: BaseMode = new FlexMode()) => {
+    ({ canvas, editor } = await createEditor(mode));
 
     return editor.drawingEntitiesManager;
   };
@@ -160,8 +157,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
   };
 
   describe('micromolecule atoms and bonds', () => {
-    it('adds and removes an atom, and keeps the monomer struct in step', () => {
-      const dem = open();
+    it('adds and removes an atom, and keeps the monomer struct in step', async () => {
+      const dem = await open();
       const { monomer } = drawEthane();
       const struct = monomer.monomerItem.struct;
       const microAtomId = struct.atoms.add(
@@ -185,8 +182,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(struct.atoms.has(microAtomId)).toBe(true);
     });
 
-    it('removes and restores an atom with its bond', () => {
-      const dem = open();
+    it('removes and restores an atom with its bond', async () => {
+      const dem = await open();
       const { monomer, firstAtom } = drawEthane();
       const struct = monomer.monomerItem.struct;
       const microBondCount = struct.bonds.size;
@@ -208,8 +205,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(struct.bonds.size).toBe(microBondCount);
     });
 
-    it('adds and removes a bond, and keeps the monomer struct in step', () => {
-      const dem = open();
+    it('adds and removes a bond, and keeps the monomer struct in step', async () => {
+      const dem = await open();
       const { monomer, firstAtom, secondAtom } = drawEthane();
       const struct = monomer.monomerItem.struct;
       const microBondId = struct.bonds.add(
@@ -239,8 +236,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(struct.bonds.has(microBondId)).toBe(true);
     });
 
-    it('removes and restores a bond', () => {
-      const dem = open();
+    it('removes and restores a bond', async () => {
+      const dem = await open();
       const { monomer, bond } = drawEthane();
       const struct = monomer.monomerItem.struct;
 
@@ -256,8 +253,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
   });
 
   describe('monomer to atom bonds', () => {
-    it('adds and removes a bond from a monomer to an atom', () => {
-      const dem = open();
+    it('adds and removes a bond from a monomer to an atom', async () => {
+      const dem = await open();
       const { firstAtom } = drawEthane();
       const peptide = addPeptide(editor, 'A', 0, 5);
 
@@ -282,8 +279,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(peptide.attachmentPointsToBonds.R1).toBeNull();
     });
 
-    it('removes and restores a bond from a monomer to an atom', () => {
-      const dem = open();
+    it('removes and restores a bond from a monomer to an atom', async () => {
+      const dem = await open();
       const { firstAtom } = drawEthane();
       const peptide = addPeptide(editor, 'A', 0, 5);
       const addCommand = dem.addMonomerToAtomBond(
@@ -312,8 +309,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
   });
 
   describe('reaction arrows, pluses and stereo flags', () => {
-    it('adds and removes a reaction arrow', () => {
-      const dem = open();
+    it('adds and removes a reaction arrow', async () => {
+      const dem = await open();
 
       const addCommand = dem.addRxnArrow(RxnArrowMode.OpenAngle, [
         new Vec2(0, 0),
@@ -337,8 +334,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       );
     });
 
-    it('adds and removes a multitail arrow', () => {
-      const dem = open();
+    it('adds and removes a multitail arrow', async () => {
+      const dem = await open();
 
       const addCommand = dem.addMultitailArrow(MULTITAIL_ARROW_NODE);
       const multitailArrow = entityOf(addCommand.operations[0].multitailArrow);
@@ -361,8 +358,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       );
     });
 
-    it('adds and removes a reaction plus', () => {
-      const dem = open();
+    it('adds and removes a reaction plus', async () => {
+      const dem = await open();
 
       const addCommand = dem.addRxnPlus(new Vec2(2, 2));
       const rxnPlus = entityOf(addCommand.operations[0].rxnPlus);
@@ -381,8 +378,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expectDeleteRoundTrip(deleteCommand, () => dem.rxnPluses.has(rxnPlus.id));
     });
 
-    it('adds and removes a stereo flag', () => {
-      const dem = open();
+    it('adds and removes a stereo flag', async () => {
+      const dem = await open();
       // The stereo flag renderer reads the settings of the Ketcher instance.
       vi.spyOn(ketcherProvider, 'getKetcher').mockReturnValue({
         settingsService: { getSettings: () => ({ showStereoFlags: true }) },
@@ -436,16 +433,16 @@ describe('DrawingEntitiesManager builds these operations', () => {
       };
     };
 
-    it('adds and removes an s-group', () => {
-      open();
+    it('adds and removes an s-group', async () => {
+      await open();
       const { dem, command, id } = drawSGroup();
 
       expect(describeOperations(command)).toEqual([['SGroupAddOperation', 2]]);
       expectAddRoundTrip(command, () => dem.sgroups.has(id));
     });
 
-    it('removes and restores an s-group when all entities are deleted', () => {
-      open();
+    it('removes and restores an s-group when all entities are deleted', async () => {
+      await open();
       const { dem, command, id } = drawSGroup();
       draw(command);
 
@@ -460,8 +457,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
   });
 
   describe('monomers', () => {
-    it('swaps the monomer item and swaps it back', () => {
-      const dem = open();
+    it('swaps the monomer item and swaps it back', async () => {
+      const dem = await open();
       const peptide = addPeptide(editor, 'A', 0, 0);
       const originalItem = peptide.monomerItem;
 
@@ -486,8 +483,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(peptide.monomerItem.isAntisense).toBe(true);
     });
 
-    it('moves a monomer and moves it back', () => {
-      const dem = open();
+    it('moves a monomer and moves it back', async () => {
+      const dem = await open();
       const peptide = addPeptide(editor, 'A', 1, 1);
 
       const command = dem.moveMonomer(peptide, new Vec2(5, 6));
@@ -504,8 +501,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect([peptide.position.x, peptide.position.y]).toEqual([5, 6]);
     });
 
-    it('hovers an attachment point and keeps hover out of undo', () => {
-      const dem = open();
+    it('hovers an attachment point and keeps hover out of undo', async () => {
+      const dem = await open();
       const peptide = addPeptide(editor, 'A', 0, 0);
       const hover = vi.spyOn(editor.renderersContainer, 'hoverAttachmentPoint');
 
@@ -528,8 +525,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(peptide.hovered).toBe(true);
     });
 
-    it('hovers the first monomer and an attachment point of the second when finishing a bond', () => {
-      const dem = open();
+    it('hovers the first monomer and an attachment point of the second when finishing a bond', async () => {
+      const dem = await open();
       const first = addPeptide(editor, 'A', 0, 0);
       const second = addPeptide(editor, 'A', 3, 0);
       const polymerBond = startDrawnBond(first);
@@ -566,8 +563,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(hoverAttachmentPoint).toHaveBeenCalledTimes(1);
     });
 
-    it('redraws an entity through the model changes it is given', () => {
-      const dem = open();
+    it('redraws an entity through the model changes it is given', async () => {
+      const dem = await open();
       const peptide = addPeptide(editor, 'A', 0, 0);
       const redraw = vi.fn(() => peptide);
       const undraw = vi.fn(() => peptide);
@@ -596,16 +593,16 @@ describe('DrawingEntitiesManager builds these operations', () => {
   });
 
   describe('polymer bonds', () => {
-    const addTwoPeptides = () => {
-      const dem = open();
+    const addTwoPeptides = async () => {
+      const dem = await open();
       const first = addPeptide(editor, 'A', 0, 0);
       const second = addPeptide(editor, 'A', 3, 0);
 
       return { dem, first, second };
     };
 
-    it('creates a bond between two monomers and removes it on undo', () => {
-      const { dem, first, second } = addTwoPeptides();
+    it('creates a bond between two monomers and removes it on undo', async () => {
+      const { dem, first, second } = await addTwoPeptides();
 
       const command = dem.createPolymerBond(
         first,
@@ -627,8 +624,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(second.attachmentPointsToBonds.R1).toBeNull();
     });
 
-    it('finishes a started bond and marks both monomers of the new chain as sense', () => {
-      const { dem, first, second } = addTwoPeptides();
+    it('finishes a started bond and marks both monomers of the new chain as sense', async () => {
+      const { dem, first, second } = await addTwoPeptides();
       const polymerBond = startDrawnBond(first);
 
       const senseFlags = () =>
@@ -670,8 +667,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(senseFlags()).toEqual(flagsAfter);
     });
 
-    it('cancels a started bond for good', () => {
-      const { dem, first } = addTwoPeptides();
+    it('cancels a started bond for good', async () => {
+      const { dem, first } = await addTwoPeptides();
       const polymerBond = startDrawnBond(first);
       expect(editor.renderersContainer.polymerBonds.has(polymerBond.id)).toBe(
         true,
@@ -696,8 +693,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       );
     });
 
-    it('moves a bond to its monomers and keeps the move out of undo', () => {
-      const { dem, first, second } = addTwoPeptides();
+    it('moves a bond to its monomers and keeps the move out of undo', async () => {
+      const { dem, first, second } = await addTwoPeptides();
       const bond = bondPeptides(editor, first, second);
       const move = vi.spyOn(editor.renderersContainer, 'movePolymerBond');
 
@@ -715,8 +712,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(move).toHaveBeenCalledTimes(1);
     });
 
-    it('shows and hides the information of a bond through one operation kind', () => {
-      const { dem, first, second } = addTwoPeptides();
+    it('shows and hides the information of a bond through one operation kind', async () => {
+      const { dem, first, second } = await addTwoPeptides();
       const bond = bondPeptides(editor, first, second);
       const show = vi.spyOn(
         editor.renderersContainer,
@@ -756,8 +753,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
       expect(show).toHaveBeenCalledTimes(2);
     });
 
-    it('reconnects a bond to other attachment points and back', () => {
-      const { dem, first, second } = addTwoPeptides();
+    it('reconnects a bond to other attachment points and back', async () => {
+      const { dem, first, second } = await addTwoPeptides();
       const bond = bondPeptides(editor, first, second);
 
       const command = dem.reconnectPolymerBond(
@@ -787,8 +784,8 @@ describe('DrawingEntitiesManager builds these operations', () => {
   });
 
   describe('snake layout', () => {
-    it('recalculates the canvas matrix from the snake layout matrix', () => {
-      const dem = open(new SnakeMode());
+    it('recalculates the canvas matrix from the snake layout matrix', async () => {
+      const dem = await open(new SnakeMode());
       const first = addPeptide(editor, 'A', 0, 0);
       const second = addPeptide(editor, 'A', 3, 0);
       bondPeptides(editor, first, second);

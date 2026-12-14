@@ -67,7 +67,7 @@ import {
   isBondInCycle,
   type PresetInsertionResolution,
 } from './insertionHelpers';
-import { PolymerBondSnapToMonomersOperation } from 'application/editor/operations/polymerBond';
+import { PolymerBondSnapToMonomersOperation } from 'domain/operations/polymerBond';
 
 export const INSERT_PRESET_ERROR_MESSAGE =
   'Preset cannot be inserted because default bonds cannot be established.';

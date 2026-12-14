@@ -6,7 +6,7 @@ import { AttachmentPointName } from 'domain/types';
 import { KetSerializer } from 'domain/serializers/ket';
 import { KetMonomerClass } from 'domain/constants/monomers';
 import { Nucleotide } from 'domain/entities/Nucleotide';
-import { MacromoleculesConverter } from 'application/editor/MacromoleculesConverter';
+import { MacromoleculesConverter } from 'domain/helpers/MacromoleculesConverter';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import { replaceMonomer } from 'domain/entities/DrawingEntitiesManager.replaceMonomer';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';

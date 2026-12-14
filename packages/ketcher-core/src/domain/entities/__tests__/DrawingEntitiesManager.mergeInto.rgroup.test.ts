@@ -1,7 +1,7 @@
 import { type Mock } from 'vitest';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
 import { rgroups } from 'domain/serializers/ket/__tests__/fixtures/rgroups';
-import { MacromoleculesConverter } from 'application/editor/MacromoleculesConverter';
+import { MacromoleculesConverter } from 'domain/helpers/MacromoleculesConverter';
 import { DrawingEntitiesManager } from '../DrawingEntitiesManager';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
 

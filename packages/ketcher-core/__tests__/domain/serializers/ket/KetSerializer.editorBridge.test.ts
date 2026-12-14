@@ -118,37 +118,32 @@ describe('KetSerializer reads of the editor through the bridge', () => {
 
 describe('KetSerializer without a bound editor bridge', () => {
   // The bridge slot is never unbound, so each test gets a fresh module.
-  const freshSerializer = () => {
-    let serializer!: KetSerializer;
+  const freshSerializer = async (): Promise<KetSerializer> => {
+    vi.resetModules();
+    const { KetSerializer: FreshKetSerializer } =
+      await import('domain/serializers');
 
-    jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const {
-        KetSerializer: FreshKetSerializer,
-      } = require('domain/serializers');
-
-      FreshKetSerializer.setMonomerFactory(monomerFactory);
-      serializer = new FreshKetSerializer();
-    });
-
-    return serializer;
+    FreshKetSerializer.setMonomerFactory(monomerFactory);
+    return new FreshKetSerializer();
   };
 
-  it('reads a KET that needs no editor', () => {
-    const result = freshSerializer().deserializeToDrawingEntities(
+  it('reads a KET that needs no editor', async () => {
+    const serializer = await freshSerializer();
+    const result = serializer.deserializeToDrawingEntities(
       JSON.stringify(createMacromoleculesKet()),
     );
 
     expect(result?.drawingEntitiesManager.monomers.size).toBe(5);
   });
 
-  it('throws an error that names the bridge for a monomer node whose template is missing', () => {
+  it('throws an error that names the bridge for a monomer node whose template is missing', async () => {
+    const serializer = await freshSerializer();
     const ket = createMacromoleculesKet();
 
     delete ket[`monomerTemplate-${SPACER_TEMPLATE_ID}`];
 
     expect(() =>
-      freshSerializer().deserializeToDrawingEntities(JSON.stringify(ket)),
+      serializer.deserializeToDrawingEntities(JSON.stringify(ket)),
     ).toThrow(/setEditorBridge/);
   });
 });

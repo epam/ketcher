@@ -75,6 +75,8 @@ describe('atom annotation DOM traversal', () => {
 describe('atom query properties rendering', () => {
   it.each([
     { implicitHCount: 0, expected: 'h0' },
+    { unsaturatedAtom: true, expected: '$(*=,#,:*)' },
+    { unsaturatedAtom: 1, expected: '$(*=,#,:*)' },
     {
       queryProperties: { ringMembership: 0 },
       expected: 'R0',

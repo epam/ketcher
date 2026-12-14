@@ -52,8 +52,10 @@ import { StructureLibraryDialog } from '@tests/pages/molecules/canvas/StructureL
 import { TextEditorDialog } from '@tests/pages/molecules/canvas/TextEditorDialog';
 import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
 import {
+  clickOnCanvas,
   clickInTheMiddleOfTheCanvas,
-  copyToClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  dragMouseTo,
   keyboardTypeOnCanvas,
   MacroFileType,
   MolFileFormat,
@@ -69,6 +71,7 @@ import {
   takeMonomerLibraryScreenshot,
   updateMonomersLibrary,
   zoomOutByKeyboard,
+  moveMouseAway,
 } from '@utils';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
@@ -123,7 +126,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
       MacroFileType.HELM,
       'RNA1{[dR]([In])P.R(A)P.[dR]([In])P.R(A)P.[dR]([In])}$$$$V2.0',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await selectAllStructuresOnCanvas(page);
     const dRMonomers = getMonomerLocator(page, Sugar.dR);
     const dRMonomerCount = await dRMonomers.count();
@@ -835,7 +838,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
     });
 
     await pasteFromClipboardAndOpenAsNewProject(page, 'C%91.[*:1]%91 |$;_R1$|');
-    await selectAllStructuresOnCanvas(page);
+    await deselectAtomAndBonds(page);
     await LeftToolbar(page).createMonomer();
     await createMonomerDialog.selectType(MonomerType.CHEM);
     await createMonomerDialog.setCode('TempSymbol');
@@ -924,6 +927,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
     );
     const textLabel = getTextLabelLocator(page, {}).first();
     await textLabel.dblclick();
+    await moveMouseAway(page);
     await takeEditorScreenshot(page);
     await TextEditorDialog(page).cancel();
   });
@@ -985,7 +989,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
      */
 
     await pasteFromClipboardAndOpenAsNewProject(page, 'C%91.[*:1]%91 |$;_R1$|');
-    await selectAllStructuresOnCanvas(page);
+    await deselectAtomAndBonds(page);
     await LeftToolbar(page).createMonomer();
     await BottomToolbar(page).structureLibrary();
 
@@ -1013,8 +1017,12 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
      */
 
     await pasteFromClipboardAndOpenAsNewProject(page, 'C%91.[*:1]%91 |$;_R1$|');
-    await selectAllStructuresOnCanvas(page);
+    await deselectAtomAndBonds(page);
     await LeftToolbar(page).createMonomer();
+    // to make molecule visible
+    await CommonLeftToolbar(page).handTool();
+    await page.mouse.move(600, 200);
+    await dragMouseTo(page, 600, 300);
 
     const attachmentPointR1 = getAttachmentPointLocator(
       page,
@@ -1034,8 +1042,8 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
     await expect(
       page.getByTestId(AttachmentPointOption.R3).first(),
     ).toBeVisible();
-    await page.keyboard.press('Escape');
 
+    await clickOnCanvas(page, 0, 0);
     await CreateMonomerDialog(page).discard();
   });
 
@@ -1115,6 +1123,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
       page,
       [MacroFileType.Sequence, SequenceMonomerType.RNA],
       '12w12r23e32e33',
+      true,
     );
     const errorMessage = await ErrorMessageDialog(page).getErrorMessage();
     expect(errorMessage).toContain(
@@ -1204,7 +1213,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
       'KET/Chromium-popup/Bugs/ketcher-3.9.0-bugs/Unable to copy.ket',
     );
     await getAbbreviationLocator(page, { id: '0' }).click();
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     expect(await ErrorMessageDialog(page).isVisible()).toBeFalsy();
   });
 

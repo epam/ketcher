@@ -13,6 +13,7 @@ import {
   takeEditorScreenshot,
   takeElementScreenshot,
 } from '@utils/canvas';
+import { clickOnCanvas } from '@utils/clicks';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import {
   bondTwoMonomers,
@@ -497,7 +498,7 @@ test.fail(
         expect(leftToolbar.createMonomerButton).toBeDisabled(),
         expect(leftToolbar.reactionPlusToolButton).toBeDisabled(),
         expect(leftToolbar.arrowToolsButton).toBeDisabled(),
-        expect(leftToolbar.reactionMappingToolsButton).toBeDisabled(),
+        expect(leftToolbar.reactionMappingToolButton).toBeDisabled(),
         expect(leftToolbar.shapeToolsButton).toBeDisabled(),
         expect(leftToolbar.addTextButton).toBeDisabled(),
         expect(leftToolbar.addImageButton).toBeDisabled(),
@@ -3985,14 +3986,15 @@ for (const monomerToCreate of monomersToCreate54) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await clickOnCanvas(page, 0, 0);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
     const monomerOnMicro = getAbbreviationLocator(page, {
       name: monomerToCreate.code,
     });
     await expect(monomerOnMicro).toBeVisible();
 
-    //I assume monomer is selected here after collapsing it
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
+    await monomerOnMicro.click();
     await expect(monomerOnMicro).not.toBeVisible();
   });
 }
@@ -4071,7 +4073,7 @@ for (const monomerToCreate of monomersToCreate55) {
     });
     await expect(monomerOnMacro).toBeVisible();
 
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await monomerOnMacro.click();
     await expect(monomerOnMacro).not.toBeVisible();
   });

@@ -18,6 +18,7 @@ import {
   AppContext,
   ErrorsContext,
   SettingsContext,
+  toErrorHandler,
 } from './../../../contexts';
 import type { Api } from 'src/script/api';
 
@@ -75,11 +76,15 @@ function initApp(
   store.dispatch(initMouseListener(element));
   store.dispatch(initResize());
 
+  // Checked once, so the dialogs (through ErrorsContext) and the root
+  // boundary accept the same handler.
+  const errorHandler = toErrorHandler(options.errorHandler);
+
   appRoot.render(
     <Provider store={store}>
       <SettingsContext.Provider value={{ staticResourcesUrl }}>
         <ErrorsContext.Provider
-          value={{ errorHandler: options.errorHandler ?? (() => {}) }}
+          value={{ errorHandler: errorHandler ?? (() => {}) }}
         >
           <AppContext.Provider
             value={{
@@ -87,10 +92,7 @@ function initApp(
               prevKetcherId,
             }}
           >
-            <KetcherErrorBoundary
-              scope="molecules-app"
-              onError={options.errorHandler ?? undefined}
-            >
+            <KetcherErrorBoundary scope="molecules-app" onError={errorHandler}>
               <App togglerComponent={togglerComponent} />
             </KetcherErrorBoundary>
           </AppContext.Provider>

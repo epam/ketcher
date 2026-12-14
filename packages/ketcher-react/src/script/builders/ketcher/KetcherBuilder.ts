@@ -38,6 +38,7 @@ import { initApp } from '../../ui';
 import type { Root } from 'react-dom/client';
 import { IndigoProvider } from 'src/script/providers';
 import { STRUCT_SERVICE_INITIALIZED_EVENT } from '../../../constants';
+import { toErrorHandler } from '../../../contexts';
 import type { CustomButton } from './CustomButtons';
 
 class KetcherBuilder {
@@ -200,10 +201,7 @@ class KetcherBuilder {
       );
     });
 
-    editor.errorHandler =
-      errorHandler && typeof errorHandler === 'function'
-        ? errorHandler
-        : () => {};
+    editor.errorHandler = toErrorHandler(errorHandler) ?? (() => {});
 
     return { cleanup, setServer };
   }

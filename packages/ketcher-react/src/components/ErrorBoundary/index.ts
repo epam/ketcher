@@ -15,5 +15,4 @@
  ***************************************************************************/
 
 export { KetcherErrorBoundary } from './KetcherErrorBoundary';
-export type { KetcherErrorBoundaryProps } from './KetcherErrorBoundary';
 export { ErrorFallback } from './ErrorFallback';

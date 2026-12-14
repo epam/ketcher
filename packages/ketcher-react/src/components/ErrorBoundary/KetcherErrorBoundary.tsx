@@ -19,14 +19,28 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { KetcherLogger } from 'ketcher-core';
 import { ErrorFallback } from './ErrorFallback';
 
-export interface KetcherErrorBoundaryProps {
+interface KetcherErrorBoundaryProps {
   children: ReactNode;
   /** Names the boundary in the log entry, e.g. `'molecules-app'`. */
   scope: string;
-  /** Called once with the error message after a render error is caught. */
+  /**
+   * The host's handler: called once with the error message after a render
+   * error is caught. If it throws, the throw is logged and ignored.
+   */
   onError?: (message: string) => void;
+  /**
+   * Ketcher's own recovery step, such as closing the crashed dialog. It runs
+   * after `onError`, also when `onError` throws.
+   */
+  onCaught?: () => void;
   /** Rendered instead of `children` after a crash. Defaults to `ErrorFallback`. */
   fallback?: ReactNode;
+  /**
+   * When any value changes after a crash, the boundary clears the error and
+   * renders `children` again. Unlike a `key`, it does not remount healthy
+   * children.
+   */
+  resetKeys?: unknown[];
 }
 
 const toMessage = (error: unknown) =>
@@ -41,24 +55,35 @@ export function KetcherErrorBoundary({
   children,
   scope,
   onError,
+  onCaught,
   fallback = <ErrorFallback />,
+  resetKeys,
 }: KetcherErrorBoundaryProps) {
-  const handleError = (error: unknown) => {
-    KetcherLogger.error(`KetcherErrorBoundary::${scope}`, error);
-
+  // A failing callback must not stop the fallback from rendering, nor stop
+  // the next callback from running.
+  const runGuarded = (name: string, callback: () => void) => {
     try {
-      onError?.(toMessage(error));
-    } catch (handlerError) {
-      // A failing host handler must not stop the fallback from rendering.
+      callback();
+    } catch (callbackError) {
       KetcherLogger.error(
-        `KetcherErrorBoundary::${scope}::onError`,
-        handlerError,
+        `KetcherErrorBoundary::${scope}::${name}`,
+        callbackError,
       );
     }
   };
 
+  const handleError = (error: unknown) => {
+    KetcherLogger.error(`KetcherErrorBoundary::${scope}`, error);
+    runGuarded('onError', () => onError?.(toMessage(error)));
+    runGuarded('onCaught', () => onCaught?.());
+  };
+
   return (
-    <ErrorBoundary fallback={fallback} onError={handleError}>
+    <ErrorBoundary
+      fallback={fallback}
+      onError={handleError}
+      resetKeys={resetKeys}
+    >
       {children}
     </ErrorBoundary>
   );

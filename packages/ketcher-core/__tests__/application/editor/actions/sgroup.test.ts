@@ -484,6 +484,97 @@ describe('setExpandMonomerSGroup', () => {
   });
 });
 
+describe('fromSgroupDeletion with hydrogen bonds', () => {
+  const createHydrogenBondedPair = () => {
+    const struct = new Struct();
+    const firstAtomId = struct.atoms.add(
+      new Atom({ label: 'N', pp: new Vec2(0, 0) }),
+    );
+    const secondAtomId = struct.atoms.add(
+      new Atom({ label: 'N', pp: new Vec2(1, 0) }),
+    );
+    const bondId = struct.bonds.add(
+      new Bond({
+        begin: firstAtomId,
+        end: secondAtomId,
+        type: Bond.PATTERN.TYPE.HYDROGEN,
+      }),
+    );
+    struct.bondInitHalfBonds(bondId);
+    struct.initNeighbors();
+
+    return { struct, firstAtomId, secondAtomId, bondId };
+  };
+
+  it('removes the hydrogen bond and keeps paired monomers in separate fragments', () => {
+    const { struct, firstAtomId, secondAtomId } = createHydrogenBondedPair();
+    const firstSGroupId = createMonomerSGroup(struct, firstAtomId);
+    const secondSGroupId = createMonomerSGroup(struct, secondAtomId);
+    const restruct = createRestruct(struct);
+
+    fromSgroupDeletion(restruct, firstSGroupId);
+    fromSgroupDeletion(restruct, secondSGroupId);
+
+    expect(struct.bonds.size).toBe(0);
+    expect(struct.atoms.get(firstAtomId)?.fragment).not.toBe(
+      struct.atoms.get(secondAtomId)?.fragment,
+    );
+  });
+
+  it('restores the hydrogen bond when removing grouping is undone', () => {
+    const { struct, firstAtomId, secondAtomId, bondId } =
+      createHydrogenBondedPair();
+    const firstSGroupId = createMonomerSGroup(struct, firstAtomId);
+    createMonomerSGroup(struct, secondAtomId);
+    const restruct = createRestruct(struct);
+
+    fromSgroupDeletion(restruct, firstSGroupId).perform(restruct);
+
+    expect(struct.bonds.get(bondId)?.type).toBe(Bond.PATTERN.TYPE.HYDROGEN);
+  });
+
+  it('keeps the leaving atom when only a hydrogen bond ends on the attachment atom', () => {
+    const { struct, firstAtomId, secondAtomId } = createHydrogenBondedPair();
+    const leavingAtomId = struct.atoms.add(
+      new Atom({ label: 'O', rglabel: 2, pp: new Vec2(0, 1) }),
+    );
+    const leavingBondId = struct.bonds.add(
+      new Bond({
+        begin: firstAtomId,
+        end: leavingAtomId,
+        type: Bond.PATTERN.TYPE.SINGLE,
+      }),
+    );
+    struct.bondInitHalfBonds(leavingBondId);
+    struct.initNeighbors();
+    const firstSGroupId = createMonomerSGroup(struct, firstAtomId);
+    struct.atomAddToSGroup(firstSGroupId, leavingAtomId);
+    struct.sgroups
+      .get(firstSGroupId)
+      ?.addAttachmentPoint(
+        new SGroupAttachmentPoint(firstAtomId, leavingAtomId, undefined, 2),
+      );
+    createMonomerSGroup(struct, secondAtomId);
+
+    fromSgroupDeletion(createRestruct(struct), firstSGroupId);
+
+    expect(struct.atoms.has(leavingAtomId)).toBe(true);
+    expect(struct.bonds.has(leavingBondId)).toBe(true);
+  });
+
+  it('keeps a hydrogen bond when a non-monomer S-group is removed', () => {
+    const { struct, firstAtomId, bondId } = createHydrogenBondedPair();
+    const sgroup = new SGroup(SGroup.TYPES.DAT);
+    const sgroupId = struct.sgroups.add(sgroup);
+    sgroup.id = sgroupId;
+    struct.atomAddToSGroup(sgroupId, firstAtomId);
+
+    fromSgroupDeletion(createRestruct(struct), sgroupId);
+
+    expect(struct.bonds.get(bondId)?.type).toBe(Bond.PATTERN.TYPE.HYDROGEN);
+  });
+});
+
 describe('fromSgroupDeletion', () => {
   /**
    * A two-atom monomer C0-C1 whose attachment atom C0 is bonded to a plain

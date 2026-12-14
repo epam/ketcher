@@ -610,26 +610,30 @@ export function fromSgroupDeletion(
   const sG = restruct.sgroups.get(id)?.item;
   const atoms = SGroup.getAtoms(struct, sG);
   const atomsSet = new Set(atoms);
+  // Hydrogen bonds between monomers are hidden while the grouping exists, so
+  // they go away with it. In any other S-group a hydrogen bond is a visible
+  // bond drawn by the user and must be kept.
+  const isMonomerGrouping = sG instanceof MonomerMicromolecule;
   const outsideConnections: Array<readonly [number, number]> = [];
   atoms.forEach((atomId) => {
     (struct.atomGetNeighbors(atomId) ?? []).forEach(({ aid, bid }) => {
-      if (!atomsSet.has(aid)) {
-        const bond = struct.bonds.get(bid);
-        if (bond?.type !== Bond.PATTERN.TYPE.HYDROGEN) {
-          outsideConnections.push([atomId, aid] as const);
-        }
+      if (atomsSet.has(aid)) {
+        return;
+      }
+      const isHydrogenBond =
+        struct.bonds.get(bid)?.type === Bond.PATTERN.TYPE.HYDROGEN;
+      if (!isMonomerGrouping || !isHydrogenBond) {
+        outsideConnections.push([atomId, aid] as const);
       }
     });
   });
 
-  // Delete hydrogen bonds connected to this group.
-  // Hydrogen bonds always connect atoms from two different monomer S-groups.
-  // Iterating over this group's atoms is enough to find all hydrogen bonds
-  // attached to it. If both endpoint groups are being removed in the same
-  // batch, the bond may be targeted twice — the second BondDelete is a no-op.
+  // If both endpoint monomers are removed in the same batch, the bond may be
+  // targeted twice; the second BondDelete is a no-op.
   const hydrogenBondsToDelete: number[] = [];
   struct.bonds.forEach((bond, bondId) => {
     if (
+      isMonomerGrouping &&
       bond.type === Bond.PATTERN.TYPE.HYDROGEN &&
       (atomsSet.has(bond.begin) || atomsSet.has(bond.end))
     ) {

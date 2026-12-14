@@ -29,7 +29,7 @@ describe('SequenceViewModel phosphate alignment', () => {
   let editor: CoreEditor;
 
   const createNucleotide = (base: string, x: number, y: number) => {
-    const created = Nucleotide.createOnCanvas(base, new Vec2(x, y));
+    const created = Nucleotide.createOnCanvas(editor, base, new Vec2(x, y));
     if (!created) throw new Error('Unable to create nucleotide fixture');
     return created.node;
   };
@@ -52,7 +52,7 @@ describe('SequenceViewModel phosphate alignment', () => {
     (reverseAntisenseOrder) => {
       const manager = editor.drawingEntitiesManager;
       const createNucleoside = (base: string, x: number, y: number) => {
-        const created = Nucleoside.createOnCanvas(base, new Vec2(x, y));
+        const created = Nucleoside.createOnCanvas(editor, base, new Vec2(x, y));
         if (!created) throw new Error('Unable to create nucleoside fixture');
         return created.node;
       };

@@ -81,7 +81,7 @@ describe('Nucleoside.createOnCanvas and Nucleotide.createOnCanvas', () => {
   const originalScale = provideEditorSettings().macroModeScale;
   const originalMonomerSize = getMonomerSize();
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     stubCanvasDimensions(canvas);
     editor = new CoreEditor({
@@ -89,6 +89,7 @@ describe('Nucleoside.createOnCanvas and Nucleotide.createOnCanvas', () => {
       theme: {},
       renderersContainer: createRenderersManager(),
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   afterEach(() => {

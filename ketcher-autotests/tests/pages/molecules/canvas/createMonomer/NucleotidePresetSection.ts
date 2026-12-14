@@ -33,6 +33,9 @@ type PhosphateTabLocators = {
   codeEditbox: Locator;
   nameEditbox: Locator;
   aliasesSection: Locator & AliasesSectionLocators;
+  positionPicker: Locator;
+  fivePrimePositionButton: Locator;
+  threePrimePositionButton: Locator;
 };
 
 type NucleotidePresetSectionLocators = {
@@ -86,6 +89,13 @@ export const NucleotidePresetSection = (page: Page) => {
             .getByTestId('helm-alias-input')
             .getByTestId('CloseIcon'),
         }),
+        positionPicker: page.getByTestId('phosphate-position-picker'),
+        fivePrimePositionButton: page.getByTestId(
+          'phosphate-position-5-button',
+        ),
+        threePrimePositionButton: page.getByTestId(
+          'phosphate-position-3-button',
+        ),
       },
     ),
   };

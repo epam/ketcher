@@ -55,7 +55,6 @@ import {
   clickOnCanvas,
   clickInTheMiddleOfTheCanvas,
   copyFromCanvasToClipboardByKeyboard,
-  dragMouseTo,
   keyboardTypeOnCanvas,
   MacroFileType,
   MolFileFormat,
@@ -126,7 +125,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
       MacroFileType.HELM,
       'RNA1{[dR]([In])P.R(A)P.[dR]([In])P.R(A)P.[dR]([In])}$$$$V2.0',
     );
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await selectAllStructuresOnCanvas(page);
     const dRMonomers = getMonomerLocator(page, Sugar.dR);
     const dRMonomerCount = await dRMonomers.count();
@@ -1019,10 +1018,6 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
     await pasteFromClipboardAndOpenAsNewProject(page, 'C%91.[*:1]%91 |$;_R1$|');
     await deselectAtomAndBonds(page);
     await LeftToolbar(page).createMonomer();
-    // to make molecule visible
-    await CommonLeftToolbar(page).handTool();
-    await page.mouse.move(600, 200);
-    await dragMouseTo(page, 600, 300);
 
     const attachmentPointR1 = getAttachmentPointLocator(
       page,

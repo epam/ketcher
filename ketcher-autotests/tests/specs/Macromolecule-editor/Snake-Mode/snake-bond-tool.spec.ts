@@ -730,7 +730,7 @@ test.describe('Snake Bond Tool', () => {
       `KET/peptides-flex-chain.ket`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getMonomerLocator(page, Peptide.DHis1B).click();
     await takeEditorScreenshot(page);
   });
@@ -747,7 +747,7 @@ test.describe('Snake Bond Tool', () => {
       `KET/peptides-flex-chain.ket`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getMonomerLocator(page, Peptide.meR).click();
     await takeEditorScreenshot(page);
   });
@@ -810,7 +810,7 @@ test.describe('Snake Bond Tool', () => {
     await selectPartOfMolecules(page);
     await getMonomerLocator(page, Peptide.DHis1B).hover();
     await dragMouseTo(page, 450, 650);
-    await clickOnCanvas(page, 100, 100, { from: 'pageTopLeft' });
+    await clickOnCanvas(page, 110, 110, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
   });
 

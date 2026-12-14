@@ -324,7 +324,7 @@ test.describe('Retain history between macro and micro molecules modes', () => {
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
     );
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     // micro bonds in Macro mode accept the Erase click only when forced
     await getBondLocator(page, {}).first().click({ force: true });
     await expect(getBondLocator(page, {})).toHaveCount(5);

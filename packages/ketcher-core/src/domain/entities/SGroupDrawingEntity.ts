@@ -35,7 +35,8 @@ export class SGroupDrawingEntity extends DrawingEntity {
 
   // Selectable data values move independently, so use their label position.
   // Other S-groups use the center of their atoms.
-  // TODO: Give data labels their own entity to avoid mixing label and structure positions.
+  // Data labels currently share this entity with their structure.
+  // A separate data-label entity would separate label and structure positions.
   public get center(): Vec2 {
     if (this.isSelectableDataSGroup && this.sgroup.pp) {
       return this.sgroup.pp;

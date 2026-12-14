@@ -62,24 +62,36 @@ describe('macro data S-group conversion', () => {
     }
   });
 
+  function renderDataSGroup(configure: (sgroup: SGroup) => void) {
+    editor = new CoreEditor({
+      canvas,
+      theme: {},
+      renderersContainer: createRenderersManager(),
+    });
+    const { struct, sgroup } = createStructWithSGroup(SGroup.TYPES.DAT);
+    configure(sgroup);
+    const { modelChanges } =
+      MacromoleculesConverter.convertStructToDrawingEntities(
+        struct,
+        editor.drawingEntitiesManager,
+      );
+    editor.renderersContainer.update(modelChanges);
+
+    return {
+      sgroup,
+      sgroupDrawingEntity: [
+        ...editor.drawingEntitiesManager.sgroups.values(),
+      ][0],
+    };
+  }
+
   it.each([true, false])(
     'converts detached data S-groups into selectable rendered values (absolute=%s)',
     (absolute) => {
-      editor = new CoreEditor({
-        canvas,
-        theme: {},
-        renderersContainer: createRenderersManager(),
+      const { sgroup, sgroupDrawingEntity } = renderDataSGroup((sgroup) => {
+        sgroup.data.absolute = absolute;
+        sgroup.pp = new Vec2(2, 2);
       });
-      const { struct, sgroup } = createStructWithSGroup(SGroup.TYPES.DAT);
-      sgroup.data.absolute = absolute;
-      sgroup.pp = new Vec2(2, 2);
-      const { modelChanges } =
-        MacromoleculesConverter.convertStructToDrawingEntities(
-          struct,
-          editor.drawingEntitiesManager,
-        );
-
-      editor.renderersContainer.update(modelChanges);
 
       const valueElement = canvas.querySelector('[data-label-text="Value"]');
       expect(valueElement).toBeTruthy();
@@ -87,9 +99,6 @@ describe('macro data S-group conversion', () => {
         [...editor.renderersContainer.sgroups.values()][0].labelTooltipText,
       ).toBe('FieldName=Value');
 
-      const sgroupDrawingEntity = [
-        ...editor.drawingEntitiesManager.sgroups.values(),
-      ][0];
       expect(sgroupDrawingEntity.isSelectableDataSGroup).toBe(true);
       expect(editor.drawingEntitiesManager.allEntitiesArray).toContain(
         sgroupDrawingEntity,
@@ -99,24 +108,10 @@ describe('macro data S-group conversion', () => {
   );
 
   it('should keep attached macro data S-group field values non-selectable', () => {
-    editor = new CoreEditor({
-      canvas,
-      theme: {},
-      renderersContainer: createRenderersManager(),
+    const { sgroupDrawingEntity } = renderDataSGroup((sgroup) => {
+      sgroup.data.attached = true;
     });
-    const { struct, sgroup } = createStructWithSGroup(SGroup.TYPES.DAT);
-    sgroup.data.attached = true;
-    const { modelChanges } =
-      MacromoleculesConverter.convertStructToDrawingEntities(
-        struct,
-        editor.drawingEntitiesManager,
-      );
 
-    editor.renderersContainer.update(modelChanges);
-
-    const sgroupDrawingEntity = [
-      ...editor.drawingEntitiesManager.sgroups.values(),
-    ][0];
     expect(sgroupDrawingEntity.isSelectableDataSGroup).toBe(false);
     const attachedValueElements = Array.from(
       canvas.querySelectorAll<SVGElement & { __data__?: unknown }>(

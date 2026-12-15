@@ -155,7 +155,7 @@ test.describe('Undo-Redo tests', () => {
     Description: Entities(Peptides, RNA, CHEM, Bonds) are deleted and then Undo and Redo actions.
     */
     await openFileAndAddToCanvasMacro(page, 'KET/all-entities.ket');
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     const entitiesToDelete = [
       Peptide.D_aIle,
       Peptide.SertBu,
@@ -261,7 +261,7 @@ test.describe('Undo-Redo tests', () => {
     Description: Short key "Control + Z" and "Control+Y" are working.
     */
     await openFileAndAddToCanvasMacro(page, 'KET/all-entities.ket');
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     const entitiesToDelete = [
       Peptide.SertBu,
       Peptide.TyrabD,

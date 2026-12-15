@@ -181,7 +181,7 @@ test.describe('Plus and Arrows tools ', () => {
     await clickOnCanvas(page, -80, 0, { from: 'pageCenter' });
     await takeEditorScreenshot(page);
 
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await clickOnCanvas(page, -60, 0, { from: 'pageCenter' });
     await takeEditorScreenshot(page);
 

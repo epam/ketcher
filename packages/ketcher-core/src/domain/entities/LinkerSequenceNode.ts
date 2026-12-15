@@ -11,6 +11,7 @@ import { RNABase } from 'domain/entities/RNABase';
 import { Sugar } from 'domain/entities/Sugar';
 import { AmbiguousMonomer } from 'domain/entities/AmbiguousMonomer';
 import { KetMonomerClass } from 'domain/constants/monomers';
+import { isTerminalPhosphateRunToChainEnd } from 'domain/helpers/chains';
 
 export class LinkerSequenceNode {
   public static isValidPartForLinker(
@@ -49,6 +50,7 @@ export class LinkerSequenceNode {
   constructor(
     public monomer: BaseMonomer,
     private readonly firstMonomerInChain?: BaseMonomer,
+    private readonly isCyclicChain?: boolean,
   ) {}
 
   public get SubChainConstructor() {
@@ -75,7 +77,13 @@ export class LinkerSequenceNode {
     let nextMonomer = getNextMonomerInChain(this.firstMonomerInNode);
     while (
       nextMonomer !== this.firstMonomerInChain &&
-      LinkerSequenceNode.isValidPartForLinker(nextMonomer)
+      LinkerSequenceNode.isValidPartForLinker(nextMonomer) &&
+      // Terminal phosphate runs are displayed as separate `p` symbols,
+      // so the linker does not absorb them
+      !(
+        !this.isCyclicChain &&
+        isTerminalPhosphateRunToChainEnd(nextMonomer, this.firstMonomerInChain)
+      )
     ) {
       monomers.push(nextMonomer);
       nextMonomer = getNextMonomerInChain(nextMonomer, firstMonomer);

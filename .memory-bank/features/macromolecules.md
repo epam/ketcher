@@ -142,6 +142,16 @@ The system SHALL ensure that a modified base shows a gray background, a modified
 - **WHEN** a nucleic-acid sequence contains modified components
 - **THEN** a modified base shows a gray background, a modified sugar a black frame, and a modified phosphate a dot
 
+### Requirement: Sequence-mode terminal phosphate display
+
+The system SHALL ensure that a run of phosphates at either end of a chain displays as separate `p` symbols, one per phosphate; that a phosphate belonging to such a terminal run is not merged into the preceding nucleotide symbol; and that phosphates and other linker monomers (for example CHEMs) in the middle of a chain are still squashed into one `@` symbol, with an adjacent terminal phosphate run split out of it.
+
+#### Scenario: Terminal phosphates shown as separate `p` symbols
+
+- **WHEN** a chain in sequence mode starts or ends with one or more consecutive phosphates, including phosphate monomers represented by CHEM or another monomer class and regardless of which HELM polymer group each phosphate came from
+- **THEN** each terminal phosphate displays as its own `p` symbol
+- **AND** a group of phosphates or mixed linker monomers in the middle of the chain still displays as one `@` symbol
+
 ### Requirement: Creating an antisense strand
 
 The system SHALL ensure that a complementary strand is added below with hydrogen bonds already established.

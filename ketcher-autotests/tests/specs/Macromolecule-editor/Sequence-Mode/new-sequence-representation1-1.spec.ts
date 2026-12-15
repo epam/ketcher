@@ -1,10 +1,11 @@
-import { Page, test } from '@fixtures';
+import { expect, Page, test } from '@fixtures';
 import {
   MacroFileType,
   pasteFromClipboardAndAddToMacromoleculesCanvas,
   resetZoomLevelToDefault,
   SequenceChainType,
   SequenceModeType,
+  SymbolType,
   takeEditorScreenshot,
 } from '@utils';
 import { exitFromEditMode } from '@utils/macromolecules/sequence';
@@ -1460,8 +1461,9 @@ async function turnIntoEditModeAndPlaceCursorToThePosition(
 ) {
   const firstSymbol = getSymbolLocator(page, {
     isAntisense: false,
-    nodeIndexOverall: 0,
-  }).first();
+  })
+    .and(page.locator(':not([data-symbol-type="Empty"])'))
+    .first();
 
   await firstSymbol.dblclick();
 
@@ -1611,6 +1613,15 @@ for (const monomer of monomersToAddWithEnter) {
 
       await keyboardPressOnCanvas(page, monomer.Letter);
       await exitFromEditMode(page);
+
+      if (sequence.Id === 179 && monomer.Id === 4) {
+        await expect(
+          getSymbolLocator(page, {
+            isAntisense: false,
+            dataSymbolType: SymbolType.RNA,
+          }).first(),
+        ).toHaveAttribute('data-has-right-connection', 'false');
+      }
 
       await pasteFromClipboardAndAddToMacromoleculesCanvas(
         page,

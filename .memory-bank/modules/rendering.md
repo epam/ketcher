@@ -73,6 +73,7 @@ A factory chooses the bond renderer: hydrogen bonds always use the Snake-mode re
 - A **static** sequence orchestrator builds a sequence view model, shows nodes, shows bonds, and attaches delegated events. It manages the caret, two-stranded (sense/antisense) rows, and "new sequence" buttons.
 - A factory maps each sequence node to a concrete sequence-item renderer (nucleotide, nucleoside, peptide, CHEM, phosphate, empty, backbone, ambiguous, …).
 - A base sequence-item renderer draws one monospaced symbol plus background, counter, caret, and spacer.
+- Chain node grouping (`Chain`/`LinkerSequenceNode` in `domain/entities`) squashes mid-chain runs of linker monomers (phosphates, CHEMs, lone sugars/bases) into one linker node shown as `@`. A run of phosphates that reaches a chain end stays out of linker nodes and out of the preceding nucleotide, so each terminal phosphate renders as its own `p` symbol, including phosphate analogs represented by CHEM or another monomer class. Cyclic chains have no terminus and keep the squashed form.
 - The sequence view model reserves sense columns only for hydrogen-bonded partners in antisense chains that meet its pairing criteria, even before those chains are processed. Other hydrogen bonds, such as a connection to a standalone base without sugar, do not reserve columns. Unpaired antisense overhangs, including terminal phosphates, use additional columns rather than occupying reserved positions.
 
 ### Transient overlays

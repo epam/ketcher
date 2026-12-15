@@ -20,6 +20,7 @@ import { UpdateSequenceInRNABuilder } from 'components/modal/UpdateSequenceInRNA
 import { MonomerConnection } from 'components/modal/monomerConnection';
 import { InsertionConnection } from 'components/modal/insertionConnection';
 import { ConfirmationDialog } from 'components/modal/ConfirmationDialog';
+import { TextEditorModal } from 'components/modal/TextEditor';
 import { SettingsPanelAdapter } from 'components/modal/Settings';
 import { ModalName } from 'state/modal';
 
@@ -32,6 +33,7 @@ export const modalComponentList: Record<
   | typeof MonomerConnection
   | typeof InsertionConnection
   | typeof ConfirmationDialog
+  | typeof TextEditorModal
   | typeof SettingsPanelAdapter
 > = {
   open: Open,
@@ -41,5 +43,6 @@ export const modalComponentList: Record<
   monomerConnection: MonomerConnection,
   insertionConnection: InsertionConnection,
   confirmationDialog: ConfirmationDialog,
+  textEditor: TextEditorModal,
   settings: SettingsPanelAdapter,
 };

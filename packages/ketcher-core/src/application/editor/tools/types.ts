@@ -13,6 +13,7 @@ export enum ToolName {
   shapeRectangle = 'shape-rectangle',
   shapeLine = 'shape-line',
   image = 'images',
+  text = 'text',
 }
 
 export type MonomersAlignment = 'horizontal' | 'vertical';

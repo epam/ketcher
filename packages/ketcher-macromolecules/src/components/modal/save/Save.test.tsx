@@ -56,6 +56,7 @@ describe('Save modal', () => {
           rxnPluses: [],
           simpleObjects: [],
           images: [],
+          texts: [],
         },
         viewModel: {
           initialize: vi.fn(),
@@ -136,6 +137,7 @@ describe('Save modal', () => {
         rxnPluses: [],
         simpleObjects: [],
         images: [],
+        texts: [],
       },
       monomersLibrary: {},
       canvas: document.createElement('canvas'),

@@ -30,7 +30,9 @@ interface ErrorFallbackProps {
  * nothing but i18next and plain CSS, because the Redux store or the MUI theme
  * may be what failed.
  */
-export function ErrorFallback({ area = 'editor' }: ErrorFallbackProps) {
+export function ErrorFallback({
+  area = 'editor',
+}: Readonly<ErrorFallbackProps>) {
   const { t } = useTranslation('components');
   const keys =
     area === 'macromolecules'

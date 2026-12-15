@@ -58,7 +58,7 @@ export function KetcherErrorBoundary({
   onCaught,
   fallback = <ErrorFallback />,
   resetKeys,
-}: KetcherErrorBoundaryProps) {
+}: Readonly<KetcherErrorBoundaryProps>) {
   // A failing callback must not stop the fallback from rendering, nor stop
   // the next callback from running.
   const runGuarded = (name: string, callback: () => void) => {

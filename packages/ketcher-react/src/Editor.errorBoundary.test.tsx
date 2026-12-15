@@ -1,8 +1,12 @@
 import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import type { StructServiceProvider } from 'ketcher-core';
 import { Editor } from './Editor';
+import {
+  editorAreas,
+  fakeKetcher,
+  structServiceProvider,
+} from './Editor.test.utils';
 
 const makeFakeCore = () => {
   const signal = () => ({ add: vi.fn(), remove: vi.fn() });
@@ -26,37 +30,13 @@ const macro = vi.hoisted((): { shouldThrow: boolean; core: unknown } => ({
 }));
 const { loggerError } = vi.hoisted(() => ({ loggerError: vi.fn() }));
 
-const fakeKetcher = {
-  id: 'error-boundary-test',
-  editor: {
-    event: { monomerWizardStateChange: { add: vi.fn(), remove: vi.fn() } },
-    focusCliparea: vi.fn(),
-    closeMonomerCreationWizard: vi.fn(),
-  },
-};
-
 vi.mock('ketcher-core', () => ({
   ketcherProvider: { getIndexById: () => 0 },
   KetcherLogger: { error: loggerError },
 }));
-vi.mock('./MicromoleculesEditor', () => ({
-  MicromoleculesEditor: ({
-    onSetKetcherId,
-    onInit,
-  }: {
-    onSetKetcherId: (id: string) => void;
-    onInit: (ketcher: typeof fakeKetcher) => void;
-  }) => (
-    <button
-      data-testid="micro-editor"
-      onClick={() => {
-        onSetKetcherId(fakeKetcher.id);
-        onInit(fakeKetcher);
-      }}
-    >
-      Micro editor
-    </button>
-  ),
+vi.mock('./MicromoleculesEditor', async () => ({
+  MicromoleculesEditor: (await import('./Editor.test.utils'))
+    .MicromoleculesEditorMock,
 }));
 vi.mock('ketcher-macromolecules', async () => {
   const { useEffect } = await import('react');
@@ -75,29 +55,12 @@ vi.mock('ketcher-macromolecules', async () => {
   };
   return { __esModule: true, default: MacromoleculesEditor };
 });
-vi.mock('./script/ui/views/toolbars/ModeControl', () => ({
-  ModeControl: ({
-    toggle,
-    isPolymerEditor,
-  }: {
-    toggle: (value: boolean) => void;
-    isPolymerEditor: boolean;
-  }) => (
-    <button data-testid="mode-toggle" onClick={() => toggle(!isPolymerEditor)}>
-      {isPolymerEditor ? 'to molecules' : 'to macromolecules'}
-    </button>
-  ),
+vi.mock('./script/ui/views/toolbars/ModeControl', async () => ({
+  ModeControl: (await import('./Editor.test.utils')).ModeControlMock,
 }));
 vi.mock('./script/ui/views/components', () => ({
   LoadingCircles: () => null,
 }));
-
-const structServiceProvider: StructServiceProvider = {
-  mode: 'standalone',
-  createStructService: () => {
-    throw new Error('not used by these tests');
-  },
-};
 
 const renderEditor = (props: Partial<ComponentProps<typeof Editor>> = {}) => {
   const errorHandler = vi.fn();
@@ -119,10 +82,6 @@ const renderEditor = (props: Partial<ComponentProps<typeof Editor>> = {}) => {
 
   return { errorHandler, onInit };
 };
-
-// The two editor areas are the wrappers with data-ketcher-editor, macro first.
-const editorAreas = () =>
-  Array.from(document.querySelectorAll<HTMLElement>('[data-ketcher-editor]'));
 
 // Lets the library-loaded promise in the mode switch settle.
 const flushMicrotasks = () => act(() => Promise.resolve());

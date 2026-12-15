@@ -18,6 +18,7 @@ import {
   ITALIC_FLAG,
   SUBSCRIPT_FLAG,
   SUPERSCRIPT_FLAG,
+  type SerializedTextNode,
 } from 'domain/entities/textContent';
 import { getNodeWithInvertedYCoord } from '../helpers';
 import type {
@@ -37,13 +38,7 @@ interface TextNode {
   };
 }
 
-interface LexicalTextChild {
-  type?: string;
-  text?: string;
-  format?: number;
-  font?: string;
-  style?: string;
-}
+type LexicalTextChild = Partial<SerializedTextNode>;
 
 interface LexicalParagraph extends KetTextStyleOverrides {
   alignment?: string;

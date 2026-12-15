@@ -487,7 +487,7 @@ export const Editor = (props: Props) => {
                     {togglerComponent}
                   </div>
                 )}
-                <ErrorFallback />
+                <ErrorFallback area="macromolecules" />
               </div>
             }
           >

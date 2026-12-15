@@ -37,6 +37,7 @@ When the macromolecules editor throws an error while it renders, the editor SHAL
 - **THEN** the macromolecules editor area shows the fallback message
 - **AND** the host page outside the editor stays visible and usable
 - **AND** the fallback still shows the mode switch, so the user can return to the molecules editor
+- **AND** the fallback message tells the user to switch to molecules mode, not to reload the page
 
 #### Scenario: Macromolecules editor crashes while Ketcher starts
 

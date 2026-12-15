@@ -1,6 +1,7 @@
 import { BaseOperation } from 'application/editor/operations/BaseOperation';
 import {
   allocateAttachmentPointId,
+  getAttachmentPointNames,
   type AttachmentPointId,
   type MonomerCreationState,
   type ReStruct,
@@ -47,7 +48,7 @@ export class AssignLeavingGroupAtomOperation extends BaseOperation {
     const [attachmentAtomId, leavingAtomId] = atomPairForLeavingGroup;
 
     const occupiedAttachmentPointNames = new Set([
-      ...[...assignedAttachmentPoints.values()].map(({ name }) => name),
+      ...getAttachmentPointNames(assignedAttachmentPoints),
       ...(connectionAttachmentPoints?.keys() ?? []),
     ]);
     const attachmentPointName = getNextFreeAttachmentPoint([

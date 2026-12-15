@@ -97,6 +97,8 @@ import {
   Visel,
   paperPathFromSVGElement,
   assert,
+  getAttachmentPointNames,
+  hasAttachmentPointWithName,
 } from 'ketcher-core';
 import {
   DOMSubscription,
@@ -1728,8 +1730,9 @@ class Editor implements KetcherEditor {
         const isR1OrR2 =
           attachmentPointLabel === AttachmentPointName.R1 ||
           attachmentPointLabel === AttachmentPointName.R2;
-        const isAlreadyAssigned = [...assignedAttachmentPoints.values()].some(
-          ({ name }) => name === attachmentPointLabel,
+        const isAlreadyAssigned = hasAttachmentPointWithName(
+          assignedAttachmentPoints,
+          attachmentPointLabel as AttachmentPointName,
         );
 
         if (
@@ -1743,9 +1746,9 @@ class Editor implements KetcherEditor {
         } else {
           // For duplicate R1/R2 or other cases, assign to smallest available Rn (n>2)
           // or fall back to R1/R2 if no side attachment points are available
-          const assignedAttachmentPointNames = [
-            ...assignedAttachmentPoints.values(),
-          ].map(({ name }) => name);
+          const assignedAttachmentPointNames = getAttachmentPointNames(
+            assignedAttachmentPoints,
+          );
           // Skip R1/R2 when:
           // 1. Processing a duplicate R1/R2 label (requirement 2.6: prefer R3+)
           // 2. Processing other labels when we haven't assigned all expected side attachments yet
@@ -1836,9 +1839,9 @@ class Editor implements KetcherEditor {
       });
       selectedStruct.bonds.add(newBond);
 
-      const assignedAttachmentPointNames = [
-        ...assignedAttachmentPoints.values(),
-      ].map(({ name }) => name);
+      const assignedAttachmentPointNames = getAttachmentPointNames(
+        assignedAttachmentPoints,
+      );
       const attachmentPointName = getNextFreeAttachmentPoint(
         assignedAttachmentPointNames,
         assignedAttachmentPointNames.length < sideAttachmentPointsNames.length,

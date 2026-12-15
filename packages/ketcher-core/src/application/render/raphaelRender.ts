@@ -118,6 +118,29 @@ export const allocateAttachmentPointId = (
   generator: AttachmentPointIdGenerator,
 ): AttachmentPointId => generator.next++;
 
+/**
+ * Attachment points are identified by id; the name may repeat while the user is
+ * editing, so every by-name question goes through these helpers.
+ */
+export const findAttachmentPointByName = (
+  attachmentPoints: AssignedAttachmentPoints | undefined,
+  name: AttachmentPointName,
+): AssignedAttachmentPoint | undefined =>
+  attachmentPoints &&
+  [...attachmentPoints.values()].find(
+    (attachmentPoint) => attachmentPoint.name === name,
+  );
+
+export const hasAttachmentPointWithName = (
+  attachmentPoints: AssignedAttachmentPoints | undefined,
+  name: AttachmentPointName,
+): boolean => findAttachmentPointByName(attachmentPoints, name) !== undefined;
+
+export const getAttachmentPointNames = (
+  attachmentPoints: AssignedAttachmentPoints,
+): AttachmentPointName[] =>
+  [...attachmentPoints.values()].map(({ name }) => name);
+
 export class Render {
   private userOpts: Partial<RenderOptions>;
   private oldCb: Box2Abs | undefined;

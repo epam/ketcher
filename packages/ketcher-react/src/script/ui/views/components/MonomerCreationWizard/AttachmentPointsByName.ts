@@ -1,33 +1,14 @@
 import type {
-  AssignedAttachmentPoint,
   AssignedAttachmentPoints,
   AttachmentPointId,
   AttachmentPointName,
 } from 'ketcher-core';
 
-/**
-Attachment points are identified by id; the name may repeat while the user is
-editing, so every by-name question goes through these helpers.
-*/
-
-export const findAttachmentPointByName = (
-  attachmentPoints: AssignedAttachmentPoints | undefined,
-  name: AttachmentPointName,
-): AssignedAttachmentPoint | undefined =>
-  attachmentPoints &&
-  [...attachmentPoints.values()].find(
-    (attachmentPoint) => attachmentPoint.name === name,
-  );
-
-export const hasAttachmentPointWithName = (
-  attachmentPoints: AssignedAttachmentPoints | undefined,
-  name: AttachmentPointName,
-): boolean => findAttachmentPointByName(attachmentPoints, name) !== undefined;
-
-export const getAttachmentPointNames = (
-  attachmentPoints: AssignedAttachmentPoints,
-): AttachmentPointName[] =>
-  [...attachmentPoints.values()].map(({ name }) => name);
+export {
+  findAttachmentPointByName,
+  getAttachmentPointNames,
+  hasAttachmentPointWithName,
+} from 'ketcher-core';
 
 /**
 Ids of every attachment point that shares its name with another one.

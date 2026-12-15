@@ -1,6 +1,7 @@
 import { BaseOperation } from 'application/editor/operations/BaseOperation';
 import {
   allocateAttachmentPointId,
+  getAttachmentPointNames,
   type AssignedAttachmentPoints,
   type AttachmentPointId,
   type MonomerCreationState,
@@ -42,7 +43,7 @@ export class AssignAttachmentAtomOperation extends BaseOperation {
       this.monomerCreationState.assignedAttachmentPoints;
 
     const occupiedAttachmentPointNames = new Set([
-      ...[...this.assignedAttachmentPoints.values()].map(({ name }) => name),
+      ...getAttachmentPointNames(this.assignedAttachmentPoints),
       ...(this._assignedAttachmentPoints
         ? []
         : (connectionAttachmentPoints?.keys() ?? [])),

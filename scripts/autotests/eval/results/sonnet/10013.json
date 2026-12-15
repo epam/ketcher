@@ -8,7 +8,9 @@
     "costUsd": 0.3847856,
     "durationMs": 64024,
     "turns": 18,
-    "models": ["claude-sonnet-5-5"],
+    "models": [
+      "claude-sonnet-5-5"
+    ],
     "testDataReport": ""
   },
   "files": [
@@ -94,14 +96,18 @@
         "title": "Autotests: Only show the possible monomer properties in the attributes panel in the monomer creation wizard > Case 1 - Verify attributes panel sections for CHEM monomer type match allowed properties table",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).toBeHidden() failed"],
+        "errors": [
+          "Error: expect(locator).toBeHidden() failed"
+        ],
         "outcome": "failed"
       },
       {
         "title": "Autotests: Only show the possible monomer properties in the attributes panel in the monomer creation wizard > Case 2 - Verify attributes panel sections for Amino acid monomer type match allowed properties table",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).toBeHidden() failed"],
+        "errors": [
+          "Error: expect(locator).toBeHidden() failed"
+        ],
         "outcome": "failed"
       },
       {
@@ -135,7 +141,9 @@
         "title": "Autotests: Only show the possible monomer properties in the attributes panel in the monomer creation wizard > Case 6 - Verify attributes panel sections for 'Nucleotide (monomer)' type match allowed properties table",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).toBeVisible() failed"],
+        "errors": [
+          "Error: expect(locator).toBeVisible() failed"
+        ],
         "outcome": "failed"
       },
       {
@@ -151,7 +159,9 @@
         "title": "Autotests: Only show the possible monomer properties in the attributes panel in the monomer creation wizard > Case 8 - Verify that changing monomer type dynamically updates visible sections in the attributes panel according to the table",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).toBeHidden() failed"],
+        "errors": [
+          "Error: expect(locator).toBeHidden() failed"
+        ],
         "outcome": "failed"
       },
       {

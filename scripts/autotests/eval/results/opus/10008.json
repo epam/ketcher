@@ -9,7 +9,9 @@
     "costUsd": 2.9986586000000006,
     "durationMs": 497115,
     "turns": 64,
-    "models": ["claude-opus-5-5"],
+    "models": [
+      "claude-opus-5-5"
+    ],
     "testDataReport": ""
   },
   "files": [
@@ -122,21 +124,27 @@
         "title": "Additions to the structure - presets in the monomer creation wizard > Case 4 - Verify that unconnected additions do not belong to any component and block preset saving",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).toBeVisible() failed"],
+        "errors": [
+          "Error: expect(locator).toBeVisible() failed"
+        ],
         "outcome": "failed"
       },
       {
         "title": "Additions to the structure - presets in the monomer creation wizard > Case 5 - Verify that previously unconnected structure becomes part of Base when connected to Base",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).toBeVisible() failed"],
+        "errors": [
+          "Error: expect(locator).toBeVisible() failed"
+        ],
         "outcome": "failed"
       },
       {
         "title": "Additions to the structure - presets in the monomer creation wizard > Case 6 - Verify that previously unconnected structure becomes part of another single component when connected (Sugar or Phosphate)",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).toBeVisible() failed"],
+        "errors": [
+          "Error: expect(locator).toBeVisible() failed"
+        ],
         "outcome": "failed"
       },
       {
@@ -167,7 +175,9 @@
         "title": "Additions to the structure - presets in the monomer creation wizard > Case 10 - Verify that additions made before components are defined are handled correctly once components are defined",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).toBeVisible() failed"],
+        "errors": [
+          "Error: expect(locator).toBeVisible() failed"
+        ],
         "outcome": "failed"
       }
     ],

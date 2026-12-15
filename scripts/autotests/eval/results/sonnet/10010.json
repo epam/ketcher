@@ -8,7 +8,9 @@
     "costUsd": 0.3233898,
     "durationMs": 52289,
     "turns": 18,
-    "models": ["claude-sonnet-5-5"],
+    "models": [
+      "claude-sonnet-5-5"
+    ],
     "testDataReport": ""
   },
   "files": [
@@ -105,14 +107,18 @@
         "title": "Exiting the wizard - presets in the monomer creation wizard > Case 4 - Validation errors prevent showing preset success message",
         "passed": 0,
         "skipped": false,
-        "errors": ["Error: expect(locator).not.toContainText(expected) failed"],
+        "errors": [
+          "Error: expect(locator).not.toContainText(expected) failed"
+        ],
         "outcome": "failed"
       },
       {
         "title": "Exiting the wizard - presets in the monomer creation wizard > Case 5 - Non-preset monomer creation still uses monomer-specific success message",
         "passed": 0,
         "skipped": false,
-        "errors": ["Test timeout of 60000ms exceeded."],
+        "errors": [
+          "Test timeout of 60000ms exceeded."
+        ],
         "outcome": "failed"
       },
       {

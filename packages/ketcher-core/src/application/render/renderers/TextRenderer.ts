@@ -1,49 +1,26 @@
-import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
-import type { D3SvgElementSelection } from 'application/render/types';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import type { Text } from 'domain/entities/CoreText';
 import { Vec2 } from 'domain/entities/vec2';
-import {
-  HOVER_STROKE,
-  HOVER_STROKE_WIDTH,
-  SELECTION_COLOR,
-} from 'application/render/renderers/constants';
+import { StaticBoxRenderer } from 'application/render/renderers/StaticBoxRenderer';
+import type { GroupElement } from 'application/render/renderers/StaticObjectRenderer';
 import {
   getTextContentRows,
   getTextNodeStyles,
   normalizeTextWhitespace,
 } from 'application/render/textContent';
 
-type GroupElement = D3SvgElementSelection<SVGGElement, void>;
-
 const EMPTY_ROW_TEXT = '\u00a0';
 
-export class TextRenderer extends BaseRenderer {
-  private selectionElement?: GroupElement;
-  private canvasBox = { x: 0, y: 0, width: 0, height: 0 };
+export class TextRenderer extends StaticBoxRenderer {
+  protected canvasBox = { x: 0, y: 0, width: 0, height: 0 };
 
   constructor(public text: Text) {
     super(text);
     this.text.setRenderer(this);
   }
 
-  private get outlineOffset() {
-    return this.editorSettings.macroModeScale / 8;
-  }
-
   private get fontSize() {
     return Math.ceil(1.9 * (this.editorSettings.macroModeScale / 6));
-  }
-
-  private appendRect(parent: GroupElement, offset = 0) {
-    const { x, y, width, height } = this.canvasBox;
-
-    return parent
-      .append('rect')
-      .attr('x', x - offset)
-      .attr('y', y - offset)
-      .attr('width', Math.max(width + 2 * offset, 0))
-      .attr('height', Math.max(height + 2 * offset, 0));
   }
 
   private appendTextPart(
@@ -135,106 +112,9 @@ export class TextRenderer extends BaseRenderer {
   }
 
   public show() {
-    this.rootElement = this.canvas
-      .insert('g', `.monomer`)
-      .data([this])
-      .attr('data-testid', 'text') as never as GroupElement;
-
-    this.drawContent(this.rootElement);
+    this.drawContent(this.appendRootElement('text'));
     this.updateModelBox();
     this.appendHoverAreaElement();
     this.drawSelection();
-  }
-
-  protected appendHoverAreaElement(): void {
-    if (!this.rootElement) {
-      return;
-    }
-
-    this.hoverAreaElement = this.appendRect(this.rootElement)
-      .attr('fill', 'transparent')
-      .attr('class', 'dynamic-element') as never as GroupElement;
-
-    this.hoverAreaElement
-      .on('mouseover', () => {
-        this.appendHover();
-      })
-      .on('mouseout', () => {
-        this.removeHover();
-      });
-  }
-
-  protected appendHover(): GroupElement | void {
-    if (!this.rootElement || this.hoverElement) {
-      return;
-    }
-
-    const hoverElement = this.rootElement
-      .insert('g', ':first-child')
-      .attr('fill', 'none')
-      .attr('stroke', HOVER_STROKE)
-      .attr('stroke-width', HOVER_STROKE_WIDTH)
-      .attr('pointer-events', 'none')
-      .attr('class', 'dynamic-element') as never as GroupElement;
-
-    this.appendRect(hoverElement, this.outlineOffset);
-    this.hoverElement = hoverElement;
-
-    return hoverElement;
-  }
-
-  protected removeHover(): void {
-    this.hoverElement?.remove();
-    this.hoverElement = undefined;
-  }
-
-  public drawSelection() {
-    if (!this.rootElement) {
-      return;
-    }
-
-    this.removeSelection();
-
-    if (this.text.selected) {
-      this.appendSelection();
-    }
-  }
-
-  private appendSelection() {
-    const selectionGroup = this.canvas
-      .insert('g', ':first-child')
-      .attr('pointer-events', 'none')
-      .attr('class', 'dynamic-element') as never as GroupElement;
-
-    this.appendRect(selectionGroup, this.outlineOffset / 2)
-      .attr('fill', 'none')
-      .attr('stroke', SELECTION_COLOR)
-      .attr('stroke-width', this.outlineOffset);
-
-    this.selectionElement = selectionGroup;
-  }
-
-  public removeSelection() {
-    this.selectionElement?.remove();
-    this.selectionElement = undefined;
-  }
-
-  public move() {
-    if (!this.rootElement) {
-      return;
-    }
-
-    this.remove();
-    this.show();
-  }
-
-  public remove() {
-    super.remove();
-    this.removeHover();
-    this.removeSelection();
-  }
-
-  public moveSelection(): void {
-    this.move();
   }
 }

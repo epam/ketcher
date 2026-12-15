@@ -106,7 +106,7 @@ export const Dialog: FC<PropsWithChildren & Props> = (props) => {
 
   useLayoutEffect(() => {
     const parent = dialogRef.current?.parentElement;
-    setOverlayElement(parent instanceof HTMLElement ? parent : undefined);
+    setOverlayElement(parent ?? undefined);
   }, []);
 
   const isDraggable = overlayElement?.dataset?.draggable === 'true';

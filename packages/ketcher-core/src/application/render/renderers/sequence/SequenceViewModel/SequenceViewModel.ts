@@ -30,6 +30,13 @@ interface IForEachNodeParams {
   chainIndex: number;
 }
 
+const startsNewAntisenseChain = (
+  node: ITwoStrandedChainItem,
+  lastHandledAntisenseChain: Chain | undefined,
+) =>
+  !lastHandledAntisenseChain ||
+  (node.antisenseChain && node.antisenseChain !== lastHandledAntisenseChain);
+
 export class SequenceViewModel {
   private readonly nodes: ITwoStrandedChainItem[] = [];
   private readonly monomerToTwoStrandedSnakeLayoutNode: Map<
@@ -328,16 +335,18 @@ export class SequenceViewModel {
     // Fill BackBone and Empty nodes
     // Set antisenseNodeIndex
     const monomerToNode = chainsCollection.monomerToNode;
+
+    this.fillSenseGaps(monomerToNode);
+    this.fillAntisenseGapsAndIndexes(monomerToNode);
+  }
+
+  private fillSenseGaps(monomerToNode: Map<BaseMonomer, SubChainNode>) {
     let lastHandledSenseNode: SubChainNode | undefined;
-    let lastHandledAntisenseNode: SubChainNode | undefined;
-    let antisenseNodeIndex = 0;
-    let lastHandledAntisenseChain: Chain | undefined;
     let lastHandledSenseChain: Chain | undefined;
 
     for (let i = this.nodes.length - 1; i >= 0; i--) {
       const node = this.nodes[i];
       const senseNode = node.senseNode;
-      const antisenseNode = node.antisenseNode;
 
       // A backbone dash joins two nodes of one sense chain, so the walk must
       // not carry the last sense node over from the next chain (#7110).
@@ -351,49 +360,53 @@ export class SequenceViewModel {
           ? getPreviousConnectedNode(lastHandledSenseNode, monomerToNode)
           : undefined;
 
-        if (lastHandledSenseNode && previousConnectedSenseNode) {
-          node.senseNode = new BackBoneSequenceNode(
-            previousConnectedSenseNode,
-            lastHandledSenseNode,
-          );
-        } else {
-          node.senseNode = new EmptySequenceNode();
-        }
+        node.senseNode =
+          lastHandledSenseNode && previousConnectedSenseNode
+            ? new BackBoneSequenceNode(
+                previousConnectedSenseNode,
+                lastHandledSenseNode,
+              )
+            : new EmptySequenceNode();
+      } else if (
+        !(senseNode instanceof BackBoneSequenceNode) &&
+        !(senseNode instanceof EmptySequenceNode)
+      ) {
+        lastHandledSenseNode = senseNode as SubChainNode;
       }
+    }
+  }
+
+  private fillAntisenseGapsAndIndexes(
+    monomerToNode: Map<BaseMonomer, SubChainNode>,
+  ) {
+    let lastHandledAntisenseNode: SubChainNode | undefined;
+    let antisenseNodeIndex = 0;
+    let lastHandledAntisenseChain: Chain | undefined;
+
+    for (let i = this.nodes.length - 1; i >= 0; i--) {
+      const node = this.nodes[i];
+      const antisenseNode = node.antisenseNode;
 
       if (!antisenseNode && this.chainToHasAntisense.get(node.chain)) {
         const nextConnectedAntisenseNode = lastHandledAntisenseNode
           ? getNextConnectedNode(lastHandledAntisenseNode, monomerToNode)
           : undefined;
 
-        if (lastHandledAntisenseNode && nextConnectedAntisenseNode) {
-          node.antisenseNode = new BackBoneSequenceNode(
-            lastHandledAntisenseNode,
-            nextConnectedAntisenseNode,
-          );
-        } else {
-          node.antisenseNode = new EmptySequenceNode();
-        }
-      } else if (
-        !lastHandledAntisenseChain ||
-        (node.antisenseChain &&
-          node.antisenseChain !== lastHandledAntisenseChain)
-      ) {
-        antisenseNodeIndex = 0;
-        node.antisenseNodeIndex = antisenseNodeIndex;
-        antisenseNodeIndex++;
+        node.antisenseNode =
+          lastHandledAntisenseNode && nextConnectedAntisenseNode
+            ? new BackBoneSequenceNode(
+                lastHandledAntisenseNode,
+                nextConnectedAntisenseNode,
+              )
+            : new EmptySequenceNode();
       } else {
+        if (startsNewAntisenseChain(node, lastHandledAntisenseChain)) {
+          antisenseNodeIndex = 0;
+        }
         node.antisenseNodeIndex = antisenseNodeIndex;
         antisenseNodeIndex++;
       }
 
-      const isRealSenseNode =
-        senseNode &&
-        !(senseNode instanceof BackBoneSequenceNode) &&
-        !(senseNode instanceof EmptySequenceNode);
-      lastHandledSenseNode = (
-        isRealSenseNode ? senseNode : lastHandledSenseNode
-      ) as SubChainNode;
       lastHandledAntisenseNode = (antisenseNode ||
         lastHandledAntisenseNode) as SubChainNode;
       lastHandledAntisenseChain =

@@ -1,6 +1,5 @@
 import { Page, Locator } from '@playwright/test';
 import { AutoMapModeOption } from '@tests/pages/constants/reactionAutoMappingDialog/Constants';
-import { waitForRender } from '@utils/common';
 
 type ReactionAutoMappingLocators = {
   window: Locator;
@@ -40,9 +39,8 @@ export const ReactionAutoMappingDialog = (page: Page) => {
     },
 
     async apply() {
-      await waitForRender(page, async () => {
-        await locators.applyButton.click();
-      });
+      await locators.applyButton.click();
+      await locators.window.waitFor({ state: 'hidden' });
     },
 
     async selectMode(mode: AutoMapModeOption) {

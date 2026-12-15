@@ -182,11 +182,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       (!this.isHydrogenBond || editor.mode instanceof SnakeMode)
     ) {
       this.appendSideConnectionBond(rootElement, cells);
-    } else if (
-      this.isSnakeBond &&
-      this.polymerBond.finished &&
-      !this.polymerBond.isHorizontal
-    ) {
+    } else if (this.isSnakeBondDrawnAsPath) {
       this.appendSnakeBond(rootElement);
     } else {
       this.appendBondGraph(rootElement);
@@ -503,6 +499,17 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
 
   private getMonomerHeight(): number {
     return this.polymerBond.firstMonomer.renderer?.monomerSize.height ?? 0;
+  }
+
+  // An unfinished bond (being dragged from an attachment point) is always
+  // drawn as a straight line by `appendBondGraph`, so every consumer of the
+  // snake path (hover area, selection, move handlers) must use this same rule.
+  private get isSnakeBondDrawnAsPath(): boolean {
+    return (
+      this.isSnakeBond &&
+      this.polymerBond.finished &&
+      !this.polymerBond.isHorizontal
+    );
   }
 
   private get isSideChainLikeBackbone() {
@@ -884,10 +891,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   public drawSelection(): void {
     if (this.polymerBond.selected) {
       this.selectionElement?.remove();
-      if (
-        (this.isSnakeBond && !this.polymerBond.isHorizontal) ||
-        this.isSideConnectionBondDrawn
-      ) {
+      if (this.isSnakeBondDrawnAsPath || this.isSideConnectionBondDrawn) {
         this.selectionElement = this.rootElement
           ?.insert('path', ':first-child')
           .attr('stroke', SELECTION_COLOR)
@@ -912,11 +916,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   public moveEnd(): void {
-    if (
-      this.isSnakeBond &&
-      !this.polymerBond.isHorizontal &&
-      this.polymerBond.finished
-    ) {
+    if (this.isSnakeBondDrawnAsPath) {
       this.moveSnakeBondEnd();
     } else {
       this.moveGraphBondEnd();
@@ -961,7 +961,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   public moveStart(): void {
-    if (this.isSnakeBond && !this.polymerBond.isHorizontal) {
+    if (this.isSnakeBondDrawnAsPath) {
       this.moveSnakeBondStart();
     } else {
       this.moveGraphBondStart();
@@ -989,10 +989,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   protected appendHoverAreaElement(): void {
-    if (
-      (this.isSnakeBond && !this.polymerBond.isHorizontal) ||
-      this.isSideConnectionBondDrawn
-    ) {
+    if (this.isSnakeBondDrawnAsPath || this.isSideConnectionBondDrawn) {
       this.hoverAreaElement = this.rootElement
         ?.append('path')
         .attr('stroke', 'transparent')

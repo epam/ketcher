@@ -13,6 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ***************************************************************************/
+import {
+  BOLD_FLAG,
+  ITALIC_FLAG,
+  SUBSCRIPT_FLAG,
+  SUPERSCRIPT_FLAG,
+} from 'domain/entities/textContent';
 import { getNodeWithInvertedYCoord } from '../helpers';
 import type {
   KetTextFont,
@@ -44,11 +50,6 @@ interface LexicalParagraph extends KetTextStyleOverrides {
   indent?: KetTextIndent;
   children?: LexicalTextChild[];
 }
-
-const BOLD_FLAG = 1;
-const ITALIC_FLAG = 2;
-const SUBSCRIPT_FLAG = 32;
-const SUPERSCRIPT_FLAG = 64;
 
 /**
 Extracts font style overrides from a Lexical text node and applies them

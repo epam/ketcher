@@ -19,16 +19,15 @@ import { type TextAttributes, Text } from 'domain/entities/text';
 import { getNodeWithInvertedYCoord } from '../helpers';
 import type { KetTextNode, KetTextV2Node } from '../types';
 import { type DraftEditorState, convertDraftToLexical } from './draftToLexical';
-import type {
-  SerializedEditorState,
-  SerializedParagraphNode,
-  SerializedTextNode,
-} from 'application/render/restruct/retext';
-
-const BOLD_FLAG = 1;
-const ITALIC_FLAG = 2;
-const SUBSCRIPT_FLAG = 32;
-const SUPERSCRIPT_FLAG = 64;
+import {
+  BOLD_FLAG,
+  ITALIC_FLAG,
+  SUBSCRIPT_FLAG,
+  SUPERSCRIPT_FLAG,
+  type SerializedEditorState,
+  type SerializedParagraphNode,
+  type SerializedTextNode,
+} from 'domain/entities/textContent';
 
 /**
 Convert KET v2.0 format to internal format (pos array + Lexical content).

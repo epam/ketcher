@@ -106,6 +106,7 @@ export interface SGroupInput {
     units?: string;
     query?: string;
     queryOp?: string;
+    componentOrder?: number;
   };
 }
 

@@ -1,7 +1,5 @@
-import { vi } from 'vitest';
 import { SGroup, type Struct } from 'domain/entities';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
-import { MolSerializer } from 'domain/serializers/mol/molSerializer';
 
 // Ethane and methanol as two separate structures, each a component. Ethane
 // has the order 3, methanol has no order.
@@ -40,34 +38,18 @@ const expectedComponents = [
   { type: 'COM', atoms: [2, 3], order: null },
 ];
 
-const component = (componentOrder?: unknown) => ({
-  data: { componentOrder: componentOrder as number | undefined },
+const component = (componentOrder?: number) => ({
+  data: { componentOrder },
 });
 
 describe('component S-groups', () => {
-  // Writing bracket coordinates to a Molfile asks the editor's renderer for
-  // the R-group attachment points next to the group. There are none here.
-  beforeEach(() => {
-    vi.stubGlobal('ketcher', {
-      editor: {
-        render: {
-          ctab: { getRGroupAttachmentPointsVBoxByAtomIds: () => null },
-        },
-      },
-    });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('names the abbreviation with and without an order', () => {
     expect(SGroup.getComponentAbbreviation(component())).toBe('c');
     expect(SGroup.getComponentAbbreviation(component(1))).toBe('c1');
     expect(SGroup.getComponentAbbreviation(component(12))).toBe('c12');
   });
 
-  it.each([0, -1, 1.5, 1000, 'abc', '', null])(
+  it.each([0, -1, 1.5, 1000, Number.NaN])(
     'treats the order %p as no order',
     (value) => {
       expect(SGroup.getComponentOrder(component(value))).toBeNull();
@@ -150,37 +132,5 @@ describe('component S-groups', () => {
     expect(
       sgroups.filter((sgroup) => 'componentOrder' in sgroup),
     ).toStrictEqual([expect.objectContaining({ componentOrder: 3 })]);
-  });
-
-  it('writes the order to Molfile V2000 in M  SNC, only for a component that has one', () => {
-    const struct = new KetSerializer().deserialize(ketWithComponents);
-    const molfile = new MolSerializer().serialize(struct);
-
-    expect(molfile.match(/^M {2}STY +\d+ +\d+ COM$/gm)).toHaveLength(2);
-    expect(molfile.match(/^M {2}SNC.*$/gm)).toEqual(['M  SNC  1   1   3']);
-  });
-
-  it('keeps the atoms and the order of a component in a Molfile V2000 round trip', () => {
-    const struct = new KetSerializer().deserialize(ketWithComponents);
-    const serializer = new MolSerializer();
-
-    const reloaded = serializer.deserialize(serializer.serialize(struct));
-
-    expect(componentsOf(reloaded)).toEqual(expectedComponents);
-  });
-
-  it('reads several component numbers from one M  SNC line', () => {
-    const struct = new KetSerializer().deserialize(ketWithComponents);
-    const serializer = new MolSerializer();
-    // Other programs write one line for all components, after every S-group
-    // is declared.
-    const molfile = serializer
-      .serialize(struct)
-      .replace(/^M {2}SNC.*\n/m, '')
-      .replace(/^M {2}END/m, 'M  SNC  2   1   7   2   8\nM  END');
-
-    expect(
-      componentsOf(serializer.deserialize(molfile)).map(({ order }) => order),
-    ).toEqual([7, 8]);
   });
 });

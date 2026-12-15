@@ -1,4 +1,9 @@
-import { fromSgroup, fromStereoLabel, toSgroup } from './structconv';
+import {
+  fromSgroup,
+  fromStereoLabel,
+  toSgroup,
+  type SGroupInput,
+} from './structconv';
 
 describe('fromStereoLabel', () => {
   it('returns no type for a null label', () => {
@@ -27,13 +32,14 @@ describe('fromStereoLabel', () => {
 });
 
 describe('component S-groups in the S-group dialog', () => {
-  const attrs = (extra: Record<string, unknown> = {}) =>
-    ({
-      context: 'Fragment',
-      fieldName: '',
-      fieldValue: '',
-      ...extra,
-    }) as Parameters<typeof fromSgroup>[0]['attrs'];
+  const attrs = (
+    extra: Partial<SGroupInput['attrs']> = {},
+  ): SGroupInput['attrs'] => ({
+    context: 'Fragment',
+    fieldName: '',
+    fieldValue: '',
+    ...extra,
+  });
 
   it('opens a component with its order', () => {
     expect(

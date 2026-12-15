@@ -346,7 +346,7 @@ All fields from description of "atom" type except label.
 
 | Field | Required | Type | Value | Description |
 |---|---|---|---|---|
-| • componentOrder | no | integer | integer >= 1 | order of the component; absent for a component without an order |
+| • componentOrder | no | integer | integer from 1 to 999 | order of the component; absent for a component without an order. A value outside this range is read as no order |
 
 ## R-Group Object Properties
 

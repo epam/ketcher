@@ -23,8 +23,7 @@ import SDataFieldset from './SDataFieldset';
 import classes from './sgroup.module.less';
 import SGroupFieldset from './SGroupFieldset';
 import { useMemo } from 'react';
-
-const COMPONENT_TYPE = 'COM';
+import { SGroup } from 'ketcher-core';
 
 interface SgroupFormResult {
   type: string;
@@ -65,7 +64,7 @@ function Sgroup({ formState, ...props }: Readonly<SgroupProps>) {
   // the user selects Component and can be changed or cleared afterwards.
   const schema = useMemo(() => {
     const typeSchema = schemes[type];
-    if (type !== COMPONENT_TYPE || !nextComponentOrder) {
+    if (type !== SGroup.TYPES.COM || !nextComponentOrder) {
       return typeSchema;
     }
 

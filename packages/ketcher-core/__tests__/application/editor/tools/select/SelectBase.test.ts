@@ -18,7 +18,6 @@ import {
 } from '../../../../mock-data';
 import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
 import type { DrawingEntity } from 'domain/entities/DrawingEntity';
-import { ToolName } from 'application/editor/tools/types';
 import {
   createPolymerEditorCanvas,
   createRenderersManager,

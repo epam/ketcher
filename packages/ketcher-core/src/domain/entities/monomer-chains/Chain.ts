@@ -15,9 +15,15 @@ import { AmbiguousMonomer } from 'domain/entities/AmbiguousMonomer';
 import type { PolymerBond } from 'domain/entities/PolymerBond';
 import {
   getNextMonomerInChain,
+  getPhosphateFromSugar,
   isValidNucleoside,
   isValidNucleotide,
 } from 'domain/helpers/monomers';
+import {
+  isPhosphateMonomer,
+  isTerminalPhosphateRunFromChainStart,
+  isTerminalPhosphateRunToChainEnd,
+} from 'domain/helpers/chains';
 import { EmptySubChain } from 'domain/entities/monomer-chains/EmptySubChain';
 import { AmbiguousMonomerSequenceNode } from 'domain/entities/AmbiguousMonomerSequenceNode';
 import { KetMonomerClass } from 'domain/constants/monomers';
@@ -50,14 +56,15 @@ export class Chain {
 
   constructor(firstMonomer?: BaseMonomer, isCyclic?: boolean) {
     this.id = id++;
+
+    if (isCyclic) {
+      this.isCyclic = isCyclic;
+    }
+
     if (firstMonomer) {
       this.firstMonomer = firstMonomer;
 
       this.fillSubChains(firstMonomer);
-    }
-
-    if (isCyclic) {
-      this.isCyclic = isCyclic;
     }
   }
 
@@ -98,10 +105,27 @@ export class Chain {
       return true;
     }
     if (isValidNucleotide(sugar, this.firstMonomer)) {
-      this.getLastSubChain().add(Nucleotide.fromSugar(sugar, false));
+      // A phosphate that starts a terminal phosphate run stays out of the nucleotide
+      // so that it is displayed as a separate `p` symbol in sequence mode
+      if (this.isTerminalPhosphate(getPhosphateFromSugar(sugar))) {
+        this.getLastSubChain().add(Nucleoside.fromSugar(sugar, false));
+      } else {
+        this.getLastSubChain().add(Nucleotide.fromSugar(sugar, false));
+      }
       return true;
     }
     return false;
+  }
+
+  private isTerminalPhosphate(monomer?: BaseMonomer): boolean {
+    if (this.isCyclic || !isPhosphateMonomer(monomer)) {
+      return false;
+    }
+
+    return (
+      isTerminalPhosphateRunToChainEnd(monomer, this.firstMonomer) ||
+      isTerminalPhosphateRunFromChainStart(monomer)
+    );
   }
 
   private addAmbiguousMonomer(monomer: AmbiguousMonomer) {
@@ -110,10 +134,16 @@ export class Chain {
         return;
       }
     }
+    if (this.isTerminalPhosphate(monomer)) {
+      this.getLastSubChain().add(new MonomerSequenceNode(monomer));
+      return;
+    }
     // If this ambiguous monomer can be part of a linker group (CHEM, Sugar, Phosphate, or Base class
     // connected to other linker-valid monomers), add it as a LinkerSequenceNode
     if (LinkerSequenceNode.isPartOfLinker(monomer)) {
-      this.getLastSubChain().add(new LinkerSequenceNode(monomer));
+      this.getLastSubChain().add(
+        new LinkerSequenceNode(monomer, this.firstMonomer, this.isCyclic),
+      );
     } else {
       this.getLastSubChain().add(new AmbiguousMonomerSequenceNode(monomer));
     }
@@ -186,8 +216,14 @@ export class Chain {
       this.getLastSubChain().add(new MonomerSequenceNode(monomer));
       return;
     }
+    // Terminal phosphate runs are displayed as separate `p` symbols instead of
+    // being squashed into a linker `@` symbol
+    if (this.isTerminalPhosphate(monomer)) {
+      this.getLastSubChain().add(new MonomerSequenceNode(monomer));
+      return;
+    }
     this.getLastSubChain().add(
-      new LinkerSequenceNode(monomer, this.firstMonomer),
+      new LinkerSequenceNode(monomer, this.firstMonomer, this.isCyclic),
     );
   }
 

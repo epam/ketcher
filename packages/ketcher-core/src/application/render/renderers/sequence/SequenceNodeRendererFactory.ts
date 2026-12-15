@@ -1,6 +1,5 @@
 import { Chem } from 'domain/entities/Chem';
 import { Peptide } from 'domain/entities/Peptide';
-import { Phosphate } from 'domain/entities/Phosphate';
 import { Nucleotide } from 'domain/entities/Nucleotide';
 import { Nucleoside } from 'domain/entities/Nucleoside';
 import { EmptySequenceNode } from 'domain/entities/EmptySequenceNode';
@@ -25,6 +24,7 @@ import type { Chain } from 'domain/entities/monomer-chains/Chain';
 import { BackBoneSequenceItemRenderer } from 'application/render/renderers/sequence/BackBoneSequenceItemRenderer';
 import { BackBoneSequenceNode } from 'domain/entities/BackBoneSequenceNode';
 import type { ITwoStrandedChainItem } from 'domain/entities/monomer-chains/ChainsCollection';
+import { isPhosphateMonomer } from 'domain/helpers/chains';
 
 const DEFAULT_MONOMER_SIZE = { width: 0, height: 0 };
 const DEFAULT_SCALED_MONOMER_POSITION = new Vec2(0, 0);
@@ -108,7 +108,7 @@ export class SequenceNodeRendererFactory {
       return createRenderer(AmbiguousSequenceItemRenderer, node);
     }
 
-    if (node.monomer instanceof Phosphate) {
+    if (isPhosphateMonomer(node.monomer)) {
       return createRenderer(PhosphateSequenceItemRenderer, node);
     }
 

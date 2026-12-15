@@ -82,13 +82,14 @@ interface IReplacementPosition {
   LeftEnd: number;
   Center: number;
   RightEnd: number;
+  All?: number[];
 }
 interface ISequence {
   Id: number;
   FileName: string;
   SequenceName: string;
   ReplacementPositions: IReplacementPosition;
-  ConfirmationOnReplecement?: boolean;
+  ConfirmationOnReplecement?: boolean | number[];
 }
 
 interface IFailedTestSequenceReplaceMonomer {
@@ -210,8 +211,13 @@ const sequences: ISequence[] = [
     FileName:
       'KET/Sequence-Mode-Replacement/sequence of presets without base (SGNA()ibun).ket',
     SequenceName: 'sequence of presets without base (SGNA()ibun)',
-    ReplacementPositions: { LeftEnd: 0, Center: 2, RightEnd: 4 },
-    ConfirmationOnReplecement: true,
+    ReplacementPositions: {
+      LeftEnd: 0,
+      Center: 2,
+      RightEnd: 5,
+      All: [0, 2, 4, 5],
+    },
+    ConfirmationOnReplecement: [0, 2, 4],
   },
   {
     Id: 6,
@@ -231,8 +237,13 @@ const sequences: ISequence[] = [
     Id: 8,
     FileName: 'KET/Sequence-Mode-Replacement/sequence of phosphates (moen).ket',
     SequenceName: 'sequence of phosphates (moen)',
-    ReplacementPositions: { LeftEnd: 0, Center: 2, RightEnd: 4 },
-    ConfirmationOnReplecement: true,
+    ReplacementPositions: {
+      LeftEnd: 0,
+      Center: 4,
+      RightEnd: 8,
+      All: [0, 1, 2, 4, 6, 7, 8],
+    },
+    ConfirmationOnReplecement: [4],
   },
   {
     Id: 9,
@@ -278,7 +289,24 @@ const FailedTestSequenceReplaceMonomers: IFailedTestSequenceReplaceMonomer[] = [
       'Case 13-',
       'Case 14-',
     ],
-    SequenceId: [5, 6, 7, 8],
+    SequenceId: [6, 7],
+    BugsInTests: ['https://github.com/epam/ketcher/issues/5236'],
+  },
+  {
+    TestNameContains: [
+      'Case 1-',
+      'Case 2-',
+      'Case 4-',
+      'Case 5-',
+      'Case 13-',
+      'Case 14-',
+    ],
+    SequenceId: [5],
+    BugsInTests: ['https://github.com/epam/ketcher/issues/5236'],
+  },
+  {
+    TestNameContains: ['Case 2-', 'Case 5-', 'Case 13-', 'Case 14-'],
+    SequenceId: [8],
     BugsInTests: ['https://github.com/epam/ketcher/issues/5236'],
   },
   {
@@ -574,6 +602,45 @@ async function clickOnMonomerFromLibrary(page: Page, monomer: IReplaceMonomer) {
   }
 }
 
+function getAllReplacementPositions(sequence: ISequence): number[] {
+  const { LeftEnd, Center, RightEnd, All } = sequence.ReplacementPositions;
+  return All ?? [LeftEnd, Center, RightEnd];
+}
+
+async function confirmReplacement(
+  page: Page,
+  sequence: ISequence,
+  replacementPositions: number[],
+) {
+  const confirmation = sequence.ConfirmationOnReplecement;
+  const shouldConfirm = Array.isArray(confirmation)
+    ? replacementPositions.some((position) => confirmation.includes(position))
+    : confirmation;
+  const dialog = ConfirmYourActionDialog(page);
+  if (shouldConfirm) {
+    await expect(dialog.window).toBeVisible();
+    await dialog.yes();
+  }
+  await expect(dialog.window).toBeHidden();
+}
+
+async function getReplacementSymbol(
+  page: Page,
+  sequence: ISequence,
+  replacementPosition: number,
+) {
+  const symbol = getSymbolLocator(page, {
+    nodeIndexOverall: replacementPosition,
+  });
+  if (replacementPosition === sequence.ReplacementPositions.LeftEnd) {
+    await expect(symbol).toHaveAttribute('data-has-left-connection', 'false');
+  }
+  if (replacementPosition === sequence.ReplacementPositions.RightEnd) {
+    await expect(symbol).toHaveAttribute('data-has-right-connection', 'false');
+  }
+  return symbol;
+}
+
 async function selectAndReplaceSymbol(
   page: Page,
   replaceMonomer: IReplaceMonomer,
@@ -583,13 +650,14 @@ async function selectAndReplaceSymbol(
   await MacromoleculesTopToolbar(page).selectLayoutModeTool(
     LayoutMode.Sequence,
   );
-  await getSymbolLocator(page, {
-    nodeIndexOverall: replacementPosition,
-  }).click();
+  const symbol = await getReplacementSymbol(
+    page,
+    sequence,
+    replacementPosition,
+  );
+  await symbol.click();
   await clickOnMonomerFromLibrary(page, replaceMonomer);
-  if (sequence.ConfirmationOnReplecement) {
-    await ConfirmYourActionDialog(page).yes();
-  }
+  await confirmReplacement(page, sequence, [replacementPosition]);
 }
 
 async function selectAndReplaceSymbolWithError(
@@ -611,43 +679,34 @@ async function selectAndReplaceAllSymbols(
   replaceMonomer: IReplaceMonomer,
   sequence: ISequence,
 ) {
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(
-    LayoutMode.Sequence,
-  );
-
-  await page.keyboard.down('Shift');
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.LeftEnd,
-  }).click();
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.Center,
-  }).click();
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.RightEnd,
-  }).click();
-  await page.keyboard.up('Shift');
-
+  await selectAllSymbols(page, sequence);
   await clickOnMonomerFromLibrary(page, replaceMonomer);
-  if (sequence.ConfirmationOnReplecement) {
-    await ConfirmYourActionDialog(page).yes();
-  }
+  await confirmReplacement(
+    page,
+    sequence,
+    getAllReplacementPositions(sequence),
+  );
 }
 
-async function selectAllSymbols(page: Page, sequence: ISequence) {
+async function selectAllSymbols(
+  page: Page,
+  sequence: ISequence,
+  editMode = false,
+) {
   await MacromoleculesTopToolbar(page).selectLayoutModeTool(
     LayoutMode.Sequence,
   );
 
+  const positions = getAllReplacementPositions(sequence);
   await page.keyboard.down('Shift');
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.LeftEnd,
-  }).click();
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.Center,
-  }).click();
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.RightEnd,
-  }).click();
+  for (const [index, position] of positions.entries()) {
+    const symbol = await getReplacementSymbol(page, sequence, position);
+    if (editMode && index === positions.length - 1) {
+      await symbol.dblclick();
+    } else {
+      await symbol.click();
+    }
+  }
   await page.keyboard.up('Shift');
 }
 
@@ -668,26 +727,13 @@ async function selectAndReplaceAllSymbolsInEditMode(
   replaceMonomer: IReplaceMonomer,
   sequence: ISequence,
 ) {
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(
-    LayoutMode.Sequence,
-  );
-
-  await page.keyboard.down('Shift');
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.LeftEnd,
-  }).click();
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.Center,
-  }).click();
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.RightEnd,
-  }).dblclick();
-  await page.keyboard.up('Shift');
-
+  await selectAllSymbols(page, sequence, true);
   await clickOnMonomerFromLibrary(page, replaceMonomer);
-  if (sequence.ConfirmationOnReplecement) {
-    await ConfirmYourActionDialog(page).yes();
-  }
+  await confirmReplacement(
+    page,
+    sequence,
+    getAllReplacementPositions(sequence),
+  );
 }
 
 async function selectAndReplaceAllSymbolsInEditModeWithError(
@@ -695,22 +741,7 @@ async function selectAndReplaceAllSymbolsInEditModeWithError(
   replaceMonomer: IReplaceMonomer,
   sequence: ISequence,
 ) {
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(
-    LayoutMode.Sequence,
-  );
-
-  await page.keyboard.down('Shift');
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.LeftEnd,
-  }).click();
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.Center,
-  }).click();
-  await getSymbolLocator(page, {
-    nodeIndexOverall: sequence.ReplacementPositions.RightEnd,
-  }).dblclick();
-  await page.keyboard.up('Shift');
-
+  await selectAllSymbols(page, sequence, true);
   await clickOnMonomerFromLibrary(page, replaceMonomer);
 }
 
@@ -723,13 +754,14 @@ async function selectAndReplaceSymbolInEditMode(
   await MacromoleculesTopToolbar(page).selectLayoutModeTool(
     LayoutMode.Sequence,
   );
-  await getSymbolLocator(page, {
-    nodeIndexOverall: replacementPosition,
-  }).dblclick();
+  const symbol = await getReplacementSymbol(
+    page,
+    sequence,
+    replacementPosition,
+  );
+  await symbol.dblclick();
   await clickOnMonomerFromLibrary(page, replaceMonomer);
-  if (sequence.ConfirmationOnReplecement) {
-    await ConfirmYourActionDialog(page).yes();
-  }
+  await confirmReplacement(page, sequence, [replacementPosition]);
   await moveMouseToTheMiddleOfTheScreen(page);
   await clickOnCanvas(page, 400, 400, { from: 'pageTopLeft' });
 }
@@ -1539,7 +1571,7 @@ const twoSequences: ISequence[] = [
     FileName:
       'KET/Sequence-Mode-Replacement/phosphate to base connected two sequences of presets (U).ket',
     SequenceName: 'phosphate to base connected two sequences of presets (U)',
-    ReplacementPositions: { LeftEnd: 0, Center: 1, RightEnd: 2 },
+    ReplacementPositions: { LeftEnd: 0, Center: 1, RightEnd: 3 },
   },
   {
     Id: 18,
@@ -1547,8 +1579,8 @@ const twoSequences: ISequence[] = [
       'KET/Sequence-Mode-Replacement/phosphate to phosphate connected two sequences of presets (U) w_o base.ket',
     SequenceName:
       'phosphate to phosphate connected two sequences of presets (U) w_o base',
-    ReplacementPositions: { LeftEnd: 0, Center: 2, RightEnd: 4 },
-    ConfirmationOnReplecement: true,
+    ReplacementPositions: { LeftEnd: 0, Center: 2, RightEnd: 5 },
+    ConfirmationOnReplecement: [0, 2],
   },
   {
     Id: 19,
@@ -1556,7 +1588,7 @@ const twoSequences: ISequence[] = [
       'KET/Sequence-Mode-Replacement/phosphate to phosphate connected two sequences of presets (U).ket',
     SequenceName:
       'phosphate to phosphate connected two sequences of presets (U)',
-    ReplacementPositions: { LeftEnd: 0, Center: 1, RightEnd: 2 },
+    ReplacementPositions: { LeftEnd: 0, Center: 1, RightEnd: 3 },
   },
   {
     Id: 20,
@@ -1616,8 +1648,8 @@ const twoSequences: ISequence[] = [
     FileName:
       'KET/Sequence-Mode-Replacement/two sequences of phosphates (Test-6-Ph).ket',
     SequenceName: 'two sequences of phosphates (Test-6-Ph)',
-    ReplacementPositions: { LeftEnd: 0, Center: 2, RightEnd: 4 },
-    ConfirmationOnReplecement: true,
+    ReplacementPositions: { LeftEnd: 0, Center: 4, RightEnd: 8 },
+    ConfirmationOnReplecement: [4],
   },
   {
     Id: 28,

@@ -1,8 +1,66 @@
 import type { ITwoStrandedChainItem } from 'domain/entities/monomer-chains/ChainsCollection';
 import { STRAND_TYPE } from 'domain/constants';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
+import { AmbiguousMonomer } from 'domain/entities/AmbiguousMonomer';
+import { KetMonomerClass } from 'domain/constants/monomers';
 import { PolymerBond } from 'domain/entities/PolymerBond';
 import type { SubChainNode } from 'domain/entities/monomer-chains/types';
+import {
+  getNextMonomerInChain,
+  getPreviousMonomerInChain,
+} from 'domain/helpers/monomers';
+
+export const isPhosphateMonomer = (monomer?: BaseMonomer): boolean =>
+  Boolean(
+    monomer?.isPhosphate ||
+    (monomer instanceof AmbiguousMonomer &&
+      monomer.monomerClass === KetMonomerClass.Phosphate),
+  );
+
+// Returns true when the monomer and every following monomer up to the chain end are phosphates
+export const isTerminalPhosphateRunToChainEnd = (
+  monomer?: BaseMonomer,
+  firstMonomerInChain?: BaseMonomer,
+): boolean => {
+  let currentMonomer = monomer;
+
+  while (currentMonomer) {
+    if (!isPhosphateMonomer(currentMonomer)) {
+      return false;
+    }
+
+    currentMonomer = getNextMonomerInChain(currentMonomer, firstMonomerInChain);
+
+    // A cyclic chain has no terminus
+    if (currentMonomer === monomer) {
+      return false;
+    }
+  }
+
+  return Boolean(monomer);
+};
+
+// Returns true when the monomer and every preceding monomer down to the chain start are phosphates
+export const isTerminalPhosphateRunFromChainStart = (
+  monomer?: BaseMonomer,
+): boolean => {
+  let currentMonomer = monomer;
+
+  while (currentMonomer) {
+    if (!isPhosphateMonomer(currentMonomer)) {
+      return false;
+    }
+
+    currentMonomer = getPreviousMonomerInChain(currentMonomer);
+
+    // A cyclic chain has no terminus
+    if (currentMonomer === monomer) {
+      return false;
+    }
+  }
+
+  return Boolean(monomer);
+};
 
 export const getNodeFromTwoStrandedNode = (
   twoStrandedNode: ITwoStrandedChainItem,

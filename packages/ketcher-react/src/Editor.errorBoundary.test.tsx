@@ -39,7 +39,7 @@ vi.mock('./MicromoleculesEditor', async () => ({
     .MicromoleculesEditorMock,
 }));
 vi.mock('ketcher-macromolecules', async () => {
-  const { useEffect } = await import('react');
+  const { useEffect, useRef } = await import('react');
   const MacromoleculesEditor = ({
     onInit,
     togglerComponent,
@@ -48,9 +48,15 @@ vi.mock('ketcher-macromolecules', async () => {
     togglerComponent?: JSX.Element;
   }) => {
     if (macro.shouldThrow) throw new Error('macro render failed');
-    // Like the real editor: create the core editor once, on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    useEffect(() => onInit(macro.core), []);
+    // Like the real editor: report the core editor once, on mount. onInit is
+    // a new function on every render of Editor, so the flag keeps later runs
+    // of the effect from reporting again.
+    const isReported = useRef(false);
+    useEffect(() => {
+      if (isReported.current) return;
+      isReported.current = true;
+      onInit(macro.core);
+    }, [onInit]);
     return <div data-testid="macro-editor">{togglerComponent}</div>;
   };
   return { __esModule: true, default: MacromoleculesEditor };

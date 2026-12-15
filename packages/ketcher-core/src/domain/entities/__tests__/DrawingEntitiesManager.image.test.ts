@@ -43,7 +43,7 @@ const addImage = (manager: DrawingEntitiesManager) =>
 describe('DrawingEntitiesManager images', () => {
   beforeEach(() => {
     (provideEditorInstance as Mock).mockReturnValue({
-      viewModel: { initialize: () => {} },
+      viewModel: { initialize: vi.fn() },
     });
   });
 

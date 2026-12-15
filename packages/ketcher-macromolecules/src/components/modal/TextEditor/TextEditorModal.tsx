@@ -7,7 +7,7 @@ export const TextEditorModal = ({
   onSubmit,
   onCancel,
   onClose,
-}: TextEditorProps) => {
+}: Readonly<TextEditorProps>) => {
   const handleOk = (result: unknown) => {
     const { content: nextContent = '' } = (result ?? {}) as {
       content?: string;

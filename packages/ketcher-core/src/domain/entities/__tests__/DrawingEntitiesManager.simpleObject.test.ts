@@ -47,7 +47,7 @@ const renderersManager = {
 describe('DrawingEntitiesManager simple objects', () => {
   beforeEach(() => {
     (provideEditorInstance as Mock).mockReturnValue({
-      viewModel: { initialize: () => {} },
+      viewModel: { initialize: vi.fn() },
     });
   });
 

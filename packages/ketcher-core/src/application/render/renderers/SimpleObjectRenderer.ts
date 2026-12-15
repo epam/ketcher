@@ -1,24 +1,20 @@
-import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import type { SimpleObject } from 'domain/entities/CoreSimpleObject';
 import { SimpleObjectMode } from 'domain/entities/simpleObject';
 import { Vec2 } from 'domain/entities/vec2';
+import { SELECTION_COLOR } from 'application/render/renderers/constants';
 import {
-  HOVER_STROKE,
-  HOVER_STROKE_WIDTH,
-  SELECTION_COLOR,
-} from 'application/render/renderers/constants';
+  StaticObjectRenderer,
+  type GroupElement,
+} from 'application/render/renderers/StaticObjectRenderer';
 import { appendResizeHandles } from 'application/render/renderers/resizeHandles';
 
 const SIMPLE_OBJECT_STROKE_WIDTH = 2;
 
 type ShapeElement = D3SvgElementSelection<SVGElement, void>;
 
-export class SimpleObjectRenderer extends BaseRenderer {
-  private selectionElement?: ShapeElement;
-  private handlesElement?: D3SvgElementSelection<SVGGElement, void>;
-
+export class SimpleObjectRenderer extends StaticObjectRenderer {
   constructor(public simpleObject: SimpleObject) {
     super(simpleObject);
     this.simpleObject.setRenderer(this);
@@ -31,14 +27,7 @@ export class SimpleObjectRenderer extends BaseRenderer {
     ];
   }
 
-  private get outlineOffset() {
-    return this.editorSettings.macroModeScale / 8;
-  }
-
-  private appendShape(
-    parent: D3SvgElementSelection<SVGGElement, void>,
-    offset = 0,
-  ): ShapeElement {
+  private appendShape(parent: GroupElement, offset = 0): ShapeElement {
     const [start, end] = this.canvasPositions;
 
     switch (this.simpleObject.mode) {
@@ -95,16 +84,12 @@ export class SimpleObjectRenderer extends BaseRenderer {
   }
 
   public show() {
-    this.rootElement = this.canvas
-      .insert('g', `.monomer`)
-      .data([this])
-      .attr('data-testid', 'simple-object')
-      .attr(
-        'data-mode',
-        this.simpleObject.mode,
-      ) as never as D3SvgElementSelection<SVGGElement, void>;
+    const rootElement = this.appendRootElement('simple-object').attr(
+      'data-mode',
+      this.simpleObject.mode,
+    );
 
-    this.appendShape(this.rootElement)
+    this.appendShape(rootElement)
       .attr('fill', 'none')
       .attr('stroke', '#000')
       .attr('stroke-width', SIMPLE_OBJECT_STROKE_WIDTH)
@@ -115,131 +100,39 @@ export class SimpleObjectRenderer extends BaseRenderer {
     this.drawSelection();
   }
 
-  protected appendHoverAreaElement(): void {
-    if (!this.rootElement) {
-      return;
-    }
-
-    this.hoverAreaElement = this.appendShape(this.rootElement)
+  protected drawHoverArea(parent: GroupElement): GroupElement {
+    return this.appendShape(parent)
       .attr('fill', 'none')
       .attr('stroke', 'transparent')
       .attr('stroke-width', 2 * this.outlineOffset)
       .attr('stroke-linecap', 'round')
       .attr('pointer-events', 'stroke')
-      .attr('class', 'dynamic-element') as never as D3SvgElementSelection<
-      SVGGElement,
-      void
-    >;
-
-    this.hoverAreaElement
-      .on('mouseover', () => {
-        this.appendHover();
-      })
-      .on('mouseout', () => {
-        this.removeHover();
-      });
+      .attr('class', 'dynamic-element') as never as GroupElement;
   }
 
-  protected appendHover(): D3SvgElementSelection<SVGGElement, void> | void {
-    if (!this.rootElement || this.hoverElement) {
-      return;
-    }
-
-    const hoverElement = this.rootElement
-      .insert('g', ':first-child')
-      .attr('fill', 'none')
-      .attr('stroke', HOVER_STROKE)
-      .attr('stroke-width', HOVER_STROKE_WIDTH)
-      .attr('pointer-events', 'none')
-      .attr('class', 'dynamic-element') as never as D3SvgElementSelection<
-      SVGGElement,
-      void
-    >;
-
+  protected drawHoverOutline(parent: GroupElement): void {
     if (this.simpleObject.mode === SimpleObjectMode.line) {
-      hoverElement.append('path').attr('d', this.lineContourPath());
+      parent.append('path').attr('d', this.lineContourPath());
     } else {
-      this.appendShape(hoverElement, this.outlineOffset);
-      this.appendShape(hoverElement, -this.outlineOffset);
-    }
-
-    this.hoverElement = hoverElement;
-
-    return hoverElement;
-  }
-
-  protected removeHover(): void {
-    this.hoverElement?.remove();
-    this.hoverElement = undefined;
-  }
-
-  public drawSelection() {
-    if (!this.rootElement) {
-      return;
-    }
-
-    this.removeSelection();
-
-    if (this.simpleObject.selected) {
-      this.appendSelection();
+      this.appendShape(parent, this.outlineOffset);
+      this.appendShape(parent, -this.outlineOffset);
     }
   }
 
-  private appendSelection() {
-    const selectionGroup = this.canvas
-      .insert('g', ':first-child')
-      .attr('pointer-events', 'none')
-      .attr('class', 'dynamic-element') as never as D3SvgElementSelection<
-      SVGGElement,
-      void
-    >;
-
-    this.appendShape(selectionGroup)
+  protected drawSelectionBand(parent: GroupElement): void {
+    this.appendShape(parent)
       .attr('fill', 'none')
       .attr('stroke', SELECTION_COLOR)
       .attr('stroke-width', 2 * this.outlineOffset)
       .attr('stroke-linecap', 'round')
       .attr('stroke-linejoin', 'round');
-
-    this.selectionElement = selectionGroup as never as ShapeElement;
-    this.appendHandles();
   }
 
-  private appendHandles() {
-    if (!this.rootElement) {
-      return;
-    }
-
-    this.handlesElement = appendResizeHandles(
-      this.rootElement,
+  protected override drawHandles(parent: GroupElement) {
+    return appendResizeHandles(
+      parent,
       this.simpleObject.handles,
       'simple-object-handle',
     );
-  }
-
-  public removeSelection() {
-    this.selectionElement?.remove();
-    this.selectionElement = undefined;
-    this.handlesElement?.remove();
-    this.handlesElement = undefined;
-  }
-
-  public move() {
-    if (!this.rootElement) {
-      return;
-    }
-
-    this.remove();
-    this.show();
-  }
-
-  public remove() {
-    super.remove();
-    this.removeHover();
-    this.removeSelection();
-  }
-
-  public moveSelection(): void {
-    this.move();
   }
 }

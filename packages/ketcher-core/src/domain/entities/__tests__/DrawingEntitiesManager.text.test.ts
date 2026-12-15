@@ -54,7 +54,7 @@ const addText = (manager: DrawingEntitiesManager) =>
 describe('DrawingEntitiesManager texts', () => {
   beforeEach(() => {
     (provideEditorInstance as Mock).mockReturnValue({
-      viewModel: { initialize: () => {} },
+      viewModel: { initialize: vi.fn() },
     });
   });
 

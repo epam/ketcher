@@ -1,6 +1,6 @@
 import type { CoreEditor } from 'application/editor/Editor';
 import { EditorHistory } from 'application/editor/EditorHistory';
-import type { BaseTool } from 'application/editor/tools/Tool';
+import type { Tool } from 'application/editor/tools/Tool';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { TextRenderer } from 'application/render/renderers/TextRenderer';
 import type { Text } from 'domain/entities/CoreText';
@@ -56,7 +56,7 @@ function createTextInEditor(editor: CoreEditor, position: Vec2) {
   editor.events.openTextEditor.dispatch(request);
 }
 
-export class TextTool implements BaseTool {
+export class TextTool implements Tool {
   constructor(private readonly editor: CoreEditor) {
     this.editor.renderersContainer.update(
       this.editor.drawingEntitiesManager.unselectAllDrawingEntities(),
@@ -80,6 +80,4 @@ export class TextTool implements BaseTool {
       Coordinates.canvasToModel(this.editor.lastCursorPositionOfCanvas),
     );
   }
-
-  destroy() {}
 }

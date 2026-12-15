@@ -1,68 +1,27 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import type { StructServiceProvider } from 'ketcher-core';
 import { Editor } from './Editor';
-
-const fakeKetcher = {
-  id: 'load-failure-test',
-  editor: {
-    event: { monomerWizardStateChange: { add: vi.fn(), remove: vi.fn() } },
-    focusCliparea: vi.fn(),
-    closeMonomerCreationWizard: vi.fn(),
-  },
-};
+import { editorAreas, structServiceProvider } from './Editor.test.utils';
 
 vi.mock('ketcher-core', () => ({
   ketcherProvider: { getIndexById: () => 0 },
   KetcherLogger: { error: vi.fn() },
 }));
-vi.mock('./MicromoleculesEditor', () => ({
-  MicromoleculesEditor: ({
-    onSetKetcherId,
-    onInit,
-  }: {
-    onSetKetcherId: (id: string) => void;
-    onInit: (ketcher: typeof fakeKetcher) => void;
-  }) => (
-    <button
-      data-testid="micro-editor"
-      onClick={() => {
-        onSetKetcherId(fakeKetcher.id);
-        onInit(fakeKetcher);
-      }}
-    >
-      Micro editor
-    </button>
-  ),
+vi.mock('./MicromoleculesEditor', async () => ({
+  MicromoleculesEditor: (await import('./Editor.test.utils'))
+    .MicromoleculesEditorMock,
 }));
 // The code of the macromolecules editor cannot be loaded: its import rejects,
 // as it does when the chunk fails to download.
 vi.mock('ketcher-macromolecules', () => {
   throw new Error('macromolecules code failed to load');
 });
-vi.mock('./script/ui/views/toolbars/ModeControl', () => ({
-  ModeControl: ({
-    toggle,
-    isPolymerEditor,
-  }: {
-    toggle: (value: boolean) => void;
-    isPolymerEditor: boolean;
-  }) => (
-    <button data-testid="mode-toggle" onClick={() => toggle(!isPolymerEditor)}>
-      {isPolymerEditor ? 'to molecules' : 'to macromolecules'}
-    </button>
-  ),
+vi.mock('./script/ui/views/toolbars/ModeControl', async () => ({
+  ModeControl: (await import('./Editor.test.utils')).ModeControlMock,
 }));
 vi.mock('./script/ui/views/components', () => ({
   LoadingCircles: () => null,
 }));
-
-const structServiceProvider: StructServiceProvider = {
-  mode: 'standalone',
-  createStructService: () => {
-    throw new Error('not used by these tests');
-  },
-};
 
 describe('Editor when the macromolecules editor code fails to load', () => {
   beforeEach(() => {
@@ -90,9 +49,7 @@ describe('Editor when the macromolecules editor code fails to load', () => {
     expect(errorHandler).toHaveBeenCalledTimes(1);
     expect(onInit).toHaveBeenCalledTimes(1);
 
-    const [macroArea, microArea] = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-ketcher-editor]'),
-    );
+    const [macroArea, microArea] = editorAreas();
 
     // The failed import is kept until the page reloads, so the retry on the
     // switch fails again and is reported once more.

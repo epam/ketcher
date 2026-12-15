@@ -571,9 +571,6 @@ test.describe('Open Ketcher', () => {
         5. Clear canvas
         6. Load Mol file
         7. Validate canvas
-        IMPORTANT: The second screen is incorrect due to https://github.com/epam/ketcher/issues/13112:
-        ring bond count 5 to 9 is saved to Mol file as 4, so those atoms show rb4 after the file is loaded
-        Will require to update screens after fix
         */
     await openFileAndAddToCanvasAsNewProject(
       page,
@@ -897,9 +894,6 @@ test.describe('Open Ketcher', () => {
         7. Validate canvas
         IMPORTANT: Screens are incorrect due to https://github.com/epam/ketcher/issues/3957 bug
         Will require to update screens after fix
-        IMPORTANT: The saved Mol file is incorrect due to https://github.com/epam/ketcher/issues/13112:
-        substitution count 7 to 9 is saved as 6
-        Will require to update the file after fix
         */
     await openFileAndAddToCanvasAsNewProject(
       page,
@@ -1203,9 +1197,6 @@ test.describe('Open Ketcher', () => {
         5. Clear canvas
         6. Load Mol file
         7. Validate canvas
-        IMPORTANT: The saved Mol file is incorrect due to https://github.com/epam/ketcher/issues/13112:
-        ring bond count 5 to 9 is saved as 4 and substitution count 7 to 9 as 6
-        Will require to update the file and screens after fix
         */
     await openFileAndAddToCanvasAsNewProject(
       page,

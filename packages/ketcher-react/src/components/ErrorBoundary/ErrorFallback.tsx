@@ -17,13 +17,28 @@
 import { useTranslation } from 'react-i18next';
 import classes from './ErrorFallback.module.less';
 
+interface ErrorFallbackProps {
+  /**
+   * Which area crashed. After a macromolecules crash the molecules editor
+   * still works, so that text sends the user there instead of to a reload.
+   */
+  area?: 'editor' | 'macromolecules';
+}
+
 /**
  * Shown in place of an editor area after a render error. It depends on
  * nothing but i18next and plain CSS, because the Redux store or the MUI theme
  * may be what failed.
  */
-export function ErrorFallback() {
+export function ErrorFallback({ area = 'editor' }: ErrorFallbackProps) {
   const { t } = useTranslation('components');
+  const keys =
+    area === 'macromolecules'
+      ? {
+          title: 'errorBoundary.macromoleculesTitle',
+          message: 'errorBoundary.macromoleculesMessage',
+        }
+      : { title: 'errorBoundary.title', message: 'errorBoundary.message' };
 
   return (
     <div
@@ -31,8 +46,8 @@ export function ErrorFallback() {
       role="alert"
       data-testid="ketcher-error-fallback"
     >
-      <p className={classes.title}>{t('errorBoundary.title')}</p>
-      <p className={classes.message}>{t('errorBoundary.message')}</p>
+      <p className={classes.title}>{t(keys.title)}</p>
+      <p className={classes.message}>{t(keys.message)}</p>
     </div>
   );
 }

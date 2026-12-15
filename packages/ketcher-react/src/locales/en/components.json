@@ -144,6 +144,8 @@
   },
   "errorBoundary": {
     "title": "The editor stopped working",
-    "message": "An unexpected error occurred. Reload the page to continue. Unsaved changes may be lost."
+    "message": "An unexpected error occurred. Reload the page to continue. Unsaved changes may be lost.",
+    "macromoleculesTitle": "Macromolecules mode stopped working",
+    "macromoleculesMessage": "An unexpected error occurred. Switch to Molecules mode to continue. What was only on the macromolecules canvas may be lost."
   }
 }

@@ -172,6 +172,12 @@ describe('Editor error boundary', () => {
     expect(microArea).not.toBeVisible();
     const toggle = within(macroArea).getByTestId('mode-toggle');
     expect(toggle).toHaveTextContent('to molecules');
+    // The molecules editor works, so the text sends the user there and does
+    // not ask for a reload.
+    expect(
+      within(macroArea).getByText('Macromolecules mode stopped working'),
+    ).toBeInTheDocument();
+    expect(within(macroArea).queryByText(/Reload the page/)).toBeNull();
 
     fireEvent.click(toggle);
     expect(microArea).toBeVisible();

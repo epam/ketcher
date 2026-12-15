@@ -144,6 +144,8 @@
   },
   "errorBoundary": {
     "title": "El editor dejó de funcionar",
-    "message": "Se produjo un error inesperado. Recargue la página para continuar. Es posible que se pierdan los cambios no guardados."
+    "message": "Se produjo un error inesperado. Recargue la página para continuar. Es posible que se pierdan los cambios no guardados.",
+    "macromoleculesTitle": "El modo Macromoléculas dejó de funcionar",
+    "macromoleculesMessage": "Se produjo un error inesperado. Cambie al modo Moléculas para continuar. Es posible que se pierda lo que solo estaba en el lienzo de macromoléculas."
   }
 }

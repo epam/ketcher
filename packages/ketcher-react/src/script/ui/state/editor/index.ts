@@ -254,8 +254,11 @@ export default function initEditor(
       const res = await openDialog(dispatch, 'sgroup', {
         ...fromSgroup(sgroup),
         selectedSruCount: getSelectedSruCount(sgroup.type),
+        canRemove: sgroup.canRemove,
       });
-      return toSgroup(res as SGroupFormData);
+      return (res as { remove?: boolean }).remove
+        ? res
+        : toSgroup(res as SGroupFormData);
     },
     onRemoveFG: async (result: Record<string, unknown>) => {
       await sleep(0);

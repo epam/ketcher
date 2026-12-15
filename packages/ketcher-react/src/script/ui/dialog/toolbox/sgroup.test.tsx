@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import {
   screen,
   fireEvent,
@@ -187,6 +189,25 @@ describe('SRU S-Group defaults', () => {
     fireEvent.click(screen.getByRole('option', { name: 'SRU polymer' }));
 
     expect(screen.getByLabelText('Polymer label')).toHaveValue('n');
+  });
+});
+
+describe('Remove S-Group button', () => {
+  it('should remove an existing S-group', () => {
+    const onOk = vi.fn();
+    renderWithMockStore(<SGroup type="MUL" canRemove onOk={onOk} />);
+
+    fireEvent.click(screen.getByTestId('remove-sgroup-button'));
+
+    expect(onOk).toHaveBeenCalledWith({ remove: true });
+  });
+
+  it('should not be shown for a new S-group', () => {
+    renderWithMockStore(<SGroup type="MUL" />);
+
+    expect(
+      screen.queryByTestId('remove-sgroup-button'),
+    ).not.toBeInTheDocument();
   });
 });
 

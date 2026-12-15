@@ -350,7 +350,16 @@ describe('macro monomer wizard bridge', () => {
     const finish = vi.fn();
     Reflect.set(editor, 'onMonomerWizardFinish', finish);
     Reflect.set(editor.render, 'monomerCreationState', {
-      assignedAttachmentPoints: new Map([[AttachmentPointName.R1, [0, 1]]]),
+      assignedAttachmentPoints: new Map([
+        [
+          0,
+          {
+            name: AttachmentPointName.R1,
+            attachmentAtomId: 0,
+            leavingAtomId: 1,
+          },
+        ],
+      ]),
     });
     editor.closeMonomerCreationWizard(false, false);
     expect(finish).not.toHaveBeenCalled();

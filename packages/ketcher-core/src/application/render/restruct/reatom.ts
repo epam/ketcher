@@ -37,7 +37,7 @@ import {
 
 import ReObject from './reobject';
 import type ReStruct from './restruct';
-import type { Render } from '../raphaelRender';
+import type { AttachmentPointId, Render } from '../raphaelRender';
 import type { Element, RaphaelSet } from 'raphael';
 import {
   Scale,
@@ -167,33 +167,31 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     const { assignedAttachmentPoints } = render.monomerCreationState;
 
     const attachmentPointEntry = [...assignedAttachmentPoints.entries()].find(
-      ([, atomsPair]) => {
-        const [attachmentAtomId, leavingAtomId] = atomsPair;
-        return attachmentAtomId === atomId || leavingAtomId === atomId;
-      },
+      ([, { attachmentAtomId, leavingAtomId }]) =>
+        attachmentAtomId === atomId || leavingAtomId === atomId,
     );
 
     if (!attachmentPointEntry || !hoverElement) {
       return;
     }
-    const [attachmentPointName] = attachmentPointEntry;
+    const [attachmentPointId] = attachmentPointEntry;
     hoverElement.hover(
       () => {
         globalThis.dispatchEvent(
-          new CustomEvent<AttachmentPointName>(
+          new CustomEvent<AttachmentPointId>(
             'highlightAttachmentPointControls',
             {
-              detail: attachmentPointName,
+              detail: attachmentPointId,
             },
           ),
         );
       },
       () => {
         globalThis.dispatchEvent(
-          new CustomEvent<AttachmentPointName>(
+          new CustomEvent<AttachmentPointId>(
             'resetHighlightAttachmentPointControls',
             {
-              detail: attachmentPointName,
+              detail: attachmentPointId,
             },
           ),
         );
@@ -221,10 +219,10 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
     const isAtomInAssignedAttachmentPoint = [
       ...assignedAttachmentPoints.values(),
-    ].some((atomsPair) => {
-      const [attachmentAtomId, leavingAtomId] = atomsPair;
-      return attachmentAtomId === atomId || leavingAtomId === atomId;
-    });
+    ].some(
+      ({ attachmentAtomId, leavingAtomId }) =>
+        attachmentAtomId === atomId || leavingAtomId === atomId,
+    );
 
     if (isAtomInAssignedAttachmentPoint) {
       return;
@@ -771,11 +769,8 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         const [attachmentAtoms, leavingGroups] = [
           ...assignedAttachmentPoints.values(),
         ].reduce(
-          (acc, currentPair) => {
-            const attachmentAtomId = currentPair[0];
+          (acc, { attachmentAtomId, leavingAtomId }) => {
             acc[0].add(attachmentAtomId);
-
-            const leavingAtomId = currentPair[1];
             acc[1].add(leavingAtomId);
             return acc;
           },
@@ -811,18 +806,19 @@ class ReAtom extends ReObject implements ReBondEndpoint {
           restruct.addReObjectPath(LayerMap.atom, this.visel, path);
         }
 
-        const attachmentPointName = [...assignedAttachmentPoints.keys()].find(
-          (key) => {
-            const atomsPair = assignedAttachmentPoints.get(key);
-            assert(atomsPair);
-            return atomsPair[1] === aid;
-          },
+        const attachmentPointId = [...assignedAttachmentPoints.keys()].find(
+          (key) => assignedAttachmentPoints.get(key)?.leavingAtomId === aid,
         );
 
-        if (attachmentPointName) {
-          const atomsPair = assignedAttachmentPoints.get(attachmentPointName);
-          assert(atomsPair);
-          const [attachmentAtomId, leavingGroupAtomId] = atomsPair;
+        if (attachmentPointId !== undefined) {
+          const assignedAttachmentPoint =
+            assignedAttachmentPoints.get(attachmentPointId);
+          assert(assignedAttachmentPoint);
+          const {
+            name: attachmentPointName,
+            attachmentAtomId,
+            leavingAtomId: leavingGroupAtomId,
+          } = assignedAttachmentPoint;
 
           const attachmentAtom = struct.atoms.get(attachmentAtomId);
           const leavingGroupAtom = struct.atoms.get(leavingGroupAtomId);
@@ -843,7 +839,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
           const labelPos = shiftedPos.addScaled(direction, 8);
 
           const isProblematic =
-            problematicAttachmentPoints.has(attachmentPointName);
+            problematicAttachmentPoints.has(attachmentPointId);
 
           const rLabelElement = render.paper
             .text(labelPos.x, labelPos.y, attachmentPointName)
@@ -899,6 +895,10 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               attachmentPointName,
             );
             element.node?.setAttribute(
+              'data-attachment-point-id',
+              String(attachmentPointId),
+            );
+            element.node?.setAttribute(
               'data-testid',
               'monomer-attachment-point',
             );
@@ -913,7 +913,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               if (
                 isProblematic ||
                 render.monomerCreationState.clickedAttachmentPoint ===
-                  attachmentPointName
+                  attachmentPointId
               ) {
                 return;
               }
@@ -922,10 +922,10 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               rLabelElement.attr({ fill: '#ffffff' });
 
               globalThis.dispatchEvent(
-                new CustomEvent<AttachmentPointName>(
+                new CustomEvent<AttachmentPointId>(
                   'highlightAttachmentPointControls',
                   {
-                    detail: attachmentPointName,
+                    detail: attachmentPointId,
                   },
                 ),
               );
@@ -937,7 +937,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               if (
                 isProblematic ||
                 render.monomerCreationState.clickedAttachmentPoint ===
-                  attachmentPointName
+                  attachmentPointId
               ) {
                 return;
               }
@@ -946,10 +946,10 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               rLabelElement.attr({ fill: '#333333' });
 
               globalThis.dispatchEvent(
-                new CustomEvent<AttachmentPointName>(
+                new CustomEvent<AttachmentPointId>(
                   'resetHighlightAttachmentPointControls',
                   {
-                    detail: attachmentPointName,
+                    detail: attachmentPointId,
                   },
                 ),
               );
@@ -967,7 +967,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
             assert(render.monomerCreationState);
 
             render.monomerCreationState.clickedAttachmentPoint =
-              attachmentPointName;
+              attachmentPointId;
 
             background.attr({ opacity: 1 });
             rLabelElement.attr({ fill: '#ffffff' });
@@ -1012,6 +1012,8 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               cursor: 'pointer',
             });
 
+            // Readonly connection APs have no id: their highlight events carry
+            // the name (string), assigned APs carry the id (number).
             // Find the AP name(s) for this connection atom to drive panel sync
             const connectionApNames = [...connectionAttachmentPoints.entries()]
               .filter(([, [caid]]) => caid === aid)

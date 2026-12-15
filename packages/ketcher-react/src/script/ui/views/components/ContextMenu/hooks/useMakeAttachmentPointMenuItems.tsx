@@ -39,18 +39,13 @@ const useMakeAttachmentPointMenuItems = ({
 
   const isAtomInAssignedAttachmentPoint = [
     ...assignedAttachmentPoints.values(),
-  ].some((atomPair) => {
-    const [attachmentAtomId, leavingAtomId] = atomPair;
-    return (
-      selectedAtomId === attachmentAtomId || selectedAtomId === leavingAtomId
-    );
-  });
+  ].some(
+    ({ attachmentAtomId, leavingAtomId }) =>
+      selectedAtomId === attachmentAtomId || selectedAtomId === leavingAtomId,
+  );
 
   const isAtomAlreadyLeavingAtom = [...assignedAttachmentPoints.values()].some(
-    (atomPair) => {
-      const [, leavingAtomId] = atomPair;
-      return selectedAtomId === leavingAtomId;
-    },
+    ({ leavingAtomId }) => selectedAtomId === leavingAtomId,
   );
 
   const implicitHydrogen = editor.struct().atoms.get(selectedAtomId)?.implicitH;
@@ -62,11 +57,10 @@ const useMakeAttachmentPointMenuItems = ({
     potentialAttachmentPoints.has(selectedAtomId) ||
     (implicitHydrogen !== undefined && implicitHydrogen > 0);
 
-  const occupiedAttachmentPointNames = new Set([
-    ...assignedAttachmentPoints.keys(),
-    ...(connectionAttachmentPoints?.keys() ?? []),
-  ]);
-  const isAttachmentPointsLimitReached = occupiedAttachmentPointNames.size >= 8;
+  // Names of assigned points may repeat, so count the points, not the names
+  const isAttachmentPointsLimitReached =
+    assignedAttachmentPoints.size + (connectionAttachmentPoints?.size ?? 0) >=
+    8;
 
   const menuItems: ReactNode[] = [];
 

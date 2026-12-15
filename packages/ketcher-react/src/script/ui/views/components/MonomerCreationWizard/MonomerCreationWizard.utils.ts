@@ -1,4 +1,5 @@
 import {
+  type AssignedAttachmentPoints,
   AttachmentPointName,
   type BaseMonomer,
   getMonomerTemplateReferenceFromMonomerItem,
@@ -290,7 +291,7 @@ export const isSameMonomerType = (
  */
 export const buildAssignedAttachmentPointsMap = (
   monomersToSave: WizardState[],
-  assignedAttachmentPoints: Map<AttachmentPointName, [number, number]>,
+  assignedAttachmentPoints: AssignedAttachmentPoints,
   isRnaPresetType: boolean,
 ): AssignedAttachmentPointsByMonomerType => {
   const assignedAttachmentPointsByMonomer: AssignedAttachmentPointsByMonomerType =
@@ -298,23 +299,21 @@ export const buildAssignedAttachmentPointsMap = (
 
   if (isRnaPresetType) {
     monomersToSave.forEach((componentWizardState) => {
-      const assignedAttachmentPointsForComponent = new Map<
-        AttachmentPointName,
-        [number, number]
-      >();
+      const assignedAttachmentPointsForComponent: AssignedAttachmentPoints =
+        new Map();
 
-      assignedAttachmentPoints.forEach(
-        ([attachmentAtomId, leavingGroupAtomId], attachmentPointName) => {
-          if (
-            componentWizardState.structure?.atoms?.includes(attachmentAtomId)
-          ) {
-            assignedAttachmentPointsForComponent.set(attachmentPointName, [
-              attachmentAtomId,
-              leavingGroupAtomId,
-            ]);
-          }
-        },
-      );
+      assignedAttachmentPoints.forEach((attachmentPoint, attachmentPointId) => {
+        if (
+          componentWizardState.structure?.atoms?.includes(
+            attachmentPoint.attachmentAtomId,
+          )
+        ) {
+          assignedAttachmentPointsForComponent.set(
+            attachmentPointId,
+            attachmentPoint,
+          );
+        }
+      });
 
       assignedAttachmentPointsByMonomer.set(
         componentWizardState,

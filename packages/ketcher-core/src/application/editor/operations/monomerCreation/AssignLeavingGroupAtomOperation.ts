@@ -1,74 +1,17 @@
 import { BaseOperation } from 'application/editor/operations/BaseOperation';
-import type { MonomerCreationState, ReStruct } from 'application/render';
+import {
+  allocateAttachmentPointId,
+  type AttachmentPointId,
+  type MonomerCreationState,
+  type ReStruct,
+} from 'application/render';
 import { OperationType } from 'application/editor/operations/OperationType';
 import { assert } from 'utilities';
 import { getNextFreeAttachmentPoint } from 'domain/helpers';
-import type { AttachmentPointName } from 'domain/types';
-import type Restruct from 'application/render/restruct/restruct';
-
-export class RemoveAttachmentPointOperation extends BaseOperation {
-  private readonly atomPair: [number, number];
-  private readonly assignedAttachmentPoints: Map<
-    AttachmentPointName,
-    [number, number]
-  > = new Map();
-
-  constructor(
-    private readonly monomerCreationState: MonomerCreationState,
-    private readonly attachmentPointName: AttachmentPointName,
-    private readonly potentialLeavingAtoms?: Set<number>,
-    private readonly _assignedAttachmentPoints?: Map<
-      AttachmentPointName,
-      [number, number]
-    >,
-  ) {
-    super(OperationType.MONOMER_CREATION_REMOVE_AP);
-
-    assert(this.monomerCreationState);
-
-    this.assignedAttachmentPoints =
-      this._assignedAttachmentPoints ||
-      this.monomerCreationState.assignedAttachmentPoints;
-    const atomPair = this.assignedAttachmentPoints.get(
-      this.attachmentPointName,
-    );
-
-    assert(atomPair);
-
-    this.atomPair = atomPair;
-  }
-
-  execute(restruct: Restruct) {
-    assert(this.monomerCreationState);
-
-    const { potentialAttachmentPoints } = this.monomerCreationState;
-
-    const [attachmentAtomId, leavingAtomId] = this.atomPair;
-    this.assignedAttachmentPoints.delete(this.attachmentPointName);
-
-    if (this.potentialLeavingAtoms)
-      potentialAttachmentPoints.set(
-        attachmentAtomId,
-        this.potentialLeavingAtoms,
-      );
-
-    BaseOperation.invalidateAtom(restruct, attachmentAtomId);
-    BaseOperation.invalidateAtom(restruct, leavingAtomId);
-  }
-
-  invert() {
-    const leavingAtomId = this.atomPair[1];
-
-    // eslint-disable-next-line @typescript-eslint/no-use-before-define
-    return new AssignLeavingGroupAtomOperation(
-      this.monomerCreationState,
-      leavingAtomId,
-    );
-  }
-}
+import { RemoveAttachmentPointOperation } from './RemoveAttachmentPointOperation';
 
 export class AssignLeavingGroupAtomOperation extends BaseOperation {
-  private attachmentPointName: AttachmentPointName | undefined;
+  private attachmentPointId: AttachmentPointId | undefined;
   private potentialLeavingAtoms: Set<number> = new Set();
 
   constructor(
@@ -85,6 +28,7 @@ export class AssignLeavingGroupAtomOperation extends BaseOperation {
       assignedAttachmentPoints,
       potentialAttachmentPoints,
       connectionAttachmentPoints,
+      attachmentPointIdGenerator,
     } = this.monomerCreationState;
 
     let atomPairForLeavingGroup: [number, number] | undefined;
@@ -103,15 +47,21 @@ export class AssignLeavingGroupAtomOperation extends BaseOperation {
     const [attachmentAtomId, leavingAtomId] = atomPairForLeavingGroup;
 
     const occupiedAttachmentPointNames = new Set([
-      ...assignedAttachmentPoints.keys(),
+      ...[...assignedAttachmentPoints.values()].map(({ name }) => name),
       ...(connectionAttachmentPoints?.keys() ?? []),
     ]);
     const attachmentPointName = getNextFreeAttachmentPoint([
       ...occupiedAttachmentPointNames,
     ]);
-    this.attachmentPointName = attachmentPointName;
+    this.attachmentPointId ??= allocateAttachmentPointId(
+      attachmentPointIdGenerator,
+    );
 
-    assignedAttachmentPoints.set(attachmentPointName, atomPairForLeavingGroup);
+    assignedAttachmentPoints.set(this.attachmentPointId, {
+      name: attachmentPointName,
+      attachmentAtomId,
+      leavingAtomId,
+    });
 
     const potentialAttachmentAtoms =
       potentialAttachmentPoints.get(attachmentAtomId);
@@ -125,11 +75,11 @@ export class AssignLeavingGroupAtomOperation extends BaseOperation {
   }
 
   invert() {
-    assert(this.attachmentPointName !== undefined);
+    assert(this.attachmentPointId !== undefined);
 
     return new RemoveAttachmentPointOperation(
       this.monomerCreationState,
-      this.attachmentPointName,
+      this.attachmentPointId,
       this.potentialLeavingAtoms,
     );
   }

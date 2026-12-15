@@ -4,6 +4,7 @@ import { Icon } from 'components';
 import Tabs from '@mui/material/Tabs';
 import {
   type AtomLabel,
+  type AttachmentPointId,
   type AttachmentPointName,
   type RnaPresetComponentKey,
   KetMonomerClass,
@@ -269,21 +270,21 @@ export const RnaPresetTabs = (props: IRnaPresetTabsProps) => {
   };
 
   const handleAttachmentPointNameChange = (
-    currentName: AttachmentPointName,
+    id: AttachmentPointId,
     newName: AttachmentPointName,
   ) => {
-    editor.reassignAttachmentPoint(currentName, newName);
+    editor.reassignAttachmentPoint(id, newName);
   };
 
   const handleLeavingAtomChange = (
-    apName: AttachmentPointName,
+    id: AttachmentPointId,
     newLeavingAtomLabel: AtomLabel,
   ) => {
-    editor.changeLeavingAtomLabel(apName, newLeavingAtomLabel);
+    editor.changeLeavingAtomLabel(id, newLeavingAtomLabel);
   };
 
-  const handleAttachmentPointRemove = (name: AttachmentPointName) => {
-    editor.removeAttachmentPoint(name);
+  const handleAttachmentPointRemove = (id: AttachmentPointId) => {
+    editor.removeAttachmentPoint(id);
   };
 
   // Re-syncs highlights/selection when the active component's structure is
@@ -489,14 +490,15 @@ export const RnaPresetTabs = (props: IRnaPresetTabsProps) => {
               {presetAttachmentPoints.size > 0 && (
                 <div className={monomerCreationWizardStyles.attachmentPoints}>
                   {[...presetAttachmentPoints.entries()].map(
-                    ([name, atomPair]) => (
+                    ([id, { name }]) => (
                       <AttachmentPoint
+                        id={id}
                         name={name}
                         editor={editor}
                         onNameChange={handleAttachmentPointNameChange}
                         onLeavingAtomChange={handleLeavingAtomChange}
                         onRemove={handleAttachmentPointRemove}
-                        key={`${name}-${atomPair[0]}-${atomPair[1]}`}
+                        key={id}
                       />
                     ),
                   )}

@@ -1,13 +1,16 @@
 import { BaseOperation } from 'application/editor/operations/BaseOperation';
 import { OperationType } from 'application/editor/operations/OperationType';
-import type { MonomerCreationState, ReStruct } from 'application/render';
+import type {
+  AttachmentPointId,
+  MonomerCreationState,
+  ReStruct,
+} from 'application/render';
 import { assert } from 'utilities';
-import type { AttachmentPointName } from 'domain/types';
 
 export class ReassignLeavingAtomOperation extends BaseOperation {
   constructor(
     private monomerCreationState: MonomerCreationState,
-    private readonly attachmentPointName: AttachmentPointName,
+    private readonly attachmentPointId: AttachmentPointId,
     private readonly attachmentAtomId: number,
     private readonly newLeavingAtomId: number,
     private readonly previousLeavingAtomId: number,
@@ -18,15 +21,14 @@ export class ReassignLeavingAtomOperation extends BaseOperation {
   execute(restruct: ReStruct) {
     assert(this.monomerCreationState);
 
-    const newAtomPair: [number, number] = [
-      this.attachmentAtomId,
-      this.newLeavingAtomId,
-    ];
+    const attachmentPoint =
+      this.monomerCreationState.assignedAttachmentPoints.get(
+        this.attachmentPointId,
+      );
 
-    this.monomerCreationState.assignedAttachmentPoints.set(
-      this.attachmentPointName,
-      newAtomPair,
-    );
+    assert(attachmentPoint);
+
+    attachmentPoint.leavingAtomId = this.newLeavingAtomId;
 
     this.monomerCreationState = { ...this.monomerCreationState };
 
@@ -38,7 +40,7 @@ export class ReassignLeavingAtomOperation extends BaseOperation {
   invert(): BaseOperation {
     return new ReassignLeavingAtomOperation(
       this.monomerCreationState,
-      this.attachmentPointName,
+      this.attachmentPointId,
       this.attachmentAtomId,
       this.previousLeavingAtomId,
       this.newLeavingAtomId,

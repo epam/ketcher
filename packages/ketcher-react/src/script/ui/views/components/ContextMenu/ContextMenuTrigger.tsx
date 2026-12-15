@@ -104,17 +104,18 @@ const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
       // TODO: Consider a better approach to handle context menus for auxiliary UI elements
       const target = event.target as Element;
       if (editor.isMonomerCreationWizardActive) {
-        const rLabelElement = target.closest('[data-attachment-point-alias]');
+        const rLabelElement = target.closest('[data-attachment-point-id]');
         if (rLabelElement) {
-          const attachmentPointName = (
+          const attachmentPointIdValue = (
             rLabelElement as HTMLElement | SVGElement
-          ).dataset.attachmentPointAlias;
-          if (attachmentPointName) {
+          ).dataset.attachmentPointId;
+          if (attachmentPointIdValue !== undefined) {
+            const attachmentPointId = Number(attachmentPointIdValue);
             show({
               id: CONTEXT_MENU_ID.FOR_ATTACHMENT_POINT_LABEL + ketcherId,
               event,
               props: {
-                attachmentPointName,
+                attachmentPointId,
                 ketcherId,
               },
             });

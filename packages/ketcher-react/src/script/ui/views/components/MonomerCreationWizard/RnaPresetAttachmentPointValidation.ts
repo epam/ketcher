@@ -1,8 +1,12 @@
-import { AtomLabel, AttachmentPointName, KetMonomerClass } from 'ketcher-core';
+import {
+  type AssignedAttachmentPoints,
+  AtomLabel,
+  AttachmentPointName,
+  KetMonomerClass,
+} from 'ketcher-core';
+import { hasAttachmentPointWithName } from './AttachmentPointsByName';
 
 export type PhosphatePosition = '3' | '5';
-
-type AttachmentPointMap = Map<AttachmentPointName, [number, number]>;
 
 /**
 Gets the leaving atom used for RNA preset connection attachment points.
@@ -52,14 +56,20 @@ export const getRequiredAttachmentPointsForPhosphatePosition = (
 
 export const hasPhosphatePositionAttachmentPointConflict = (
   phosphatePosition: PhosphatePosition,
-  sugarAttachmentPoints?: AttachmentPointMap,
-  phosphateAttachmentPoints?: AttachmentPointMap,
+  sugarAttachmentPoints?: AssignedAttachmentPoints,
+  phosphateAttachmentPoints?: AssignedAttachmentPoints,
 ): boolean => {
   const requiredAttachmentPoints =
     getRequiredAttachmentPointsForPhosphatePosition(phosphatePosition);
 
   return Boolean(
-    sugarAttachmentPoints?.has(requiredAttachmentPoints.sugar) ||
-    phosphateAttachmentPoints?.has(requiredAttachmentPoints.phosphate),
+    hasAttachmentPointWithName(
+      sugarAttachmentPoints,
+      requiredAttachmentPoints.sugar,
+    ) ||
+    hasAttachmentPointWithName(
+      phosphateAttachmentPoints,
+      requiredAttachmentPoints.phosphate,
+    ),
   );
 };

@@ -1,4 +1,6 @@
 import {
+  type AssignedAttachmentPoints,
+  type AttachmentPointId,
   type RnaPresetComponentKey,
   type Struct,
   AttachmentPointName,
@@ -11,7 +13,6 @@ import {
 } from './RnaPresetAttachmentPointValidation';
 import { findBondBetweenRnaPresetComponents } from './RnaPresetStructureValidation';
 
-type AttachmentPointMap = Map<AttachmentPointName, [number, number]>;
 type ComponentAttachmentPointNames = Record<
   RnaPresetComponentKey,
   AttachmentPointName[]
@@ -53,16 +54,16 @@ const getAtomToComponentMap = (wizardState: RnaPresetWizardState) => {
 };
 
 export const getAttachmentPointsForRnaPresetComponent = (
-  assignedAttachmentPoints: AttachmentPointMap,
+  assignedAttachmentPoints: AssignedAttachmentPoints,
   wizardState: RnaPresetWizardState,
   componentKey: RnaPresetComponentKey,
-): AttachmentPointMap => {
+): AssignedAttachmentPoints => {
   const componentAtomIds = new Set(
     wizardState[componentKey].structure?.atoms ?? [],
   );
 
   return new Map(
-    [...assignedAttachmentPoints.entries()].filter(([, [attachmentAtomId]]) =>
+    [...assignedAttachmentPoints.entries()].filter(([, { attachmentAtomId }]) =>
       componentAtomIds.has(attachmentAtomId),
     ),
   );
@@ -219,15 +220,15 @@ export const getConnectionAttachmentPointAtomIdsForRnaPreset = (
 };
 
 export const getVisibleAttachmentPointsForRnaPreset = (
-  assignedAttachmentPoints: AttachmentPointMap,
+  assignedAttachmentPoints: AssignedAttachmentPoints,
   wizardState: RnaPresetWizardState,
   struct: Struct,
-): AttachmentPointMap => {
+): AssignedAttachmentPoints => {
   const atomToComponentMap = getAtomToComponentMap(wizardState);
-  const occupiedAttachmentPoints = new Set<AttachmentPointName>();
+  const occupiedAttachmentPoints = new Set<AttachmentPointId>();
 
   assignedAttachmentPoints.forEach(
-    ([attachmentAtomId, leavingAtomId], attachmentPointName) => {
+    ({ attachmentAtomId, leavingAtomId }, attachmentPointId) => {
       const componentKey = atomToComponentMap.get(attachmentAtomId);
 
       if (!componentKey) {
@@ -271,15 +272,14 @@ export const getVisibleAttachmentPointsForRnaPreset = (
       );
 
       if (isOccupiedByPresetComponentConnection) {
-        occupiedAttachmentPoints.add(attachmentPointName);
+        occupiedAttachmentPoints.add(attachmentPointId);
       }
     },
   );
 
   return new Map(
     [...assignedAttachmentPoints.entries()].filter(
-      ([attachmentPointName]) =>
-        !occupiedAttachmentPoints.has(attachmentPointName),
+      ([attachmentPointId]) => !occupiedAttachmentPoints.has(attachmentPointId),
     ),
   );
 };

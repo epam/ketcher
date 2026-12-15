@@ -210,12 +210,12 @@ export function findPresetMonomerForBonding(
   addedMonomers: BaseMonomer[],
   targetAP: AttachmentPointName,
 ): BaseMonomer | undefined {
-  const oppositeAP =
-    targetAP === AttachmentPointName.R1
-      ? AttachmentPointName.R2
-      : targetAP === AttachmentPointName.R2
-        ? AttachmentPointName.R1
-        : null;
+  let oppositeAP: AttachmentPointName | null = null;
+  if (targetAP === AttachmentPointName.R1) {
+    oppositeAP = AttachmentPointName.R2;
+  } else if (targetAP === AttachmentPointName.R2) {
+    oppositeAP = AttachmentPointName.R1;
+  }
 
   if (oppositeAP) {
     const match = addedMonomers.find((m) =>

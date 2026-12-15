@@ -10,7 +10,7 @@ exports[`Save modal > renders correctly 1`] = `
       aria-hidden="true"
     />
     <div
-      class="MuiDialog-root e89ny8p0 evy8q2c0 MuiModal-root css-hd61di-MuiModal-root-MuiDialog-root-StyledDialog-StyledModal"
+      class="MuiDialog-root e1x4wbci0 evy8q2c0 MuiModal-root css-hd61di-MuiModal-root-MuiDialog-root-StyledDialog-StyledModal"
       role="presentation"
     >
       <div
@@ -92,7 +92,7 @@ exports[`Save modal > renders correctly 1`] = `
                   </label>
                 </div>
                 <div
-                  class="MuiFormControl-root e1mrd8ci2 eastnt70 css-s28b7q-MuiFormControl-root-StyledFormControl-StyledDropdown"
+                  class="MuiFormControl-root e1mrd8ci2 el1na0s0 css-s28b7q-MuiFormControl-root-StyledFormControl-StyledDropdown"
                 >
                   <label
                     for="fileformat"
@@ -100,7 +100,7 @@ exports[`Save modal > renders correctly 1`] = `
                     File format:
                   </label>
                   <div
-                    class="MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-fullWidth MuiInputBase-formControl eastnt71 css-1o09dki-MuiInputBase-root-MuiOutlinedInput-root-MuiSelect-root-DropDownSelect"
+                    class="MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-fullWidth MuiInputBase-formControl el1na0s1 css-1o09dki-MuiInputBase-root-MuiOutlinedInput-root-MuiSelect-root-DropDownSelect"
                     data-testid="file-format-list"
                   >
                     <div

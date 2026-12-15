@@ -164,7 +164,7 @@ test.describe('Ketcher bugs in 3.19.0', () => {
     await expect(remainingAbbreviations).toHaveCount(2);
 
     const { atoms, bonds } = await page.evaluate(() => {
-      const molecule = window.ketcher.editor.render.ctab.molecule;
+      const molecule = globalThis.window.ketcher.editor.render.ctab.molecule;
       const atomEntries = Array.from(molecule.atoms.entries()).map(
         ([id, atom]) => ({
           id,

@@ -18,6 +18,7 @@ import {
 } from '../../../../mock-data';
 import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
 import type { DrawingEntity } from 'domain/entities/DrawingEntity';
+import { ToolName } from 'application/editor/tools/types';
 import {
   createPolymerEditorCanvas,
   createRenderersManager,
@@ -458,4 +459,55 @@ describe('SelectBase batched drag rendering', () => {
       expect(draw).toHaveBeenCalledTimes(1);
     },
   );
+});
+
+describe('SelectBase selection when switching tools', () => {
+  let canvas: SVGSVGElement;
+  let editor: CoreEditor;
+
+  const addSelectedArrow = () => {
+    editor.drawingEntitiesManager
+      .addRxnArrow(RxnArrowMode.OpenAngle, [new Vec2(0, 0), new Vec2(1, 0)])
+      .execute(editor.renderersContainer);
+    const arrow = editor.drawingEntitiesManager.rxnArrows.values().next()
+      .value as DrawingEntity;
+    editor.drawingEntitiesManager
+      .selectDrawingEntity(arrow)
+      .execute(editor.renderersContainer);
+
+    return arrow;
+  };
+
+  beforeEach(() => {
+    canvas = createPolymerEditorCanvas();
+    editor = new CoreEditor({
+      theme: {},
+      canvas,
+      renderersContainer: createRenderersManager(),
+    });
+    editor.selectTool(ToolName.selectRectangle);
+  });
+
+  afterEach(() => {
+    EditorHistory.getInstance(editor).destroy();
+    editor.destroy();
+    canvas.remove();
+  });
+
+  it('keeps selection when switching to Hand tool (#13065)', () => {
+    const arrow = addSelectedArrow();
+
+    editor.selectTool(ToolName.hand);
+
+    expect(arrow.selected).toBe(true);
+  });
+
+  it('keeps selection when switching from Hand tool back to Select (#13065)', () => {
+    const arrow = addSelectedArrow();
+
+    editor.selectTool(ToolName.hand);
+    editor.selectTool(ToolName.selectRectangle);
+
+    expect(arrow.selected).toBe(true);
+  });
 });

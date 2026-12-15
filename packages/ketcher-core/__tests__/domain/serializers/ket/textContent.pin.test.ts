@@ -1,5 +1,5 @@
 import { KetSerializer } from 'domain/serializers';
-import { convertDraftToLexical } from 'application/render';
+import { convertDraftToLexical } from 'domain/serializers/ket/fromKet/draftToLexical';
 import { CoreEditor } from 'application/editor';
 import {
   createPolymerEditorCanvas,

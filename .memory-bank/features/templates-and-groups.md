@@ -117,7 +117,7 @@ Opening the S-Group Properties dialog for a mixture S-group SHALL show the type 
 
 ### Requirement: Mixture S-groups in MOL and KET files
 
-Ketcher SHALL load the Molfile S-group types `MIX` (unordered mixture) and `FOR` (ordered mixture) from V2000 and V3000 files, and the same types from KET files, without asking to remove them. Saving to KET, Molfile V2000 or Molfile V3000 SHALL keep each mixture's type and atoms.
+Ketcher SHALL load the Molfile S-group types `MIX` (unordered mixture) and `FOR` (ordered mixture) from V2000 and V3000 files, and the same types from KET files, without asking to remove them. Saving to KET SHALL keep each mixture's type and atoms. Saving to Molfile V2000 or V3000, which Indigo writes, SHALL keep them when the connected Indigo version supports these types.
 
 #### Scenario: Opening a Molfile with a mixture
 
@@ -157,7 +157,7 @@ Blocked by #12862: until that fix is merged, a file with the inner mixture liste
 - A neighbouring fragment that itself contains further abbreviations is repositioned by an approximate row-based heuristic rather than by exact bond geometry, so expanding or contracting a chain of abbreviations can still distort the bonds between them.
 - A Mixture S-Group is not limited to whole structures: it covers exactly the selected atoms, like other bracketed S-Groups.
 - Brackets and abbreviations of nested S-Groups that share an edge are drawn on top of each other.
-- Molfile V3000 and the other Indigo-backed formats keep a Mixture S-Group only as far as the connected Indigo version supports it.
+- Molfile V2000 and V3000 and the other Indigo-backed formats keep a Mixture S-Group only as far as the connected Indigo version supports it.
 - This is a **molecules-mode** feature.
 
 ## Related

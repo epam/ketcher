@@ -149,10 +149,10 @@ npm run docker:update file_name:N   # Regenerate single test snapshot
 npm run docker:update-popup file_name:N   # Regenerate single test snapshot
 ```
 
-The `docker:test-fast`, `docker:test-popup-fast`, `docker:update-fast`, and
-`docker:update-popup-fast` variants use Bun as the Playwright runtime. They
-otherwise use the same projects and snapshot-generation settings as their
-non-fast counterparts; rebuild the autotest image with `docker:build` first.
+To use Bun as the Playwright runtime with these same commands, configure the
+optional Compose override in `ketcher-autotests/.env` as described in the
+[autotests README](../../ketcher-autotests/README.md), then run `docker:build`.
+The default image and runner remain Node-based.
 
 Install Docker Desktop for the host OS as the [autotests README](../../ketcher-autotests/README.md) says (macOS, Windows, Linux), and create `ketcher-autotests/.env` from `.env.example`, which has `DOCKER=true`. Where Docker Desktop cannot run (it needs an admin password and a window, and a headless agent session has neither), Colima gives the same Docker on macOS: `brew install colima docker docker-compose`, then `colima start --vm-type vz --cpu 6 --memory 12 --disk 60`. The scripts call the `docker-compose` binary.
 

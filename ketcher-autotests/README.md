@@ -121,11 +121,16 @@ Run this command in the directory "ketcher-autotests"
 - `npm run docker:update file_name:N` update specific test in a file (N - line on which test starts)
 - `npm run docker:update:test -- "test_title"` update only 1 snapshot with test_title
 
-Use `docker:test-fast`, `docker:test-popup-fast`, `docker:update-fast`, or
-`docker:update-popup-fast` to run the corresponding Docker command with Bun
-as the Playwright runtime. Rebuild the autotest image with `npm run docker:build`
-before using these commands. Arguments can be passed in the same way as for the
-corresponding standard commands.
+To use Bun as the Playwright runtime, add these lines to `ketcher-autotests/.env`:
+
+```
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_FILE=docker-compose.yml:docker-compose.bun.yml
+```
+
+Then run `npm run docker:build` and use the same Docker test, popup, trace, and
+update commands as above. Remove those lines to return to the default Node setup.
+The Bun image is separate, so the default image does not need rebuilding.
 
 ### Testing without installed NPM
 

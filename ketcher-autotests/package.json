@@ -17,15 +17,11 @@
     "prettier:write": "prettier --write \"./**/*.{js,ts}\" ",
     "docker:build": "docker-compose build autotests && docker-compose run --rm autotests bash /app/test_prepare.sh",
     "docker:test": "docker-compose run --rm autotests bash /app/test_run.sh --project=chromium",
-    "docker:test-fast": "docker-compose run --rm -e PLAYWRIGHT_BUN=true autotests bash /app/test_run.sh --project=chromium",
     "docker:test-popup": "docker-compose run --rm autotests bash /app/test_run.sh --project=chromium-popup",
-    "docker:test-popup-fast": "docker-compose run --rm -e PLAYWRIGHT_BUN=true autotests bash /app/test_run.sh --project=chromium-popup",
     "docker:trace": "docker-compose run --rm autotests bash /app/test_run.sh --project=chromium --trace on",
     "docker:trace-popup": "docker-compose run --rm autotests bash /app/test_run.sh --project=chromium-popup --trace on",
     "docker:update": "docker-compose run --rm -e GENERATE_DATA=true autotests bash /app/test_run.sh --update-snapshots=changed",
-    "docker:update-fast": "docker-compose run --rm -e GENERATE_DATA=true -e PLAYWRIGHT_BUN=true autotests bash /app/test_run.sh --update-snapshots=changed",
-    "docker:update-popup": "docker-compose run --rm -e GENERATE_DATA=true autotests bash /app/test_run.sh --project=chromium-popup --update-snapshots=changed",
-    "docker:update-popup-fast": "docker-compose run --rm -e GENERATE_DATA=true -e PLAYWRIGHT_BUN=true autotests bash /app/test_run.sh --project=chromium-popup --update-snapshots=changed"
+    "docker:update-popup": "docker-compose run --rm -e GENERATE_DATA=true autotests bash /app/test_run.sh --project=chromium-popup --update-snapshots=changed"
   },
   "author": "Nitvex",
   "license": "ISC",

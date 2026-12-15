@@ -37,13 +37,6 @@ import type { Element, RaphaelBaseElement, RaphaelPaper } from 'raphael';
 import type { Render } from '../raphaelRender';
 import type { RenderOptionStyles, RenderOptions } from '../render.types';
 
-export type {
-  SerializedEditorState,
-  SerializedParagraphNode,
-  SerializedRootNode,
-  SerializedTextNode,
-} from 'domain/entities/textContent';
-
 type TextStyles = RenderOptionStyles & { shiftY?: number };
 
 const SCALE = 40; // from ketcher-core

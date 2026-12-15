@@ -45,6 +45,8 @@ import type { SimpleObject } from 'domain/entities/CoreSimpleObject';
 import { SimpleObjectRenderer } from 'application/render/renderers/SimpleObjectRenderer';
 import type { Image } from 'domain/entities/CoreImage';
 import { ImageRenderer } from 'application/render/renderers/ImageRenderer';
+import type { Text } from 'domain/entities/CoreText';
+import { TextRenderer } from 'application/render/renderers/TextRenderer';
 import type { CoreStereoFlag } from 'domain/entities/CoreStereoFlag';
 import { StereoFlagRenderer } from 'application/render/renderers/StereoFlagRenderer';
 import { Scale } from 'domain/helpers';
@@ -703,6 +705,16 @@ export class RenderersManager {
 
   public deleteImage(image: Image) {
     image.renderer?.remove();
+  }
+
+  public addText(text: Text) {
+    const textRenderer = new TextRenderer(text);
+
+    textRenderer.show();
+  }
+
+  public deleteText(text: Text) {
+    text.renderer?.remove();
   }
 
   public addStereoFlag(stereoFlag: CoreStereoFlag) {

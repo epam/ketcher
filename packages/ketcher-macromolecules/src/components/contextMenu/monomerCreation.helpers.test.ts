@@ -53,6 +53,7 @@ describe('macromolecule monomer creation menu', () => {
       multitailArrows: new Map(),
       simpleObjects: new Map(),
       images: new Map(),
+      texts: new Map(),
       get monomersArray() {
         return [...this.monomers.values()];
       },
@@ -68,6 +69,12 @@ describe('macromolecule monomer creation menu', () => {
   it('blocks creation when a shape is selected', () => {
     addAtom(manager, createMonomer());
     manager.simpleObjects.set(0, { selected: true } as never);
+    expect(canCreateMonomer(manager, [])).toBe(false);
+  });
+
+  it('blocks creation when a text is selected', () => {
+    addAtom(manager, createMonomer());
+    manager.texts.set(0, { selected: true } as never);
     expect(canCreateMonomer(manager, [])).toBe(false);
   });
 

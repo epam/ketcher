@@ -21,4 +21,5 @@ export * from './components';
 export * from './script/ui/views/modal/components/meta/Settings/exports';
 export * from './utils';
 export { AppContext } from './contexts';
+export { TextEditorDialog } from './script/ui/views/modal/components/Text';
 export { default as i18n } from './i18n/i18n';

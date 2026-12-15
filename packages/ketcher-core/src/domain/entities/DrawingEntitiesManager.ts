@@ -138,6 +138,12 @@ import {
   SimpleObjectDeleteOperation,
 } from 'domain/entities/CoreSimpleObjectOperations';
 import { Image } from 'domain/entities/CoreImage';
+import { Text } from 'domain/entities/CoreText';
+import {
+  TextAddOperation,
+  TextDeleteOperation,
+  TextUpdateOperation,
+} from 'domain/entities/CoreTextOperations';
 import {
   ImageAddOperation,
   ImageDeleteOperation,
@@ -256,6 +262,7 @@ export class DrawingEntitiesManager {
   public rxnPluses: Map<number, RxnPlus> = new Map();
   public simpleObjects: Map<number, SimpleObject> = new Map();
   public images: Map<number, Image> = new Map();
+  public texts: Map<number, Text> = new Map();
   public stereoFlags: Map<number, CoreStereoFlag> = new Map();
   public sgroups: Map<number, SGroupDrawingEntity> = new Map();
   public rgroups: Map<number, RGroupDrawingEntity> = new Map();
@@ -389,6 +396,7 @@ export class DrawingEntitiesManager {
       ...(this.rxnPluses as Map<number, DrawingEntity>),
       ...(this.simpleObjects as Map<number, DrawingEntity>),
       ...(this.images as Map<number, DrawingEntity>),
+      ...(this.texts as Map<number, DrawingEntity>),
       ...(this.stereoFlags as Map<number, DrawingEntity>),
     ];
   }
@@ -558,6 +566,8 @@ export class DrawingEntitiesManager {
       return this.deleteSimpleObject(drawingEntity);
     } else if (drawingEntity instanceof Image) {
       return this.deleteImage(drawingEntity);
+    } else if (drawingEntity instanceof Text) {
+      return this.deleteText(drawingEntity);
     } else if (drawingEntity instanceof CoreStereoFlag) {
       return this.deleteStereoFlag(drawingEntity);
     } else {
@@ -725,6 +735,7 @@ export class DrawingEntitiesManager {
       ...this.rxnPluses.values(),
       ...this.simpleObjects.values(),
       ...this.images.values(),
+      ...this.texts.values(),
       ...this.stereoFlags.values(),
     ].forEach((drawingEntity) => {
       if (
@@ -2466,6 +2477,7 @@ export class DrawingEntitiesManager {
     this.micromoleculesHiddenEntities.multitailArrows = new Pool();
     this.micromoleculesHiddenEntities.simpleObjects = new Pool();
     this.micromoleculesHiddenEntities.images = new Pool();
+    this.micromoleculesHiddenEntities.texts = new Pool();
     // R-group definitions and attachment points now have their own macro
     // drawing entities (RGroupDrawingEntity / RGroupAttachmentPointDrawingEntity)
     // and are rebuilt on the way back to micro mode from there (see
@@ -2691,6 +2703,19 @@ export class DrawingEntitiesManager {
       mergedDrawingEntities.images.set(addedImage.id, addedImage);
     });
 
+    this.texts.forEach((text) => {
+      const textAddCommand = targetDrawingEntitiesManager.addText(
+        text.content,
+        text.position,
+        text.initiallySelected,
+        text.pos,
+      );
+      const addedText = textAddCommand.operations[0].text as Text;
+
+      command.merge(textAddCommand);
+      mergedDrawingEntities.texts.set(addedText.id, addedText);
+    });
+
     this.micromoleculesHiddenEntities.mergeInto(
       targetDrawingEntitiesManager.micromoleculesHiddenEntities,
     );
@@ -2879,6 +2904,14 @@ export class DrawingEntitiesManager {
           entity.initiallySelected,
           entity,
         );
+      } else if (entity instanceof Text) {
+        filteredDrawingEntitiesManager.addTextModelChange(
+          entity.content,
+          entity.position,
+          entity.initiallySelected,
+          entity.pos,
+          entity,
+        );
       }
     });
 
@@ -2965,6 +2998,11 @@ export class DrawingEntitiesManager {
       editor.renderersContainer.addImage(image);
     });
 
+    this.texts.forEach((text) => {
+      editor.renderersContainer.deleteText(text);
+      editor.renderersContainer.addText(text);
+    });
+
     this.sgroups.forEach((sgroup) => {
       editor.renderersContainer.deleteSGroup(sgroup);
       editor.renderersContainer.addSGroup(sgroup);
@@ -3044,6 +3082,10 @@ export class DrawingEntitiesManager {
 
     this.images.forEach((image) => {
       editor.renderersContainer.deleteImage(image);
+    });
+
+    this.texts.forEach((text) => {
+      editor.renderersContainer.deleteText(text);
     });
 
     this.stereoFlags.forEach((stereoFlag) => {
@@ -5071,6 +5113,88 @@ export class DrawingEntitiesManager {
           ),
       ),
     );
+
+    return command;
+  }
+
+  private deleteTextModelChange(text: Text) {
+    this.texts.delete(text.id);
+  }
+
+  private addTextModelChange(
+    content: string,
+    position: Vec2,
+    initiallySelected?: initiallySelectedType,
+    pos: Vec2[] = [],
+    _text?: Text,
+  ) {
+    if (_text) {
+      this.texts.set(_text.id, _text);
+
+      return _text;
+    }
+
+    const text = new Text(
+      content,
+      position,
+      DrawingEntitiesManager.normalizeInitiallySelected(initiallySelected),
+    );
+
+    text.setPos(pos.map((point) => new Vec2(point)));
+    this.texts.set(text.id, text);
+
+    return text;
+  }
+
+  public addText(
+    content: string,
+    position: Vec2,
+    initiallySelected?: initiallySelectedType,
+    pos: Vec2[] = [],
+  ) {
+    const command = new Command();
+
+    command.addOperation(
+      new TextAddOperation(
+        this.addTextModelChange.bind(
+          this,
+          content,
+          position,
+          initiallySelected,
+          pos,
+        ),
+        this.deleteTextModelChange.bind(this),
+      ),
+    );
+
+    return command;
+  }
+
+  public deleteText(text: Text) {
+    const command = new Command();
+
+    command.addOperation(
+      new TextDeleteOperation(
+        text,
+        this.deleteTextModelChange.bind(this),
+        (deletedText: Text) =>
+          this.addTextModelChange(
+            deletedText.content,
+            deletedText.position,
+            deletedText.initiallySelected,
+            deletedText.pos,
+            deletedText,
+          ),
+      ),
+    );
+
+    return command;
+  }
+
+  public updateText(text: Text, content: string) {
+    const command = new Command();
+
+    command.addOperation(new TextUpdateOperation(text, text.content, content));
 
     return command;
   }

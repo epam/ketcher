@@ -9,6 +9,7 @@ import type { MultitailArrow } from 'domain/entities/CoreMultitailArrow';
 import type { RxnPlus } from 'domain/entities/CoreRxnPlus';
 import type { SimpleObject } from 'domain/entities/CoreSimpleObject';
 import type { Image } from 'domain/entities/CoreImage';
+import type { Text } from 'domain/entities/CoreText';
 import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import type { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
 import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
@@ -25,6 +26,7 @@ export interface Operation {
   rxnPlus?: RxnPlus;
   simpleObject?: SimpleObject;
   image?: Image;
+  text?: Text;
   sgroupDrawingEntity?: SGroupDrawingEntity;
   rgroupDrawingEntity?: RGroupDrawingEntity;
   rgroupAttachmentPointDrawingEntity?: RGroupAttachmentPointDrawingEntity;

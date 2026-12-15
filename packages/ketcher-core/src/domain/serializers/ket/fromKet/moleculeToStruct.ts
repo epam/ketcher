@@ -43,7 +43,11 @@ type KetMoleculeItem = KetItem & {
 };
 
 export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
-  const struct = mergeFragmentsToStruct(ketItem, new Struct());
+  const struct = new Struct();
+  // An S-group of a fragment numbers its atoms inside the fragment.
+  mergeFragmentsToStruct(ketItem, struct, (fragment, atomsOffset) =>
+    addSGroupsToStruct(struct, fragment.sgroups, atomsOffset),
+  );
 
   if (ketItem.atoms) {
     ketItem.atoms.forEach((atom) => {
@@ -69,13 +73,6 @@ export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
     ketItem.bonds.forEach((bond) => struct.bonds.add(bondToStruct(bond)));
   }
 
-  // Fragment S-groups number their atoms inside the fragment, and fragment
-  // atoms are added to the struct first, in order.
-  let fragmentAtomsOffset = 0;
-  ketItem.fragments?.forEach((fragment) => {
-    addSGroupsToStruct(struct, fragment.sgroups, fragmentAtomsOffset);
-    fragmentAtomsOffset += fragment.atoms?.length ?? 0;
-  });
   addSGroupsToStruct(struct, ketItem.sgroups);
 
   struct.initHalfBonds();

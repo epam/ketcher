@@ -486,10 +486,11 @@ export function canExecuteClipboardCommand(action: string): boolean {
     ClipboardEvent?: typeof ClipboardEvent;
   };
 
-  // In insecure contexts we keep a deprecated but functional fallback
-  // to preserve copy/cut/paste behavior in legacy browser setups.
-  // Safari fills the clipboard from the copy/cut event itself, and only a
-  // native event carries clipboardData: a dispatched ClipboardEvent has none.
+  // execCommand is deprecated but still needed in two cases:
+  // - insecure contexts, to keep copy/cut/paste working in legacy setups;
+  // - copy and cut in Safari, also in a secure context. Safari fills the
+  //   clipboard from the copy/cut event itself, and only a native event
+  //   carries clipboardData: a dispatched ClipboardEvent has none.
   const needsNativeClipboardEvent =
     isSafariBrowser() && (action === 'copy' || action === 'cut');
 
@@ -507,8 +508,9 @@ export function canExecuteClipboardCommand(action: string): boolean {
     if (typeof legacyExecCommand === 'function') {
       try {
         const executed = legacyExecCommand.call(document, action);
-        // Safari reports a handled cut as not executed, although the cut
-        // event was fired and handled.
+        // In Safari the result is not used for copy and cut: it is false for
+        // a cut that was fired and handled. So a copy or cut that really
+        // failed there is reported as done as well.
         return executed || needsNativeClipboardEvent;
       } catch (e) {
         KetcherLogger.error('cliparea.tsx::exec', e);

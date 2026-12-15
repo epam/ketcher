@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { parseCommandLine } from './index.mjs';
+import { NoResultError } from './flow.mjs';
+import { errorReport, keepLabels, parseCommandLine } from './index.mjs';
 
 test('the command line gives the settings of a run', () => {
   const settings = parseCommandLine(
@@ -30,4 +33,28 @@ test('an unknown option does not start a run', () => {
     () => parseCommandLine(['--pr', '1', '--dryrun']),
     /Unknown option/,
   );
+});
+
+test('a round without a result tells the workflow to keep the labels', () => {
+  const output = join(mkdtempSync(join(tmpdir(), 'review-')), 'output');
+  writeFileSync(output, 'other=1\n');
+  keepLabels({ GITHUB_OUTPUT: output });
+  assert.equal(readFileSync(output, 'utf8'), 'other=1\nkeep-labels=true\n');
+  assert.doesNotThrow(() => keepLabels({}));
+});
+
+test('the job log gets the message of a round without a result, not its stack', () => {
+  const error = new NoResultError(2, 'no finder pass gave a result', [
+    'run failed (HTTP 401): Not logged in',
+    'run failed (HTTP 401): Not logged in',
+  ]);
+  assert.equal(
+    errorReport(error),
+    [
+      'Round 2 has no result: no finder pass gave a result. It posted no brief and is not counted, and the review label stays on the pull request. Take the label off and add it again to run the round once more.',
+      'Reasons: run failed (HTTP 401): Not logged in',
+    ].join('\n'),
+  );
+  const other = new Error('GitHub is down');
+  assert.equal(errorReport(other), other);
 });

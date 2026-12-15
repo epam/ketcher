@@ -123,7 +123,7 @@ test('finder passes collect findings by lens and list the failed ones', async ()
     result.findings.map((finding) => finding.lens),
     ['correctness', 'reuse'],
   );
-  assert.deepEqual(result.failed, ['performance']);
+  assert.deepEqual(result.failed, [{ pass: 'performance', reason: 'boom' }]);
   assert.equal(result.runs.length, 3);
   const prompts = calls.map(
     ({ args }) => args[args.indexOf('--append-system-prompt') + 1],

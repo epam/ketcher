@@ -437,9 +437,9 @@ function dependencyNames(manifestText) {
 
 function main(argv) {
   let root = ROOT;
-  for (let i = 0; i < argv.length; i++) {
+  for (let i = 0; i < argv.length; i += 2) {
     if (argv[i] === '--root' && argv[i + 1] !== undefined) {
-      root = resolve(argv[++i]);
+      root = resolve(argv[i + 1]);
     } else {
       process.stderr.write('usage: check-agent-docs [--root <dir>]\n');
       return 2;

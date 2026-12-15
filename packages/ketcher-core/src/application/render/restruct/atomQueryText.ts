@@ -16,18 +16,18 @@
 
 import type { Atom, AtomQueryProperties } from 'domain/entities/atom';
 
-function getRingBondCountAttrText(value: number) {
-  let attrText: string;
+function getRingBondCountAttributeText(value: number) {
+  let attributeText: string;
   if (value > 0) {
-    attrText = 'rb' + value.toString();
+    attributeText = 'rb' + value.toString();
   } else if (value === -1) {
-    attrText = 'rb0';
+    attributeText = 'rb0';
   } else if (value === -2) {
-    attrText = 'rb*';
+    attributeText = 'rb*';
   } else {
     throw new Error('Ring bond count invalid');
   }
-  return attrText;
+  return attributeText;
 }
 
 function getRingConnectivity(value: number) {
@@ -50,18 +50,18 @@ function getDegree(value: number) {
   }
 }
 
-function getSubstitutionCountAttrText(value: number) {
-  let attrText: string;
+function getSubstitutionCountAttributeText(value: number) {
+  let attributeText: string;
   if (value > 0) {
-    attrText = 's' + value.toString();
+    attributeText = 's' + value.toString();
   } else if (value === -1) {
-    attrText = 's0';
+    attributeText = 's0';
   } else if (value === -2) {
-    attrText = 's*';
+    attributeText = 's*';
   } else {
     throw new Error('Substitution count invalid');
   }
-  return attrText;
+  return attributeText;
 }
 
 type AtomCustomQueryValue = string | number | boolean;
@@ -232,10 +232,10 @@ export function getAtomCustomQuery(
   atom: AtomQueryInput,
   shouldIncludeOnlyQueryAttributes?: boolean,
 ) {
-  let queryAttrsText = '';
+  let queryAttributesText = '';
 
   const addSemicolon = () => {
-    if (queryAttrsText.length > 0) queryAttrsText += ';';
+    if (queryAttributesText.length > 0) queryAttributesText += ';';
   };
 
   for (const { propertyName, getValue, format } of atomCustomQueryPatterns) {
@@ -251,21 +251,21 @@ export function getAtomCustomQuery(
       continue;
     }
 
-    const attrText = format(String(value));
-    if (attrText) {
+    const attributeText = format(String(value));
+    if (attributeText) {
       addSemicolon();
     }
-    queryAttrsText += attrText;
+    queryAttributesText += attributeText;
   }
 
-  return queryAttrsText;
+  return queryAttributesText;
 }
 
-export function getQueryAttrsText(atom: AtomQueryInput): string {
-  let queryAttrsText = '';
+export function getQueryAttributesText(atom: AtomQueryInput): string {
+  let queryAttributesText = '';
 
   const addSemicolon = () => {
-    if (queryAttrsText.length > 0) queryAttrsText += ';';
+    if (queryAttributesText.length > 0) queryAttributesText += ';';
   };
 
   const ringBondCount = atom.ringBondCount ?? 0;
@@ -274,27 +274,27 @@ export function getQueryAttrsText(atom: AtomQueryInput): string {
   const hCount = atom.hCount ?? 0;
 
   if (ringBondCount !== 0) {
-    queryAttrsText += getRingBondCountAttrText(ringBondCount);
+    queryAttributesText += getRingBondCountAttributeText(ringBondCount);
   }
   if (substitutionCount !== 0) {
     addSemicolon();
-    queryAttrsText += getSubstitutionCountAttrText(substitutionCount);
+    queryAttributesText += getSubstitutionCountAttributeText(substitutionCount);
   }
   if (unsaturatedAtom > 0) {
     addSemicolon();
-    if (unsaturatedAtom === 1) queryAttrsText += 'u';
+    if (unsaturatedAtom === 1) queryAttributesText += 'u';
     else throw new Error('Unsaturated atom invalid value');
   }
   if (hCount > 0) {
     addSemicolon();
-    queryAttrsText += 'H' + (hCount - 1).toString();
+    queryAttributesText += 'H' + (hCount - 1).toString();
   }
-  return queryAttrsText;
+  return queryAttributesText;
 }
 
 export function getAtomQueryLabelText(atom: AtomQueryInput): string {
   if (!checkIsSmartPropertiesExist(atom)) {
-    return getQueryAttrsText(atom);
+    return getQueryAttributesText(atom);
   }
 
   return atom.queryProperties?.customQuery ?? getAtomCustomQuery(atom, true);

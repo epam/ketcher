@@ -43,6 +43,8 @@ import { RotationView } from 'application/render/renderers/TransientView/Rotatio
 import { Atom } from 'domain/entities/CoreAtom';
 import { SimpleObjectRenderer } from 'application/render/renderers/SimpleObjectRenderer';
 import { ImageRenderer } from 'application/render/renderers/ImageRenderer';
+import { TextRenderer } from 'application/render/renderers/TextRenderer';
+import { editTextInEditor } from 'application/editor/tools/Text';
 import type {
   ResizableEntity,
   ResizeHandle,
@@ -1172,6 +1174,14 @@ abstract class SelectBase implements BaseTool {
           startPosition,
         ),
       );
+    }
+  }
+
+  dblclick(event: MouseEvent) {
+    const renderer = (event.target as { __data__?: unknown } | null)?.__data__;
+
+    if (renderer instanceof TextRenderer && !this.editor.isSequenceMode) {
+      editTextInEditor(this.editor, renderer.text);
     }
   }
 

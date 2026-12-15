@@ -305,6 +305,12 @@ const Text = (props: TextProps) => {
   );
 };
 
+const validFormState = { form: { valid: true } } as TextFormState;
+
+export const TextEditorDialog = (props: Omit<TextProps, 'formState'>) => (
+  <Text {...props} formState={validFormState} />
+);
+
 export default connect((store: { modal: TextFormState }) => ({
   formState: store.modal,
 }))(Text);

@@ -9,6 +9,8 @@ import { RxnPlus as MicromoleculesRxnPlus } from 'domain/entities/rxnPlus';
 import { SimpleObject as MicromoleculesSimpleObject } from 'domain/entities/simpleObject';
 import { Image as MicromoleculesImage } from 'domain/entities/image';
 import { ReImage } from 'application/render/restruct/reImage';
+import { Text as MicromoleculesText } from 'domain/entities/text';
+import ReText from 'application/render/restruct/retext';
 import { SGroup } from 'domain/entities/sgroup';
 import { Fragment } from 'domain/entities/fragment';
 import { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
@@ -40,6 +42,7 @@ import type { IKetAttachmentPoint } from 'application/formatters/types/ket';
 import type { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
 import type { Atom } from 'domain/entities/CoreAtom';
 import type { Image } from 'domain/entities/CoreImage';
+import type { Text } from 'domain/entities/CoreText';
 import type { CoreAtomLabel } from 'domain/constants';
 import { isMonomerSgroupWithAttachmentPoints } from '../../utilities/monomers';
 import { HydrogenBond } from 'domain/entities/HydrogenBond';
@@ -162,6 +165,15 @@ export class MacromoleculesConverter {
     micromoleculeImage.initiallySelected = image.initiallySelected;
 
     return micromoleculeImage;
+  }
+
+  public static convertTextToStruct(text: Text) {
+    return new MicromoleculesText({
+      content: text.content,
+      position: text.position,
+      pos: text.pos,
+      initiallySelected: text.initiallySelected,
+    });
   }
 
   public static convertDrawingEntitiesToStruct(
@@ -432,6 +444,14 @@ export class MacromoleculesConverter {
       const imageId = struct.images.add(micromoleculeImage);
 
       reStruct?.images.set(imageId, new ReImage(micromoleculeImage));
+    });
+
+    drawingEntitiesManager.texts.forEach((text) => {
+      const micromoleculeText =
+        MacromoleculesConverter.convertTextToStruct(text);
+      const textId = struct.texts.add(micromoleculeText);
+
+      reStruct?.texts.set(textId, new ReText(micromoleculeText));
     });
 
     struct.findConnectedComponents();
@@ -1001,6 +1021,17 @@ export class MacromoleculesConverter {
           image.bitmap,
           [image.getTopLeftPosition(), image.getBottomRightPosition()],
           image.initiallySelected,
+        ),
+      );
+    });
+
+    struct.texts.forEach((text) => {
+      command.merge(
+        drawingEntitiesManager.addText(
+          text.content,
+          text.position,
+          text.initiallySelected,
+          text.pos,
         ),
       );
     });

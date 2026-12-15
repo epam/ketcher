@@ -31,6 +31,12 @@ const LABEL_CLEARANCE_OFFSET = 5;
 const STEREO_CIP_GAP = 2;
 const MAX_LABEL_LENGTH = 8;
 
+function truncateLabel(text: string): string {
+  return text.length > MAX_LABEL_LENGTH
+    ? `${text.substring(0, MAX_LABEL_LENGTH)}...`
+    : text;
+}
+
 export type AtomHoverContour =
   | {
       type: 'circle';
@@ -342,10 +348,7 @@ export class AtomRenderer extends BaseRenderer {
   The label text shown on canvas — truncated to MAX_LABEL_LENGTH if necessary.
   */
   public get displayLabelText() {
-    const text = this.labelText;
-    return text.length > MAX_LABEL_LENGTH
-      ? `${text.substring(0, MAX_LABEL_LENGTH)}...`
-      : text;
+    return truncateLabel(this.labelText);
   }
 
   /**
@@ -830,37 +833,19 @@ export class AtomRenderer extends BaseRenderer {
     }
 
     const direction = this.bisectLargestSector();
-    let projectedDistance = this.getProjectedLabelDistance(
-      this.cipTextElementBBox.width,
-      this.cipTextElementBBox.height,
+    const stereoBBox = this.stereoTextElementBBox;
+    const projectedDistance = this.getLabelDistanceAfter(
+      this.cipTextElementBBox,
       direction,
+      stereoBBox,
+      stereoBBox
+        ? this.getProjectedLabelDistance(
+            stereoBBox.width,
+            stereoBBox.height,
+            direction,
+          )
+        : 0,
     );
-
-    if (this.stereoTextElementBBox) {
-      const stereoProjectedDistance = this.getProjectedLabelDistance(
-        this.stereoTextElementBBox.width,
-        this.stereoTextElementBBox.height,
-        direction,
-      );
-      const stereoProjectionRadius = this.getLabelProjectionRadius(
-        this.stereoTextElementBBox.width,
-        this.stereoTextElementBBox.height,
-        direction,
-      );
-      const cipProjectionRadius = this.getLabelProjectionRadius(
-        this.cipTextElementBBox.width,
-        this.cipTextElementBBox.height,
-        direction,
-      );
-
-      projectedDistance = Math.max(
-        projectedDistance,
-        stereoProjectedDistance +
-          stereoProjectionRadius +
-          cipProjectionRadius +
-          STEREO_CIP_GAP,
-      );
-    }
 
     this.cipLabelDistance = projectedDistance;
 
@@ -1018,11 +1003,7 @@ export class AtomRenderer extends BaseRenderer {
 
     this.queryLabelElement
       ?.append('text')
-      .text(
-        queryText.length > MAX_LABEL_LENGTH
-          ? `${queryText.substring(0, MAX_LABEL_LENGTH)}...`
-          : queryText,
-      )
+      .text(truncateLabel(queryText))
       .attr('data-testid', 'atom-query-label')
       .attr('font-family', 'Arial')
       .attr('font-size', '13px')
@@ -1041,11 +1022,6 @@ export class AtomRenderer extends BaseRenderer {
 
     const { x, y, width, height } = this.queryLabelElementBBox;
     const direction = this.bisectLargestSector();
-    let projectedDistance = this.getProjectedLabelDistance(
-      width,
-      height,
-      direction,
-    );
     // stereo and CIP labels are placed in the same direction, the query label goes after them
     let previousLabelBBox = this.stereoTextElementBBox;
     let previousLabelDistance = 0;
@@ -1061,19 +1037,12 @@ export class AtomRenderer extends BaseRenderer {
       );
     }
 
-    if (previousLabelBBox) {
-      projectedDistance = Math.max(
-        projectedDistance,
-        previousLabelDistance +
-          this.getLabelProjectionRadius(
-            previousLabelBBox.width,
-            previousLabelBBox.height,
-            direction,
-          ) +
-          this.getLabelProjectionRadius(width, height, direction) +
-          STEREO_CIP_GAP,
-      );
-    }
+    const projectedDistance = this.getLabelDistanceAfter(
+      this.queryLabelElementBBox,
+      direction,
+      previousLabelBBox,
+      previousLabelDistance,
+    );
 
     const shiftVector = direction.scaled(projectedDistance);
     const queryPosition = this.scaledPosition.add(
@@ -1086,6 +1055,41 @@ export class AtomRenderer extends BaseRenderer {
     this.queryLabelElement?.attr(
       'transform',
       `translate(${queryPosition.x}, ${queryPosition.y})`,
+    );
+  }
+
+  // The distance from the atom at which a label is clear of the atom and of
+  // the label placed before it in the same direction, if there is one.
+  private getLabelDistanceAfter(
+    labelBBox: { width: number; height: number },
+    direction: Vec2,
+    previousLabelBBox: { width: number; height: number } | undefined,
+    previousLabelDistance: number,
+  ): number {
+    const ownDistance = this.getProjectedLabelDistance(
+      labelBBox.width,
+      labelBBox.height,
+      direction,
+    );
+
+    if (!previousLabelBBox) {
+      return ownDistance;
+    }
+
+    return Math.max(
+      ownDistance,
+      previousLabelDistance +
+        this.getLabelProjectionRadius(
+          previousLabelBBox.width,
+          previousLabelBBox.height,
+          direction,
+        ) +
+        this.getLabelProjectionRadius(
+          labelBBox.width,
+          labelBBox.height,
+          direction,
+        ) +
+        STEREO_CIP_GAP,
     );
   }
 

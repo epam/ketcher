@@ -60,7 +60,7 @@ import { VALENCE_MAP } from 'application/render/restruct/constants';
 import { getAttachmentPointTooltip } from 'domain/helpers/attachmentPointTooltips';
 import { ShowHydrogenLabels } from './showHydrogenLabels';
 import type { ReBondEndpoint } from './rebondEndpoint';
-import { getAtomQueryLabelText, getQueryAttrsText } from './atomQueryText';
+import { getAtomQueryLabelText, getQueryAttributesText } from './atomQueryText';
 
 export {
   checkIsSmartPropertiesExist,
@@ -359,7 +359,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
   getSelectionContour(render: Render, highlightPadding = 0) {
     const hasLabel =
-      (this.a.pseudo?.length > 1 && !getQueryAttrsText(this.a)) ||
+      (this.a.pseudo?.length > 1 && !getQueryAttributesText(this.a)) ||
       (this.showLabel && this.a.implicitH !== 0) ||
       this.a.atomList !== null;
 

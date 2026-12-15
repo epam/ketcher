@@ -624,7 +624,7 @@ test.describe('Image files', () => {
     await openImageAndAddToCanvas(page, 'Images/image-svg.svg');
     await openImageAndAddToCanvas(page, 'Images/image-png.png', 200, 200);
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
     await clickInTheMiddleOfTheCanvas(page);
     await takeEditorScreenshot(page);
@@ -858,7 +858,7 @@ test.describe('Image files', () => {
     await CommonLeftToolbar(page).areaSelectionTool(
       SelectionToolType.Rectangle,
     );
-    await page.mouse.move(100, 100);
+    await page.mouse.move(110, 110);
     await dragMouseTo(page, 800, 800);
     await takeEditorScreenshot(page);
   });
@@ -874,9 +874,9 @@ test.describe('Image files', () => {
       SelectionToolType.Rectangle,
     );
     await page.keyboard.press('Shift+Tab');
-    await selectWithLasso(page, 100, 100, [
+    await selectWithLasso(page, 110, 110, [
       { x: 800, y: 800 },
-      { x: 100, y: 800 },
+      { x: 110, y: 800 },
     ]);
     await takeEditorScreenshot(page);
   });
@@ -912,8 +912,8 @@ test.describe('Image files', () => {
 
     const resizeHandles = [
       { locator: image.rightMiddleHandle, moveX: 300, moveY: 0 },
-      { locator: image.topMiddleHandle, moveX: 0, moveY: -200 },
-      { locator: image.bottomLeftHandle, moveX: -200, moveY: 200 },
+      { locator: image.topMiddleHandle, moveX: 0, moveY: -100 },
+      { locator: image.bottomLeftHandle, moveX: -100, moveY: 100 },
     ];
 
     for (const handle of resizeHandles) {
@@ -932,9 +932,7 @@ test.describe('Image files', () => {
       await page.mouse.move(startX, startY);
       await page.mouse.down();
       await waitForRender(page, async () => {
-        await page.mouse.move(startX + handle.moveX, startY + handle.moveY, {
-          steps: 10,
-        });
+        await page.mouse.move(startX + handle.moveX, startY + handle.moveY);
         await page.mouse.up();
       });
 
@@ -1188,7 +1186,7 @@ test.describe('Image files', () => {
     await openImageAndAddToCanvas(page, 'Images/image-svg.svg');
     await openImageAndAddToCanvas(page, 'Images/image-png.png', 200, 200);
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
     await verifyFileExport(
@@ -1240,7 +1238,7 @@ test.describe('Image files', () => {
     await BottomToolbar(page).clickRing(RingButton.Benzene);
     await clickOnCanvas(page, 200, 500, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
     await verifyFileExport(

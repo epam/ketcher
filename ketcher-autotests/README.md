@@ -121,6 +121,12 @@ Run this command in the directory "ketcher-autotests"
 - `npm run docker:update file_name:N` update specific test in a file (N - line on which test starts)
 - `npm run docker:update:test -- "test_title"` update only 1 snapshot with test_title
 
+Use `docker:test-fast`, `docker:test-popup-fast`, `docker:update-fast`, or
+`docker:update-popup-fast` to run the corresponding Docker command with Bun
+as the Playwright runtime. Rebuild the autotest image with `npm run docker:build`
+before using these commands. Arguments can be passed in the same way as for the
+corresponding standard commands.
+
 ### Testing without installed NPM
 
 If no NPM installed (only docker) to build ketcher the same compiler as on CI platforms, use the following command

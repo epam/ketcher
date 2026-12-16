@@ -43,7 +43,7 @@ function resolveBuildDir(): string {
 }
 
 const buildDir = resolveBuildDir();
-const port = Number(process.env.SMOKE_PORT || 4010);
+const port = Number(process.env.SMOKE_PORT ?? 4010);
 const origin = `http://127.0.0.1:${port}`;
 // `serve` is installed at the repository root (a devDependency of example).
 const serveBin = path.join(

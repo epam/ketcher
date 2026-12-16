@@ -94,9 +94,10 @@ export const cssExtractPlugin = ({ fileName, entryNames }) => {
         visitStatic(chunk.facadeModuleId);
       }
       // A dynamically imported module can itself import dynamically, so the
-      // list grows while it is walked.
-      for (let index = 0; index < dynamicImports.length; index++) {
-        visitStatic(dynamicImports[index]);
+      // list grows while it is walked; an array iterator reads the current
+      // length on every step, so modules added during the walk are visited.
+      for (const id of dynamicImports) {
+        visitStatic(id);
       }
 
       const unreached = [...stylesheets.keys()].filter(

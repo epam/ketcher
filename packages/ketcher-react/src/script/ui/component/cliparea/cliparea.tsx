@@ -1,4 +1,3 @@
-/* eslint-disable no-undef */
 /****************************************************************************
  * Copyright 2021 EPAM Systems
  *
@@ -6,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,22 +24,32 @@ import {
   isClipboardAPIAvailable,
   isSelectionOutsideElement,
   notifyCopyCut,
+  notifyPasteCompleted,
 } from 'ketcher-core';
 
-const ieCb: DataTransfer | undefined =
-  typeof window !== 'undefined'
-    ? (window as Window & { clipboardData?: DataTransfer }).clipboardData
-    : undefined;
+const ieCb: DataTransfer | undefined = (
+  globalThis.window as (Window & { clipboardData?: DataTransfer }) | undefined
+)?.clipboardData;
 
 const isSafariBrowser = (): boolean =>
   typeof navigator !== 'undefined' &&
   /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
+const isSecureClipboardContext = (): boolean =>
+  Boolean(globalThis.window?.isSecureContext);
+
 const isAsyncClipboardWriteAvailable = (): boolean =>
-  isClipboardAPIAvailable() && !isSafariBrowser();
+  isSecureClipboardContext() &&
+  !isSafariBrowser() &&
+  typeof ClipboardItem === 'function' &&
+  typeof navigator.clipboard?.write === 'function';
+
+const isAsyncClipboardReadAvailable = (): boolean =>
+  isClipboardAPIAvailable() &&
+  isSecureClipboardContext() &&
+  Boolean(navigator.clipboard?.read);
 
 export const CLIP_AREA_BASE_CLASS = 'cliparea';
-let needSkipCopyEvent = false;
 
 const isUserEditing = (): boolean => {
   const el = document.activeElement;
@@ -63,12 +72,12 @@ const isUserEditing = (): boolean => {
   );
 };
 
-interface ClipboardData {
+export interface ClipboardData {
   'text/plain': string;
   [key: string]: string;
 }
 
-interface ClipAreaProps {
+export interface ClipAreaProps {
   formats: string[];
   focused: () => boolean;
   onCopy: () => Promise<ClipboardData | null | undefined>;
@@ -82,6 +91,8 @@ interface ClipAreaProps {
   onLegacyPaste: (data: ClipboardData, isSmarts?: boolean) => void;
   target?: HTMLElement;
 }
+
+type DomEventListener = Parameters<HTMLElement['addEventListener']>[1];
 
 interface ClipAreaListeners {
   mouseup: (event: MouseEvent) => void;
@@ -131,52 +142,7 @@ class ClipArea extends Component<ClipAreaProps> {
         ) {
           return;
         }
-        if (isAsyncClipboardWriteAvailable()) {
-          this.props.onCopy().then((data) => {
-            if (!data) {
-              return;
-            }
-            copy(data).then(() => {
-              event.preventDefault();
-              notifyCopyCut();
-            });
-          });
-        } else {
-          if (isSafariBrowser()) {
-            const data = this.props.onLegacyCopy();
-            if (data && event.clipboardData) {
-              legacyCopy(event.clipboardData, data);
-            }
-            event.preventDefault();
-          } else {
-            if (needSkipCopyEvent) {
-              needSkipCopyEvent = false;
-              return;
-            }
-            needSkipCopyEvent = true;
-
-            this.props.onCopy().then((data) => {
-              // It is possible to have access to clipboard data through evt.clipboardData
-              // only in synchronous code. That's why we dispatch 'copy' event here after server call.
-              // It will not work with long operations which time > 5 sec, because browser will close access
-              // to clipboard data if user did not interact with application.
-              addEventListener(
-                'copy',
-                (evt: Event) => {
-                  const clipboardEvent = evt as ClipboardEvent;
-                  if (clipboardEvent.clipboardData && data) {
-                    legacyCopy(clipboardEvent.clipboardData, data);
-                  }
-                  evt.preventDefault();
-                },
-                { once: true },
-              );
-              document.execCommand('copy');
-            });
-
-            event.preventDefault();
-          }
-        }
+        handleCopyEvent(event, this.props.onCopy, this.props.onLegacyCopy);
       },
       cut: (event: ClipboardEvent) => {
         if (
@@ -187,12 +153,12 @@ class ClipArea extends Component<ClipAreaProps> {
           return;
         }
         if (isAsyncClipboardWriteAvailable()) {
-          (async () => {
+          void (async () => {
             const data = await this.props.onCut();
             if (!data) return;
-            await copy(data);
+            const copied = await copy(data);
             event.preventDefault();
-            notifyCopyCut();
+            if (copied) notifyCopyCut();
           })();
         } else {
           const data = this.props.onLegacyCut();
@@ -206,16 +172,17 @@ class ClipArea extends Component<ClipAreaProps> {
         if (!this.props.focused() || isUserEditing()) {
           return;
         }
-        if (isClipboardAPIAvailable()) {
-          navigator.clipboard.read().then((data: ClipboardItem[]) => {
+        if (isAsyncClipboardReadAvailable()) {
+          void (async () => {
+            const data: ClipboardItem[] = await navigator.clipboard.read();
             if (!data) {
               return;
             }
-            this.props.onPaste(data).then(() => {
-              event.preventDefault();
-              notifyRequestCompleted();
-            });
-          });
+            await this.props.onPaste(data);
+            event.preventDefault();
+            notifyRequestCompleted();
+            notifyPasteCompleted();
+          })();
         } else {
           if (event.clipboardData) {
             const data = legacyPaste(event.clipboardData, this.props.formats);
@@ -233,14 +200,14 @@ class ClipArea extends Component<ClipAreaProps> {
 
         if (isControlKey(event) && event.altKey && event.code === 'KeyV') {
           (async () => {
-            if (navigator.clipboard?.read) {
+            if (isAsyncClipboardReadAvailable()) {
               const clipboardData = await navigator.clipboard.read();
               const data = await pasteByKeydown(clipboardData);
               if (data) {
                 this.props.onPaste(data, true);
               }
             } else {
-              window.ketcher?.editor?.errorHandler?.(
+              globalThis.ketcher?.editor?.errorHandler?.(
                 "Your browser doesn't support pasting clipboard content via Ctrl-Alt-V. Please use Google Chrome browser or load SMARTS structure from .smarts file instead.",
               );
             }
@@ -254,7 +221,7 @@ class ClipArea extends Component<ClipAreaProps> {
       if (this.target && this.listeners) {
         this.target.addEventListener(
           eventName,
-          this.listeners[eventName] as EventListener,
+          this.listeners[eventName] as DomEventListener,
         );
       }
     });
@@ -272,7 +239,7 @@ class ClipArea extends Component<ClipAreaProps> {
       if (this.target && this.listeners) {
         this.target.removeEventListener(
           eventName,
-          this.listeners[eventName] as EventListener,
+          this.listeners[eventName] as DomEventListener,
         );
       }
     });
@@ -287,17 +254,17 @@ class ClipArea extends Component<ClipAreaProps> {
         contentEditable
         autoFocus // eslint-disable-line jsx-a11y/no-autofocus
         suppressContentEditableWarning={true}
+        readOnly
+        inputMode="none"
       />
     );
   }
 }
 
 function isActiveElement(el: HTMLElement): boolean {
-  if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'button')
-    return false;
-  return ['INPUT', 'SELECT', 'TEXTAREA', 'OPTION', 'LABEL'].includes(
-    el.tagName,
-  );
+  return el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'button'
+    ? false
+    : ['INPUT', 'SELECT', 'TEXTAREA', 'OPTION', 'LABEL'].includes(el.tagName);
 }
 
 function autoselect(cliparea: HTMLTextAreaElement): void {
@@ -305,7 +272,7 @@ function autoselect(cliparea: HTMLTextAreaElement): void {
   cliparea.select();
 }
 
-async function copy(data: ClipboardData): Promise<void> {
+async function copy(data: ClipboardData): Promise<boolean> {
   try {
     const clipboardItemData: Record<string, Promise<Blob>> = {};
     Object.keys(data).forEach((mimeType) => {
@@ -323,10 +290,10 @@ async function copy(data: ClipboardData): Promise<void> {
 
     try {
       clipboardItem = new ClipboardItem(clipboardItemData);
-    } catch (e) {
+    } catch (error) {
       KetcherLogger.info(
         'cannot create ClipboardItem, falling back to writeText',
-        e,
+        error,
       );
 
       // Fallback for browsers that don't support ClipboardItem constructor or
@@ -337,9 +304,10 @@ async function copy(data: ClipboardData): Promise<void> {
 
         await navigator.clipboard.writeText(textData);
 
-        return;
+        return true;
       } else {
-        KetcherLogger.error('cliparea.tsx::copy', e);
+        KetcherLogger.error('cliparea.tsx::copy', error);
+        return false;
       }
     }
 
@@ -354,13 +322,17 @@ async function copy(data: ClipboardData): Promise<void> {
         // Fallback to simple text copy
         const textData = data['text/plain'] || JSON.stringify(data);
         await navigator.clipboard.writeText(textData);
+      } else {
+        return false;
       }
     } else {
       await navigator.clipboard.write([clipboardItem]);
     }
-  } catch (e) {
-    KetcherLogger.error('cliparea.tsx::copy', e);
+    return true;
+  } catch (error) {
+    KetcherLogger.error('cliparea.tsx::copy', error);
     console.info(`Could not write exact type ${JSON.stringify(data)}`);
+    return false;
   }
 }
 
@@ -375,8 +347,8 @@ function legacyCopy(clipboardData: DataTransfer, data: ClipboardData): void {
         curFmt = fmt;
         clipboardData.setData(fmt, data[fmt]);
       });
-    } catch (e) {
-      console.error('cliparea.tsx::legacyCopy', e);
+    } catch (error) {
+      console.error('cliparea.tsx::legacyCopy', error);
       console.info(`Could not write exact type ${curFmt}`);
     }
   }
@@ -414,24 +386,109 @@ async function pasteByKeydown(
 
 export const actions = ['cut', 'copy', 'paste'];
 
-export function exec(action: string): boolean {
-  let enabled = document.queryCommandSupported(action);
-  if (enabled) {
-    try {
-      const windowWithClipboardEvent = window as Window & {
-        ClipboardEvent?: typeof ClipboardEvent;
-      };
-      enabled =
-        document.execCommand(action) ||
-        Boolean(windowWithClipboardEvent.ClipboardEvent) ||
-        Boolean(ieCb);
-    } catch (e) {
-      // FF < 41
-      KetcherLogger.error('cliparea.tsx::exec', e);
-      enabled = false;
+function handleCopyEvent(
+  event: ClipboardEvent,
+  onCopy: () => Promise<ClipboardData | null | undefined>,
+  onLegacyCopy: () => ClipboardData | null | undefined,
+): void {
+  if (isAsyncClipboardWriteAvailable()) {
+    void (async () => {
+      const data = await onCopy();
+      if (!data) {
+        return;
+      }
+      const copied = await copy(data);
+      event.preventDefault();
+      if (copied) notifyCopyCut();
+    })();
+    return;
+  }
+
+  if (isSafariBrowser()) {
+    applyLegacyCopy(event, onLegacyCopy);
+    event.preventDefault();
+    return;
+  }
+
+  if (isSecureClipboardContext() && navigator.clipboard?.writeText) {
+    void (async () => {
+      const data = await onCopy();
+      if (!data) {
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(data['text/plain'] || '');
+      } catch (e) {
+        KetcherLogger.error('cliparea.tsx::copy', e);
+      }
+    })();
+  } else {
+    // Keep a synchronous fallback for insecure/legacy environments
+    // where async Clipboard API is unavailable or restricted.
+    applyLegacyCopy(event, onLegacyCopy);
+  }
+
+  event.preventDefault();
+}
+
+function applyLegacyCopy(
+  event: ClipboardEvent,
+  onLegacyCopy: () => ClipboardData | null | undefined,
+): void {
+  const data = onLegacyCopy();
+  if (data && event.clipboardData) {
+    legacyCopy(event.clipboardData, data);
+  }
+}
+
+export function canExecuteClipboardCommand(action: string): boolean {
+  const windowWithClipboardEvent = globalThis.window as Window & {
+    ClipboardEvent?: typeof ClipboardEvent;
+  };
+
+  // In insecure contexts we keep a deprecated but functional fallback
+  // to preserve copy/cut/paste behavior in legacy browser setups.
+  if (!isSecureClipboardContext()) {
+    const legacyExecCommand = (
+      document as Document & {
+        execCommand?: (
+          commandId: string,
+          showUI?: boolean,
+          value?: string,
+        ) => boolean;
+      }
+    ).execCommand;
+
+    if (typeof legacyExecCommand === 'function') {
+      try {
+        return legacyExecCommand.call(document, action);
+      } catch (e) {
+        KetcherLogger.error('cliparea.tsx::exec', e);
+      }
     }
   }
-  return enabled;
+
+  const isSupported =
+    Boolean(windowWithClipboardEvent.ClipboardEvent) || Boolean(ieCb);
+
+  if (!isSupported) {
+    return false;
+  }
+
+  try {
+    const target = document.activeElement as HTMLElement | null;
+    if (target) {
+      target.dispatchEvent(
+        new ClipboardEvent(action, { bubbles: true, cancelable: true }),
+      );
+    }
+    return true;
+  } catch (e) {
+    // FF < 41
+    KetcherLogger.error('cliparea.tsx::exec', e);
+    return false;
+  }
 }
 
 export default ClipArea;

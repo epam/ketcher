@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -68,9 +68,13 @@ export const RnaBuilder = ({ libraryName, duplicatePreset, editPreset }) => {
         }
         title={t('monomerLibrary.errorModalTitle')}
         onClose={closeErrorModal}
+        testId="rna-builder-error-modal"
       >
         <Modal.Content>
-          <div style={{ padding: '12px' }}>
+          <div
+            style={{ padding: '12px' }}
+            data-testid="rna-builder-error-modal-body"
+          >
             {uniqueNameError &&
               t('monomerLibrary.presetNameExists', { name: uniqueNameError })}
             {invalidPresetError &&
@@ -80,7 +84,10 @@ export const RnaBuilder = ({ libraryName, duplicatePreset, editPreset }) => {
           </div>
         </Modal.Content>
         <Modal.Footer>
-          <StyledButton onClick={closeErrorModal}>
+          <StyledButton
+            onClick={closeErrorModal}
+            data-testid="rna-builder-error-modal-close"
+          >
             {t('common:button.close')}
           </StyledButton>
         </Modal.Footer>

@@ -19,9 +19,13 @@ export class SequenceViewModelChain {
   }
 
   public get lastNode() {
-    return this.lastRow.sequenceViewModelItems[
-      this.lastRow.sequenceViewModelItems.length - 1
-    ];
+    const lastNode = this.lastRow.sequenceViewModelItems.at(-1);
+
+    if (!lastNode) {
+      throw new Error('Cannot get the last node of an empty sequence chain');
+    }
+
+    return lastNode;
   }
 
   public get firstRow() {
@@ -34,7 +38,7 @@ export class SequenceViewModelChain {
 
   public get nodes() {
     return this.rows.reduce(
-      (acc, row) => acc.concat(row.sequenceViewModelItems),
+      (acc, row) => [...acc, ...row.sequenceViewModelItems],
       [] as ITwoStrandedChainItem[],
     );
   }

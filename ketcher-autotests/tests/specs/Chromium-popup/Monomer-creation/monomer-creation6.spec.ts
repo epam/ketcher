@@ -5,7 +5,7 @@ import {
   selectAllStructuresOnCanvas,
   takeEditorScreenshot,
 } from '@utils/canvas';
-import { clickOnCanvas, shiftCanvas } from '@utils/index';
+import { shiftCanvas } from '@utils/index';
 import {
   createMonomer,
   CreateMonomerDialog,
@@ -20,7 +20,6 @@ import { RightToolbar } from '@tests/pages/molecules/RightToolbar';
 import { Atom } from '@tests/pages/constants/atoms/atoms';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { WarningMessageDialog } from '@tests/pages/molecules/canvas/createMonomer/WarningDialog';
-import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { getMonomerLocator } from '@utils/macromolecules/monomer';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
@@ -67,7 +66,6 @@ test(`1. Check warning messages on Amino acid monomer if R1 attachment point wit
     page,
     '[*:1]CCC%91.[*:2]%91 |$_R1;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -115,7 +113,6 @@ test(`2. Check warning messages on Amino acid monomer if R2 attachment point wit
     page,
     '[*:1]CCC%91.[*:2]%91 |$_R1;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -159,7 +156,6 @@ test(`3. Check warning messages on Sugar monomer if R1 attachment point with a l
     page,
     '[*:1]CC%91C%92.[*:2]%92.[*:3]%91 |$_R1;;;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -208,7 +204,6 @@ test(`4. Check warning messages on Sugar monomer if R2 attachment point with a l
     page,
     '[*:1]CC%91C%92.[*:2]%92.[*:3]%91 |$_R1;;;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -256,7 +251,6 @@ test(`5. Check warning messages on Sugar monomer if R3 attachment point with a l
     page,
     '[*:1]CC%91C%92.[*:2]%92.[*:3]%91 |$_R1;;;;_R2;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -298,7 +292,6 @@ test(`6. Check warning messages on Base monomer if R1 attachment point with a le
    * Version 3.10
    */
   await pasteFromClipboardAndOpenAsNewProject(page, '[*:1]CC |$_R1;;$|');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -349,7 +342,6 @@ test(`7. Check warning messages on Phosphate monomer if R1 attachment point with
     page,
     '[*:1]CCC%91.[*:2]%91 |$_R1;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -397,7 +389,6 @@ test(`8. Check warning messages on Phosphate monomer if R2 attachment point with
     page,
     '[*:1]CCC%91.[*:2]%91 |$_R1;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -445,7 +436,6 @@ test(`9. Check warning messages on Nucleotide monomer if R1 attachment point wit
     page,
     '[*:1]CCC%91.[*:2]%91 |$_R1;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -494,7 +484,6 @@ test(`10. Check warning messages on Nucleotide monomer if R2 attachment point wi
     page,
     '[*:1]CCC%91.[*:2]%91 |$_R1;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -539,7 +528,6 @@ test(`11. Verify that clicking on "Yes" saves the monomer as is IF there are no 
     page,
     '[*:1]CCC%91.[*:2]%91 |$_R1;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -557,8 +545,7 @@ test(`11. Verify that clicking on "Yes" saves the monomer as is IF there are no 
   await createMonomerDialog.submit();
 
   await WarningMessageDialog(page).ok();
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, {
     monomerAlias: 'TempNucleotide1',
   });
@@ -585,7 +572,6 @@ test(`12. Verify that clicking on "Cancel" returns the user to the monomer creat
     page,
     '[*:1]CCC%91.[*:2]%91 |$_R1;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -627,7 +613,6 @@ test(`13. Verify that Clicking on X returns the user to the monomer creation wiz
     page,
     '[*:1]CCC%91.[*:2]%91 |$_R1;;;;_R2$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -673,7 +658,6 @@ test(`14. Verify that by default the functionality of saving new monomers from c
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -717,7 +701,6 @@ test(`15. Verify that by default the functionality of saving new monomers from c
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {

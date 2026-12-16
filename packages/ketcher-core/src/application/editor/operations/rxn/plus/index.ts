@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -48,7 +48,7 @@ class RxnPlusAdd extends BaseOperation<Data> {
     }
 
     const { pos } = this.data;
-    const plid = this.data.plid as number;
+    const plid = this.data.plid;
 
     const structRxn = struct.rxnPluses.get(plid);
     if (!structRxn) return;

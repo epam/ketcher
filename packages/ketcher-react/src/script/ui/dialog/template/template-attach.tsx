@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,7 +15,7 @@
  ***************************************************************************/
 
 import { Dialog, StructEditor } from '../../views/components';
-import { Component } from 'react';
+import { Component, type ComponentType } from 'react';
 import { isEmpty } from 'lodash';
 import {
   initAttach,
@@ -267,13 +267,18 @@ class Attach extends Component<AttachProps> {
     ketcher.addEditor(this.oldKetcherEditor);
   }
 
+  handleEditorInit = (editor: Editor) => {
+    // Auto-zoom and center the structure in the template editor
+    editor.centerViewportAccordingToStruct();
+  };
+
   onResult() {
     const { name, atomid, bondid } = this.props;
     return name &&
       (name !== this.tmpl.struct.name ||
         atomid !== this.tmpl.props.atomid ||
         bondid !== this.tmpl.props.bondid) &&
-      name.trim().length
+      name.trim().length > 0
       ? { name, attach: { atomid, bondid } }
       : null;
   }
@@ -341,15 +346,16 @@ class Attach extends Component<AttachProps> {
                 ketcherId={this.props.ketcherId}
                 struct={struct}
                 onAttachEdit={onAttachEdit}
+                onInit={this.handleEditorInit}
                 tool="attach"
                 toolOpts={{ atomid, bondid }}
                 options={options}
                 showAttachmentPoints={false}
               />
             </EditorContainer>
-            {!storage.isAvailable() ? (
+            {storage.isAvailable() ? null : (
               <Warning>{storage.warningMessage}</Warning>
-            ) : null}
+            )}
           </LeftColumn>
           <RightColumn>
             <NameInput
@@ -412,9 +418,12 @@ const mapDispatchToProps = (dispatch: Dispatch): AttachDispatchProps => ({
   onNameEdit: (name: string) => dispatch(setTmplName(name)),
 });
 
-// Type assertion needed due to @types/react version mismatch with react-redux
 const connector = connect(mapStateToProps, mapDispatchToProps);
-export default connector(withTranslation(['dialogs'])(Attach) as never);
+const ConnectedAttach: ComponentType<AttachOwnProps> = connector(
+  withTranslation(['dialogs'])(Attach),
+);
+
+export default ConnectedAttach;
 
 function initTmpl(tmpl: TemplateItem): NormalizedTemplate {
   const normTmpl = {

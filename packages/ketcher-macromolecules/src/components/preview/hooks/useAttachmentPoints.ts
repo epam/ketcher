@@ -33,31 +33,38 @@ export const useAttachmentPoints = ({
       }
 
       Object.keys(attachmentPointsToBonds).forEach((id) => {
-        const connected = Boolean(
-          attachmentPointsToBonds[id as AttachmentPointName],
-        );
+        const bond = attachmentPointsToBonds[id as AttachmentPointName];
+        const isConnected = Boolean(bond);
 
-        if (connected) {
+        if (isConnected) {
           connectedAttachmentPoints.push(id);
         }
 
-        preparedAttachmentPointsData.push({ id, label: '', connected });
+        preparedAttachmentPointsData.push({
+          id,
+          label: '',
+          connected: isConnected,
+        });
       });
 
       return { preparedAttachmentPointsData, connectedAttachmentPoints };
     }
 
     Object.entries(monomerCaps).forEach(([id, label]) => {
-      const connected = Boolean(attachmentPointsToBonds?.[id]);
+      const bond =
+        attachmentPointsToBonds && Object.hasOwn(attachmentPointsToBonds, id)
+          ? attachmentPointsToBonds[id]
+          : undefined;
+      const isConnected = Boolean(bond);
 
-      if (connected) {
+      if (isConnected) {
         connectedAttachmentPoints.push(id);
       }
 
       const preparedData: PreparedAttachmentPointData = {
         id,
         label,
-        connected,
+        connected: isConnected,
       };
 
       preparedAttachmentPointsData.push(preparedData);

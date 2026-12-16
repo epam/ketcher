@@ -1,7 +1,6 @@
 import { test, expect, Page } from '@fixtures';
 import {
   openFileAndAddToCanvasMacro,
-  waitForPageInit,
   openFile,
   moveMouseAway,
   openFileAndAddToCanvasAsNewProject,
@@ -21,7 +20,6 @@ import { PasteFromClipboardDialog } from '@tests/pages/common/PasteFromClipboard
 import { MacromoleculesFileFormatType } from '@tests/pages/constants/fileFormats/macroFileFormats';
 import { SaveStructureDialog } from '@tests/pages/common/SaveStructureDialog';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
-import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
@@ -36,11 +34,6 @@ test.afterAll(async ({ closePage }) => {
 });
 test.beforeEach(async ({ FlexCanvas: _ }) => {
   // this empty function is needed
-});
-
-test.beforeEach(async ({ page }) => {
-  await waitForPageInit(page);
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
 });
 
 test.describe('Import-Saving .fasta Files', () => {
@@ -129,6 +122,21 @@ test.describe('Import-Saving .fasta Files', () => {
   // Should not convert to Fasta type in case of there is any CHEM
   test('Should not convert .ket file with CHEMs to .fasta format in save modal', async () => {
     await openFileAndAddToCanvasMacro(page, 'KET/chems-not-connected.ket');
+    await CommonTopLeftToolbar(page).saveFile();
+    await SaveStructureDialog(page).chooseFileFormat(
+      MacromoleculesFileFormatType.FASTA,
+    );
+    const convertErrorMessage =
+      await ErrorMessageDialog(page).getErrorMessage();
+    const expectedErrorMessage =
+      'Convert error! Error during sequence type recognition(RNA, DNA or Peptide)';
+    expect(convertErrorMessage).toEqual(expectedErrorMessage);
+  });
+
+  // Should not convert to Fasta type when canvas has a mix of RNA and DNA sequences
+  // https://github.com/epam/ketcher/issues/4321
+  test('Should not convert .ket file with mixed RNA and DNA to .fasta format and show error', async () => {
+    await openFileAndAddToCanvasMacro(page, 'KET/dna-rna-separate.ket');
     await CommonTopLeftToolbar(page).saveFile();
     await SaveStructureDialog(page).chooseFileFormat(
       MacromoleculesFileFormatType.FASTA,
@@ -561,41 +569,40 @@ test.describe('Import-Saving .fasta Files', () => {
     );
   });
 
-  test(
-    'Saving ambiguous (common) bases (with mapping, mixed) in FASTA format',
-    { tag: ['@IncorrectResultBecauseOfBug'] },
-    async () => {
-      /*
+  test('Saving ambiguous (common) bases (with mapping, mixed) in FASTA format', async () => {
+    /*
     Test task: https://github.com/epam/ketcher/issues/5558
     Description: 16.10 Verify saving ambiguous (common) bases (with mapping, mixed) in FASTA format (macro mode)
-    Case: 1. Load ambiguous bases (that have mapping to library) from KET 
+    Case: 1. Load ambiguous bases (that have mapping to library) from KET
           2. Take screenshot to make sure monomers on the canvas
           3. Open Save dialog and choose FASTA option
           4. Take screenshot to make sure export is correct
+    Fix: https://github.com/epam/ketcher/issues/4321 - mixed RNA+DNA is now caught by
+         a pre-flight check before Indigo is called, so the error is the sequence-type
+         recognition error rather than the Indigo-level '%' error.
     */
-      await openFileAndAddToCanvasAsNewProjectMacro(
-        page,
-        'KET/Ambiguous-monomers/Ambiguous (common) Bases (mixed).ket',
-      );
+    await openFileAndAddToCanvasAsNewProjectMacro(
+      page,
+      'KET/Ambiguous-monomers/Ambiguous (common) Bases (mixed).ket',
+    );
 
-      await zoomWithMouseWheel(page, -200);
-      await moveMouseAway(page);
-      await takeEditorScreenshot(page);
+    await zoomWithMouseWheel(page, -200);
+    await moveMouseAway(page);
+    await takeEditorScreenshot(page);
 
-      await CommonTopLeftToolbar(page).saveFile();
-      await SaveStructureDialog(page).chooseFileFormat(
-        MacromoleculesFileFormatType.FASTA,
-      );
-      const errorMessage = await ErrorMessageDialog(page).getErrorMessage();
-      expect(errorMessage).toContain(
-        "Convert error! Sequence saver: Can't save '%' to sequence format",
-      );
-      await ErrorMessageDialog(page).close();
+    await CommonTopLeftToolbar(page).saveFile();
+    await SaveStructureDialog(page).chooseFileFormat(
+      MacromoleculesFileFormatType.FASTA,
+    );
+    const errorMessage = await ErrorMessageDialog(page).getErrorMessage();
+    expect(errorMessage).toContain(
+      'Convert error! Error during sequence type recognition(RNA, DNA or Peptide)',
+    );
+    await ErrorMessageDialog(page).close();
 
-      await SaveStructureDialog(page).cancel();
-      await zoomWithMouseWheel(page, 200);
-    },
-  );
+    await SaveStructureDialog(page).cancel();
+    await zoomWithMouseWheel(page, 200);
+  });
 });
 
 test.describe('Import correct FASTA file: ', () => {

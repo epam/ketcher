@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Base } from '@tests/pages/constants/monomers/Bases';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
 import { Preset } from '@tests/pages/constants/monomers/Presets';
@@ -730,8 +731,7 @@ test.describe('Snake Bond Tool', () => {
       `KET/peptides-flex-chain.ket`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getMonomerLocator(page, Peptide.DHis1B).click();
+    await erase(page, getMonomerLocator(page, Peptide.DHis1B));
     await takeEditorScreenshot(page);
   });
 
@@ -747,8 +747,7 @@ test.describe('Snake Bond Tool', () => {
       `KET/peptides-flex-chain.ket`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getMonomerLocator(page, Peptide.meR).click();
+    await erase(page, getMonomerLocator(page, Peptide.meR));
     await takeEditorScreenshot(page);
   });
 

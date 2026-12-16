@@ -37,6 +37,7 @@ import {
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { expandMonomer } from '@utils/canvas/monomer/helpers';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
+import { erase } from '@utils/common/canvas/helpers';
 import {
   FileType,
   verifyFileExport,
@@ -582,10 +583,7 @@ test.describe('Ketcher bugs in 3.8.0', () => {
       page,
       getAbbreviationLocator(page, { name: 'SGNA' }).nth(1),
     );
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'O', atomId: 4 }).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'O', atomId: 4 }));
     await EditAbbreviationDialog(page).removeAbbreviation();
     await getAtomLocator(page, { atomLabel: 'O', atomId: 52 }).click({
       force: true,

@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { test } from '@fixtures';
 import {
   takeEditorScreenshot,
@@ -273,10 +274,7 @@ test.describe('Open Ketcher', () => {
 
     await CommonTopLeftToolbar(page).undo();
 
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'R#' }).nth(0).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'R#' }).nth(0));
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();

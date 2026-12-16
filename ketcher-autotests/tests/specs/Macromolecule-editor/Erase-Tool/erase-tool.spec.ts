@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { test, expect } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
@@ -121,8 +122,7 @@ test.describe('Erase Tool', () => {
       page,
       `KET/rna-with-fmoe-sugar.ket`,
     );
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getMonomerLocator(page, Sugar.FMOE).click();
+    await erase(page, getMonomerLocator(page, Sugar.FMOE));
     await takeEditorScreenshot(page);
   });
 
@@ -159,8 +159,7 @@ test.describe('Erase Tool', () => {
       `KET/two-chems-connected.ket`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await bondLine.click({ force: true });
+    await erase(page, bondLine);
     await takeEditorScreenshot(page);
   });
 
@@ -175,8 +174,7 @@ test.describe('Erase Tool', () => {
       page,
       `KET/two-chems-connected.ket`,
     );
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getBondLocator(page, {}).first().click({ force: true });
+    await erase(page, getBondLocator(page, {}).first());
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
@@ -208,8 +206,7 @@ test.describe('Erase Tool', () => {
     */
     await openFileAndAddToCanvasAsNewProject(page, `KET/chems-connected.ket`);
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getMonomerLocator(page, Chem.A6OH).click();
+    await erase(page, getMonomerLocator(page, Chem.A6OH));
     await takeEditorScreenshot(page);
   });
 
@@ -253,8 +250,7 @@ test.describe('Erase Tool', () => {
     Description: Deleted entity from the middle of chain restored after pressing Undo.
     */
     await openFileAndAddToCanvasAsNewProject(page, `KET/chems-connected.ket`);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getMonomerLocator(page, Chem.A6OH).click();
+    await erase(page, getMonomerLocator(page, Chem.A6OH));
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
@@ -308,8 +304,7 @@ test.describe('Erase Tool', () => {
       page,
       `KET/peptides-flex-chain.ket`,
     );
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await clickOnCanvas(page, 100, 100, { from: 'pageTopLeft' });
+    await erase(page, { x: 100, y: 100 });
     await takeEditorScreenshot(page);
   });
 
@@ -322,12 +317,11 @@ test.describe('Erase Tool', () => {
       page,
       `KET/peptides-flex-chain.ket`,
     );
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await CommonTopRightToolbar(page).selectZoomInTool(5);
-    await getMonomerLocator(page, Peptide.Bal).click();
+    await erase(page, getMonomerLocator(page, Peptide.Bal));
     await takeEditorScreenshot(page);
     await CommonTopRightToolbar(page).selectZoomOutTool(8);
-    await getMonomerLocator(page, Peptide.D_2Nal).click();
+    await erase(page, getMonomerLocator(page, Peptide.D_2Nal));
     await takeEditorScreenshot(page);
   });
 
@@ -361,9 +355,8 @@ test.describe('Erase Tool', () => {
     erased portions are not reflected in opened file.
     */
     await openFileAndAddToCanvasMacro(page, 'KET/peptides-flex-chain.ket');
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getMonomerLocator(page, Peptide.Bal).click();
-    await getMonomerLocator(page, Peptide.D_2Nal).click();
+    await erase(page, getMonomerLocator(page, Peptide.Bal));
+    await erase(page, getMonomerLocator(page, Peptide.D_2Nal));
 
     await verifyFileExport(
       page,
@@ -389,9 +382,8 @@ test.describe('Erase Tool', () => {
     erased portions are not reflected in opened file.
     */
     await openFileAndAddToCanvasMacro(page, 'KET/peptides-flex-chain.ket');
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getMonomerLocator(page, Peptide.Bal).click();
-    await getMonomerLocator(page, Peptide.D_2Nal).click();
+    await erase(page, getMonomerLocator(page, Peptide.Bal));
+    await erase(page, getMonomerLocator(page, Peptide.D_2Nal));
     await verifyFileExport(
       page,
       'Molfiles-V3000/peptides-flex-chain-expected.mol',
@@ -417,7 +409,7 @@ test.describe('Erase Tool', () => {
     Case: 1. Put on the center of canvas ambiguous monomer from the library (peptide X)
           2. Take screenshot to make sure it is on canvas
           3. Select it
-          4. Press Delete tool
+          4. Press Erase tool
           5. Take screenshot to make sure canvas is empty
     */
     await Library(page).dragMonomerOnCanvas(Peptide.X, {
@@ -448,7 +440,7 @@ test.describe('Erase Tool', () => {
     Case: 1. Put on the center of canvas ambiguous monomer from the library (peptide DNA_N)
           2. Take screenshot to make sure it is on canvas
           3. Select it
-          4. Press Delete tool
+          4. Press Erase tool
           5. Take screenshot to make sure canvas is empty
     */
     await Library(page).dragMonomerOnCanvas(Base.RNA_N, {
@@ -475,7 +467,7 @@ test.describe('Erase Tool', () => {
   }) => {
     /* 
     Test task: https://github.com/epam/ketcher/issues/5558
-    Description: 11.1 Verify the deletion of ambiguous monomers from the canvas (by Erase tool) 
+    Description: 11.1 Verify the deletion of ambiguous monomers from the canvas (by Del hotkey) 
     Case: 1. Put on the center of canvas ambiguous monomer from the library (peptide Z)
           2. Take screenshot to make sure it is on canvas
           3. Select it
@@ -506,8 +498,8 @@ test.describe('Erase Tool', () => {
   }) => {
     /* 
     Test task: https://github.com/epam/ketcher/issues/5558
-    Description: 11.2 Verify the deletion of ambiguous monomers from the canvas (by Erase tool) 
-    Case: 1. Put on the center of canvas ambiguous monomer from the library (peptide RNA_N)
+    Description: 11.2 Verify the deletion of ambiguous monomers from the canvas (by Del hotkey) 
+    Case: 1. Put on the center of canvas ambiguous monomer from the library (base RNA_N)
           2. Take screenshot to make sure it is on canvas
           3. Select it
           4. Press Del key

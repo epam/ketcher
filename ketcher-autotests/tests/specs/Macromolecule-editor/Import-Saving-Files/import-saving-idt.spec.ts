@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Chem } from '@tests/pages/constants/monomers/Chem';
 import { Nucleotide } from '@tests/pages/constants/monomers/Nucleotides';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
@@ -1128,8 +1129,7 @@ test.describe('Import-Saving .idt Files', () => {
       `/iMe-dC2/`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getMonomerLocator(page, Chem.iMe_dC2).click();
+    await erase(page, getMonomerLocator(page, Chem.iMe_dC2));
     await takeEditorScreenshot(page);
   });
 });

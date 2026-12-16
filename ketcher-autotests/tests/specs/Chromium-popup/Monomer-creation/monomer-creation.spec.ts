@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Page, expect } from '@playwright/test';
 import { test } from '@fixtures';
 import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
@@ -3993,8 +3994,7 @@ for (const monomerToCreate of monomersToCreate54) {
     });
     await expect(monomerOnMicro).toBeVisible();
 
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await monomerOnMicro.click();
+    await erase(page, monomerOnMicro);
     await expect(monomerOnMicro).not.toBeVisible();
   });
 }
@@ -4073,8 +4073,7 @@ for (const monomerToCreate of monomersToCreate55) {
     });
     await expect(monomerOnMacro).toBeVisible();
 
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await monomerOnMacro.click();
+    await erase(page, monomerOnMacro);
     await expect(monomerOnMacro).not.toBeVisible();
   });
 }

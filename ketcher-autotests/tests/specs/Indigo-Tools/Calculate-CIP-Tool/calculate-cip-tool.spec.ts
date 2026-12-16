@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { expect, test, Page } from '@fixtures';
 import {
   openFileAndAddToCanvas,
@@ -333,8 +334,7 @@ test.describe('Indigo Tools - Calculate CIP Tool', () => {
       'Molfiles-V2000/chain-with-stereo-bonds.mol',
     );
     await IndigoFunctionsToolbar(page).calculateCIP();
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'N', atomId: 2 }).click();
+    await erase(page, getAtomLocator(page, { atomLabel: 'N', atomId: 2 }));
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();
@@ -675,19 +675,10 @@ test.describe('Indigo Tools - Calculate CIP Tool', () => {
     );
     await IndigoFunctionsToolbar(page).calculateCIP();
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 22 }).click({
-      force: true,
-    });
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 27 }).click({
-      force: true,
-    });
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 0 }).click({
-      force: true,
-    });
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 11 }).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 22 }));
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 27 }));
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 0 }));
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 11 }));
     await takeEditorScreenshot(page);
     for (let i = 0; i < 4; i++) {
       await CommonTopLeftToolbar(page).undo();

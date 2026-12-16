@@ -30,6 +30,7 @@ import { Library } from '@tests/pages/macromolecules/Library';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 
@@ -184,12 +185,11 @@ test(`Verify that deleting a bond in macro mode removes the bond while maintaini
   );
   await takeEditorScreenshot(page);
 
-  await CommonLeftToolbar(page).erase({ timeout: 0 });
   // 108 115 122 123
-  await getBondLocator(page, { bondId: 108 }).first().click({ force: true });
-  await getBondLocator(page, { bondId: 115 }).first().click({ force: true });
-  await getBondLocator(page, { bondId: 122 }).first().click({ force: true });
-  await getBondLocator(page, { bondId: 123 }).first().click({ force: true });
+  await erase(page, getBondLocator(page, { bondId: 108 }).first());
+  await erase(page, getBondLocator(page, { bondId: 115 }).first());
+  await erase(page, getBondLocator(page, { bondId: 122 }).first());
+  await erase(page, getBondLocator(page, { bondId: 123 }).first());
 
   await takeEditorScreenshot(page);
 });
@@ -503,7 +503,6 @@ test(`Verify that deleting a bond in macromolecules mode removes only the select
     page,
     'KET/Micro-Macro-Switcher/Deleting a bonds in macromolecules mode test.ket',
   );
-  await CommonLeftToolbar(page).erase({ timeout: 0 });
 
   const bondsToDelete = [
     { bondType: BondType.Single, bondStereo: BondStereo.None },
@@ -524,7 +523,7 @@ test(`Verify that deleting a bond in macromolecules mode removes only the select
 
   for (const bond of bondsToDelete) {
     const bondLocator = getBondLocator(page, bond);
-    await bondLocator.first().click({ force: true });
+    await erase(page, bondLocator.first());
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
     });

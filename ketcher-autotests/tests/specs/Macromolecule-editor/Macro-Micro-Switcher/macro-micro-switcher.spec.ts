@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Base } from '@tests/pages/constants/monomers/Bases';
 import { Chem } from '@tests/pages/constants/monomers/Chem';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
@@ -1433,8 +1434,10 @@ test.describe('Macro-Micro-Switcher', () => {
         data.bondEndpoints.second,
       );
       await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-      await CommonLeftToolbar(page).erase({ timeout: 0 });
-      await getAbbreviationLocator(page, { name: data.monomer.alias }).click();
+      await erase(
+        page,
+        getAbbreviationLocator(page, { name: data.monomer.alias }),
+      );
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);
@@ -1466,8 +1469,7 @@ test.describe('Macro-Micro-Switcher', () => {
       AttachmentPoint.R3,
     );
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getBondLocator(page, {}).nth(6).click();
+    await erase(page, getBondLocator(page, {}).nth(6));
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
@@ -1511,8 +1513,7 @@ test.describe('Macro-Micro-Switcher', () => {
       AP label disappear if we delete bond between AP label and atom (stand alone AP label is not possible)
     */
     await openFileAndAddToCanvas(page, 'KET/oxygen-on-attachment-point.ket');
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await clickOnCanvas(page, 645, 318, { from: 'pageTopLeft' });
+    await erase(page, { x: 645, y: 318 });
     await takeEditorScreenshot(page);
   });
 

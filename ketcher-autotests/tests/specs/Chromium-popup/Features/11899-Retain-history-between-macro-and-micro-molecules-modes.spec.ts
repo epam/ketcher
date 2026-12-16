@@ -25,6 +25,7 @@ import {
   getPlusLocator,
 } from '@utils/canvas/arrow-signes/getArrowLocator';
 import { clickInTheMiddleOfTheCanvas } from '@utils/clicks';
+import { erase } from '@utils/common/canvas/helpers';
 
 test.describe('Retain history between macro and micro molecules modes', () => {
   test.beforeEach(async ({ page }) => {
@@ -324,9 +325,7 @@ test.describe('Retain history between macro and micro molecules modes', () => {
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
     );
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    // micro bonds in Macro mode accept the Erase click only when forced
-    await getBondLocator(page, {}).first().click({ force: true });
+    await erase(page, getBondLocator(page, {}).first());
     await expect(getBondLocator(page, {})).toHaveCount(5);
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
     await addAtoms(page, Atom.Nitrogen, [{ x: 300, y: 450 }]);

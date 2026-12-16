@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Page, test, expect } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
@@ -872,8 +873,7 @@ test.describe('RNA Library', () => {
         page,
         'KET/monomers-connected-with-bonds.ket',
       );
-      await CommonLeftToolbar(page).erase({ timeout: 0 });
-      await getMonomerLocator(page, monomer.monomer).click();
+      await erase(page, getMonomerLocator(page, monomer.monomer));
       await takeEditorScreenshot(page);
     });
   }
@@ -1122,8 +1122,7 @@ test.describe('RNA Library', () => {
         hideMonomerPreview: true,
         hideMacromoleculeEditorScrollBars: true,
       });
-      await CommonLeftToolbar(page).erase({ timeout: 0 });
-      await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+      await erase(page, { x: 200, y: 200 });
       await takeEditorScreenshot(page, {
         hideMonomerPreview: true,
         hideMacromoleculeEditorScrollBars: true,
@@ -1251,8 +1250,7 @@ test.describe('RNA Library', () => {
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).redo();
-      await CommonLeftToolbar(page).erase({ timeout: 0 });
-      await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+      await erase(page, { x: 200, y: 200 });
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);

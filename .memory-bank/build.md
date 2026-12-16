@@ -4,7 +4,9 @@ How the repository builds and the output rules a build change must keep. Exact c
 live in `package.json` scripts and `vite.config.mjs`; this file holds order, reasons, and contracts.
 
 Every target builds with **Vite 8 (Rolldown)** and plain npm scripts sequenced with `npm-run-all2`,
-except `example-ssr` (Next.js) and `ketcher-autotests` (no bundler).
+except `example-ssr` (Next.js) and `ketcher-autotests` (no bundler). Vite is the official build
+system. The [alternative builds](#alternative-builds-of-example) of `example` (Rollup, Webpack,
+Webpack + SWC) are demonstrations, outside the normal pipeline.
 
 ## Targets
 
@@ -61,6 +63,24 @@ Every library runs `prebuild` (clean and generate), `vite build` (JavaScript and
   serves sources, so check a change against a production build as well.
 - **demo.** Minimal config over the published packages; `PUBLIC_URL` sets `base`.
 - **example-ssr.** `next build`, resolving packages through their `exports` maps.
+
+## Alternative builds of `example`
+
+`example/alternative-builds/` builds the unchanged `example/src` with Rollup, with Webpack
+(ts-loader), and with Webpack + SWC (swc-loader plus SWC's minifier). It answers #7977: the
+application builds with other bundlers. These builds are not the official build. They are not in
+`npm run build` or any root script, and they do not change the Vite config.
+
+- **Input is `dist/`, not source.** Unlike the Vite example, these builds bundle the packages' built
+  output, the same way a downstream application does. They need `npm run build:packages` first.
+- **Isolated npm project, not a workspace.** It has its own lockfile and holds bundler tooling only.
+  React and the `ketcher-*` packages resolve from the root install. A preflight check fails the build
+  on a second React copy.
+- **SWC needs a bundler.** SWC only compiles and minifies, so webpack bundles that build.
+- **The Rollup build copies the Indigo worker and `.wasm` itself.** It relies on the fixed asset
+  names in the output contract below.
+
+The folder's README has the details: the per-bundler handling and the known differences from Vite.
 
 ## Shared configuration (`build-config/`)
 
@@ -140,3 +160,8 @@ script.
   undeclared dependencies.
 - The `example-ssr` build proves the entry points load through `exports` and are SSR-safe.
 - `npm run test:build-config` runs `node --test` suites for the `example` and `demo` Vite configs.
+- The `Alternative builds` workflow builds `example` with Vite, Rollup, Webpack and SWC, one job each.
+  It then runs `ketcher-autotests/playwright.build-smoke.config.ts` against each build in Chromium.
+  That smoke test checks that Ketcher initializes, that the worker starts, that the `.wasm` is
+  served, and that Aromatize runs in Indigo WebAssembly. For the Rollup, Webpack and SWC builds it is
+  the only browser check.

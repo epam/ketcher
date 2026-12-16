@@ -567,6 +567,7 @@ class ReBond extends ReObject {
         restruct: render.ctab,
         visel: this.visel,
       });
+      utility.setCipLabelTestIds(this.cip.text, 'data-bond-id', bid);
     }
 
     this.addTestIds(restruct.molecule, bond);

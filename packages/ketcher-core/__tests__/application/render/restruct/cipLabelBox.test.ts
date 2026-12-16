@@ -134,13 +134,20 @@ describe('atom CIP label box', () => {
     if (!reatom.cip) {
       throw new Error('Expected a CIP label');
     }
-    return reatom.cip.box;
+    return reatom.cip;
   }
 
   it('records the label box near the atom, in model units', () => {
-    const box = drawAtomCip();
+    const { box } = drawAtomCip();
 
     expect(box.contains(new Vec2(2, 3), 1)).toBe(true);
+  });
+
+  it('marks the label with a test id and its atom id', () => {
+    const { text } = drawAtomCip();
+
+    expect(text.node.getAttribute('data-testid')).toBe('cip-label');
+    expect(text.node.getAttribute('data-atom-id')).toBe('0');
   });
 
   it('drops the label box when redrawn without a CIP value', () => {
@@ -161,7 +168,7 @@ describe('atom CIP label box', () => {
   it('shifts the label box by the offset', () => {
     const offset = new Vec2(1.5, -0.5);
 
-    expectBoxShift(drawAtomCip(offset), drawAtomCip(), offset);
+    expectBoxShift(drawAtomCip(offset).box, drawAtomCip().box, offset);
   });
 });
 
@@ -211,9 +218,11 @@ describe('bond CIP label box', () => {
       } as unknown as RenderOptions,
     );
     const restruct = new ReStruct(molecule, render);
-    const drawCIPLabel = vi
-      .spyOn(utility, 'drawCIPLabel')
-      .mockReturnValue({} as never);
+    const drawCIPLabel = vi.spyOn(utility, 'drawCIPLabel').mockReturnValue({
+      text: {
+        node: document.createElementNS('http://www.w3.org/2000/svg', 'text'),
+      },
+    } as never);
     const rebond = restruct.bonds.get(bid);
     if (!rebond) {
       throw new Error('Expected a ReBond');
@@ -223,6 +232,9 @@ describe('bond CIP label box', () => {
 
     const { position } = drawCIPLabel.mock.calls[0][0];
     expect([position.x, position.y]).toEqual([1.5, 1]);
+    const node = rebond.cip?.text.node;
+    expect(node?.getAttribute('data-testid')).toBe('cip-label');
+    expect(node?.getAttribute('data-bond-id')).toBe(String(bid));
     drawCIPLabel.mockRestore();
   });
 });

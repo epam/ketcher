@@ -176,6 +176,16 @@ function canvasBoxToModel(
   );
 }
 
+/** Marks a CIP label and its owner for E2E tests, as bonds and atoms are. */
+function setCipLabelTestIds(
+  text: { node?: Element | null },
+  ownerAttribute: 'data-atom-id' | 'data-bond-id',
+  ownerId: number,
+) {
+  text.node?.setAttribute('data-testid', 'cip-label');
+  text.node?.setAttribute(ownerAttribute, String(ownerId));
+}
+
 function drawCIPLabel({
   atomOrBond,
   position,
@@ -296,6 +306,7 @@ const util = {
   canvasBoxToModel,
   calcCoordinates,
   drawCIPLabel,
+  setCipLabelTestIds,
   updateHalfBondCoordinates,
   escapeHtml,
   useLabelStyles,

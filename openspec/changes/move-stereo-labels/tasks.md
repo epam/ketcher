@@ -29,9 +29,9 @@ PR 1 covers groups 1–4 (CIP labels). PR 2 covers groups 5–6 (enhanced-stereo
 
 ## 4. PR 1 checks
 
-- [ ] 4.1 Run `npm run test:types`, lint, and `npm run test:unit` in `ketcher-core` and `ketcher-react`. Verify: all green against the saved baseline.
-- [ ] 4.2 Write the E2E test plan for `Stereochemistry/move-stereo-labels.spec.ts` from `.memory-bank/testing/e2e-test-plan-template.md`. Get user approval, then write the spec for the CIP scenarios: drag atom label, drag bond label, undo/redo, Calculate CIP reset, moving the structure carries the label, and saved KET unchanged. Verify: the spec passes locally.
-- [ ] 4.3 Run `verify-ketcher` on glucose + `C/C=C/C`. Verify: screenshots show the labels moved, exported KET atom coordinates are unchanged, and there are no console errors.
+- [x] 4.1 Run `npm run test:types`, lint, and `npm run test:unit` in `ketcher-core` and `ketcher-react`. Verify: all green against the saved baseline.
+- [x] 4.2 Write the E2E test plan for `Stereochemistry/move-stereo-labels.spec.ts` from `.memory-bank/testing/e2e-test-plan-template.md`. Get user approval, then write the spec (`Chromium-popup/Features/3672-Moving-stereolabels.spec.ts`, per testing.md naming) for the CIP scenarios: drag atom label, drag bond label, undo/redo, Calculate CIP reset, moving the structure carries the label, and saved KET unchanged. Verify: the spec passes locally.
+- [x] 4.3 Run `verify-ketcher` on glucose + `C/C=C/C`. Verify: screenshots show the labels moved, exported KET atom coordinates are unchanged, and there are no console errors.
 
 ## 5. Enhanced-stereo labels (PR 2)
 

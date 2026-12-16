@@ -1278,6 +1278,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         rectangle: rect,
         box: cipBox,
       };
+      utility.setCipLabelTestIds(cipText, 'data-atom-id', aid);
     }
 
     if (this.showLabel && this.showInfoLabel) {

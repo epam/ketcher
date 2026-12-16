@@ -66,8 +66,6 @@ const DTS_WITHOUT_JS_EXEMPTIONS = {
     // of one of these paths would fail: a real gap, not just a type-only file.
     // Remove the entry once the barrel is emitted or deleted.
     'dist/domain/entities/internal.d.ts',
-    'dist/domain/services/index.d.ts',
-    'dist/domain/services/struct/index.d.ts',
     'dist/domain/types/index.d.ts',
     'dist/application/editor/modes/internal.d.ts',
     'dist/application/render/renderers/TransientView/index.d.ts',

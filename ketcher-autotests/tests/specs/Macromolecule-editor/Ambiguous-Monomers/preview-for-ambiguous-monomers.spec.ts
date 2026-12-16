@@ -5,7 +5,6 @@ import {
   pasteFromClipboardAndAddToMacromoleculesCanvas,
   pasteFromClipboardAndOpenAsNewProjectMacro,
   selectAllStructuresOnCanvas,
-  clickOnCanvas,
   takeElementScreenshot,
 } from '@utils';
 import {
@@ -410,7 +409,6 @@ test.describe('Preview tooltips checks: ', () => {
         MacroFileType.HELM,
         ambiguousMonomer.HELMString,
       );
-      await clickOnCanvas(page, 0, 0);
       await getMonomerLocator(
         page,
         ambiguousMonomer.monomerLocatorOptions,
@@ -446,7 +444,6 @@ test.describe('Preview tooltips checks: ', () => {
 
       await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
 
-      await clickOnCanvas(page, 0, 0);
       await selectAllStructuresOnCanvas(page);
       const monomerOnMicro = getAbbreviationLocator(page, {
         id: ambiguousMonomer.monomerLocatorIndexOnMicro,

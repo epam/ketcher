@@ -46,7 +46,7 @@ function isComplete(locale) {
 }
 
 function toIdentifier(locale, ns) {
-  return `${ns}_${locale.replace(/[^a-zA-Z0-9]/g, '_')}`;
+  return `${ns}_${locale.replaceAll(/[^a-zA-Z0-9]/g, '_')}`;
 }
 
 const allLocales = readdirSync(localesDir, { withFileTypes: true })

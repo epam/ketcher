@@ -280,7 +280,7 @@ export function moveTestData(root, specPath) {
  * @returns {string}
  */
 function replaceLiteral(text, from, to) {
-  return text.replace(LITERAL, (literal, ...groups) => {
+  return text.replaceAll(LITERAL, (literal, ...groups) => {
     if (literalPath([literal, ...groups]) === from) {
       return `${literal[0]}${to}${literal[0]}`;
     }

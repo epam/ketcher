@@ -26,7 +26,7 @@ import { type CoreEditor, Struct } from 'ketcher-core';
 import * as ketcherCore from 'ketcher-core';
 
 vi.spyOn(React, 'useEffect').mockImplementation(() => {});
-global.ketcher = {
+globalThis.ketcher = {
   logging: vi.fn(),
 };
 

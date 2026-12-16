@@ -69,6 +69,7 @@ import {
   CalculateMacromoleculePropertiesData,
   CalculateMacromoleculePropertiesResult,
   provideEditorInstance,
+  isMonomerLibraryNeeded,
 } from 'ketcher-core';
 
 import EventEmitter from 'events';
@@ -415,8 +416,11 @@ class IndigoService implements StructService {
     const format = convertMimeTypeToOutputFormat(outputFormat);
     const timeout = options?.['request-timeout'] as number | undefined;
 
-    // Without this, the worker gets no monomer library if macromolecules mode was never opened.
-    await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    const needsMonomerLibrary = isMonomerLibraryNeeded(data);
+    if (needsMonomerLibrary) {
+      // Without this, the worker gets no monomer library if macromolecules mode was never opened.
+      await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    }
 
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
@@ -443,9 +447,9 @@ class IndigoService implements StructService {
         timeout,
       );
 
-      const monomerLibrary = JSON.stringify(
-        provideEditorInstance()?.monomersLibraryParsedJson,
-      );
+      const monomerLibrary = needsMonomerLibrary
+        ? JSON.stringify(provideEditorInstance()?.monomersLibraryParsedJson)
+        : undefined;
       const commandOptions: CommandOptions = {
         ...this.getStandardServerOptions(options),
         'bond-length-unit': options?.['bond-length-unit'],
@@ -455,7 +459,11 @@ class IndigoService implements StructService {
         'reaction-component-margin-size':
           options?.['reaction-component-margin-size'],
         'image-resolution': options?.['image-resolution'],
-        'input-format': inputFormat,
+        // KET is declared by callers only to decide on the monomer library.
+        // Indigo detects KET itself, and a declared KET changes how it loads
+        // the document for macromolecule output formats.
+        'input-format':
+          inputFormat === ChemicalMimeType.KET ? undefined : inputFormat,
         'molfile-saving-mode': options?.['molfile-saving-mode'],
         'monomer-library-saving-mode': options?.['monomer-library-saving-mode'],
         'molfile-saving-skip-date': options?.['molfile-saving-skip-date'],

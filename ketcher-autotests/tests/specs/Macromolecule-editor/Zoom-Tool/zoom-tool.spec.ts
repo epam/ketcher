@@ -267,7 +267,7 @@ test.describe('Zoom Tool', () => {
 
   test('Zoom In & Out selection rectangle with mouse wheel and CTRL', async () => {
     const selectionStart = { x: 200, y: 200 };
-    const selectionEnd = { x: 800, y: 800 };
+    const selectionEnd = { x: 600, y: 600 };
     await zoomWithMouseWheel(page, ZOOM_STEP);
     await CommonLeftToolbar(page).areaSelectionTool(
       SelectionToolType.Rectangle,

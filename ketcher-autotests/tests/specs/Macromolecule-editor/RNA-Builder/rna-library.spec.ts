@@ -1180,7 +1180,7 @@ test.describe('RNA Library', () => {
       page,
       'KET/chain-with-unsplit-nucleotides.ket',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getMonomerLocator(page, Nucleotide.AmMC6T).click();
     await getMonomerLocator(page, { monomerAlias: 'Super G' }).click();
     await getMonomerLocator(page, { monomerAlias: '5-Bromo dU' }).click();

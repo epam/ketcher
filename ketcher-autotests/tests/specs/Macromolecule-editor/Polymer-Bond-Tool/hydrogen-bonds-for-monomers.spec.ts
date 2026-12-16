@@ -447,7 +447,7 @@ Object.values(monomers).forEach((leftMonomer) => {
      */
 
     test(`4. Connect with hydrogen bond ${leftMonomer.monomerType}(${leftMonomer.alias}) and ${rightMonomer.monomerType}(${rightMonomer.alias}) already connected with single bond`, async () => {
-      test.setTimeout(90000);
+      test.slow();
 
       const errorTooltip = NotificationBannerOnMacro(page);
 

@@ -84,6 +84,7 @@ import {
   isSimpleObjectSelectionDragContext,
 } from './select.types';
 import { createCopyOfSelected } from 'src/script/ui/action/createCopyOfSelected';
+import { StereoLabelMoveTool } from './stereoLabelMoveTool';
 
 enum Direction {
   LEFT,
@@ -106,9 +107,11 @@ class SelectTool implements Tool {
   private lastHoveredFragmentTarget: HoverTarget | null = null;
   private readonly multitailArrowMoveTool: ArrowMoveTool<MultitailArrowClosestItem>;
   private readonly reactionArrowMoveTool: ArrowMoveTool<ReactionArrowClosestItem>;
+  private readonly stereoLabelMoveTool: StereoLabelMoveTool;
 
   constructor(editor: Editor, mode: SelectMode) {
     this.editor = editor;
+    this.stereoLabelMoveTool = new StereoLabelMoveTool(editor);
     this.multitailArrowMoveTool = new MultitailArrowMoveTool(editor);
     this.reactionArrowMoveTool = new ReactionArrowMoveTool(editor);
     this.#mode = mode;
@@ -125,6 +128,10 @@ class SelectTool implements Tool {
 
   mousedown(event: PointerEvent) {
     this.isMouseDown = true;
+    // A stereo label wins over the atom or bond drawn under it.
+    if (this.stereoLabelMoveTool.mousedown(this.toModel(event))) {
+      return;
+    }
     const rnd = this.editor.render;
     const ctab = rnd.ctab;
     const molecule = ctab.molecule;
@@ -237,6 +244,9 @@ class SelectTool implements Tool {
 
   mousemove(event: PointerEvent) {
     this.previousMouseMoveEvent = event;
+    if (this.stereoLabelMoveTool.isDragging()) {
+      return this.stereoLabelMoveTool.mousemove(this.toModel(event));
+    }
     const editor = this.editor;
     const rnd = editor.render;
     const restruct = editor.render.ctab;
@@ -382,7 +392,11 @@ class SelectTool implements Tool {
         this.editor,
         this.#lassoHelper,
       );
-      if (!isSelectionRunning) {
+      if (
+        !isSelectionRunning &&
+        // Hovering a stereo label highlights it instead of what is under it.
+        !this.stereoLabelMoveTool.mousemove(this.toModel(event))
+      ) {
         const maps = getMapsForClosestItem(
           this.#lassoHelper.fragment || event.altKey,
         );
@@ -437,6 +451,9 @@ class SelectTool implements Tool {
     }
     this.isMouseDown = false;
     this.isReadyForCopy = false;
+    if (this.stereoLabelMoveTool.mouseup()) {
+      return;
+    }
 
     const editor = this.editor;
     const selected = editor.selection();
@@ -675,6 +692,7 @@ class SelectTool implements Tool {
   }
 
   mouseleave() {
+    this.stereoLabelMoveTool.mouseLeaveClientArea();
     if (this.dragCtx?.stopTapping) this.dragCtx.stopTapping();
 
     if (this.dragCtx?.action) {
@@ -688,6 +706,29 @@ class SelectTool implements Tool {
     this.lastHoveredFragmentTarget = null;
 
     this.editor.hover(null);
+  }
+
+  /**
+   * Events stop reaching the tool once the pointer leaves the canvas, so a
+   * stereo label drag ends here and keeps what was dragged so far.
+   */
+  mouseLeaveClientArea() {
+    if (this.stereoLabelMoveTool.isDragging()) {
+      this.isMouseDown = false;
+    }
+    this.stereoLabelMoveTool.mouseLeaveClientArea();
+  }
+
+  /**
+   * Called on tool switch, undo and redo. Reverts an unfinished stereo label
+   * drag; it never commits one, because that would cut the redo stack.
+   */
+  cancel() {
+    this.stereoLabelMoveTool.cancel();
+  }
+
+  private toModel(event: PointerEvent) {
+    return CoordinateTransformation.pageToModel(event, this.editor.render);
   }
 
   private isDraggingStructureOnSaltOrSolvent(

@@ -325,6 +325,13 @@ export class AtomRenderer extends BaseRenderer {
     return isGenericAtom(this.atom.label);
   }
 
+  /**
+  True when the label is drawn in italic: every alias, and every generic label.
+  */
+  public get isItalicLabel(): boolean {
+    return Boolean(this.atom.properties.alias) || this.isGenericLabel;
+  }
+
   // A bondless D/T isotope still needs its implicit hydrogen suffix (DH, TH); only a
   // bare "H" label must merge the implicit hydrogen into its own count instead of
   // repeating the letter (H2, not HH).
@@ -499,7 +506,7 @@ export class AtomRenderer extends BaseRenderer {
       .attr(
         'style',
         `user-select: none; font-family: Arial; letter-spacing: 1.2px;${
-          this.isGenericLabel ? ' font-style: italic;' : ''
+          this.isItalicLabel ? ' font-style: italic;' : ''
         }`,
       )
       .attr('font-size', '13px')

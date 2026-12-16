@@ -583,7 +583,10 @@ test.describe('Ketcher bugs in 3.8.0', () => {
       page,
       getAbbreviationLocator(page, { name: 'SGNA' }).nth(1),
     );
-    await erase(page, getAtomLocator(page, { atomLabel: 'O', atomId: 4 }));
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
+    await getAtomLocator(page, { atomLabel: 'O', atomId: 4 }).click({
+      force: true,
+    });
     await EditAbbreviationDialog(page).removeAbbreviation();
     await getAtomLocator(page, { atomLabel: 'O', atomId: 52 }).click({
       force: true,

@@ -2891,26 +2891,9 @@ export class DrawingEntitiesManager {
           entity.initiallySelected,
           entity,
         );
-      } else if (entity instanceof SimpleObject) {
-        filteredDrawingEntitiesManager.addSimpleObjectModelChange(
-          entity.mode,
-          entity.pos,
-          entity.initiallySelected,
-          entity,
-        );
-      } else if (entity instanceof Image) {
-        filteredDrawingEntitiesManager.addImageModelChange(
-          entity.bitmap,
-          entity.pos,
-          entity.initiallySelected,
-          entity,
-        );
-      } else if (entity instanceof Text) {
-        filteredDrawingEntitiesManager.addTextModelChange(
-          entity.content,
-          entity.position,
-          entity.initiallySelected,
-          entity.pos,
+      } else {
+        DrawingEntitiesManager.addStaticObjectModelChange(
+          filteredDrawingEntitiesManager,
           entity,
         );
       }
@@ -2960,6 +2943,35 @@ export class DrawingEntitiesManager {
       targetDrawingEntitiesManager.hasDrawingEntities &&
       !(hasNoSelection && hasNoChainsButMultipleFragments)
     );
+  }
+
+  private static addStaticObjectModelChange(
+    targetDrawingEntitiesManager: DrawingEntitiesManager,
+    entity: DrawingEntity,
+  ) {
+    if (entity instanceof SimpleObject) {
+      targetDrawingEntitiesManager.addSimpleObjectModelChange(
+        entity.mode,
+        entity.pos,
+        entity.initiallySelected,
+        entity,
+      );
+    } else if (entity instanceof Image) {
+      targetDrawingEntitiesManager.addImageModelChange(
+        entity.bitmap,
+        entity.pos,
+        entity.initiallySelected,
+        entity,
+      );
+    } else if (entity instanceof Text) {
+      targetDrawingEntitiesManager.addTextModelChange(
+        entity.content,
+        entity.position,
+        entity.initiallySelected,
+        entity.pos,
+        entity,
+      );
+    }
   }
 
   public centerMacroStructure() {

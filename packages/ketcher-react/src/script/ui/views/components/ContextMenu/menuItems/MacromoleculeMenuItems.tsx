@@ -19,6 +19,7 @@ import {
 } from 'ketcher-core';
 import { useAppContext, useIsFunctionalityDisabled } from 'src/hooks';
 import type Editor from 'src/script/editor';
+import RnaPresetMenuItems from './RnaPresetMenuItems';
 
 const MacromoleculeMenuItems = (
   props: MenuItemsProps<MacromoleculeContextMenuProps>,
@@ -178,6 +179,7 @@ const MacromoleculeMenuItems = (
       {/* Group 2: Create Monomer (conditional) */}
       {createMonomerVisible && (
         <>
+          <RnaPresetMenuItems {...props} />
           <Item
             {...props}
             data-testid="Create Monomer-option"

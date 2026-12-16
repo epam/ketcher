@@ -51,6 +51,7 @@ import {
   calculateNucleoElementPreviewTop,
 } from 'ketcher-react';
 import { shouldSkipPreviewForElement } from 'components/preview/helpers';
+import { getRnaPresetKey } from 'helpers/getPreset';
 
 export const RnaPresetGroup = ({ presets, duplicatePreset, editPreset }) => {
   const activePreset = useAppSelector(selectActivePreset);
@@ -94,7 +95,11 @@ export const RnaPresetGroup = ({ presets, duplicatePreset, editPreset }) => {
     }
     dispatch(setActivePreset(preset));
     editor?.events.selectPreset.dispatch(preset);
-    if (preset.name === activePreset.name) return;
+    if (
+      activePreset &&
+      getRnaPresetKey(preset) === getRnaPresetKey(activePreset)
+    )
+      return;
     dispatch(setIsEditMode(false));
   };
 
@@ -193,10 +198,13 @@ export const RnaPresetGroup = ({ presets, duplicatePreset, editPreset }) => {
     <GroupContainerColumn data-testid="rna-preset-group">
       <ItemsContainer>
         {presets.map((preset: IRnaPreset, index: number): ReactElement => {
+          const presetKey = getRnaPresetKey(preset);
           return (
             <RnaPresetItem
-              isSelected={activePreset?.name === preset.name}
-              key={`${preset.name}${index}`}
+              isSelected={Boolean(
+                activePreset && getRnaPresetKey(activePreset) === presetKey,
+              )}
+              key={preset.id ? presetKey : `${presetKey}:${index}`}
               preset={preset}
               onClick={selectPreset(preset)}
               onContextMenu={handleContextMenu(preset)}

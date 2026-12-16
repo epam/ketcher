@@ -33,6 +33,8 @@ const createEditor = (modeName = 'flex-layout-mode') => {
     drawingEntitiesManager: manager,
     micromoleculesEditor: {
       struct: () => struct,
+      selection: vi.fn(),
+      render: { setMolecule: vi.fn() },
       clear: vi.fn(),
       clearHistory: vi.fn(),
     },

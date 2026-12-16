@@ -757,7 +757,9 @@ test.describe('Templates - Functional Group Tools3', () => {
     await page.keyboard.press('Escape');
     await expect(contextMenu.contextMenuBody).toBeHidden();
 
-    await leftToolbar.selectShapeTool(ShapeType.Ellipse);
+    const shapeTools = leftToolbar.shapeToolsButton;
+    await shapeTools.getByTestId(ShapeType.Ellipse).click();
+    await expect(shapeTools).toHaveAttribute('data-is-selected', 'true');
     await clickInTheMiddleOfTheCanvas(page, 'right');
     await takeContextMenuScreenshot();
 

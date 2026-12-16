@@ -966,17 +966,23 @@ export class Ketcher {
       parameters,
     );
 
-    editor.updateMonomersLibrary(
-      dataInKetFormat,
-      undefined,
-      parameters?.shouldPersist,
-    );
-    if (
-      SettingsManager.persistMonomerLibraryUpdates &&
-      parameters?.shouldPersist
-    ) {
-      const updateString = ensureString(dataInKetFormat);
-      SettingsManager.addMonomerLibraryUpdate(updateString);
+    const shouldPersist = parameters?.shouldPersist;
+    const updateLibrary = () => {
+      editor.updateMonomersLibrary(dataInKetFormat, undefined, shouldPersist);
+    };
+    if (shouldPersist && SettingsManager.persistMonomerLibraryUpdates) {
+      await SettingsManager.withMonomerLibraryLock(() => {
+        SettingsManager.assertMonomerLibraryJournalCurrent();
+        updateLibrary();
+        if (!SettingsManager.persistMonomerLibraryUpdates) return;
+
+        const updateString = ensureString(dataInKetFormat);
+        SettingsManager.addMonomerLibraryUpdate(updateString, () =>
+          editor.rememberPersistedRnaPresetGroups(updateString),
+        );
+      });
+    } else {
+      updateLibrary();
     }
     if (parameters?.needDispatchLibraryUpdateEvent) {
       this.libraryUpdateEvent.dispatch(dataInSdfFormat);

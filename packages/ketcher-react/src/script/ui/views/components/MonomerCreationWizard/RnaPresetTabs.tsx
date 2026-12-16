@@ -16,6 +16,7 @@ import {
   useCallback,
   useMemo,
   useRef,
+  useLayoutEffect,
 } from 'react';
 import type {
   RnaPresetWizardAction,
@@ -97,7 +98,7 @@ export const RnaPresetTabs = (props: IRnaPresetTabsProps) => {
   // selectedTab itself a reactive trigger for them (the tab-click handler
   // already applies its own effects directly - see handleChange below).
   const selectedTabRef = useRef(selectedTab);
-  useEffect(() => {
+  useLayoutEffect(() => {
     selectedTabRef.current = selectedTab;
   });
   const structureSelection = useSelector(selectionSelector);
@@ -142,6 +143,17 @@ export const RnaPresetTabs = (props: IRnaPresetTabsProps) => {
       'phosphate',
     ),
   };
+  monomerCreationState?.rnaComponentAttachmentPoints?.forEach((points, key) => {
+    componentAttachmentPoints[key] = points;
+  });
+  const presetAttachmentPointMaps: Array<
+    [
+      RnaPresetComponentKey | undefined,
+      Map<AttachmentPointName, [number, number]>,
+    ]
+  > = monomerCreationState?.rnaComponentAttachmentPoints
+    ? [...monomerCreationState.rnaComponentAttachmentPoints]
+    : [[undefined, presetAttachmentPoints]];
   const componentConnectionAttachmentPoints = {
     base: getConnectionAttachmentPointsForRnaPresetComponent(
       wizardState,
@@ -213,21 +225,46 @@ export const RnaPresetTabs = (props: IRnaPresetTabsProps) => {
   );
 
   // Keep all inter-component connection points visible while editing any tab.
-  const syncConnectionAttachmentPoints = useCallback(() => {
-    editor.setVisibleAssignedAttachmentPoints(undefined);
-    editor.setConnectionAttachmentPoints(
-      getConnectionAttachmentPointAtomIdsForRnaPreset(
-        wizardState,
-        struct,
-        phosphatePosition,
-      ),
-    );
-  }, [editor, struct, wizardState, phosphatePosition]);
+  const syncConnectionAttachmentPoints = useCallback(
+    (tab: number) => {
+      editor.setVisibleAssignedAttachmentPoints(undefined);
+      if (monomerCreationState?.rnaComponentAttachmentPoints) {
+        editor.setRnaComponentAttachmentPoints(
+          RNA_COMPONENT_KEYS[tab - 1],
+          new Map(
+            RNA_COMPONENT_KEYS.map((key) => [
+              key,
+              getConnectionAttachmentPointAtomIdsForRnaPreset(
+                wizardState,
+                struct,
+                phosphatePosition,
+                key,
+              ),
+            ]),
+          ),
+        );
+      }
+      editor.setConnectionAttachmentPoints(
+        getConnectionAttachmentPointAtomIdsForRnaPreset(
+          wizardState,
+          struct,
+          phosphatePosition,
+        ),
+      );
+    },
+    [
+      editor,
+      struct,
+      wizardState,
+      phosphatePosition,
+      monomerCreationState?.rnaComponentAttachmentPoints,
+    ],
+  );
 
   const handleChange = (_, newValue: number) => {
     setSelectedTab(newValue);
     applyHighlights(newValue);
-    syncConnectionAttachmentPoints();
+    syncConnectionAttachmentPoints(newValue);
 
     // Clearing the canvas selection when switching to a tab whose component
     // already has a structure is part of the tab-switch action itself, so it
@@ -308,15 +345,16 @@ export const RnaPresetTabs = (props: IRnaPresetTabsProps) => {
   // phosphate position change for reasons other than a tab switch (e.g. a
   // component structure or the phosphate position updating asynchronously).
   // Tab switching itself is handled directly in handleChange above.
-  useEffect(() => {
-    syncConnectionAttachmentPoints();
+  useLayoutEffect(() => {
+    syncConnectionAttachmentPoints(selectedTabRef.current);
   }, [syncConnectionAttachmentPoints]);
 
   useEffect(() => {
+    const highlightedStruct = editor.struct();
     return () => {
-      editor?.highlights.clear();
+      if (editor.struct() === highlightedStruct) editor.highlights.clear();
     };
-  }, [editor?.highlights]);
+  }, [editor]);
 
   useEffect(() => {
     const handleMarkAsComponent = (event: Event) => {
@@ -486,19 +524,22 @@ export const RnaPresetTabs = (props: IRnaPresetTabsProps) => {
                   <Icon name="about" />
                 </span>
               </div>
-              {presetAttachmentPoints.size > 0 && (
+              {presetAttachmentPointMaps.some(
+                ([, points]) => points.size > 0,
+              ) && (
                 <div className={monomerCreationWizardStyles.attachmentPoints}>
-                  {[...presetAttachmentPoints.entries()].map(
-                    ([name, atomPair]) => (
+                  {presetAttachmentPointMaps.flatMap(([componentKey, points]) =>
+                    [...points.entries()].map(([name, atomPair]) => (
                       <AttachmentPoint
                         name={name}
                         editor={editor}
+                        componentKey={componentKey}
                         onNameChange={handleAttachmentPointNameChange}
                         onLeavingAtomChange={handleLeavingAtomChange}
                         onRemove={handleAttachmentPointRemove}
                         key={`${name}-${atomPair[0]}-${atomPair[1]}`}
                       />
-                    ),
+                    )),
                   )}
                 </div>
               )}
@@ -526,6 +567,22 @@ export const RnaPresetTabs = (props: IRnaPresetTabsProps) => {
                   </button>
                 </div>
                 <MonomerCreationWizardFields
+                  componentKey={
+                    monomerCreationState?.rnaComponentAttachmentPoints
+                      ? rnaComponentKey
+                      : undefined
+                  }
+                  key={`${rnaComponentKey}-${wizardState[rnaComponentKey].values.naturalAnalogue}`}
+                  initialModificationTypes={
+                    wizardState[rnaComponentKey].modificationTypes
+                  }
+                  onChangeModificationTypes={(modificationTypes) => {
+                    wizardStateDispatch({
+                      type: 'SetModificationTypes',
+                      rnaComponentKey,
+                      modificationTypes,
+                    });
+                  }}
                   assignedAttachmentPoints={
                     componentAttachmentPoints[rnaComponentKey]
                   }

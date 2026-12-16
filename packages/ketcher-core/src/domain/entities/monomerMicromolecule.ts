@@ -19,6 +19,8 @@ import { assert } from 'utilities';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 
 export class MonomerMicromolecule extends SGroup {
+  public monomerAtomIdMap?: ReadonlyMap<number, number>;
+
   public static clone(
     monomerMicromolecule: MonomerMicromolecule,
     atomIdMap?: Map<number, number>,
@@ -38,6 +40,14 @@ export class MonomerMicromolecule extends SGroup {
       : monomerMicromolecule.atoms;
     monomerMicromoleculeClone.data.expanded = monomerMicromolecule.isExpanded();
     monomerMicromoleculeClone.data.name = monomerMicromolecule.data.name;
+    if (monomerMicromolecule.monomerAtomIdMap) {
+      monomerMicromoleculeClone.monomerAtomIdMap = new Map(
+        [...monomerMicromolecule.monomerAtomIdMap].flatMap(([sourceId, id]) => {
+          const mappedId = atomIdMap ? atomIdMap.get(id) : id;
+          return mappedId === undefined ? [] : [[sourceId, mappedId] as const];
+        }),
+      );
+    }
     if (shouldCloneAttachmentPoints && atomIdMap) {
       monomerMicromoleculeClone.addAttachmentPoints(
         monomerMicromolecule.cloneAttachmentPoints(atomIdMap),

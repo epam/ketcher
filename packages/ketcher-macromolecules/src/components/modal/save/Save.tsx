@@ -142,6 +142,7 @@ export const Save = ({
         !isHelmCompatible(
           [...editor.drawingEntitiesManager.monomers.values()],
           editor.monomersLibrary,
+          editor.monomersLibraryParsedJson,
         )
       ) {
         editor.events.error.dispatch(t('save.helmAliasExportNotice'));

@@ -1,4 +1,8 @@
-import type { AtomLabel, AttachmentPointName } from 'ketcher-core';
+import type {
+  AtomLabel,
+  AttachmentPointName,
+  RnaPresetComponentKey,
+} from 'ketcher-core';
 import styles from './AttachmentPoint.module.less';
 
 import { useAttachmentPointSelectsData } from '../../hooks/useAttachmentPointSelectsData';
@@ -11,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 type Props = {
   name: AttachmentPointName;
   editor: Editor;
+  componentKey?: RnaPresetComponentKey;
   onNameChange: (
     currentName: AttachmentPointName,
     newName: AttachmentPointName,
@@ -25,6 +30,7 @@ type Props = {
 const AttachmentPoint = ({
   name,
   editor,
+  componentKey,
   onNameChange,
   onLeavingAtomChange,
   onRemove,
@@ -39,6 +45,7 @@ const AttachmentPoint = ({
     }
 
     const mouseOverHandler = () => {
+      if (componentKey) editor.setRnaComponentAttachmentPoints(componentKey);
       editor.highlightAttachmentPoint(name);
     };
 
@@ -53,7 +60,7 @@ const AttachmentPoint = ({
       element.removeEventListener('mouseover', mouseOverHandler);
       element.removeEventListener('mouseleave', mouseLeaveHandler);
     };
-  }, [editor, name]);
+  }, [editor, name, componentKey]);
 
   const [highlight, setHighlight] = useState(false);
 
@@ -92,7 +99,7 @@ const AttachmentPoint = ({
     };
   }, [name]);
 
-  const selectsData = useAttachmentPointSelectsData(editor, name);
+  const selectsData = useAttachmentPointSelectsData(editor, name, componentKey);
 
   if (!selectsData) {
     return null;
@@ -100,15 +107,18 @@ const AttachmentPoint = ({
 
   const handleNameChange = (newName: AttachmentPointName) => {
     if (newName !== name) {
+      if (componentKey) editor.setRnaComponentAttachmentPoints(componentKey);
       onNameChange(name, newName);
     }
   };
 
   const handleLeavingAtomChange = (newLeavingAtomLabel: AtomLabel) => {
+    if (componentKey) editor.setRnaComponentAttachmentPoints(componentKey);
     onLeavingAtomChange(name, newLeavingAtomLabel);
   };
 
   const handleRemove = () => {
+    if (componentKey) editor.setRnaComponentAttachmentPoints(componentKey);
     onRemove(name);
   };
 

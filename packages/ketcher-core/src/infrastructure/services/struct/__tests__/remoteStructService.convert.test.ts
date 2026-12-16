@@ -4,6 +4,7 @@ import { RemoteStructService } from '../remoteStructService';
 const { fakeEditor } = vi.hoisted(() => ({
   fakeEditor: {
     ensureDefaultMonomersLibraryLoaded: vi.fn(async () => undefined),
+    prepareMonomersLibraryConversion: vi.fn(),
     monomersLibraryParsedJson: { monomer: true },
   },
 }));

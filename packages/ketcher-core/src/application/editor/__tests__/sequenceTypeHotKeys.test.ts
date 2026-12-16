@@ -13,10 +13,7 @@ const loadOnPlatform = async (
   platform: string,
   isMacOs: boolean,
 ): Promise<HotkeyModules> => {
-  Object.defineProperty(navigator, 'platform', {
-    value: platform,
-    configurable: true,
-  });
+  vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
 
   vi.resetModules();
   vi.doMock('react-device-detect', () => ({ isMacOs }));
@@ -44,22 +41,22 @@ const cases = [
 ] as const;
 
 describe('sequence-type hotkeys', () => {
-  const originalPlatform = navigator.platform;
-
-  afterEach(() => {
-    Object.defineProperty(navigator, 'platform', {
-      value: originalPlatform,
-      configurable: true,
-    });
+  afterAll(() => {
+    vi.restoreAllMocks();
+    vi.doUnmock('react-device-detect');
     vi.resetModules();
   });
 
   describe('on macOS', () => {
+    let modules: HotkeyModules;
+    beforeAll(async () => {
+      modules = await loadOnPlatform('MacIntel', true);
+    });
+
     it.each(cases)(
       '$action is triggered by Ctrl+Option+$letter',
-      async ({ action, code }) => {
-        const { hotkeysConfiguration, keyNorm, initHotKeys } =
-          await loadOnPlatform('MacIntel', true);
+      ({ action, code }) => {
+        const { hotkeysConfiguration, keyNorm, initHotKeys } = modules;
         const hotKeys = initHotKeys(hotkeysConfiguration);
 
         expect(
@@ -73,9 +70,8 @@ describe('sequence-type hotkeys', () => {
 
     it.each(cases)(
       '$action still accepts Cmd+Option+$letter',
-      async ({ action, code }) => {
-        const { hotkeysConfiguration, keyNorm, initHotKeys } =
-          await loadOnPlatform('MacIntel', true);
+      ({ action, code }) => {
+        const { hotkeysConfiguration, keyNorm, initHotKeys } = modules;
         const hotKeys = initHotKeys(hotkeysConfiguration);
 
         expect(
@@ -89,9 +85,8 @@ describe('sequence-type hotkeys', () => {
 
     it.each(cases)(
       '$action tooltip shows Ctrl+Option+$letter',
-      async ({ action, letter }) => {
-        const { hotkeysConfiguration, generateMenuShortcuts } =
-          await loadOnPlatform('MacIntel', true);
+      ({ action, letter }) => {
+        const { hotkeysConfiguration, generateMenuShortcuts } = modules;
 
         expect(generateMenuShortcuts(hotkeysConfiguration)[action]).toBe(
           `Ctrl+Option+${letter}`,
@@ -101,15 +96,20 @@ describe('sequence-type hotkeys', () => {
   });
 
   describe('on Windows and Linux', () => {
+    let modules: HotkeyModules;
+    beforeAll(async () => {
+      modules = await loadOnPlatform('Win32', false);
+    });
+
     it.each(cases)(
       '$action is triggered by Ctrl+Alt+$letter, as before',
-      async ({ action, code, letter }) => {
+      ({ action, code, letter }) => {
         const {
           hotkeysConfiguration,
           keyNorm,
           initHotKeys,
           generateMenuShortcuts,
-        } = await loadOnPlatform('Win32', false);
+        } = modules;
         const hotKeys = initHotKeys(hotkeysConfiguration);
 
         expect(

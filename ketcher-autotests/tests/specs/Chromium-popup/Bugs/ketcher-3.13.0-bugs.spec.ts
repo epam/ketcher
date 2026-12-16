@@ -200,6 +200,7 @@ test.describe('Bugs: ketcher-3.13.0 — Small molecules positioning rule', () =>
 
     // Step 5: Submit monomer creation
     await dialog.submit();
+    await dialog.waitForSavedMonomersOnCanvas(3);
 
     // Step 6: Collapse new monomer via context menu
     const sugarAtom = getAtomLocator(page, { atomId: 4 });
@@ -461,6 +462,7 @@ test.describe('Bugs: ketcher-3.13.0 — Small molecules positioning rule', () =>
 
     // Step 5: Submit wizard
     await dialog.submit();
+    await dialog.waitForSavedMonomersOnCanvas(3);
 
     // Visual verification: take a screenshot where bad valence (if present) is visible.
     await shiftCanvas(page, 150, 0);

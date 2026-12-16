@@ -7,6 +7,7 @@ import {
 import { takeEditorScreenshot } from '@utils/canvas';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import {
+  CreateMonomerDialog,
   createMonomer,
   deselectAtomAndBonds,
 } from '@tests/pages/molecules/canvas/CreateMonomerDialog';
@@ -99,6 +100,7 @@ for (const monomerToCreate of monomersToCreate35) {
       ...monomerToCreate,
     });
 
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await verifyFileExport(
       page,
       `CDX/Chromium-popup/Create-monomer/${monomerToCreate.description}-expected.cdx`,
@@ -184,6 +186,7 @@ for (const monomerToCreate of monomersToCreate45) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await CreateMonomerDialog(page).waitForSavedMonomersOnCanvas(1);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
     await verifyFileExport(
       page,

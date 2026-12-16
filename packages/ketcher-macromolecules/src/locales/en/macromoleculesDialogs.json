@@ -52,8 +52,10 @@
     "delete": "Delete",
     "modifyAminoAcids": "Modify amino acids",
     "rnaContextMenu": {
-      "duplicateAndEdit": "Duplicate and Edit...",
-      "edit": "Edit...",
+      "duplicateAndEdit": "Duplicate and Edit in RNA Builder...",
+      "edit": "Edit in RNA builder...",
+      "editInWizard": "Edit in Wizard...",
+      "duplicateAndEditInWizard": "Duplicate and Edit in Wizard...",
       "deletePreset": "Delete Preset"
     },
     "selectedMonomers": {

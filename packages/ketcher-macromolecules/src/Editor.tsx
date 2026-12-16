@@ -23,6 +23,7 @@ import {
   useState,
   RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { Global, ThemeProvider } from '@emotion/react';
 import { createTheme } from '@mui/material/styles';
 import { merge } from 'lodash';
@@ -288,8 +289,11 @@ function Editor({
       PointerEvent,
       NodeSelection[][],
     ]): void => {
-      setSelections(selections);
-      setContextMenuEvent(event);
+      // Commit menu inputs before react-contexify measures and registers its items.
+      flushSync(() => {
+        setSelections(selections);
+        setContextMenuEvent(event);
+      });
       updatePasteAvailability();
       globalThis.dispatchEvent(new Event('hidePreview'));
       dispatch(setContextMenuActive(true));
@@ -304,8 +308,10 @@ function Editor({
       PointerEvent,
       FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer,
     ]): void => {
-      setContextMenuEvent(event);
-      setSelectedMonomers([]);
+      flushSync(() => {
+        setContextMenuEvent(event);
+        setSelectedMonomers([]);
+      });
       showSelectedMonomersContextMenuRef.current({
         event,
         props: {
@@ -317,8 +323,10 @@ function Editor({
       PointerEvent,
       BaseMonomer[],
     ]): void => {
-      setSelectedMonomers(selectedMonomers);
-      setContextMenuEvent(event);
+      flushSync(() => {
+        setSelectedMonomers(selectedMonomers);
+        setContextMenuEvent(event);
+      });
       updatePasteAvailability();
       showSelectedMonomersContextMenuRef.current({
         event,

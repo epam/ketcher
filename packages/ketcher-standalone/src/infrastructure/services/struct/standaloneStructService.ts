@@ -408,21 +408,21 @@ class IndigoService implements StructService {
     data: ConvertData,
     options?: StructServiceOptions,
   ): Promise<ConvertResult> {
+    const editor = isMonomerLibraryNeeded(data)
+      ? provideEditorInstance(this.ketcherId ?? undefined)
+      : undefined;
+    // Without this, the worker gets no monomer library if macromolecules mode was never opened.
+    await editor?.ensureDefaultMonomersLibraryLoaded();
+    const conversion = editor?.prepareMonomersLibraryConversion(data);
     const {
       output_format: outputFormat,
       input_format: inputFormat,
       struct,
-    } = data;
+    } = conversion?.data ?? data;
     const format = convertMimeTypeToOutputFormat(outputFormat);
     const timeout = options?.['request-timeout'] as number | undefined;
 
-    const needsMonomerLibrary = isMonomerLibraryNeeded(data);
-    if (needsMonomerLibrary) {
-      // Without this, the worker gets no monomer library if macromolecules mode was never opened.
-      await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
-    }
-
-    return new Promise((resolve, reject) => {
+    const result = new Promise<ConvertResult>((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
         console.log('convert action', data);
         const msg: OutputMessage<string> = data;
@@ -447,9 +447,9 @@ class IndigoService implements StructService {
         timeout,
       );
 
-      const monomerLibrary = needsMonomerLibrary
-        ? JSON.stringify(provideEditorInstance()?.monomersLibraryParsedJson)
-        : undefined;
+      const monomerLibrary = JSON.stringify(
+        conversion?.library ?? editor?.monomersLibraryParsedJson,
+      );
       const commandOptions: CommandOptions = {
         ...this.getStandardServerOptions(options),
         'bond-length-unit': options?.['bond-length-unit'],
@@ -487,6 +487,7 @@ class IndigoService implements StructService {
 
       this.worker.postMessage(inputMessage);
     });
+    return conversion ? result.then(conversion.restore) : result;
   }
 
   layout(

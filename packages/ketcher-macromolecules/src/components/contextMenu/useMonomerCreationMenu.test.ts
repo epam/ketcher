@@ -16,6 +16,7 @@ describe('useMonomerCreationMenu', () => {
   const confirm = vi.fn();
   const clearHighlight = vi.fn();
   const editor = {
+    getSelectedRnaPreset: vi.fn(),
     drawingEntitiesManager: {},
     events: {
       openMonomerCreationWizard: { dispatch: openWizard },

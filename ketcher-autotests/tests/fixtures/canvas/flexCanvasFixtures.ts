@@ -31,7 +31,7 @@ export const test = mergeTests(utils, pageObjects).extend<
       await banner.waitForBecomeHidden();
     }
     await resetZoomLevelToDefault(page);
-    await clearLocalStorage(page);
+    await clearLocalStorage(page, LayoutMode.Flex);
     await resetClipboard(page);
   },
   initFlexCanvas: [

@@ -142,6 +142,7 @@ const createMockEditor = () => {
     update: vi.fn(),
     setVisibleAssignedAttachmentPoints: vi.fn(),
     setConnectionAttachmentPoints: vi.fn(),
+    setRnaComponentAttachmentPoints: vi.fn(),
   } as unknown as Editor & {
     highlights: {
       clear: Mock;

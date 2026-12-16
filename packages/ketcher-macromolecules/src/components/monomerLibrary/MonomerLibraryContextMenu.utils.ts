@@ -7,6 +7,7 @@ import {
 } from 'ketcher-core';
 import { type IRnaPreset } from 'components/monomerLibrary/RnaBuilder/types';
 import { getMonomerUniqueKey } from 'state/library';
+import { getRnaPresetKey } from 'helpers/getPreset';
 
 export const DELETE_CONFIRMATION = {
   onCanvas: {
@@ -79,11 +80,14 @@ export const deleteMonomerWithPresets = (
     }
 
     const customPreset = customPresets.find(
-      (preset) => preset.name === presetTemplate.name,
+      (preset) => getRnaPresetKey(preset) === getRnaPresetKey(presetTemplate),
     );
-    if (customPreset) {
-      deleteCustomPreset(customPreset);
-    }
+    deleteCustomPreset(
+      customPreset ?? {
+        id: presetTemplate.id,
+        name: presetTemplate.name,
+      },
+    );
   });
 
   editor.removeMonomerFromLibrary(monomer);

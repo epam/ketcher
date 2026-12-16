@@ -1,4 +1,4 @@
-import { SettingsManager } from 'utilities';
+import type { SettingsManager as SettingsManagerType } from 'utilities';
 import {
   getMonomerTemplateReferenceFromMonomerItem,
   setMonomerTemplatePrefix,
@@ -32,18 +32,23 @@ test's edits leaking into the next through that shared state.
 
 const importFreshCoreEditor = async () => {
   vi.resetModules();
-  const [{ CoreEditor }, { KetSerializer }, { monomerFactory }] =
-    await Promise.all([
-      import('../Editor'),
-      import('domain/serializers'),
-      import('application/editor/operations/monomer/monomerFactory'),
-    ]);
+  const [
+    { CoreEditor },
+    { KetSerializer },
+    { monomerFactory },
+    { SettingsManager },
+  ] = await Promise.all([
+    import('../Editor'),
+    import('domain/serializers'),
+    import('application/editor/operations/monomer/monomerFactory'),
+    import('utilities'),
+  ]);
   // Normally done in the constructor; required by `parseMonomersLibrary`.
   // Must be the same module instance graph as the freshly re-imported
   // `CoreEditor` above, since `vi.resetModules()` gives each import batch
   // its own `KetSerializer` class (static state does not carry over).
   KetSerializer.setMonomerFactory(monomerFactory);
-  return CoreEditor;
+  return { CoreEditor, SettingsManager };
 };
 
 /*
@@ -55,6 +60,7 @@ successful edit). This mirrors that pairing for a same-type/same-code edit.
 */
 const editMonomerLikeTheWizardDoes = (
   editor: CoreEditorType,
+  settings: typeof SettingsManagerType,
   ref: string,
   editedTemplate: unknown,
 ) => {
@@ -63,7 +69,7 @@ const editMonomerLikeTheWizardDoes = (
     [ref]: editedTemplate,
   });
   editor.updateMonomersLibrary(ket, ref, true);
-  SettingsManager.addMonomerLibraryUpdate(
+  settings.addMonomerLibraryUpdate(
     JSON.stringify({ data: ket, editedMonomerRef: ref }),
   );
 };
@@ -83,15 +89,18 @@ const createBareEditor = (
 };
 
 describe('Editor monomer library revert-to-default', () => {
-  beforeEach(() => {
+  let CoreEditor: typeof CoreEditorType;
+  let SettingsManager: typeof SettingsManagerType;
+  let editor: CoreEditorType;
+
+  beforeEach(async () => {
     localStorage.clear();
+    ({ CoreEditor, SettingsManager } = await importFreshCoreEditor());
+    editor = createBareEditor(CoreEditor);
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
-  it('marks a default monomer as edited once superseded via editedMonomerRef, and clears it on revert', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
+  it('marks a default monomer as edited once superseded via editedMonomerRef, and clears it on revert', () => {
     const originalMonomer = editor.monomersLibrary.find(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
     ) as MonomerItemType;
@@ -142,11 +151,7 @@ describe('Editor monomer library revert-to-default', () => {
     expect(revertedMonomer.props.id).toBe(originalMonomer.props.id);
   });
 
-  it('deletes the stored edit (no revert marker is written) so a fresh load never sees it again', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
+  it('removes a reverted edit from storage and the applied journal so a fresh load sees the default', async () => {
     const originalMonomer = editor.monomersLibrary.find(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
     ) as MonomerItemType;
@@ -156,7 +161,7 @@ describe('Editor monomer library revert-to-default', () => {
     ] as IKetMonomerTemplate;
     const originalFullName = originalTemplate.fullName;
 
-    editMonomerLikeTheWizardDoes(editor, ref, {
+    editMonomerLikeTheWizardDoes(editor, SettingsManager, ref, {
       ...originalTemplate,
       fullName: 'Edited name',
     });
@@ -165,6 +170,9 @@ describe('Editor monomer library revert-to-default', () => {
         (update) => JSON.parse(update)?.editedMonomerRef === ref,
       ),
     ).toBe(true);
+    expect(SettingsManager.appliedMonomerLibraryUpdates).toEqual(
+      SettingsManager.monomerLibraryUpdates,
+    );
 
     const editedMonomer = findByRef(
       editor.monomersLibrary,
@@ -182,6 +190,9 @@ describe('Editor monomer library revert-to-default', () => {
         );
       }),
     ).toBe(false);
+    expect(SettingsManager.appliedMonomerLibraryUpdates).toEqual(
+      SettingsManager.monomerLibraryUpdates,
+    );
 
     // A later editor instance in the same session replays what remains in
     // storage on top of a freshly parsed default library: with the edit
@@ -200,11 +211,32 @@ describe('Editor monomer library revert-to-default', () => {
     ).toBe(originalFullName);
   });
 
-  it('keeps other stored edits and creations when reverting one monomer', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
+  it('reverts the live monomer without removing the stored edit when persistence is disabled', () => {
+    const [originalMonomer] = editor.monomersLibrary.filter(
+      (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
+    );
+    const ref = getMonomerTemplateReferenceFromMonomerItem(originalMonomer);
+    const originalTemplate = editor.monomersLibraryParsedJson[
+      ref
+    ] as IKetMonomerTemplate;
+    editMonomerLikeTheWizardDoes(editor, SettingsManager, ref, {
+      ...originalTemplate,
+      fullName: 'Stored name',
+    });
+    const storedUpdates = SettingsManager.monomerLibraryUpdates;
+    SettingsManager.persistMonomerLibraryUpdates = false;
 
+    const editedMonomer = findByRef(
+      editor.monomersLibrary,
+      ref,
+    ) as MonomerItemType;
+    editor.revertMonomerToDefault(editedMonomer);
+
+    expect(editor.monomersLibraryParsedJson[ref]).toEqual(originalTemplate);
+    expect(SettingsManager.monomerLibraryUpdates).toEqual(storedUpdates);
+  });
+
+  it('keeps other edits and leaves a change from another tab unapplied when reverting a monomer', () => {
     const [firstMonomer, secondMonomer] = editor.monomersLibrary.filter(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
     );
@@ -219,14 +251,23 @@ describe('Editor monomer library revert-to-default', () => {
 
     // Edit both (persisting each the way the wizard's save path does),
     // then revert only the first.
-    editMonomerLikeTheWizardDoes(editor, firstRef, {
+    editMonomerLikeTheWizardDoes(editor, SettingsManager, firstRef, {
       ...firstTemplate,
       fullName: 'First (edited)',
     });
-    editMonomerLikeTheWizardDoes(editor, secondRef, {
+    editMonomerLikeTheWizardDoes(editor, SettingsManager, secondRef, {
       ...secondTemplate,
       fullName: 'Second (edited)',
     });
+    const appliedBeforeForeignEdit =
+      SettingsManager.appliedMonomerLibraryUpdates;
+    const foreignEdit = JSON.stringify({
+      removedMonomerRef: 'monomerTemplate-peer',
+    });
+    SettingsManager.monomerLibraryUpdates = [
+      ...SettingsManager.monomerLibraryUpdates,
+      foreignEdit,
+    ];
 
     const editedFirstMonomer = findByRef(
       editor.monomersLibrary,
@@ -234,6 +275,10 @@ describe('Editor monomer library revert-to-default', () => {
     ) as MonomerItemType;
     editor.revertMonomerToDefault(editedFirstMonomer);
 
+    expect(SettingsManager.monomerLibraryUpdates).toContain(foreignEdit);
+    expect(SettingsManager.appliedMonomerLibraryUpdates).toEqual(
+      appliedBeforeForeignEdit,
+    );
     expect(editor.isEditedDefaultMonomer(editedFirstMonomer)).toBe(false);
     expect(
       (editor.monomersLibraryParsedJson[firstRef] as IKetMonomerTemplate)
@@ -252,11 +297,7 @@ describe('Editor monomer library revert-to-default', () => {
     ).toBe('Second (edited)');
   });
 
-  it('does not mark a user-made monomer (no default counterpart) as edited when re-edited', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
+  it('does not mark a user-made monomer (no default counterpart) as edited when re-edited', () => {
     // `getMonomerTemplateReferenceFromMonomerItem` (and thus the ref that
     // `updateMonomersLibrary` actually upserts under) is derived from the
     // parsed item's `props.id`, not from whatever key wraps it in the

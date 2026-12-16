@@ -1,5 +1,6 @@
 import {
   Entities,
+  isAmbiguousMonomerLibraryItem,
   LabeledNodesWithPositionInSequence,
   MonomerOrAmbiguousType,
 } from 'ketcher-core';
@@ -85,9 +86,18 @@ export const applyMonomerToSequenceSelection = (
       return node;
     }
 
+    const selectedMonomerItem = isAmbiguousMonomerLibraryItem(groupItem)
+      ? undefined
+      : groupItem;
     return {
       ...node,
       [field]: groupItem.label,
       rnaBaseMonomerItem: isBaseGroup ? groupItem : node.rnaBaseMonomerItem,
+      sugarMonomerItem:
+        field === 'sugarLabel' ? selectedMonomerItem : node.sugarMonomerItem,
+      phosphateMonomerItem:
+        field === 'phosphateLabel'
+          ? selectedMonomerItem
+          : node.phosphateMonomerItem,
     };
   });

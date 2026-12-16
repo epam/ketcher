@@ -100,13 +100,16 @@ vi.mock('./script/ui/views/components', () => ({
 }));
 
 const initialize = async () => {
-  render(<Editor {...({} as ComponentProps<typeof Editor>)} />);
+  const { unmount } = render(
+    <Editor {...({} as ComponentProps<typeof Editor>)} />,
+  );
   fireEvent.click(screen.getByText('Init micro'));
   fireEvent.click(await screen.findByTestId('init-macro'));
   await act(async () =>
     mockMacroEditor.events.switchToMacromoleculesMode.dispatch(),
   );
   vi.clearAllMocks();
+  return unmount;
 };
 
 describe('Editor monomer wizard mode bridge', () => {
@@ -247,6 +250,33 @@ describe('Editor monomer wizard mode bridge', () => {
     expect(displayWhenRestored).toEqual(['']);
     expect(macroWrapperDisplay()).toBe('');
   });
+
+  it.each(['before', 'after'])(
+    'rejects the preset save when the editor unmounts %s scheduling canvas restoration',
+    async (when) => {
+      const unmount = await initialize();
+      act(() =>
+        mockMacroEditor.events.openMonomerCreationWizard.dispatch({
+          mode: 'create',
+        }),
+      );
+      const finish =
+        mockMicroEditor.openMonomerCreationWizardFromMacro.mock.calls[0][1];
+      const publish = vi.fn();
+      let completion: Promise<void> | undefined;
+      act(() => {
+        if (when === 'before') unmount();
+        completion = finish(true, publish);
+        if (when === 'after') unmount();
+      });
+
+      await expect(completion).rejects.toThrow(
+        'The RNA preset editor is no longer available.',
+      );
+      expect(mockMacroEditor.finishMonomerWizardSession).not.toHaveBeenCalled();
+      expect(publish).not.toHaveBeenCalled();
+    },
+  );
 
   it('restores macro mode after an opening error without converting the original canvas', async () => {
     await initialize();

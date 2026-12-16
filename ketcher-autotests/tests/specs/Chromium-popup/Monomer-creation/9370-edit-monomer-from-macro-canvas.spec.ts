@@ -31,10 +31,7 @@ import {
   getMonomerLocator,
   getSymbolLocator,
 } from '@utils/macromolecules/monomer';
-import {
-  openFileAndAddToCanvasAsNewProjectMacro,
-  takeEditorScreenshot,
-} from '@utils';
+import { openFileAndAddToCanvasAsNewProjectMacro } from '@utils';
 
 /** Drags two alanines from the library; the last drop leaves it selected. */
 async function dragTwoAs(page: Page): Promise<void> {
@@ -199,8 +196,7 @@ test.describe('#9370 Editing monomers from the flex canvas', () => {
      * Scenario:
      * 1. Drag alanine, cysteine, alanine onto the flex canvas (the last drop is selected)
      * 2. Right-click the selected alanine and hover "Edit All"
-     * 3. Compare the canvas screenshot with the reference (both alanines highlighted,
-     *    the cysteine not)
+     * 3. Verify that both alanines render a hover highlight and that cysteine has none
      *
      * Version 3.21.0
      */
@@ -209,13 +205,15 @@ test.describe('#9370 Editing monomers from the flex canvas', () => {
     await library.dragMonomerOnCanvas(Peptide.A, { x: 100, y: 150 });
     await library.dragMonomerOnCanvas(Peptide.C, { x: 300, y: 150 });
     await library.dragMonomerOnCanvas(Peptide.A, { x: 200, y: 400 });
-    const monomerA = getMonomerLocator(page, Peptide.A).last();
+    const alanines = getMonomerLocator(page, Peptide.A);
+    const cysteine = getMonomerLocator(page, Peptide.C);
+    const peptideHover = page.locator('use[href="#peptide-hover"]');
 
-    await ContextMenu(page, monomerA).hover(MacroMonomerOption.EditAllMonomers);
-    await takeEditorScreenshot(page, {
-      hideMonomerPreview: true,
-      hideMacromoleculeEditorScrollBars: true,
-    });
+    await ContextMenu(page, alanines.last()).hover(
+      MacroMonomerOption.EditAllMonomers,
+    );
+    await expect(alanines.filter({ has: peptideHover })).toHaveCount(2);
+    await expect(cysteine.filter({ hasNot: peptideHover })).toHaveCount(1);
   });
 
   test('2.4b: Clicking "Edit All" opens a confirmation dialog before the wizard', async () => {

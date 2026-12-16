@@ -206,6 +206,7 @@ describe('SequenceItemContextMenu', () => {
     setSyncEditMode(false);
 
     const mockEditor = {
+      getSelectedRnaPreset: vi.fn(),
       events: {
         layoutModeChange: { add: vi.fn(), remove: vi.fn() },
         turnOnSequenceEditInRNABuilderMode: { dispatch: vi.fn() },

@@ -455,13 +455,14 @@ export class SequenceMode extends BaseMode {
     labeledNucleoelement: LabeledNodesWithPositionInSequence,
     nodeIndexOverall: number,
   ) {
-    // Create monomerItem(s) based on label
+    // Legacy payloads without exact component items still resolve by label.
     const sugarMonomerItem = labeledNucleoelement.sugarLabel
-      ? getRnaPartLibraryItem(
+      ? (labeledNucleoelement.sugarMonomerItem ??
+        getRnaPartLibraryItem(
           editor,
           labeledNucleoelement.sugarLabel,
           KetMonomerClass.Sugar,
-        )
+        ))
       : undefined;
     const baseMonomerItem = labeledNucleoelement.baseLabel
       ? (labeledNucleoelement.rnaBaseMonomerItem ??
@@ -472,11 +473,12 @@ export class SequenceMode extends BaseMode {
         ))
       : undefined;
     const phosphateMonomerItem = labeledNucleoelement.phosphateLabel
-      ? getRnaPartLibraryItem(
+      ? (labeledNucleoelement.phosphateMonomerItem ??
+        getRnaPartLibraryItem(
           editor,
           labeledNucleoelement.phosphateLabel,
           KetMonomerClass.Phosphate,
-        )
+        ))
       : undefined;
     const nodeToModify = getNodeForStrand(
       SequenceRenderer.getNodeByPointer(nodeIndexOverall),

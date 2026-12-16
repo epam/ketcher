@@ -1,9 +1,11 @@
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
+import { Bond } from 'domain/entities/bond';
 import { HydrogenBond } from 'domain/entities/HydrogenBond';
 import type { Peptide } from 'domain/entities/Peptide';
 import type { RNABase } from 'domain/entities/RNABase';
 import type { Sugar } from 'domain/entities/Sugar';
 import type { Atom } from 'domain/entities/CoreAtom';
+import type { Struct } from 'domain/entities/struct';
 import {
   type MonomerItemType,
   type MonomerOrAmbiguousType,
@@ -13,8 +15,11 @@ import {
 import { PolymerBond } from 'domain/entities/PolymerBond';
 import type { IVariantMonomer } from 'domain/entities/types';
 import {
+  type IKetAttachmentPoint,
+  type IKetMacromoleculesContent,
   type KetMonomerTemplateAtom,
   KetMonomerClass,
+  KetTemplateType,
 } from 'application/formatters/types/ket';
 import { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
 import type { IRnaPreset } from 'application/editor/tools/Tool';
@@ -110,6 +115,29 @@ const isMonomerClassCompatible = (
     }
   }
 };
+
+export function getTerminalRGroupBond(
+  struct: Struct,
+  point: IKetAttachmentPoint,
+): Bond | undefined {
+  if (
+    point.leavingGroup.atoms.length ||
+    struct.atoms.get(point.attachmentAtom)?.label !== 'R#'
+  )
+    return undefined;
+  const bonds = [...struct.bonds.values()].filter(
+    (bond) =>
+      bond.begin === point.attachmentAtom || bond.end === point.attachmentAtom,
+  );
+  const bond = bonds[0];
+  return bonds.length === 1 &&
+    bond.type === Bond.PATTERN.TYPE.SINGLE &&
+    bond.begin !== bond.end &&
+    struct.atoms.has(bond.begin) &&
+    struct.atoms.has(bond.end)
+    ? bond
+    : undefined;
+}
 
 export function getMonomerUniqueKey(monomer: MonomerItemType) {
   return `${monomer.props.MonomerName}___${monomer.props.Name}`;
@@ -686,16 +714,27 @@ export const getAminoAcidsToModify = (
 export const isHelmCompatible = (
   monomers: BaseMonomer[],
   monomersLibrary: MonomerItemType[],
+  monomersLibraryParsedJson?: IKetMacromoleculesContent | null,
 ) => {
-  return monomers
-    .map((monomer) =>
-      monomersLibrary.find((libraryMonomer) =>
-        isAmbiguousMonomerLibraryItem(libraryMonomer)
-          ? libraryMonomer.id === monomer.monomerItem.props.id
-          : libraryMonomer.props?.id === monomer.monomerItem.props.id,
-      ),
-    )
-    .every((monomer) => Boolean(monomer?.props.aliasHELM));
+  return monomers.every((monomer) => {
+    const libraryMonomer = monomersLibrary.find((libraryMonomer) =>
+      isAmbiguousMonomerLibraryItem(libraryMonomer)
+        ? libraryMonomer.id === monomer.monomerItem.props.id
+        : libraryMonomer.props?.id === monomer.monomerItem.props.id,
+    );
+    if (libraryMonomer) return Boolean(libraryMonomer.props.aliasHELM);
+    if (!monomer.monomerItem.props.id) return false;
+
+    const template =
+      monomersLibraryParsedJson?.[
+        `monomerTemplate-${monomer.monomerItem.props.id}`
+      ];
+    return Boolean(
+      template?.type === KetTemplateType.MONOMER_TEMPLATE &&
+      'atoms' in template &&
+      template.aliasHELM,
+    );
+  });
 };
 
 export const normalizeMonomerAtomsPositions = (

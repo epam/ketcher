@@ -115,7 +115,7 @@ test.describe('Ketcher bugs in 3.4.0', () => {
      * Scenario:
      * 1. Go to Macro - Sequence mode (clean canvas)
      * 2. Load from HELM
-     * 3. Select all canvas and call context menu
+     * 3. Hover a sequence symbol, then open its context menu
      */
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
@@ -123,11 +123,13 @@ test.describe('Ketcher bugs in 3.4.0', () => {
       'RNA1{R(A)P.R(C)P.R(G)P.R(T)P}$$$$V2.0',
     );
     const anySymbol = getSymbolLocator(page, {}).first();
-    await ContextMenu(page, anySymbol).open();
-    await takeEditorScreenshot(page, {
-      hideMonomerPreview: true,
-      hideMacromoleculeEditorScrollBars: true,
-    });
+    const tooltip = MonomerPreviewTooltip(page);
+    const contextMenu = ContextMenu(page, anySymbol);
+    await anySymbol.hover();
+    await expect(tooltip.window).toBeVisible();
+    await contextMenu.open();
+    await expect(contextMenu.contextMenuBody).toBeVisible();
+    await expect(tooltip.window).toBeHidden();
   });
 
   test('Case 2: Create Antisense RNA Strand and Create Antisense DNA Strand are not missed from context menu if they should be disabled ', async () => {

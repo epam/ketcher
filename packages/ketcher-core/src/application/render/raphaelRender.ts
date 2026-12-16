@@ -33,6 +33,8 @@ import { notifyRenderComplete } from './notifyRenderComplete';
 import type { AttachmentPointName, MonomerItemType } from 'domain/types';
 import type { KetMonomerClass } from 'application/formatters/types/ket';
 import type { RnaPresetComponentKey } from 'application/editor/shared/customEvents';
+import type { RnaPresetCreationWizardRequest } from 'application/editor/editor.types';
+import type { AtomLabel } from 'domain/constants';
 
 export type EditAllInstancesPresetRequirements = {
   type: KetMonomerClass;
@@ -68,6 +70,11 @@ export type RnaComponentAtoms = Map<
   { atoms: number[]; bonds: number[] }
 >;
 
+export type RnaComponentAttachmentPoints = Map<
+  RnaPresetComponentKey,
+  Map<AttachmentPointName, [number, number]>
+>;
+
 export type MonomerCreationState = {
   // R-label mapping to [attachment atom id, leaving atom id]
   assignedAttachmentPoints: Map<AttachmentPointName, [number, number]>;
@@ -84,10 +91,26 @@ export type MonomerCreationState = {
   hasDefaultAttachmentPoints?: boolean;
   // RNA preset component atoms and bonds
   rnaComponentAtoms?: RnaComponentAtoms;
+  rnaComponentAttachmentPoints?: RnaComponentAttachmentPoints;
+  rnaComponentSourceAtomIds?: Map<
+    RnaPresetComponentKey,
+    ReadonlyMap<number, number>
+  >;
+  rnaComponentConnectionAttachmentPoints?: RnaComponentAttachmentPoints;
+  rnaComponentProblematicAttachmentPoints?: Map<
+    RnaPresetComponentKey,
+    Set<AttachmentPointName>
+  >;
+  rnaConnectionLeavingAtoms?: Map<string, AtomLabel>;
   isRnaPresetMode?: boolean;
   // Connection APs: inter-component links (readonly). Maps AP name to [component atom id, other-component atom id]
   connectionAttachmentPoints?: Map<AttachmentPointName, [number, number]>;
+  visibleConnectionAttachmentPoints?: Map<
+    AttachmentPointName,
+    [number, number]
+  >;
   editInstanceInitialValues?: MonomerCreationInitialValues;
+  presetInitialValues?: RnaPresetCreationWizardRequest;
   attachmentAtomIdsWithExternalBonds?: Map<
     AttachmentPointName,
     [number, number]

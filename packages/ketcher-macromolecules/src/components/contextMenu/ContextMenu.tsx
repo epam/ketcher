@@ -1,4 +1,4 @@
-import { ReactElement, useEffect } from 'react';
+import { ReactElement, useEffect, useRef } from 'react';
 import {
   contextMenu,
   Item,
@@ -14,8 +14,8 @@ import {
 } from 'ketcher-core';
 import { StyledMenu } from 'components/contextMenu/styles';
 import { CONTEXT_MENU_ID } from 'components/contextMenu/types';
-import { useAppDispatch, useAppSelector } from 'hooks';
-import { isContextMenuActivated, setContextMenuActive } from 'state/common';
+import { useAppDispatch } from 'hooks';
+import { setContextMenuActive } from 'state/common';
 
 export interface MenuItem {
   name: string;
@@ -141,7 +141,8 @@ export const ContextMenu = ({
   onVisibilityChange,
 }: MenuProps) => {
   const dispatch = useAppDispatch();
-  const isContextMenuActive = useAppSelector(isContextMenuActivated);
+  const isContextMenuActive = useRef(false);
+
   const handleMenuItemClick = (params: ItemParams) => {
     contextMenu.hideAll();
     dispatch(setContextMenuActive(false));
@@ -194,7 +195,24 @@ export const ContextMenu = ({
 
   useEffect(() => {
     const handleEscapeKeyDown = (event: KeyboardEvent) => {
-      if (!isContextMenuActive || event.key !== 'Escape') {
+      if (!isContextMenuActive.current) {
+        return;
+      }
+      if (
+        [
+          'ArrowUp',
+          'ArrowDown',
+          'ArrowLeft',
+          'ArrowRight',
+          'Enter',
+          ' ',
+        ].includes(event.key)
+      ) {
+        // Reserve navigation without stopping its path to react-contexify.
+        event.preventDefault();
+        return;
+      }
+      if (event.key !== 'Escape') {
         return;
       }
 
@@ -209,10 +227,16 @@ export const ContextMenu = ({
     return () => {
       document.removeEventListener('keydown', handleEscapeKeyDown, true);
     };
-  }, [dispatch, isContextMenuActive]);
+  }, [dispatch]);
 
   return (
-    <StyledMenu id={id} onVisibilityChange={onVisibilityChange}>
+    <StyledMenu
+      id={id}
+      onVisibilityChange={(isVisible) => {
+        isContextMenuActive.current = isVisible;
+        onVisibilityChange?.(isVisible);
+      }}
+    >
       {assembleMenuItems(menuItems, handleMenuItemClick) as never}
     </StyledMenu>
   );

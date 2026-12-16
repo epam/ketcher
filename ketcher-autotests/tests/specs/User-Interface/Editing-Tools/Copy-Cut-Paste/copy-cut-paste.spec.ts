@@ -149,9 +149,22 @@ test.describe('Copy/Cut/Paste Actions', () => {
     await pasteFromClipboardToCanvasByKeyboard(page);
     await clickOnCanvas(page, 500, 200, { from: 'pageTopLeft' });
     await RightToolbar(page).clickAtom(Atom.Nitrogen);
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 67 }).click({
+    await expect(getAtomLocator(page, {})).toHaveCount(18);
+
+    // The reference image edits the 14th atom from the left in the pasted chain.
+    const atomId = await page.evaluate(() => {
+      const { atoms } = globalThis.window.ketcher.editor.struct();
+      const atomsFromLeft = Array.from(atoms).sort(
+        ([, left], [, right]) => left.pp.x - right.pp.x,
+      );
+      return atomsFromLeft[13][0];
+    });
+    await getAtomLocator(page, { atomLabel: 'C', atomId }).click({
       force: true,
     });
+    await expect(
+      getAtomLocator(page, { atomLabel: 'N', atomId }),
+    ).toBeVisible();
     await takeEditorScreenshot(page);
   });
 

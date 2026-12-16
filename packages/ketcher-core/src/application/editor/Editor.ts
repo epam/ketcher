@@ -3,6 +3,7 @@ import {
   type CreateBondViaModalPayload,
   type Editor,
   EditorType,
+  type RnaPresetComposition,
   type SelectLayoutModePayload,
 } from 'application/editor/editor.types';
 import {
@@ -24,6 +25,7 @@ import { toolsMap } from 'application/editor/tools';
 import { PolymerBond as PolymerBondTool } from 'application/editor/tools/Bond';
 import {
   type BaseTool,
+  type IRnaLabeledPreset,
   type IRnaPreset,
   type Tool,
   type ToolConstructorInterface,
@@ -52,6 +54,8 @@ import {
   type MonomerToAtomBond,
   type SubChainNode,
   ChainsCollection,
+  Bond,
+  MonomerMicromolecule,
   Phosphate,
   Struct,
   Sugar,
@@ -106,7 +110,10 @@ import ZoomTool from './tools/Zoom';
 import { ViewModel } from 'application/render/view-model/ViewModel';
 import { HandTool } from 'application/editor/tools/Hand';
 import { HydrogenBond } from 'domain/entities/HydrogenBond';
-import type { ToolName } from 'application/editor/tools/types';
+import {
+  type ToolName,
+  MACROMOLECULES_BOND_TYPES,
+} from 'application/editor/tools/types';
 import { BaseMonomerRenderer } from 'application/render';
 import {
   getEmptyMonomersLibraryJson,
@@ -135,9 +142,11 @@ import { provideEditorSettings } from 'application/editor/editorSettings';
 import { debounce, isEqual } from 'lodash';
 import type { D3SvgElementSelection } from 'application/render/types';
 import type { EditorTheme } from 'domain/types/theme';
+import type { ConvertData } from 'domain/services';
 import { SelectBase } from 'application/editor/tools/select/SelectBase';
 import {
   getKetRef,
+  setMonomerGroupTemplatePrefix,
   getMonomerTemplateReferenceFromMonomerItem,
   setMonomerTemplatePrefix,
   KetSerializer,
@@ -148,6 +157,21 @@ import {
   LibraryItemDragDropHandler,
   type IAutochainMonomerAddResult,
 } from 'application/editor/libraryItemDragDrop';
+import {
+  prepareWizardPresetBuilderEdit,
+  prepareRnaPresetLibraryUpdates,
+  prepareRnaPresetLibraryConversion,
+  readWizardPresetBuilderComponent,
+  type RnaPresetLibraryUpdate,
+  type RnaPresetLibraryMetadata,
+  type RnaPresetLibraryUpdateContext,
+} from './rnaPresetLibrary';
+import {
+  recognizeMacroRnaPreset,
+  recognizeMicroRnaPreset,
+  findMacroRnaPresetTargets,
+  findMicroRnaPresetTargets,
+} from './rnaPresetRecognition';
 
 const SCROLL_SMOOTHNESS_IM_MS = 300;
 
@@ -250,6 +274,40 @@ let persistentMonomersLibraryParsedJson: IKetMacromoleculesContent | null =
 // via ketcher.updateMonomersLibrary or ketcher.replaceMonomersLibrary — are
 // never added here. See Editor.isUserMadeMonomer.
 let persistentUserCreatedMonomerRefs: Set<string> = new Set();
+const rnaPresetLibraryMetadata = new WeakMap<
+  IKetMacromoleculesContent,
+  RnaPresetLibraryMetadata
+>();
+
+// The RNA groups restored from the journal or confirmed by a successful write.
+const persistedRnaPresetGroups = new Map<
+  string,
+  {
+    group: IKetMonomerGroupTemplate;
+    lineage: string;
+  }
+>();
+const persistedRnaPresetAliasOwners = new Map<
+  string,
+  ReadonlyMap<string, string>
+>();
+
+function rememberPersistedRnaPreset(
+  library: IKetMacromoleculesContent,
+  metadata: RnaPresetLibraryMetadata | undefined,
+  ref: string,
+) {
+  const group = library[ref];
+  if (
+    group?.type === KetTemplateType.MONOMER_GROUP_TEMPLATE &&
+    group.class === KetMonomerGroupTemplateClass.RNA
+  ) {
+    const lineage = metadata?.lineages.get(ref) ?? ref;
+    persistedRnaPresetGroups.set(ref, { group, lineage });
+    const owners = metadata?.aliasOwners?.get(lineage);
+    if (owners) persistedRnaPresetAliasOwners.set(lineage, owners);
+  }
+}
 
 // A pristine copy of the bundled default library, captured the first time
 // it is parsed from `monomers.ket` and before any stored/session edit is
@@ -261,6 +319,48 @@ let persistentUserCreatedMonomerRefs: Set<string> = new Set();
 let defaultMonomersLibrarySnapshot: MonomerItemType[] = [];
 let defaultMonomersLibraryParsedJsonSnapshot: IKetMacromoleculesContent | null =
   null;
+
+const isRnaPresetComponent = (
+  template: IKetMacromoleculesContent[string] | undefined,
+) =>
+  template?.type === KetTemplateType.MONOMER_TEMPLATE ||
+  template?.type === KetTemplateType.AMBIGUOUS_MONOMER_TEMPLATE;
+
+const hasPersistedRnaPresetComponents = (
+  componentRefs: readonly string[],
+  updates: readonly string[],
+) => {
+  const persistedRefs = new Set<string>();
+  const addComponents = (data: string | IKetMacromoleculesContent | null) => {
+    const library: IKetMacromoleculesContent | null =
+      typeof data === 'string' ? JSON.parse(data) : data;
+    library?.root?.templates?.forEach(({ $ref }) => {
+      if (isRnaPresetComponent(library[$ref])) persistedRefs.add($ref);
+    });
+  };
+
+  addComponents(defaultMonomersLibraryParsedJsonSnapshot);
+  for (const entry of updates) {
+    const update = JSON.parse(entry);
+    if (update.removedMonomerRef) {
+      persistedRefs.delete(update.removedMonomerRef);
+    } else if (update.presetUpdates) {
+      for (const { data } of update.presetUpdates) addComponents(data);
+    } else if (update.replacement) {
+      persistedRefs.clear();
+      addComponents(update.data);
+    } else if (
+      !update.editedMonomerRef ||
+      update.presetContext ||
+      update.editedMonomerRef.startsWith(setMonomerGroupTemplatePrefix(''))
+    ) {
+      // Ordinary edits keep the original monomer ref. Legacy preset contexts
+      // and raw imports can introduce new component refs.
+      addComponents(update.data || update);
+    }
+  }
+  return componentRefs.every((ref) => persistedRefs.has(ref));
+};
 
 const findDefaultMonomerTemplateByRef = (
   ref: string,
@@ -368,7 +468,7 @@ export class CoreEditor {
     const ketcher = ketcherProvider.getKetcher(ketcherId);
 
     this._type = EditorType.Micromolecules;
-    this.ketcherId = ketcherId;
+    this.ketcherId = ketcher?.id;
     this.theme = theme;
     this.canvas = canvas;
     this.ketcherRootElement = this.canvas?.closest<HTMLDivElement>(
@@ -635,6 +735,35 @@ export class CoreEditor {
           // `removePresetFromLibrary`) since both are persisted the same way.
           this.removePresetFromLibrary(ref, false);
         }
+      } else if (parsedUpdate.presetUpdates) {
+        try {
+          this.applyRnaPresetLibraryUpdates(
+            parsedUpdate.presetUpdates,
+            'journal',
+          );
+        } catch (error) {
+          console.warn('Unable to restore a saved RNA preset', error);
+        }
+      } else if (
+        parsedUpdate.editedMonomerRef?.startsWith(
+          setMonomerGroupTemplatePrefix(''),
+        )
+      ) {
+        const ref = parsedUpdate.editedMonomerRef;
+        try {
+          const library: IKetMacromoleculesContent = JSON.parse(
+            parsedUpdate.data,
+          );
+          const group = library[ref];
+          if (group?.type === KetTemplateType.MONOMER_GROUP_TEMPLATE) {
+            this.replaceWizardRnaPreset(ref, group, {
+              phase: 'journal',
+              component: readWizardPresetBuilderComponent(library, ref),
+            });
+          }
+        } catch (error) {
+          console.warn('Unable to restore an edited RNA preset', error);
+        }
       } else if (parsedUpdate.replacement) {
         this.clearMonomersLibrary();
         this.updateMonomersLibrary(parsedUpdate.data, undefined, true);
@@ -645,21 +774,37 @@ export class CoreEditor {
           parsedUpdate.data || update,
           parsedUpdate.editedMonomerRef,
           true,
+          parsedUpdate.presetContext,
         );
       }
     });
+    const library = this._monomersLibraryParsedJson;
+    const metadata = rnaPresetLibraryMetadata.get(library);
+    persistedRnaPresetGroups.clear();
+    persistedRnaPresetAliasOwners.clear();
+    library.root.templates.forEach(({ $ref }) => {
+      rememberPersistedRnaPreset(library, metadata, $ref);
+    });
+    SettingsManager.appliedMonomerLibraryUpdates = storedMonomerLibraryUpdates;
   }
 
   /**
   Upserts the provided monomer definitions into the in-memory library.
   Invalid items are reported via `KetcherLogger` and skipped; valid items
   from the same payload are still committed.
+  A preset context appends one validated, immutable preset version. Its
+  component definitions remain outside the standalone monomer index.
   */
   public updateMonomersLibrary(
     monomersDataRaw: string | JSON,
     editedMonomerRef?: string,
     isUserCreated?: boolean,
-  ) {
+    presetContext?: RnaPresetLibraryUpdateContext,
+  ): void {
+    if (presetContext) {
+      this.updateRnaPresetLibrary([{ data: monomersDataRaw, presetContext }]);
+      return;
+    }
     // The library starts empty before defaults are loaded, so synchronous
     // consumers can update it immediately.
     const monomersLibraryParsedJson = this._monomersLibraryParsedJson;
@@ -668,6 +813,9 @@ export class CoreEditor {
       monomersLibraryParsedJson: newMonomersLibraryChunkParsedJson,
       monomersLibrary: newMonomersLibraryChunk,
     } = parseMonomersLibrary(monomersDataRaw);
+    const presetMetadata = rnaPresetLibraryMetadata.get(
+      monomersLibraryParsedJson,
+    );
     const isEditedMonomer = (monomer: MonomerItemType) =>
       !isAmbiguousMonomerLibraryItem(monomer) &&
       getMonomerTemplateReferenceFromMonomerItem(monomer) === editedMonomerRef;
@@ -756,6 +904,18 @@ export class CoreEditor {
 
     // handle monomer templates
     newMonomersLibraryChunk.forEach((newMonomer) => {
+      if (
+        !isAmbiguousMonomerLibraryItem(newMonomer) &&
+        presetMetadata?.componentOwners.has(
+          getMonomerTemplateReferenceFromMonomerItem(newMonomer),
+        )
+      ) {
+        reportValidationError(
+          newMonomer.props.MonomerName,
+          'A preset-owned component cannot be overwritten by a monomer library update.',
+        );
+        return;
+      }
       // Validate modificationTypes format (empty/whitespace-only not allowed)
       if (!isValidModificationTypes(newMonomer.props?.modificationTypes)) {
         reportValidationError(
@@ -990,6 +1150,19 @@ export class CoreEditor {
         return;
       }
 
+      if (
+        presetMetadata?.lineages.has(templateRef.$ref) ||
+        templateDefinition.templates?.some(({ $ref }) =>
+          presetMetadata?.componentOwners.has($ref),
+        )
+      ) {
+        reportValidationError(
+          templateDefinition.name,
+          'A preset version cannot be overwritten by a monomer library update.',
+        );
+        return;
+      }
+
       if (templateDefinition.class !== KetMonomerGroupTemplateClass.RNA) {
         reportValidationError(
           templateRef.$ref,
@@ -1101,8 +1274,295 @@ export class CoreEditor {
     this.events.updateMonomersLibrary.dispatch();
   }
 
+  /** Records the RNA groups installed by a persisted public library update. */
+  public rememberPersistedRnaPresetGroups(update: string): void {
+    const incoming: IKetMacromoleculesContent = JSON.parse(update);
+    const library = this._monomersLibraryParsedJson;
+    const metadata = rnaPresetLibraryMetadata.get(library);
+    incoming.root.templates.forEach(({ $ref }) => {
+      if (
+        incoming[$ref]?.type === KetTemplateType.MONOMER_GROUP_TEMPLATE &&
+        isEqual(library[$ref], incoming[$ref])
+      ) {
+        rememberPersistedRnaPreset(library, metadata, $ref);
+      }
+    });
+  }
+
+  /** Appends a complete preset save after validation and its scoped persistence. */
+  public updateRnaPresetLibrary(
+    updates: readonly RnaPresetLibraryUpdate[],
+    persist?: () => void,
+  ): void {
+    this.applyRnaPresetLibraryUpdates(updates, 'live', persist);
+  }
+
+  /** Applies a Builder edit to a group that was saved by the wizard. */
+  public updateWizardRnaPresetFromBuilder(
+    preset: IRnaLabeledPreset,
+    cachedPresets: readonly IRnaLabeledPreset[] = [],
+  ): IKetMonomerGroupTemplate {
+    if (!preset.id || !preset.name) {
+      throw new Error('The original RNA preset is no longer available.');
+    }
+    return this.replaceWizardRnaPreset(
+      setMonomerGroupTemplatePrefix(preset.id),
+      { ...preset, name: preset.name },
+      { phase: 'live', cachedPresets },
+    );
+  }
+
+  private replaceWizardRnaPreset(
+    ref: string,
+    edit: Pick<IKetMonomerGroupTemplate, 'name' | 'templates' | 'connections'>,
+    change:
+      | { phase: 'live'; cachedPresets: readonly IRnaLabeledPreset[] }
+      | {
+          phase: 'journal';
+          component: ReturnType<typeof readWizardPresetBuilderComponent>;
+        },
+  ): IKetMonomerGroupTemplate {
+    const library = this._monomersLibraryParsedJson;
+    const metadata = rnaPresetLibraryMetadata.get(library);
+    const group = library[ref];
+    if (
+      group?.type !== KetTemplateType.MONOMER_GROUP_TEMPLATE ||
+      !metadata?.lineages.has(ref)
+    ) {
+      throw new Error('The original RNA preset is no longer available.');
+    }
+    if (
+      !edit.name ||
+      (edit.name !== group.name && this.checkIfPresetCodeExists(edit.name))
+    ) {
+      throw new Error('An RNA preset with this code already exists.');
+    }
+    const edited = {
+      ...group,
+      name: edit.name,
+      templates: edit.templates,
+      connections: edit.connections,
+    };
+    const { group: replacement, component } =
+      change.phase === 'live'
+        ? prepareWizardPresetBuilderEdit(
+            library,
+            group,
+            edited,
+            metadata.componentOwners,
+            change.cachedPresets,
+          )
+        : { group: edited, component: change.component };
+    if (
+      component &&
+      (library[component.ref] ||
+        !replacement.templates.some(({ $ref }) => $ref === component.ref))
+    ) {
+      throw new Error('The saved RNA preset has an invalid sugar component.');
+    }
+    if (
+      replacement.templates.some(
+        ({ $ref }) =>
+          $ref !== component?.ref && !isRnaPresetComponent(library[$ref]),
+      )
+    ) {
+      throw new Error('An RNA preset component is no longer available.');
+    }
+    if (isEqual(group, replacement)) return group;
+
+    const persistedPreset = persistedRnaPresetGroups.get(ref);
+    const shouldPersist =
+      change.phase === 'live' &&
+      SettingsManager.persistMonomerLibraryUpdates &&
+      persistedPreset !== undefined;
+    if (shouldPersist) {
+      if (library !== persistentMonomersLibraryParsedJson) {
+        throw new Error(
+          'The monomer library changed while the RNA preset was being saved. Reload the editor and try again.',
+        );
+      }
+
+      // These edits can revisit a previous definition, so every change must
+      // keep its chronological position in the journal.
+      const updates = SettingsManager.monomerLibraryUpdates;
+      SettingsManager.assertMonomerLibraryJournalCurrent(updates);
+      // The shared live library can also contain session-only API updates.
+      const addedComponentRefs = replacement.templates
+        .filter(
+          ({ $ref }) =>
+            $ref !== component?.ref &&
+            !persistedPreset.group.templates.some(
+              (template) => template.$ref === $ref,
+            ),
+        )
+        .map(({ $ref }) => $ref);
+      if (
+        addedComponentRefs.length &&
+        !hasPersistedRnaPresetComponents(addedComponentRefs, updates)
+      ) {
+        throw new Error(
+          'An RNA preset component is only available in this session.',
+        );
+      }
+      const data = JSON.stringify({
+        root: {
+          templates: [
+            getKetRef(ref),
+            ...(component ? [getKetRef(component.ref)] : []),
+          ],
+        },
+        [ref]: replacement,
+        ...(component ? { [component.ref]: component.template } : {}),
+      });
+      const nextUpdates = [
+        ...updates,
+        JSON.stringify({ data, editedMonomerRef: ref }),
+      ];
+      const isApplied = isEqual(
+        updates,
+        SettingsManager.appliedMonomerLibraryUpdates,
+      );
+      SettingsManager.monomerLibraryUpdates = nextUpdates;
+      if (isApplied) SettingsManager.appliedMonomerLibraryUpdates = nextUpdates;
+    }
+
+    if (component) {
+      library[component.ref] = component.template;
+      library.root.templates.push(getKetRef(component.ref));
+      metadata.componentOwners.add(component.ref);
+    }
+    library[ref] = replacement;
+    if (shouldPersist) {
+      rememberPersistedRnaPreset(library, metadata, ref);
+    }
+    this.events.updateMonomersLibrary.dispatch();
+    return replacement;
+  }
+
+  private applyRnaPresetLibraryUpdates(
+    updates: readonly RnaPresetLibraryUpdate[],
+    phase: 'live' | 'journal',
+    persist?: () => void,
+  ): void {
+    const library = this._monomersLibraryParsedJson;
+    if (updates.length === 0) {
+      throw new Error('The RNA preset save contains no updates.');
+    }
+    const parsedUpdates = updates.map(({ data, presetContext }) => ({
+      library: parseMonomersLibrary(data).monomersLibraryParsedJson,
+      context: presetContext,
+    }));
+    const metadata = rnaPresetLibraryMetadata.get(library);
+    const prepare = (
+      current: IKetMacromoleculesContent,
+      currentMetadata: RnaPresetLibraryMetadata | undefined,
+      monomers = this._monomersLibrary,
+      validationPhase = phase,
+    ) =>
+      prepareRnaPresetLibraryUpdates(
+        current,
+        parsedUpdates,
+        currentMetadata,
+        monomers,
+        validationPhase,
+      );
+    const prepared = prepare(library, metadata);
+    const shouldPersist =
+      persist && SettingsManager.persistMonomerLibraryUpdates;
+    let journalPrepared = prepared;
+    if (shouldPersist) {
+      // A host can replace the source group without persisting that replacement.
+      // Check derived saves against the catalog that a default reload will use.
+      const journalLibrary = persistentMonomersLibraryParsedJson ?? library;
+      const journalMetadata = rnaPresetLibraryMetadata.get(journalLibrary);
+      const otherGroups = [...persistedRnaPresetGroups].filter(
+        ([ref, { group }]) => journalLibrary[ref] !== group,
+      );
+      if (otherGroups.length || journalLibrary !== library) {
+        const validationLibrary = Object.assign({}, journalLibrary);
+        validationLibrary.root = {
+          ...journalLibrary.root,
+          templates: journalLibrary.root.templates.filter(({ $ref }) => {
+            if (
+              journalLibrary === library ||
+              journalLibrary[$ref]?.type !==
+                KetTemplateType.MONOMER_GROUP_TEMPLATE ||
+              persistedRnaPresetGroups.has($ref)
+            ) {
+              return true;
+            }
+            // A cached group may be transient or removed by a detached editor.
+            delete validationLibrary[$ref];
+            return false;
+          }),
+        };
+        const lineages = new Map(journalMetadata?.lineages);
+        const aliasOwners = new Map(journalMetadata?.aliasOwners);
+        persistedRnaPresetAliasOwners.forEach((savedOwners, lineage) => {
+          aliasOwners.set(
+            lineage,
+            new Map([...(aliasOwners.get(lineage) ?? []), ...savedOwners]),
+          );
+        });
+        for (const [ref, { group, lineage }] of otherGroups) {
+          if (!validationLibrary[ref]) {
+            validationLibrary.root.templates.push(getKetRef(ref));
+          }
+          validationLibrary[ref] = group;
+          lineages.set(ref, lineage);
+        }
+        journalPrepared = prepare(
+          validationLibrary,
+          {
+            componentOwners: journalMetadata?.componentOwners ?? new Set(),
+            lineages,
+            aliasOwners,
+          },
+          journalLibrary === library
+            ? this._monomersLibrary
+            : persistentMonomersLibrary,
+          'journal',
+        );
+      }
+    }
+    persist?.();
+    if (shouldPersist) {
+      updates.forEach(({ presetContext }) =>
+        rememberPersistedRnaPreset(
+          journalPrepared.library,
+          journalPrepared.metadata,
+          presetContext.presetRef,
+        ),
+      );
+    }
+    prepared.refs.forEach((ref) => {
+      library[ref] = prepared.library[ref];
+      library.root.templates.push(getKetRef(ref));
+    });
+    rnaPresetLibraryMetadata.set(library, prepared.metadata);
+    try {
+      this.events.updateMonomersLibrary.dispatch();
+    } catch (error) {
+      KetcherLogger.error(
+        'Unable to notify the RNA preset library update',
+        error,
+      );
+    }
+  }
+
   public get monomersLibraryParsedJson() {
     return this._monomersLibraryParsedJson;
+  }
+
+  public prepareMonomersLibraryConversion(data: ConvertData) {
+    const library = this._monomersLibraryParsedJson;
+    const metadata = rnaPresetLibraryMetadata.get(library);
+    if (!metadata) return undefined;
+    return prepareRnaPresetLibraryConversion(
+      library,
+      metadata.componentOwners,
+      data,
+    );
   }
 
   public get monomersLibrary() {
@@ -1277,8 +1737,9 @@ export class CoreEditor {
       ...defaultMonomersLibraryParsedJsonSnapshot[ref],
     };
 
-    SettingsManager.monomerLibraryUpdates =
-      SettingsManager.monomerLibraryUpdates.filter((update) => {
+    if (SettingsManager.persistMonomerLibraryUpdates) {
+      const updates = SettingsManager.monomerLibraryUpdates;
+      const filteredUpdates = updates.filter((update) => {
         try {
           return JSON.parse(update)?.editedMonomerRef !== ref;
         } catch {
@@ -1287,6 +1748,11 @@ export class CoreEditor {
           return true;
         }
       });
+      SettingsManager.monomerLibraryUpdates = filteredUpdates;
+      if (isEqual(updates, SettingsManager.appliedMonomerLibraryUpdates)) {
+        SettingsManager.appliedMonomerLibraryUpdates = filteredUpdates;
+      }
+    }
 
     this.events.updateMonomersLibrary.dispatch();
   }
@@ -1298,16 +1764,28 @@ export class CoreEditor {
   */
   public removePresetFromLibrary(presetRef: string, shouldPersist = true) {
     if (!this._monomersLibraryParsedJson) return;
+    if (shouldPersist && SettingsManager.persistMonomerLibraryUpdates) {
+      SettingsManager.addMonomerLibraryUpdate(
+        JSON.stringify({ removedMonomerRef: presetRef }),
+        () => {
+          const removed = persistedRnaPresetGroups.get(presetRef);
+          persistedRnaPresetGroups.delete(presetRef);
+          if (
+            removed &&
+            ![...persistedRnaPresetGroups.values()].some(
+              ({ lineage }) => lineage === removed.lineage,
+            )
+          ) {
+            persistedRnaPresetAliasOwners.delete(removed.lineage);
+          }
+        },
+      );
+    }
     this._monomersLibraryParsedJson.root.templates =
       this._monomersLibraryParsedJson.root.templates.filter(
         ({ $ref }) => $ref !== presetRef,
       );
     delete this._monomersLibraryParsedJson[presetRef];
-    if (shouldPersist && SettingsManager.persistMonomerLibraryUpdates) {
-      SettingsManager.addMonomerLibraryUpdate(
-        JSON.stringify({ removedMonomerRef: presetRef }),
-      );
-    }
     this.events.updateMonomersLibrary.dispatch();
   }
 
@@ -1346,33 +1824,72 @@ export class CoreEditor {
     return rnaPresets.some((preset) => preset.name === code);
   }
 
-  public get defaultRnaPresetsLibraryItems() {
+  public getSelectedRnaPreset(editorType = this._type) {
+    if (editorType === EditorType.Micromolecules) {
+      return recognizeMicroRnaPreset(
+        this.micromoleculesEditor.struct(),
+        this.micromoleculesEditor.explicitSelected(),
+      );
+    }
+    const isSequence = this.mode.modeName === 'sequence-layout-mode';
+    const sequenceMonomers = isSequence
+      ? SequenceRenderer.selections.flatMap((range) =>
+          range.flatMap(({ node }) =>
+            [node.senseNode, node.antisenseNode].flatMap((node) =>
+              node?.monomer.selected ? node.monomers : [],
+            ),
+          ),
+        )
+      : [];
+    return recognizeMacroRnaPreset(
+      this.drawingEntitiesManager,
+      isSequence,
+      sequenceMonomers,
+    );
+  }
+
+  public findRnaPresetTargets(
+    composition: RnaPresetComposition<MonomerItemType>,
+    editorType = this._type,
+  ) {
+    return editorType === EditorType.Micromolecules
+      ? findMicroRnaPresetTargets(
+          this.micromoleculesEditor.struct(),
+          composition,
+        )
+      : findMacroRnaPresetTargets(this.drawingEntitiesManager, composition);
+  }
+
+  public get defaultRnaPresetsLibraryItems(): Array<
+    IKetMonomerGroupTemplate & { default: boolean }
+  > {
     const monomersLibraryJson = this.monomersLibraryParsedJson;
 
     if (!monomersLibraryJson) {
       return [];
     }
 
-    return monomersLibraryJson.root.templates
-      .filter((templateRef) => {
-        const template = monomersLibraryJson[templateRef.$ref];
+    const lineages =
+      rnaPresetLibraryMetadata.get(monomersLibraryJson)?.lineages;
+    return monomersLibraryJson.root.templates.flatMap(({ $ref }) => {
+      const template = monomersLibraryJson[$ref];
 
-        if (!template) {
-          KetcherLogger.error(
-            `There is a ref for rna preset template ${templateRef.$ref}, but template definition is not found`,
-          );
-
-          return false;
-        }
-
-        return (
-          template.type === KetTemplateType.MONOMER_GROUP_TEMPLATE &&
-          template.class === KetMonomerGroupTemplateClass.RNA
+      if (!template) {
+        KetcherLogger.error(
+          `There is a ref for rna preset template ${$ref}, but template definition is not found`,
         );
-      })
-      .map(
-        (templateRef) => monomersLibraryJson[templateRef.$ref],
-      ) as IKetMonomerGroupTemplate[];
+        return [];
+      }
+
+      if (
+        template.type !== KetTemplateType.MONOMER_GROUP_TEMPLATE ||
+        template.class !== KetMonomerGroupTemplateClass.RNA
+      ) {
+        return [];
+      }
+
+      return [{ ...template, default: !lineages?.has($ref) }];
+    });
   }
 
   public get isLibraryItemDragCancelled() {
@@ -1416,7 +1933,7 @@ export class CoreEditor {
 
   private setupKeyboardEvents() {
     this.keydownEventHandler = (event: KeyboardEvent) => {
-      if (this._type === EditorType.Micromolecules) {
+      if (this._type === EditorType.Micromolecules || event.defaultPrevented) {
         return;
       }
       let isPropagationStopped = false;
@@ -1574,7 +2091,6 @@ export class CoreEditor {
         (hasSelectedEntities && eventData?.drawingEntity?.selected)
       ) {
         // Handle right-click on selected entities (monomers and microstructures).
-        this.events.rightClickSelectedMonomers.dispatch([event]);
         this.events.rightClickSelectedMonomers.dispatch([
           event,
           selectedMonomers,
@@ -2808,8 +3324,130 @@ export class CoreEditor {
     return result;
   }
 
-  public finishMonomerWizardSession(isCanvasSaved: boolean) {
+  public prepareMonomerWizardCanvas(struct: Struct) {
+    const originalManager = this.drawingEntitiesManager;
+    const snapshot = () => {
+      const converted = MacromoleculesConverter.convertDrawingEntitiesToStruct(
+        originalManager,
+        new Struct(),
+        undefined,
+        true,
+      );
+      if (converted.conversionErrorMessage)
+        throw new Error(converted.conversionErrorMessage);
+      return JSON.stringify([
+        [...originalManager.monomers.keys()],
+        new KetSerializer().serialize(converted.struct),
+      ]);
+    };
+    const originalSnapshot = snapshot();
+    const converted = struct.clone(
+      undefined,
+      undefined,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
+    this.rescaleStructForModeTransition(converted, 'microToMacro');
+    const hydrogenConnections = [...converted.bonds].flatMap(([id, bond]) => {
+      if (bond.type !== Bond.PATTERN.TYPE.HYDROGEN) return [];
+      const first = converted.getGroupFromAtomId(bond.begin);
+      const second = converted.getGroupFromAtomId(bond.end);
+      if (
+        !(first instanceof MonomerMicromolecule) ||
+        !(second instanceof MonomerMicromolecule) ||
+        first === second
+      )
+        return [];
+      converted.bonds.delete(id);
+      return [{ first, second }];
+    });
+    converted.initHalfBonds();
+    converted.initNeighbors();
+    const manager = new DrawingEntitiesManager();
+    const { sgroupToMonomer } =
+      MacromoleculesConverter.convertStructToDrawingEntities(
+        converted,
+        manager,
+      );
+    hydrogenConnections.forEach(({ first, second }) => {
+      const firstMonomer = sgroupToMonomer.get(first);
+      const secondMonomer = sgroupToMonomer.get(second);
+      if (!firstMonomer || !secondMonomer)
+        throw new Error('An RNA preset hydrogen endpoint is missing.');
+      manager.createPolymerBond(
+        firstMonomer,
+        secondMonomer,
+        AttachmentPointName.HYDROGEN,
+        AttachmentPointName.HYDROGEN,
+        MACROMOLECULES_BOND_TYPES.HYDROGEN,
+      );
+    });
+    return {
+      manager,
+      isCurrent: () =>
+        this.drawingEntitiesManager === originalManager &&
+        snapshot() === originalSnapshot,
+    };
+  }
+
+  public applyMonomerWizardCanvas(manager: DrawingEntitiesManager) {
+    const previousManager = this.drawingEntitiesManager;
+    const previousSelection = previousManager.selectedEntitiesArr;
+    const operation = new MonomerWizardCanvasOperation(
+      previousManager,
+      manager,
+      (canvas) => {
+        this.restoreMonomerWizardCanvas(canvas);
+        if (this.mode.modeName === 'snake-layout-mode') {
+          this.renderersContainer.update(
+            canvas.applySnakeLayout(true, true, false, true, false),
+          );
+        }
+      },
+    );
+    const rollback = () => {
+      operation.invert();
+      this.renderersContainer.update(
+        previousManager.selectDrawingEntities(previousSelection),
+      );
+    };
+    try {
+      operation.execute();
+    } catch (error) {
+      rollback();
+      throw error;
+    }
+    const command = new Command();
+    command.addOperation(operation);
+    return { command, rollback };
+  }
+
+  public finishMonomerWizardSession(
+    isCanvasSaved: boolean,
+    completePreset?: () => void,
+  ) {
     if (!this.monomerWizardMode) {
+      return;
+    }
+    if (completePreset) {
+      const previousMode = this.mode;
+      this.mode = this.monomerWizardMode;
+      this._type = EditorType.Macromolecules;
+      try {
+        completePreset();
+        this.monomerWizardMode = undefined;
+      } catch (error) {
+        this.mode = previousMode;
+        this._type = EditorType.Micromolecules;
+        throw error;
+      }
       return;
     }
     const originalManager = this.drawingEntitiesManager;
@@ -2863,7 +3501,12 @@ export class CoreEditor {
     } finally {
       this.monomerWizardMode = undefined;
       this._type = EditorType.Macromolecules;
-      this.micromoleculesEditor.clear(true);
+      if (isCanvasSaved) {
+        this.micromoleculesEditor.clear(true);
+      } else {
+        this.micromoleculesEditor.selection(null);
+        this.micromoleculesEditor.render.setMolecule(new Struct());
+      }
     }
 
     if (instanceReplacement) {
@@ -3226,6 +3869,6 @@ export class CoreEditor {
     }
     EditorHistory.getInstance(this).destroy();
     this.unsubscribeEvents();
-    resetEditorInstance();
+    resetEditorInstance(this);
   }
 }

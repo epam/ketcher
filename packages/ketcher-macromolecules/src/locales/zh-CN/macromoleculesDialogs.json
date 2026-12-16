@@ -52,8 +52,10 @@
     "delete": "删除",
     "modifyAminoAcids": "修饰氨基酸",
     "rnaContextMenu": {
-      "duplicateAndEdit": "复制并编辑…",
-      "edit": "编辑…",
+      "duplicateAndEdit": "复制并在 RNA 构建器中编辑...",
+      "edit": "在 RNA 构建器中编辑...",
+      "editInWizard": "在向导中编辑...",
+      "duplicateAndEditInWizard": "复制并在向导中编辑...",
       "deletePreset": "删除预设"
     },
     "selectedMonomers": {

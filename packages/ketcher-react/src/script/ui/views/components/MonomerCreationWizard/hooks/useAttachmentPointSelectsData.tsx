@@ -1,5 +1,6 @@
 import {
   type AttachmentPointName,
+  type RnaPresetComponentKey,
   AtomLabel,
   getAttachmentPointNumberFromLabel,
 } from 'ketcher-core';
@@ -95,12 +96,18 @@ export const createReadonlyAttachmentPointSelectData = (
 export const useAttachmentPointSelectsData = (
   editor: Editor,
   attachmentPointName: AttachmentPointName,
+  componentKey?: RnaPresetComponentKey,
 ): AttachmentPointSelectData | null => {
   if (!editor.monomerCreationState) {
     return null;
   }
 
-  const { assignedAttachmentPoints } = editor.monomerCreationState;
+  const assignedAttachmentPoints =
+    (componentKey &&
+      editor.monomerCreationState.rnaComponentAttachmentPoints?.get(
+        componentKey,
+      )) ??
+    editor.monomerCreationState.assignedAttachmentPoints;
 
   const atomPair = assignedAttachmentPoints.get(attachmentPointName);
   if (!atomPair) {

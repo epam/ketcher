@@ -70,12 +70,22 @@ describe('useSetRnaPresets', () => {
   it('does not show hidden presets from the library', () => {
     renderWithPresets([], [visiblePreset, hiddenPreset]);
 
-    expect(mockGetPresets).toHaveBeenCalledWith([], [visiblePreset], true);
+    expect(mockGetPresets).toHaveBeenCalledWith(
+      [],
+      [visiblePreset],
+      true,
+      undefined,
+    );
   });
 
   it('does not show hidden presets from the store', () => {
     renderWithPresets([visiblePreset, hiddenPreset], []);
 
-    expect(mockGetPresets).toHaveBeenCalledWith([], [visiblePreset], true);
+    expect(mockGetPresets).toHaveBeenCalledWith(
+      [],
+      [visiblePreset],
+      true,
+      undefined,
+    );
   });
 });

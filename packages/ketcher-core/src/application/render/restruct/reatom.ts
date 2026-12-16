@@ -37,7 +37,7 @@ import {
 
 import ReObject from './reobject';
 import type ReStruct from './restruct';
-import type { Render } from '../raphaelRender';
+import type { Render, MonomerCreationState } from '../raphaelRender';
 import type { Element, RaphaelSet } from 'raphael';
 import {
   Scale,
@@ -78,6 +78,19 @@ const DEFAULT_ATOM_COLOR = '#000';
 const DEFAULT_STEREO_COLOR = '#000';
 const MAX_LABEL_LENGTH = 8;
 const monomerAttachmentPointNames = new Set(attachmentPointNames);
+
+const getMonomerCreationAttachmentPointsForAtom = (
+  state: NonNullable<MonomerCreationState>,
+  atomId: number | null,
+) => {
+  const component = [...(state.rnaComponentAtoms ?? [])].find(([, data]) =>
+    atomId === null ? false : data.atoms.includes(atomId),
+  );
+  return (
+    (component && state.rnaComponentAttachmentPoints?.get(component[0])) ??
+    state.assignedAttachmentPoints
+  );
+};
 
 export enum ShowHydrogenLabelNames {
   Off = 'Off',
@@ -164,7 +177,10 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       return;
     }
 
-    const { assignedAttachmentPoints } = render.monomerCreationState;
+    const assignedAttachmentPoints = getMonomerCreationAttachmentPointsForAtom(
+      render.monomerCreationState,
+      atomId,
+    );
 
     const attachmentPointEntry = [...assignedAttachmentPoints.entries()].find(
       ([, atomsPair]) => {
@@ -209,9 +225,12 @@ class ReAtom extends ReObject implements ReBondEndpoint {
       return;
     }
 
-    const { potentialAttachmentPoints, assignedAttachmentPoints } =
-      render.monomerCreationState;
+    const { potentialAttachmentPoints } = render.monomerCreationState;
     const atomId = render.ctab.molecule.atoms.keyOf(this.a);
+    const assignedAttachmentPoints = getMonomerCreationAttachmentPointsForAtom(
+      render.monomerCreationState,
+      atomId,
+    );
 
     if (atomId === null) {
       return;
@@ -753,19 +772,34 @@ class ReAtom extends ReObject implements ReBondEndpoint {
 
     if (render.monomerCreationState) {
       const {
-        assignedAttachmentPoints: allAssignedAttachmentPoints,
         visibleAssignedAttachmentPoints,
-        problematicAttachmentPoints,
+        problematicAttachmentPoints: activeProblematicAttachmentPoints,
         problematicAtoms,
         connectionAttachmentPoints,
+        visibleConnectionAttachmentPoints = connectionAttachmentPoints,
       } = render.monomerCreationState;
       // When visibleAssignedAttachmentPoints is set, only that subset is drawn;
       // otherwise all assigned attachment points are shown.
-      const assignedAttachmentPoints =
-        visibleAssignedAttachmentPoints ?? allAssignedAttachmentPoints;
       const restruct = render.ctab;
       const struct = restruct.molecule;
       const aid = struct.atoms.keyOf(this.a);
+      const componentKey = [
+        ...(render.monomerCreationState.rnaComponentAtoms ?? []),
+      ].find(
+        ([, selection]) => aid !== null && selection.atoms.includes(aid),
+      )?.[0];
+      const problematicAttachmentPoints =
+        (componentKey &&
+          render.monomerCreationState.rnaComponentProblematicAttachmentPoints?.get(
+            componentKey,
+          )) ??
+        activeProblematicAttachmentPoints;
+      const assignedAttachmentPoints =
+        visibleAssignedAttachmentPoints ??
+        getMonomerCreationAttachmentPointsForAtom(
+          render.monomerCreationState,
+          aid,
+        );
 
       if (aid !== null) {
         const [attachmentAtoms, leavingGroups] = [
@@ -894,6 +928,8 @@ class ReAtom extends ReObject implements ReBondEndpoint {
           labelGroup.push(background, rLabelElement);
 
           labelGroup.forEach((element: Element) => {
+            if (componentKey)
+              element.node?.setAttribute('data-rna-component', componentKey);
             element.node?.setAttribute(
               'data-attachment-point-alias',
               attachmentPointName,
@@ -985,9 +1021,9 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         // Render connection (readonly) attachment points — blue circle around
         // the connection atom, same visual style as regular attachment atoms
         // but without an R-label. Hover syncs with the panel row.
-        if (connectionAttachmentPoints) {
+        if (visibleConnectionAttachmentPoints) {
           const isConnectionAtom = [
-            ...connectionAttachmentPoints.values(),
+            ...visibleConnectionAttachmentPoints.values(),
           ].some(([connectionAtomId]) => connectionAtomId === aid);
 
           if (isConnectionAtom && !problematicAtoms?.has(aid)) {
@@ -1013,7 +1049,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
             });
 
             // Find the AP name(s) for this connection atom to drive panel sync
-            const connectionApNames = [...connectionAttachmentPoints.entries()]
+            const connectionApNames = [...(connectionAttachmentPoints ?? [])]
               .filter(([, [caid]]) => caid === aid)
               .map(([apName]) => apName);
 

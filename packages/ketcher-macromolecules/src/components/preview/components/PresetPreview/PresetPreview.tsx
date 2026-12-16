@@ -64,7 +64,9 @@ const PresetPreview = ({ className }: Props) => {
 
   const [, baseMonomer] = monomers;
   const presetName = name ?? baseMonomer?.props.Name;
-  const axoLabsText = aliasAxoLabs ?? baseMonomer?.props.aliasAxoLabs;
+  const axoLabsText =
+    aliasAxoLabs ??
+    (name == null ? baseMonomer?.props.aliasAxoLabs : undefined);
 
   const idtAliasesText = useIDTAliasesTextForPreset({
     presetName,

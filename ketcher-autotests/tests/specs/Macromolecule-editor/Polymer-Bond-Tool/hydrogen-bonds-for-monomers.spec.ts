@@ -452,15 +452,17 @@ Object.values(monomers).forEach((leftMonomer) => {
       const errorTooltip = NotificationBannerOnMacro(page);
 
       await loadTwoMonomers(page, leftMonomer, rightMonomer);
+      const firstMonomer = getMonomerLocator(page, {
+        monomerAlias: leftMonomer.alias,
+      }).first();
+      const secondMonomer = getMonomerLocator(page, {
+        monomerAlias: rightMonomer.alias,
+      }).nth(leftMonomer.alias === rightMonomer.alias ? 1 : 0);
 
       await bondTwoMonomers(
         page,
-        getMonomerLocator(page, { monomerAlias: leftMonomer.alias }).first(),
-        rightMonomer.alias === leftMonomer.alias
-          ? getMonomerLocator(page, { monomerAlias: rightMonomer.alias }).nth(1)
-          : getMonomerLocator(page, {
-              monomerAlias: rightMonomer.alias,
-            }).first(),
+        firstMonomer,
+        secondMonomer,
         undefined,
         undefined,
         MacroBondTool.Single,
@@ -480,31 +482,30 @@ Object.values(monomers).forEach((leftMonomer) => {
         await errorTooltip.waitForBecomeHidden();
       }
 
-      await bondTwoMonomers(
-        page,
-        getMonomerLocator(page, { monomerAlias: leftMonomer.alias }).first(),
-        rightMonomer.alias === leftMonomer.alias
-          ? getMonomerLocator(page, { monomerAlias: rightMonomer.alias }).nth(1)
-          : getMonomerLocator(page, {
-              monomerAlias: rightMonomer.alias,
-            }).first(),
-        undefined,
-        undefined,
-        MacroBondTool.Hydrogen,
-      );
+      const singleBond = getBondLocator(page, {
+        bondType: MacroBondType.Single,
+      });
+      await expect(singleBond).toHaveCount(1);
 
-      try {
-        await errorTooltip.waitForBecomeVisible(10000);
-        expect(await errorTooltip.message.textContent()).toContain(
+      await CommonLeftToolbar(page).bondTool(MacroBondTool.Hydrogen);
+      await firstMonomer.getByTestId('shape').hover();
+      await page.mouse.down();
+      await secondMonomer.getByTestId('shape').hover();
+      await Promise.all([
+        expect(errorTooltip.message).toContainText(
           'Unable to establish a hydrogen bond between two monomers connected with a single bond',
-        );
+          { timeout: 10000 },
+        ),
+        page.mouse.up(),
+      ]);
+      await expect(singleBond).toHaveCount(1);
+      await expect(
+        getBondLocator(page, { bondType: MacroBondType.Hydrogen }),
+      ).toHaveCount(0);
 
-        if (await errorTooltip.isVisible()) {
-          await errorTooltip.close();
-          await errorTooltip.waitForBecomeHidden();
-        }
-      } catch {
-        // Notification did not appear for this monomer pair; known issue #5934
+      if (await errorTooltip.isVisible()) {
+        await errorTooltip.close();
+        await errorTooltip.waitForBecomeHidden();
       }
     });
   });

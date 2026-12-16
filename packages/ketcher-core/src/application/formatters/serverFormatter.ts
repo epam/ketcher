@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,6 +22,7 @@ import type {
   StructService,
   StructServiceOptions,
 } from 'domain/services';
+import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { type StructFormatter, SupportedFormat } from './structFormatter.types';
 
 import type { KetSerializer } from 'domain/serializers/ket/ketSerializer';
@@ -73,22 +74,29 @@ export class ServerFormatter implements StructFormatter {
       const convertResult = await this.#structService.convert(
         {
           struct: stringifiedStruct,
+          input_format: ChemicalMimeType.KET,
           output_format: formatProperties.mime,
         },
         { ...this.#options, ...formatProperties.options },
       );
 
       return convertResult.struct;
-    } catch (e: unknown) {
+    } catch (error: unknown) {
       let message;
-      if (e instanceof Error && e.message === 'Server is not compatible') {
+      if (
+        error instanceof Error &&
+        error.message === 'Server is not compatible'
+      ) {
         message = `${formatProperties.name} is not supported.`;
       } else {
-        const details = e instanceof Error ? e.message : String(e);
+        const details = error instanceof Error ? error.message : String(error);
         message = `Convert error!\n${details}`;
       }
-      KetcherLogger.error('serverFormatter.ts::getStringFromStructureAsync', e);
-      throw new Error(message, { cause: e });
+      KetcherLogger.error(
+        'serverFormatter.ts::getStringFromStructureAsync',
+        error,
+      );
+      throw new Error(message, { cause: error });
     }
   }
 
@@ -144,14 +152,17 @@ export class ServerFormatter implements StructFormatter {
         parsedStruct.rescale();
       }
       return parsedStruct;
-    } catch (e: unknown) {
-      if (!(e instanceof Error) || e.message !== 'Server is not compatible') {
+    } catch (error: unknown) {
+      if (
+        !(error instanceof Error) ||
+        error.message !== 'Server is not compatible'
+      ) {
         KetcherLogger.error(
           'serverFormatter.ts::getStructureFromStringAsync',
-          e,
+          error,
         );
-        const details = e instanceof Error ? e.message : String(e);
-        throw new Error(`Convert error!\n${details}`, { cause: e });
+        const details = error instanceof Error ? error.message : String(error);
+        throw new Error(`Convert error!\n${details}`, { cause: error });
       }
 
       const formatError =
@@ -164,7 +175,7 @@ export class ServerFormatter implements StructFormatter {
           : getPropertiesByFormat(this.#format).name;
 
       throw new Error(`${formatError} is not supported in standalone mode.`, {
-        cause: e,
+        cause: error,
       });
     }
   }

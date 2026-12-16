@@ -2,7 +2,7 @@ import { Page, expect } from '@playwright/test';
 import { test } from '@fixtures';
 import { pasteFromClipboardAndOpenAsNewProject } from '@utils/files/readFile';
 import {
-  pasteFromClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   selectAllStructuresOnCanvas,
   takeElementScreenshot,
 } from '@utils/canvas';
@@ -32,7 +32,6 @@ import { ErrorMessage } from '@tests/pages/constants/notificationMessageBanner/C
 import { Base } from '@tests/pages/constants/monomers/Bases';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 import { Library } from '@tests/pages/macromolecules/Library';
-import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import {
   MicroAtomOption,
@@ -45,7 +44,6 @@ import { Sugar } from '@tests/pages/constants/monomers/Sugars';
 import { Phosphate } from '@tests/pages/constants/monomers/Phosphates';
 import { Nucleotide } from '@tests/pages/constants/monomers/Nucleotides';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
-import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
 import {
   MicroBondType,
   MicroBondTool,
@@ -95,7 +93,6 @@ test(`1. Check that the user can set one modification type for amino acids by cl
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -111,8 +108,7 @@ test(`1. Check that the user can set one modification type for amino acids by cl
     ],
   });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Peptide.Peptide);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -147,7 +143,6 @@ test(`2. Check that the user can set few modification types for amino acids by c
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -167,8 +162,7 @@ test(`2. Check that the user can set few modification types for amino acids by c
     ],
   });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Peptide.Peptide2);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -199,7 +193,6 @@ test(`3. Verify that the modifications in the drop-down are organized the same w
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const createMonomerDialog = CreateMonomerDialog(page);
@@ -212,7 +205,7 @@ test(`3. Verify that the modifications in the drop-down are organized the same w
     page,
     page.getByTestId(ModificationType.NaturalAminoAcid).locator('..'),
   );
-  await clickOnCanvas(page, 0, 0);
+  await page.keyboard.press('Escape');
   await createMonomerDialog.discard();
 });
 
@@ -234,7 +227,6 @@ test(`4. Check that the option + Add modification type only appears after monome
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const createMonomerDialog = CreateMonomerDialog(page);
@@ -276,7 +268,6 @@ test(`5. Check that the modification type must be unique for one natural analogu
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -341,7 +332,6 @@ test(`6. Check that if the user changes the monomer type after they've entered a
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await LeftToolbar(page).createMonomer();
@@ -361,8 +351,7 @@ test(`6. Check that if the user changes the monomer type after they've entered a
 
   await createMonomerDialog.submit({ ignoreWarning: true });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Base.Base);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -391,7 +380,6 @@ test(`7. Check that the user can remove a modification type after it is set`, as
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await LeftToolbar(page).createMonomer();
@@ -437,7 +425,6 @@ test(`8. Verify that the modification type section in the attributes panel can b
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await LeftToolbar(page).createMonomer();
@@ -481,7 +468,6 @@ test(`9. Check that if a monomer with a new modification type is saved, that new
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -496,8 +482,7 @@ test(`9. Check that if a monomer with a new modification type is saved, that new
       },
     ],
   });
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   await CommonTopLeftToolbar(page).clearCanvas();
   await Library(page).clickMonomerAutochain(Peptide.A);
   const monomerOnCanvas = getMonomerLocator(page, Peptide.A);
@@ -536,7 +521,6 @@ test(`10. Check that the user can set a HELM alias for amino acids by clicking o
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -547,8 +531,7 @@ test(`10. Check that the user can set a HELM alias for amino acids by clicking o
     HELMAlias: 'CustomHELMAliasPeptide',
   });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Peptide.Peptide3);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -582,7 +565,6 @@ test(`11. Check that the user can set a HELM alias for sugars by clicking on + A
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -592,8 +574,7 @@ test(`11. Check that the user can set a HELM alias for sugars by clicking on + A
     HELMAlias: 'CustomHELMAliasSugar',
   });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Sugar.Sugar);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -627,7 +608,6 @@ test(`12. Check that the user can set a HELM alias for bases by clicking on + Ad
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -638,8 +618,7 @@ test(`12. Check that the user can set a HELM alias for bases by clicking on + Ad
     HELMAlias: 'CustomHELMAliasBase',
   });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Base.Base);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -673,7 +652,6 @@ test(`13. Check that the user can set a HELM alias for  phosphates by clicking o
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -683,8 +661,7 @@ test(`13. Check that the user can set a HELM alias for  phosphates by clicking o
     HELMAlias: 'CustomHELMAliasPhosphate',
   });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Phosphate.Phosphate);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -713,7 +690,6 @@ test(`14. Check that the option + Add HELM alias appears only after monomer type
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const createMonomerDialog = CreateMonomerDialog(page);
@@ -756,7 +732,6 @@ test(`15. Check that the HELM symbol must be a string of uppercase and lowercase
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -766,8 +741,7 @@ test(`15. Check that the HELM symbol must be a string of uppercase and lowercase
     HELMAlias: 'ABCdef-123_*',
   });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Phosphate.Phosphate2);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -801,7 +775,6 @@ test(`16. Check add prohibited HELM symbols`, async () => {
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -850,7 +823,6 @@ test(`17. Check that the HELM alias string must be unique for one HELM class (pe
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -898,7 +870,6 @@ test(`18. Check when the HELM alias string NOT unique for one HELM class (peptid
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -909,8 +880,7 @@ test(`18. Check when the HELM alias string NOT unique for one HELM class (peptid
     HELMAlias: '1Nal',
   });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Base.Base);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -948,7 +918,6 @@ test(`19. Check if an issue with the HELM alias exists the HELM alias field is h
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -971,8 +940,7 @@ test(`19. Check if an issue with the HELM alias exists the HELM alias field is h
   await createMonomerDialog.selectNaturalAnalogue(NucleotideNaturalAnalogue.A);
   await createMonomerDialog.submit({ ignoreWarning: true });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Nucleotide.Nucleotide);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -1004,7 +972,6 @@ test(`20. Check that the user can remove a HELM alias after it is set`, async ()
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await createMonomer(page, {
@@ -1025,8 +992,7 @@ test(`20. Check that the user can remove a HELM alias after it is set`, async ()
   await createMonomerDialog.clearHELMAlias();
   await createMonomerDialog.submit({ ignoreWarning: true });
 
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Peptide.Peptide);
   await expect(monomerOnCanvas).toBeVisible();
 
@@ -1056,7 +1022,6 @@ test(`21. Check that the HELM alias section in the attributes panel can be expan
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await LeftToolbar(page).createMonomer();
@@ -1099,7 +1064,6 @@ test(`22. Check that hovering over R1 for sugars give 5' on the tooltip preview`
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await LeftToolbar(page).createMonomer();
@@ -1154,7 +1118,6 @@ test(`23. Check that hovering over R1 for phosphates give 5' on the tooltip prev
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await LeftToolbar(page).createMonomer();
@@ -1209,7 +1172,6 @@ test(`23. Check that hovering over R1 for nucleotides give 5' on the tooltip pre
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   await LeftToolbar(page).createMonomer();
@@ -1258,14 +1220,8 @@ test(`24. Verify that options/toolbar icons are now enabled for atoms in create 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
@@ -1276,7 +1232,6 @@ test(`24. Verify that options/toolbar icons are now enabled for atoms in create 
     await ContextMenu(page, targetAtom).isOptionVisible(MicroAtomOption.Delete),
   ).toBeTruthy();
 
-  await clickOnCanvas(page, 0, 0);
   await CreateMonomerDialog(page).discard();
 });
 
@@ -1297,14 +1252,8 @@ test(`25. Verify that right-click menu Delete option works correct for atoms in 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
@@ -1312,7 +1261,6 @@ test(`25. Verify that right-click menu Delete option works correct for atoms in 
 
   await expect(targetAtom).not.toBeVisible();
 
-  await clickOnCanvas(page, 0, 0);
   await CreateMonomerDialog(page).discard();
 });
 
@@ -1335,14 +1283,8 @@ test(`26. Verify that in create monomer wizard: In the right-click menu, Edit op
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
@@ -1392,11 +1334,9 @@ test(`27. Verify that in create monomer wizard: for bonds in the right-click men
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -1452,7 +1392,6 @@ test(`27. Verify that in create monomer wizard: for bonds in the right-click men
     await ContextMenu(page, targetBond).isOptionVisible(MicroBondOption.Delete),
   ).toBeTruthy();
 
-  await clickOnCanvas(page, 0, 0);
   await CreateMonomerDialog(page).discard();
 });
 
@@ -1474,11 +1413,9 @@ test(`28. Verify that in create monomer wizard: in the right-click menu, Edit op
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -1530,7 +1467,6 @@ test(`29. Verify that in create monomer wizard: on the right toolbar, Elements a
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1571,7 +1507,6 @@ test(`30. Verify that in create monomer wizard: in the periodic table, only Sing
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1605,14 +1540,8 @@ test(`31. Verify that in create monomer wizard: it is possible to change atom us
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
@@ -1644,14 +1573,8 @@ test(`32. Verify that in create monomer wizard: it is possible to change atom us
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
@@ -1680,7 +1603,6 @@ test(`33. Verify that in create monomer wizard: on the bottom toolbar, everythin
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1716,11 +1638,9 @@ test(`34. Verify that in create monomer wizard: it is possible to put molecules 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CNC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 600, 250);
@@ -1756,7 +1676,6 @@ test(`35. Verify that in create monomer wizard: in the Structure library, the Fu
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CNC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1785,7 +1704,6 @@ test(`36. Verify that in create monomer wizard: on the left toolbar, Erase, Bond
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1817,7 +1735,6 @@ test(`37. Verify that in create monomer wizard: user can delete atoms and bonds 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -1853,11 +1770,9 @@ test(`38. Verify that in create monomer wizard: user can add bonds to molecule a
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -1899,11 +1814,9 @@ test(`39. Verify that in create monomer wizard: user can add bonds using Chain t
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -1938,14 +1851,8 @@ test(`40. Verify that in create monomer wizard: user can use Charge plus and Cha
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCN');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtomBr = getAtomLocator(page, { atomLabel: 'Br' }).first();
   const targetAtomN = getAtomLocator(page, { atomLabel: 'N' }).first();
@@ -1974,25 +1881,22 @@ test(`41. Verify that in create monomer wizard: user can use Copy, Paste, Cut bu
    *      4. Press Create Monomer button
    *      5. Select all structure and press Cut button
    *      6. Verify that molecule got removed from canvas
-   *      7. Press Paste button and verify that Error message dialog appears
-   *      8. Close Error message dialog and paste molecule using keyboard shortcut
-   *      9. Verify that molecule got pasted on canvas
-   *      10. Select all structure and press Copy button
-   *      11. Select all structure and erase it from canvas
-   *      12. Verify that molecule got removed from canvas
-   *      13. Paste molecule using keyboard shortcut
-   *      14. Verify that molecule got pasted on canvas
-   *      15. Discard created monomer
+   *      7. Paste molecule using keyboard shortcut
+   *      8. Verify that molecule got pasted on canvas
+   *      9. Select all structure and press Copy button
+   *      10. Select all structure and erase it from canvas
+   *      11. Verify that molecule got removed from canvas
+   *      12. Paste molecule using keyboard shortcut
+   *      13. Verify that molecule got pasted on canvas
+   *      14. Discard created monomer
    *
    * Version 3.9
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'BrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
-  // to make molecule visible
   await CommonLeftToolbar(page).handTool();
   await page.mouse.move(600, 200);
   await dragMouseTo(page, 500, 250);
@@ -2007,10 +1911,6 @@ test(`41. Verify that in create monomer wizard: user can use Copy, Paste, Cut bu
   await expect(targetBond).not.toBeVisible();
 
   await MoleculesTopToolbar(page).paste();
-  await expect(ErrorMessageDialog(page).window).toBeVisible();
-  await ErrorMessageDialog(page).close();
-
-  await pasteFromClipboardByKeyboard(page);
   await clickOnCanvas(page, 0, 0, { from: 'canvasCenter' });
 
   await expect(targetAtom).toBeVisible();
@@ -2024,7 +1924,7 @@ test(`41. Verify that in create monomer wizard: user can use Copy, Paste, Cut bu
   await expect(targetAtom).not.toBeVisible();
   await expect(targetBond).not.toBeVisible();
 
-  await pasteFromClipboardByKeyboard(page);
+  await pasteFromClipboardToCanvasByKeyboard(page);
   await clickOnCanvas(page, 0, 0, { from: 'canvasCenter' });
 
   await expect(targetAtom).toBeVisible();

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -91,6 +91,8 @@ const DropDownItem = styled(MenuItem)`
 export type Option = {
   id: string;
   label: string;
+  /** i18n key. When present, it overrides `label` as the displayed text. */
+  labelKey?: string;
 };
 
 export type DropDownProps = {
@@ -117,9 +119,7 @@ export const DropDown = ({
   const [expanded, setExpanded] = useState(false);
 
   const isFullscreen = !!document.fullscreenElement;
-  const portalContainer = isFullscreen
-    ? document.querySelector('#root')
-    : undefined;
+  const portalContainer = isFullscreen ? document.fullscreenElement : undefined;
 
   const renderLabelById = (value: unknown) => {
     const selectedOption = options.find(

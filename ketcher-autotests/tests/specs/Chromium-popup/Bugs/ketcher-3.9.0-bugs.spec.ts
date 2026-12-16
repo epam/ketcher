@@ -54,8 +54,7 @@ import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
 import {
   clickOnCanvas,
   clickInTheMiddleOfTheCanvas,
-  copyToClipboardByKeyboard,
-  dragMouseTo,
+  copyFromCanvasToClipboardByKeyboard,
   keyboardTypeOnCanvas,
   MacroFileType,
   MolFileFormat,
@@ -71,6 +70,7 @@ import {
   takeMonomerLibraryScreenshot,
   updateMonomersLibrary,
   zoomOutByKeyboard,
+  moveMouseAway,
 } from '@utils';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
@@ -125,7 +125,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
       MacroFileType.HELM,
       'RNA1{[dR]([In])P.R(A)P.[dR]([In])P.R(A)P.[dR]([In])}$$$$V2.0',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await selectAllStructuresOnCanvas(page);
     const dRMonomers = getMonomerLocator(page, Sugar.dR);
     const dRMonomerCount = await dRMonomers.count();
@@ -157,8 +157,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
      */
     await BottomToolbar(page).benzene();
     await clickInTheMiddleOfTheCanvas(page);
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Sequence,
     );
     const newSequenceButton = page.getByTestId('NewSequencePlusButton');
@@ -927,6 +926,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
     );
     const textLabel = getTextLabelLocator(page, {}).first();
     await textLabel.dblclick();
+    await moveMouseAway(page);
     await takeEditorScreenshot(page);
     await TextEditorDialog(page).cancel();
   });
@@ -1018,10 +1018,6 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
     await pasteFromClipboardAndOpenAsNewProject(page, 'C%91.[*:1]%91 |$;_R1$|');
     await deselectAtomAndBonds(page);
     await LeftToolbar(page).createMonomer();
-    // to make molecule visible
-    await CommonLeftToolbar(page).handTool();
-    await page.mouse.move(600, 200);
-    await dragMouseTo(page, 600, 300);
 
     const attachmentPointR1 = getAttachmentPointLocator(
       page,
@@ -1122,6 +1118,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
       page,
       [MacroFileType.Sequence, SequenceMonomerType.RNA],
       '12w12r23e32e33',
+      true,
     );
     const errorMessage = await ErrorMessageDialog(page).getErrorMessage();
     expect(errorMessage).toContain(
@@ -1211,7 +1208,7 @@ test.describe('Ketcher bugs in 3.9.0: ', () => {
       'KET/Chromium-popup/Bugs/ketcher-3.9.0-bugs/Unable to copy.ket',
     );
     await getAbbreviationLocator(page, { id: '0' }).click();
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     expect(await ErrorMessageDialog(page).isVisible()).toBeFalsy();
   });
 

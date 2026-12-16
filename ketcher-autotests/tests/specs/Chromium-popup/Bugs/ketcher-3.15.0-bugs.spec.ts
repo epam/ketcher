@@ -651,7 +651,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
       MonomerOnMicroOption.ExpandMonomers,
     );
     await clickInTheMiddleOfTheCanvas(page);
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getAtomLocator(page, { atomId: 0 }).click({
       position: { x: 0, y: 10 },
       force: true,
@@ -738,16 +738,16 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     // Simulate focus loss and return by dispatching blur/focus events
     await page.evaluate(() => {
-      window.dispatchEvent(new Event('blur'));
-      window.dispatchEvent(new Event('focus'));
+      globalThis.dispatchEvent(new Event('blur'));
+      globalThis.dispatchEvent(new Event('focus'));
     });
 
     // After regaining focus, the rotation handle should still be visible
     await expect(rotationTool.rotationHandle).toBeVisible();
     await takeElementScreenshot(
       page,
-      getMonomerLocator(page, { monomerAlias: 'A' }),
-      { padding: 100 },
+      getMonomerLocator(page, { monomerAlias: 'C' }),
+      { paddingWidth: 100, paddingHeight: 40 },
     );
   });
 

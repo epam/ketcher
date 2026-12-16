@@ -209,11 +209,7 @@ test.describe('Rotation', () => {
   });
 
   test('Performs horizontal flip for non-selected structure', async () => {
-    // A wedge atom without a stereo label gets no stereo flag on load.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/ketcher/issues/13085',
-    );
+    // IMPORTANT: Stereo flag is missing in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13085
     /*
       Test case: EPMLSOPKET-1690, 1692
       Description: Multiple structures are draw on the canvas. Horizontal flip is performed via shortcut
@@ -228,11 +224,7 @@ test.describe('Rotation', () => {
   });
 
   test('Performs vertical flip for non-selected structure', async () => {
-    // A wedge atom without a stereo label gets no stereo flag on load.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/ketcher/issues/13085',
-    );
+    // IMPORTANT: Stereo flag is missing in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13085
     /*
       Test case: EPMLSOPKET-1691, 1692
       Description: Multiple structures are draw on the canvas. Vertical flip is performed via shortcut
@@ -673,11 +665,7 @@ test.describe('Rotation', () => {
   });
 
   test('Unselected label rotation', async () => {
-    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/ketcher/issues/13088',
-    );
+    // IMPORTANT: Stereo flag is incorrect in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13088
     /*
       Test case: EPMLSOPKET-15543
       Description: Label is not rotated with the structure, if it is not selected
@@ -696,11 +684,7 @@ test.describe('Rotation', () => {
   });
 
   test('Selected label rotation', async () => {
-    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/ketcher/issues/13088',
-    );
+    // IMPORTANT: Stereo flag is incorrect in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13088
     /*
       Test case: EPMLSOPKET-15544
       Description: Label is rotated with the structure, if it is selected

@@ -63,11 +63,7 @@ test.describe('R-Group', () => {
   });
 
   test('Cut and Paste R-Group structure', async ({ page }) => {
-    // Indigo drops the coordinates of R-group members when the core is empty.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/Indigo/issues/4116',
-    );
+    // IMPORTANT: R-group members are placed incorrectly in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*
   Test case: EPMLSOPKET-1671
   Description: All Rgroup members, Rgroup definition, occurence, brackets, 
@@ -90,11 +86,7 @@ test.describe('R-Group', () => {
   });
 
   test('Save as .mol V2000 file with R-Group features', async ({ page }) => {
-    // Indigo drops the coordinates of R-group members when the core is empty.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/Indigo/issues/4116',
-    );
+    // IMPORTANT: R-group members are placed incorrectly in expected file (Molfiles-V2000/r-group-with-allkind-attachment-points-expectedV2000.mol) and screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*
     Test case: EPMLSOPKET-1672
     Description: The file is saved as .mol V2000 file.
@@ -113,11 +105,7 @@ test.describe('R-Group', () => {
   });
 
   test('Save as .mol V3000 file with R-Group features', async ({ page }) => {
-    // Indigo drops the coordinates of R-group members when the core is empty.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/Indigo/issues/4116',
-    );
+    // IMPORTANT: R-group members are placed incorrectly in expected file (Molfiles-V3000/r-group-with-allkind-attachment-points-expectedV3000.mol) and screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*
      * Test case: EPMLSOPKET-1672
      * Description: The file is saved as .mol V3000 file.

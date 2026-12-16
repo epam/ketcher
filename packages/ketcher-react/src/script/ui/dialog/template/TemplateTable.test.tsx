@@ -34,7 +34,7 @@ const createTemplates = (count: number): Template[] =>
 const getPreviewStates = () =>
   screen
     .getAllByTestId('template-item')
-    .map((item) => item.getAttribute('data-preview'));
+    .map((item) => item.dataset.preview ?? null);
 
 describe('TemplateTable', () => {
   let idleCallbacks: Array<() => void>;

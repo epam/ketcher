@@ -129,8 +129,9 @@ const resolvePackageAlias = (source, importer) => {
 };
 
 const PackageScopedAliasesPlugin = () => {
-  return {
-    name: 'ketcher-package-scoped-aliases',
+  class PackageScopedAliasesPlugin {
+    name = 'ketcher-package-scoped-aliases';
+
     async resolveId(source, importer, options) {
       const updatedId = resolvePackageAlias(source, importer);
 
@@ -144,8 +145,10 @@ const PackageScopedAliasesPlugin = () => {
       });
 
       return resolved || { id: updatedId };
-    },
-  };
+    }
+  }
+
+  return new PackageScopedAliasesPlugin();
 };
 
 const getDefineValue = (value) => {
@@ -552,9 +555,7 @@ const CheckMacromoleculesChunksPlugin = () => ({
         )
         .join('\n');
 
-      this.error(
-        `Macromolecules chunk name/content mismatch:\n${details}`,
-      );
+      this.error(`Macromolecules chunk name/content mismatch:\n${details}`);
     }
   },
 });

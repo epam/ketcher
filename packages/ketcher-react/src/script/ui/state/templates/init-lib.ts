@@ -78,10 +78,12 @@ export default async function initTmplLib(
   const lib = [...res, ...userTmpls()];
   dispatch(initLib(lib));
   dispatch(appUpdate({ templates: true }) as unknown as AnyAction);
-  if (shouldReinitializeTemplateLibrary) {
-    reinitializeTemplateLibrary();
-    shouldReinitializeTemplateLibrary = false;
+  if (!shouldReinitializeTemplateLibrary) {
+    return;
   }
+
+  reinitializeTemplateLibrary();
+  shouldReinitializeTemplateLibrary = false;
 }
 
 export function reinitializeTemplateLibrary(): void {
@@ -158,5 +160,8 @@ async function prefetchRender(
     if (svgContent) cacheEl.innerHTML += svgContent;
   });
 
-  return files.filter((_, i) => !!svgs[i]);
+  return files.filter((_, i) => {
+    const svg = svgs[i];
+    return Boolean(svg);
+  });
 }

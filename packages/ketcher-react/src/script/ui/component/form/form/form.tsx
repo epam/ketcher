@@ -71,19 +71,26 @@ export interface FormState<TResult = Record<string, unknown>> {
 
 type FormProps = FormOwnProps & FormDispatchProps & FormStateProps;
 
-function applySchemaDefaults<T extends Record<string, unknown>>(
+export function applySchemaDefaults<T extends Record<string, unknown>>(
   state: T,
   schema: FormSchema,
 ): T {
   const defaultsApplied: Record<string, unknown> = { ...state };
 
   Object.entries(schema.properties ?? {}).forEach(([name, property]) => {
-    if (property !== null && typeof property === 'object') {
-      const defaultValue = (property as SchemaProperty).default;
-      // Only set default if key is completely missing from state
-      if (defaultValue !== undefined && !(name in defaultsApplied)) {
-        defaultsApplied[name] = defaultValue;
-      }
+    if (property === null || typeof property !== 'object') {
+      return;
+    }
+
+    const defaultValue = property.default;
+    // Only set default if key is completely missing from state
+    if (defaultValue !== undefined && !Object.hasOwn(defaultsApplied, name)) {
+      Object.defineProperty(defaultsApplied, name, {
+        value: defaultValue,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
     }
   });
 
@@ -183,17 +190,18 @@ class Form extends Component<FormProps> {
 
   componentDidUpdate(prevProps: FormProps) {
     const { schema, result, customValid, serialize, deserialize } = this.props;
-
     if (
-      (schema.key && schema.key !== prevProps.schema.key) ||
-      (customValid !== prevProps.customValid &&
-        (schema.title === 'Atom' || schema.title === 'Bond'))
+      (!schema.key || schema.key === prevProps.schema.key) &&
+      (customValid === prevProps.customValid ||
+        (schema.title !== 'Atom' && schema.title !== 'Bond'))
     ) {
-      this.schema = propSchema(schema, { customValid, serialize, deserialize });
-      const stateWithDefaults = applySchemaDefaults(result, schema);
-      this.schema.serialize(stateWithDefaults);
-      this.updateState(stateWithDefaults);
+      return;
     }
+
+    this.schema = propSchema(schema, { customValid, serialize, deserialize });
+    const stateWithDefaults = applySchemaDefaults(result, schema);
+    this.schema.serialize(stateWithDefaults);
+    this.updateState(stateWithDefaults);
   }
 
   updateState(newState: Record<string, unknown>) {
@@ -740,7 +748,7 @@ function serializeRewrite(
 
   const instanceObj = instance as Record<string, unknown>;
   Object.keys(schema.properties).forEach((p) => {
-    if (p in instanceObj)
+    if (Object.hasOwn(instanceObj, p))
       res[p] = instanceObj[serializeMap[p]] ?? instanceObj[p];
   });
 
@@ -767,7 +775,15 @@ function getErrorsObj(errors: FormValidationError[]): Record<string, string> {
   errors.forEach((item) => {
     // jsonschema uses "instance.fieldName"; strip the "instance." prefix
     const field = item.property.replace(/^instance\./, '');
-    if (!errs[field]) errs[field] = getInvalidMessage(item);
+    const existingError = Object.hasOwn(errs, field) ? errs[field] : undefined;
+    if (!existingError) {
+      Object.defineProperty(errs, field, {
+        value: getInvalidMessage(item),
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
+    }
   });
 
   return errs;

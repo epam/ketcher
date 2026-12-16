@@ -8,7 +8,7 @@ import {
 } from '@tests/pages/molecules/canvas/createMonomer/constants/editConnectionPointPopup/Constants';
 import { ConnectionPointOption } from '@tests/pages/constants/contextMenu/Constants';
 import { MonomerType } from '@tests/pages/constants/createMonomerDialog/Constants';
-import { clickOnCanvas, selectAllStructuresOnCanvas } from '@utils';
+import { selectAllStructuresOnCanvas } from '@utils';
 import { pasteFromClipboardAndOpenAsNewProject } from '@utils/files/readFile';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 
@@ -16,7 +16,6 @@ let page: Page;
 
 async function openCreateMonomerDialogWithChemType(smiles: string) {
   await pasteFromClipboardAndOpenAsNewProject(page, smiles);
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
 
   const leftToolbar = LeftToolbar(page);
@@ -57,7 +56,7 @@ async function getVisibleAttachmentPointAtomOptionTexts() {
       continue;
     }
 
-    const text = (await option.textContent())?.replaceAll('\u200b', '').trim();
+    const text = (await option.textContent())?.replace(/\u200b/g, '').trim();
     if (text) {
       optionTexts.push(text);
     }

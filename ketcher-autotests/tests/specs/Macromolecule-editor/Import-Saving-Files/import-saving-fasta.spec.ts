@@ -1,7 +1,6 @@
 import { test, expect, Page } from '@fixtures';
 import {
   openFileAndAddToCanvasMacro,
-  waitForPageInit,
   openFile,
   moveMouseAway,
   openFileAndAddToCanvasAsNewProject,
@@ -21,7 +20,6 @@ import { PasteFromClipboardDialog } from '@tests/pages/common/PasteFromClipboard
 import { MacromoleculesFileFormatType } from '@tests/pages/constants/fileFormats/macroFileFormats';
 import { SaveStructureDialog } from '@tests/pages/common/SaveStructureDialog';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
-import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
@@ -36,11 +34,6 @@ test.afterAll(async ({ closePage }) => {
 });
 test.beforeEach(async ({ FlexCanvas: _ }) => {
   // this empty function is needed
-});
-
-test.beforeEach(async ({ page }) => {
-  await waitForPageInit(page);
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
 });
 
 test.describe('Import-Saving .fasta Files', () => {

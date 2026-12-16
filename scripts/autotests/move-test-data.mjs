@@ -24,8 +24,8 @@ import {
 import { basename, dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SPECS_DIR = 'ketcher-autotests/tests/specs';
-const TEST_DATA_DIR = 'ketcher-autotests/tests/test-data';
+export const SPECS_DIR = 'ketcher-autotests/tests/specs';
+export const TEST_DATA_DIR = 'ketcher-autotests/tests/test-data';
 const POPUP_DIR = 'Chromium-popup';
 const SPEC_SUFFIX = '.spec.ts';
 
@@ -57,14 +57,14 @@ export const DATA_EXTENSIONS = [
   'zip',
 ];
 
-const EXTENSION = `\\.(?:${DATA_EXTENSIONS.join('|')})`;
+const EXTENSION = String.raw`\.(?:${DATA_EXTENSIONS.join('|')})`;
 
 // One pattern per quote kind, so a path in double quotes can contain an
 // apostrophe (some test-data file names do).
 const LITERAL = new RegExp(
   [
-    `'([^'\\n]+?${EXTENSION})'`,
-    `"([^"\\n]+?${EXTENSION})"`,
+    String.raw`'([^'\n]+?${EXTENSION})'`,
+    String.raw`"([^"\n]+?${EXTENSION})"`,
     `\`([^\`$\\n]+?${EXTENSION})\``,
   ].join('|'),
   'gi',
@@ -280,7 +280,7 @@ export function moveTestData(root, specPath) {
  * @returns {string}
  */
 function replaceLiteral(text, from, to) {
-  return text.replace(LITERAL, (literal, ...groups) => {
+  return text.replaceAll(LITERAL, (literal, ...groups) => {
     if (literalPath([literal, ...groups]) === from) {
       return `${literal[0]}${to}${literal[0]}`;
     }

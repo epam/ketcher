@@ -858,8 +858,10 @@ test.describe('Image files', () => {
     await CommonLeftToolbar(page).areaSelectionTool(
       SelectionToolType.Rectangle,
     );
+    // The drag ends inside the viewport: beyond the canvas edge the selection
+    // tool scrolls the canvas until the mouse is released.
     await page.mouse.move(110, 110);
-    await dragMouseTo(page, 800, 800);
+    await dragMouseTo(page, 800, 600);
     await takeEditorScreenshot(page);
   });
 
@@ -874,9 +876,11 @@ test.describe('Image files', () => {
       SelectionToolType.Rectangle,
     );
     await page.keyboard.press('Shift+Tab');
+    // The drag ends inside the viewport: beyond the canvas edge the selection
+    // tool scrolls the canvas until the mouse is released.
     await selectWithLasso(page, 110, 110, [
-      { x: 800, y: 800 },
-      { x: 110, y: 800 },
+      { x: 800, y: 600 },
+      { x: 110, y: 600 },
     ]);
     await takeEditorScreenshot(page);
   });

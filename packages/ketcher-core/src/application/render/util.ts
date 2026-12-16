@@ -176,6 +176,14 @@ function canvasBoxToModel(
   );
 }
 
+/**
+ * Adds a stereo label's drag offset (model units, times `scale`) to its
+ * default position; returns the position unchanged when there is no offset.
+ */
+function addLabelOffset(point: Vec2, offset: Vec2 | undefined, scale = 1) {
+  return offset ? point.add(offset.scaled(scale)) : point;
+}
+
 /** Marks a CIP label and its owner for E2E tests, as bonds and atoms are. */
 function setCipLabelTestIds(
   text: { node?: Element | null },
@@ -304,6 +312,7 @@ const util = {
   relBox: relativeBox,
   shiftRayBox,
   canvasBoxToModel,
+  addLabelOffset,
   calcCoordinates,
   drawCIPLabel,
   setCipLabelTestIds,

@@ -13,7 +13,7 @@ How each label is drawn today:
   - Hit-test in `findClosestEnhancedFlag` (`ketcher-react` `editor/shared/closest.ts`).
 - **Calculate CIP**: `serverTransform('calculateCip')` serializes the struct to KET, sends it to Indigo, and loads the returned struct in place of the old one.
 - **Undo of a delete**: `AtomAdd` and `BondAdd` rebuild the entity with `new Atom(attrs)` / `new Bond(attrs)`, and the constructors copy only known attributes. `Atom.clone` uses the same constructor.
-- **Editor events**: `Editor.tool()`, `undo()` and `redo()` call `tool.cancel()` when the tool has it. `SelectTool` has none today. A pointer leaving the canvas sends `mouseLeaveClientArea`.
+- **Editor events**: `Editor.tool()`, `undo()` and `redo()` call `tool.cancel()` when the tool has it. `SelectTool` has none. A pointer leaving the canvas sends `mouseLeaveClientArea`.
 - **Earlier attempt**: PR #12590 used this model for CIP labels and left three review blockers open: offset lost on delete and undo, no cancel, no leave handling. See proposal.md.
 
 ## Goals / Non-Goals
@@ -80,7 +80,9 @@ The block keeps its size and place, so the query text, the AAM text, and the ato
 
 ### 6. A select-tool helper owns the drag
 
-New `editor/tool/select/stereoLabelMoveTool.ts`. `SelectTool` asks it first on `mousedown`, `mousemove`, and `mouseup`, and also calls it on `mouseleave`, `mouseLeaveClientArea`, and the new `cancel()`.
+New `editor/tool/select/stereoLabelMoveTool.ts`. It is wired in by a subclass, `StereoLabelSelectTool extends SelectTool` (`stereoLabelSelectTool.ts`), which the select tool factory creates in place of `SelectTool`. The subclass asks the helper first on `mousedown`, `mousemove` (hover only while the button is up, so never during a select drag or lasso), and `mouseup`, and passes the event to `SelectTool` only when the helper did not take it. It also calls the helper on `mouseleave`, and adds `mouseLeaveClientArea` and `cancel()`.
+
+- **Why a subclass**: `select.ts` stays as it is. Its handlers are far over Sonar's Cognitive Complexity limit, and a new branch inside them counts as a new issue on the PR. A subclass keeps `instanceof SelectTool` true, which the rotate handle checks; a plain wrapper object would break it.
 
 - **Hover**: highlights the label box and sets the move cursor.
 - **Drag**:

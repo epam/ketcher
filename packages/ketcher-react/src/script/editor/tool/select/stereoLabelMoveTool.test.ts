@@ -34,6 +34,21 @@ function drag(tool: StereoLabelMoveTool, ...points: Vec2[]) {
   points.forEach((point) => tool.mousemove(point));
 }
 
+function fakeRectangle() {
+  const attrs: Record<string, unknown> = {
+    stroke: 'none',
+    'stroke-width': 1,
+  };
+  return {
+    attrs,
+    attr(arg: string | Record<string, unknown>) {
+      if (typeof arg === 'string') return attrs[arg];
+      Object.assign(attrs, arg);
+      return this;
+    },
+  };
+}
+
 describe('StereoLabelMoveTool', () => {
   let editor: Editor;
   let tool: StereoLabelMoveTool;
@@ -42,9 +57,12 @@ describe('StereoLabelMoveTool', () => {
   const addedSteps = () => editor.historySize().undo - undoBefore;
 
   beforeEach(() => {
-    vi.spyOn(ketcherProvider, 'getKetcher').mockReturnValue({
-      changeEvent: { dispatch: vi.fn() },
-    } as unknown as ReturnType<typeof ketcherProvider.getKetcher>);
+    // The cast is needed: Sonar's S4325 reports it as redundant only because
+    // test files are outside the package tsconfig.
+    const ketcher = { changeEvent: { dispatch: vi.fn() } };
+    vi.spyOn(ketcherProvider, 'getKetcher').mockReturnValue(
+      ketcher as unknown as ReturnType<typeof ketcherProvider.getKetcher>, // NOSONAR
+    );
     editor = createEditor();
     tool = new StereoLabelMoveTool(editor);
     undoBefore = editor.historySize().undo;
@@ -138,21 +156,6 @@ describe('StereoLabelMoveTool', () => {
   });
 
   describe('hover', () => {
-    function fakeRectangle() {
-      const attrs: Record<string, unknown> = {
-        stroke: 'none',
-        'stroke-width': 1,
-      };
-      return {
-        attrs,
-        attr(arg: string | Record<string, unknown>) {
-          if (typeof arg === 'string') return attrs[arg];
-          Object.assign(attrs, arg);
-          return this;
-        },
-      };
-    }
-
     it('highlights the label and shows the move cursor, then restores both', () => {
       const rectangle = fakeRectangle();
       const reAtom = editor.render.ctab.atoms.get(0);

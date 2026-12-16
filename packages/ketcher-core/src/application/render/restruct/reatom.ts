@@ -1249,12 +1249,11 @@ class ReAtom extends ReObject implements ReBondEndpoint {
           direction.negated(),
           Box2Abs.fromRelBox(cipTextBBox),
         );
-      let shiftVector = direction.scaled(3 + shiftDistance);
-      if (atom.cipLabelOffset) {
-        shiftVector = shiftVector.add(
-          Scale.modelToCanvas(atom.cipLabelOffset, options),
-        );
-      }
+      const shiftVector = utility.addLabelOffset(
+        direction.scaled(3 + shiftDistance),
+        atom.cipLabelOffset,
+        options.microModeScale,
+      );
       pathAndRBoxTranslate(
         cipGroup,
         cipGroupRelativeBox,

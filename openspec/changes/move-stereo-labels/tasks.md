@@ -21,7 +21,7 @@ PR 1 covers groups 1–4 (CIP labels). PR 2 covers groups 5–6 (enhanced-stereo
   - Preview on mousemove with no history.
   - One history step on mouseup, and none for a click.
   - Verify: unit tests for drag → one step, click → none, and hover highlight added and removed.
-- [x] 3.3 Wire the helper into `SelectTool`:
+- [x] 3.3 Wire the helper into the Select tool through a subclass, `StereoLabelSelectTool extends SelectTool`, created by the select tool factory; `select.ts` is unchanged:
   - `mousedown`, `mousemove`, `mouseup` and `mouseleave` ask the helper first.
   - Add `cancel()`, which reverts the preview.
   - Add `mouseLeaveClientArea`, which commits the preview and clears state.

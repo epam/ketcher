@@ -155,7 +155,7 @@ export class StereoLabelMoveTool {
     this.hoverStroke = null;
     // A redrawn label already has a fresh rectangle; restore only the live one.
     if (rectangle !== this.getRectangle(this.hovered)) return;
-    rectangle.attr({ stroke, 'stroke-width': strokeWidth } as never);
+    rectangle.attr({ stroke, 'stroke-width': strokeWidth });
   }
 
   private getRectangle(target: StereoLabelTarget | null): Element | undefined {

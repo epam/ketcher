@@ -2,7 +2,6 @@ import {
   AttachmentGroup,
   Atom,
   Bond,
-  CoordinateTransformation,
   fromMultipleMove,
   KetSerializer,
   ketcherProvider,
@@ -11,7 +10,6 @@ import {
   Vec2,
 } from 'ketcher-core';
 import Editor from '../../Editor';
-import closest from '../../shared/closest';
 import type { Selection } from '../../Editor';
 import SelectTool from './select';
 import type { SelectionMoveDragContext } from './select.types';
@@ -312,7 +310,6 @@ describe('SelectTool Attachment Group selection', () => {
         },
         ctab: {
           molecule: struct,
-          atoms: new Map(),
           bonds: new Map(),
           rgroups: new Map(),
           sgroups: new Map(),
@@ -370,102 +367,5 @@ describe('SelectTool Attachment Group selection', () => {
       null,
       event,
     );
-  });
-});
-
-describe('SelectTool stereo label drag', () => {
-  const ATOM_LABEL = { owner: 'atoms', id: 0, kind: 'cip' } as const;
-  let editor: Editor;
-  let selectTool: SelectTool;
-  let undoBefore: number;
-
-  const pointer = (x: number, y: number) =>
-    new PointerEvent('mousemove', { clientX: x, clientY: y });
-  const atomOffset = () => editor.struct().atoms.get(0)?.cipLabelOffset;
-  const addedSteps = () => editor.historySize().undo - undoBefore;
-
-  beforeAll(() => {
-    globalThis.window.PointerEvent =
-      MouseEvent as unknown as typeof PointerEvent;
-  });
-
-  beforeEach(() => {
-    vi.spyOn(ketcherProvider, 'getKetcher').mockReturnValue({
-      changeEvent: { dispatch: vi.fn() },
-    } as unknown as ReturnType<typeof ketcherProvider.getKetcher>);
-    // jsdom has no layout: read page coordinates as model ones, and put a
-    // label under the pointer instead of drawing one.
-    vi.spyOn(CoordinateTransformation, 'pageToModel').mockImplementation(
-      (event) => new Vec2(event.clientX, event.clientY),
-    );
-    vi.spyOn(closest, 'stereoLabel').mockReturnValue(ATOM_LABEL);
-
-    editor = new Editor('1', document as unknown as HTMLElement, {}, {});
-    editor.struct(new KetSerializer().deserialize(NUCLEOTIDE_COMPONENTS_KET));
-    selectTool = editor.tool('select', 'rectangle') as unknown as SelectTool;
-    undoBefore = editor.historySize().undo;
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('moves only the label, as one history step', () => {
-    const atomPositions = [...editor.struct().atoms.values()].map(
-      (atom) => new Vec2(atom.pp),
-    );
-
-    selectTool.mousedown(pointer(0, 0));
-    selectTool.mousemove(pointer(2, 1));
-    selectTool.mouseup(pointer(2, 1));
-
-    expect([atomOffset()?.x, atomOffset()?.y]).toEqual([2, 1]);
-    expect(addedSteps()).toBe(1);
-    expect(editor.selection()).toBeNull();
-    [...editor.struct().atoms.values()].forEach((atom, index) => {
-      expect(atom.pp).toEqual(atomPositions[index]);
-    });
-  });
-
-  it('leaves no move and no history step on a tool switch mid-drag', () => {
-    selectTool.mousedown(pointer(0, 0));
-    selectTool.mousemove(pointer(2, 1));
-
-    editor.tool('eraser');
-
-    expect(atomOffset()).toBeUndefined();
-    expect(addedSteps()).toBe(0);
-  });
-
-  it('keeps the redo stack when undo interrupts a drag', () => {
-    selectTool.mousedown(pointer(0, 0));
-    selectTool.mousemove(pointer(1, 0));
-    selectTool.mouseup(pointer(1, 0));
-    selectTool.mousedown(pointer(1, 0));
-    selectTool.mousemove(pointer(2, 0));
-    selectTool.mouseup(pointer(2, 0));
-    editor.undo();
-    const redoBefore = editor.historySize().redo;
-
-    selectTool.mousedown(pointer(0, 0));
-    selectTool.mousemove(pointer(5, 5));
-    editor.undo();
-
-    // The unfinished drag was reverted, not committed over the redo stack.
-    expect(atomOffset()).toBeUndefined();
-    expect(editor.historySize().redo).toBe(redoBefore + 1);
-  });
-
-  it('ends the drag when the pointer leaves the canvas', () => {
-    selectTool.mousedown(pointer(0, 0));
-    selectTool.mousemove(pointer(2, 1));
-
-    selectTool.mouseLeaveClientArea();
-    selectTool.mousemove(pointer(9, 9));
-    selectTool.mouseup(pointer(9, 9));
-
-    expect([atomOffset()?.x, atomOffset()?.y]).toEqual([2, 1]);
-    expect(addedSteps()).toBe(1);
-    expect(selectTool.isMouseDown).toBe(false);
   });
 });

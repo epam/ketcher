@@ -561,9 +561,7 @@ class ReBond extends ReObject {
     if (bond.cip) {
       this.cip = utility.drawCIPLabel({
         atomOrBond: bond,
-        position: bond.cipLabelOffset
-          ? Vec2.sum(bond.center, bond.cipLabelOffset)
-          : bond.center,
+        position: utility.addLabelOffset(bond.center, bond.cipLabelOffset),
         restruct: render.ctab,
         visel: this.visel,
       });

@@ -105,10 +105,30 @@ function expectBoxShift(
   expect(moved.p1.y - base.p1.y).toBeCloseTo(offset.y);
 }
 
+function drawAtomCip(cipLabelOffset?: Vec2) {
+  const molecule = new Struct();
+  const atom = new Atom({
+    label: 'C',
+    pp: new Vec2(2, 3),
+    cip: AtomCIP.R,
+    cipLabelOffset,
+  });
+  const aid = molecule.atoms.add(atom);
+  const reatom = new ReAtom(atom);
+  vi.spyOn(reatom, 'setHover').mockImplementation(() => undefined);
+
+  reatom.show(createRestruct(molecule), aid, options);
+
+  if (!reatom.cip) {
+    throw new Error('Expected a CIP label');
+  }
+  return reatom.cip;
+}
+
 describe('canvasBoxToModel', () => {
   it('scales a paper box to model units', () => {
     const box = utility.canvasBoxToModel(
-      { x: 40, y: 80, width: 20, height: 40 } as never,
+      { x: 40, y: 80, width: 20, height: 40 },
       { microModeScale: 40 },
     );
 
@@ -117,26 +137,6 @@ describe('canvasBoxToModel', () => {
 });
 
 describe('atom CIP label box', () => {
-  function drawAtomCip(cipLabelOffset?: Vec2) {
-    const molecule = new Struct();
-    const atom = new Atom({
-      label: 'C',
-      pp: new Vec2(2, 3),
-      cip: AtomCIP.R,
-      cipLabelOffset,
-    });
-    const aid = molecule.atoms.add(atom);
-    const reatom = new ReAtom(atom);
-    vi.spyOn(reatom, 'setHover').mockImplementation(() => undefined);
-
-    reatom.show(createRestruct(molecule), aid, options);
-
-    if (!reatom.cip) {
-      throw new Error('Expected a CIP label');
-    }
-    return reatom.cip;
-  }
-
   it('records the label box near the atom, in model units', () => {
     const { box } = drawAtomCip();
 
@@ -146,8 +146,8 @@ describe('atom CIP label box', () => {
   it('marks the label with a test id and its atom id', () => {
     const { text } = drawAtomCip();
 
-    expect(text.node.getAttribute('data-testid')).toBe('cip-label');
-    expect(text.node.getAttribute('data-atom-id')).toBe('0');
+    expect(text.node.dataset.testid).toBe('cip-label');
+    expect(text.node.dataset.atomId).toBe('0');
   });
 
   it('drops the label box when redrawn without a CIP value', () => {
@@ -233,8 +233,8 @@ describe('bond CIP label box', () => {
     const { position } = drawCIPLabel.mock.calls[0][0];
     expect([position.x, position.y]).toEqual([1.5, 1]);
     const node = rebond.cip?.text.node;
-    expect(node?.getAttribute('data-testid')).toBe('cip-label');
-    expect(node?.getAttribute('data-bond-id')).toBe(String(bid));
+    expect(node?.dataset.testid).toBe('cip-label');
+    expect(node?.dataset.bondId).toBe(String(bid));
     drawCIPLabel.mockRestore();
   });
 });

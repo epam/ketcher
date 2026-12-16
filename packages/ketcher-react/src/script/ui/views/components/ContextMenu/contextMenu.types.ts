@@ -1,4 +1,4 @@
-import type { AttachmentPointId, FunctionalGroup } from 'ketcher-core';
+import type { FunctionalGroup } from 'ketcher-core';
 import type { TriggerEvent, PredicateParams } from 'react-contexify';
 import type { Selection } from '../../../../editor/Editor';
 
@@ -84,7 +84,7 @@ export interface MultitailArrowContextMenuProps {
 
 export interface AttachmentPointLabelContextMenuProps extends BaseContextMenuProps {
   id: string;
-  attachmentPointId: AttachmentPointId;
+  attachmentPointId: number;
 }
 
 export type ContextMenuProps =

@@ -1,14 +1,10 @@
 import { ReassignAttachmentPointOperation } from 'application/editor/operations/monomerCreation/ReassignAttachmentPointOperation';
 import { RemoveAttachmentPointOperation } from 'application/editor/operations/monomerCreation/RemoveAttachmentPointOperation';
-import type {
-  AttachmentPointId,
-  MonomerCreationState,
-  ReStruct,
-} from 'application/render';
+import type { MonomerCreationState, ReStruct } from 'application/render';
 import { AttachmentPointName } from 'domain/types';
 
-const R1_ID: AttachmentPointId = 0;
-const R2_ID: AttachmentPointId = 1;
+const R1_ID: number = 0;
+const R2_ID: number = 1;
 
 const createState = () =>
   ({

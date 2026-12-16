@@ -68,22 +68,18 @@ export type RnaComponentAtoms = Map<
   { atoms: number[]; bonds: number[] }
 >;
 
-/**
- * Stable identity of an attachment point inside the monomer creation wizard.
- * The name is just a property that may repeat while the user is editing.
- */
-export type AttachmentPointId = number;
-
 export type AssignedAttachmentPoint = {
   name: AttachmentPointName;
   attachmentAtomId: number;
   leavingAtomId: number;
 };
 
-export type AssignedAttachmentPoints = Map<
-  AttachmentPointId,
-  AssignedAttachmentPoint
->;
+/**
+ * Attachment points of the monomer creation wizard, keyed by their stable id.
+ * The id is the identity of an attachment point; its name is just a property
+ * that may repeat while the user is editing.
+ */
+export type AssignedAttachmentPoints = Map<number, AssignedAttachmentPoint>;
 
 /**
  * Shared holder (not a plain number) because the state object is spread-copied
@@ -100,9 +96,9 @@ export type MonomerCreationState = {
   visibleAssignedAttachmentPoints?: AssignedAttachmentPoints;
   // Attachment atom id to a set of connected leaving atom ids
   potentialAttachmentPoints: Map<number, Set<number>>;
-  problematicAttachmentPoints: Set<AttachmentPointId>;
+  problematicAttachmentPoints: Set<number>;
   problematicAtoms?: Set<number>;
-  clickedAttachmentPoint?: AttachmentPointId | null;
+  clickedAttachmentPoint?: number | null;
   selectedMonomerClass?: KetMonomerClass | 'rnaPreset';
   hasDefaultAttachmentPoints?: boolean;
   // RNA preset component atoms and bonds
@@ -111,12 +107,13 @@ export type MonomerCreationState = {
   // Connection APs: inter-component links (readonly). Maps AP name to [component atom id, other-component atom id]
   connectionAttachmentPoints?: Map<AttachmentPointName, [number, number]>;
   editInstanceInitialValues?: MonomerCreationInitialValues;
-  attachmentAtomIdsWithExternalBonds?: Map<AttachmentPointId, [number, number]>;
+  attachmentAtomIdsWithExternalBonds?: Map<number, [number, number]>;
 } | null;
 
+/** Returns the next unused attachment point id and advances the generator. */
 export const allocateAttachmentPointId = (
   generator: AttachmentPointIdGenerator,
-): AttachmentPointId => generator.next++;
+): number => generator.next++;
 
 /**
  * Attachment points are identified by id; the name may repeat while the user is

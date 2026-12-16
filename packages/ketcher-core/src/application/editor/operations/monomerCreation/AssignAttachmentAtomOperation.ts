@@ -3,7 +3,6 @@ import {
   allocateAttachmentPointId,
   getAttachmentPointNames,
   type AssignedAttachmentPoints,
-  type AttachmentPointId,
   type MonomerCreationState,
   type ReStruct,
 } from 'application/render';
@@ -16,7 +15,7 @@ import { getNextFreeAttachmentPoint } from 'domain/helpers';
 export class AssignAttachmentAtomOperation extends BaseOperation {
   private attachmentPointName: AttachmentPointName | undefined;
   private assignedAttachmentPoints: AssignedAttachmentPoints = new Map();
-  private attachmentPointId: AttachmentPointId | undefined;
+  private attachmentPointId: number | undefined;
   private potentialLeavingAtoms?: Set<number>;
 
   constructor(

@@ -1,6 +1,5 @@
 import {
   type AssignedAttachmentPoints,
-  type AttachmentPointId,
   type RnaPresetComponentKey,
   type Struct,
   AttachmentPointName,
@@ -225,7 +224,7 @@ export const getVisibleAttachmentPointsForRnaPreset = (
   struct: Struct,
 ): AssignedAttachmentPoints => {
   const atomToComponentMap = getAtomToComponentMap(wizardState);
-  const occupiedAttachmentPoints = new Set<AttachmentPointId>();
+  const occupiedAttachmentPoints = new Set<number>();
 
   assignedAttachmentPoints.forEach(
     ({ attachmentAtomId, leavingAtomId }, attachmentPointId) => {

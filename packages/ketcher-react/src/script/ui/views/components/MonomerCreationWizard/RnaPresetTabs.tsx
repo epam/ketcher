@@ -4,7 +4,6 @@ import { Icon } from 'components';
 import Tabs from '@mui/material/Tabs';
 import {
   type AtomLabel,
-  type AttachmentPointId,
   type AttachmentPointName,
   type RnaPresetComponentKey,
   KetMonomerClass,
@@ -270,20 +269,20 @@ export const RnaPresetTabs = (props: IRnaPresetTabsProps) => {
   };
 
   const handleAttachmentPointNameChange = (
-    id: AttachmentPointId,
+    id: number,
     newName: AttachmentPointName,
   ) => {
     editor.reassignAttachmentPoint(id, newName);
   };
 
   const handleLeavingAtomChange = (
-    id: AttachmentPointId,
+    id: number,
     newLeavingAtomLabel: AtomLabel,
   ) => {
     editor.changeLeavingAtomLabel(id, newLeavingAtomLabel);
   };
 
-  const handleAttachmentPointRemove = (id: AttachmentPointId) => {
+  const handleAttachmentPointRemove = (id: number) => {
     editor.removeAttachmentPoint(id);
   };
 

@@ -87,7 +87,6 @@ import {
   AssignAttachmentAtomOperation,
   allocateAttachmentPointId,
   type AssignedAttachmentPoints,
-  type AttachmentPointId,
   type AttachmentPointIdGenerator,
   getKetRef,
   setMonomerGroupTemplatePrefix,
@@ -1633,7 +1632,7 @@ class Editor implements KetcherEditor {
     const assignedAttachmentPoints: AssignedAttachmentPoints = new Map();
     const attachmentPointIdGenerator: AttachmentPointIdGenerator = { next: 0 };
     const attachmentAtomIdsWithExternalBonds = new Map<
-      AttachmentPointId,
+      number,
       [number, number]
     >();
 
@@ -2766,9 +2765,9 @@ class Editor implements KetcherEditor {
 
     const attachmentAtomIdsWithExternalBonds =
       this.monomerCreationState?.attachmentAtomIdsWithExternalBonds ??
-      new Map<AttachmentPointId, [number, number]>();
+      new Map<number, [number, number]>();
     // Build new AP → attach atom ID map from the final assignedAttachmentPoints state.
-    const finalAssignedAttachmentPoints = new Map<AttachmentPointId, number>();
+    const finalAssignedAttachmentPoints = new Map<number, number>();
     this.monomerCreationState?.assignedAttachmentPoints.forEach(
       ({ attachmentAtomId }, apId) => {
         finalAssignedAttachmentPoints.set(apId, attachmentAtomId);
@@ -3006,11 +3005,8 @@ class Editor implements KetcherEditor {
   */
 
   private reconcileExternalBonds(
-    attachmentAtomIdsWithExternalBonds: Map<
-      AttachmentPointId,
-      [number, number]
-    >,
-    finalAssignedAttachmentPoints: Map<AttachmentPointId, number>,
+    attachmentAtomIdsWithExternalBonds: Map<number, [number, number]>,
+    finalAssignedAttachmentPoints: Map<number, number>,
     struct: Struct,
     bond: Bond,
     newAtomIdMap: Map<number, number>,
@@ -3031,9 +3027,9 @@ class Editor implements KetcherEditor {
     );
 
     const newAttachmentAtomId =
-      oldAttachmentPointId !== undefined
-        ? finalAssignedAttachmentPoints.get(oldAttachmentPointId)
-        : undefined;
+      oldAttachmentPointId === undefined
+        ? undefined
+        : finalAssignedAttachmentPoints.get(oldAttachmentPointId);
 
     // The attachment point that carried this bond no longer exists: drop it.
     if (!isNumber(newAttachmentAtomId)) {
@@ -3069,12 +3065,9 @@ class Editor implements KetcherEditor {
   wizard atom id, or undefined when none matches.
   */
   private findAttachmentPointForAtom(
-    attachmentAtomIdsWithExternalBonds: Map<
-      AttachmentPointId,
-      [number, number]
-    >,
+    attachmentAtomIdsWithExternalBonds: Map<number, [number, number]>,
     wizardAtomId: number | undefined,
-  ): AttachmentPointId | undefined {
+  ): number | undefined {
     if (!isNumber(wizardAtomId)) {
       return undefined;
     }
@@ -3122,10 +3115,7 @@ class Editor implements KetcherEditor {
     struct.bonds.delete(bondId);
   }
 
-  reassignAttachmentPointLeavingAtom(
-    id: AttachmentPointId,
-    newLeavingAtomId: number,
-  ) {
+  reassignAttachmentPointLeavingAtom(id: number, newLeavingAtomId: number) {
     assert(this.monomerCreationState);
 
     const attachmentPoint =
@@ -3166,7 +3156,7 @@ class Editor implements KetcherEditor {
     this.update(finalAction);
   }
 
-  reassignAttachmentPoint(id: AttachmentPointId, newName: AttachmentPointName) {
+  reassignAttachmentPoint(id: number, newName: AttachmentPointName) {
     assert(this.monomerCreationState);
 
     const action = new Action([
@@ -3180,10 +3170,7 @@ class Editor implements KetcherEditor {
     this.update(action);
   }
 
-  changeLeavingAtomLabel(
-    id: AttachmentPointId,
-    newLeavingAtomLabel: AtomLabel,
-  ) {
+  changeLeavingAtomLabel(id: number, newLeavingAtomLabel: AtomLabel) {
     assert(this.monomerCreationState);
 
     const attachmentPoint =
@@ -3210,7 +3197,7 @@ class Editor implements KetcherEditor {
     this.update(action);
   }
 
-  removeAttachmentPoint(id: AttachmentPointId) {
+  removeAttachmentPoint(id: number) {
     assert(this.monomerCreationState);
 
     const attachmentPoint =
@@ -3245,7 +3232,7 @@ class Editor implements KetcherEditor {
     this.render.update(true);
   }
 
-  setProblematicAttachmentPoints(problematicPoints: Set<AttachmentPointId>) {
+  setProblematicAttachmentPoints(problematicPoints: Set<number>) {
     assert(this.monomerCreationState);
 
     this.monomerCreationState.problematicAttachmentPoints = problematicPoints;
@@ -3267,7 +3254,7 @@ class Editor implements KetcherEditor {
     this.render.update(true);
   }
 
-  highlightAttachmentPoint(id: AttachmentPointId | null) {
+  highlightAttachmentPoint(id: number | null) {
     if (id === null) {
       this.render.ctab.setSelection(null);
       return;

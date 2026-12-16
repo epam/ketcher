@@ -6,7 +6,6 @@ import {
   type AssignedAttachmentPoints,
   type AtomLabel,
   type AttachmentPointClickData,
-  type AttachmentPointId,
   type ComponentStructureUpdateData,
   type MonomerCreationInitialValues,
   type MonomerCreationState,
@@ -783,6 +782,26 @@ const validateInputs = (
   return { errors, notifications };
 };
 
+const collectDuplicateAttachmentPoints = (
+  assignedAttachmentPoints: AssignedAttachmentPoints,
+  problematicAttachmentPoints: Set<number>,
+) => {
+  const { notifications, problematicAttachmentPoints: duplicates } =
+    validateAttachmentPointsUniqueness(assignedAttachmentPoints);
+  duplicates.forEach((id) => problematicAttachmentPoints.add(id));
+
+  return notifications;
+};
+
+const highlightProblematicAttachmentPoints = (
+  editor: Editor,
+  problematicAttachmentPoints: Set<number>,
+) => {
+  if (problematicAttachmentPoints.size > 0) {
+    editor.setProblematicAttachmentPoints(problematicAttachmentPoints);
+  }
+};
+
 const validateStructure = (structure: Struct, editor: Editor) => {
   const notifications = new Map<WizardNotificationId, WizardNotification>();
   const isStructureImpure = Editor.isStructureImpure(structure);
@@ -1211,14 +1230,14 @@ const MonomerCreationWizardInternal = ({
   const selectRectangleAction = tools['select-rectangle'].action;
 
   const handleAttachmentPointNameChange = (
-    id: AttachmentPointId,
+    id: number,
     newName: AttachmentPointName,
   ) => {
     editor.reassignAttachmentPoint(id, newName);
   };
 
   const handleLeavingAtomChange = (
-    id: AttachmentPointId,
+    id: number,
     newLeavingAtomLabel: AtomLabel,
   ) => {
     editor.changeLeavingAtomLabel(id, newLeavingAtomLabel);
@@ -1744,7 +1763,7 @@ const MonomerCreationWizardInternal = ({
       });
     }
 
-    const problematicAttachmentPoints = new Set<AttachmentPointId>();
+    const problematicAttachmentPoints = new Set<number>();
 
     componentsToValidate.forEach((componentToValidate) => {
       // Next validation is copy pasted from validateMonomerWizard and extended
@@ -1798,12 +1817,9 @@ const MonomerCreationWizardInternal = ({
 
       // Names must be unique inside one component only: sugar R1 and base R1
       // are different monomers
-      const {
-        notifications: attachmentPointsNotifications,
-        problematicAttachmentPoints: duplicateAttachmentPoints,
-      } = validateAttachmentPointsUniqueness(monomerAssignedAttachmentPoints);
-      duplicateAttachmentPoints.forEach((id) =>
-        problematicAttachmentPoints.add(id),
+      const attachmentPointsNotifications = collectDuplicateAttachmentPoints(
+        monomerAssignedAttachmentPoints,
+        problematicAttachmentPoints,
       );
 
       const componentNotifications = new Map([
@@ -1823,9 +1839,7 @@ const MonomerCreationWizardInternal = ({
       });
     });
 
-    if (problematicAttachmentPoints.size > 0) {
-      editor.setProblematicAttachmentPoints(problematicAttachmentPoints);
-    }
+    highlightProblematicAttachmentPoints(editor, problematicAttachmentPoints);
 
     return canSaveMonomers;
   };

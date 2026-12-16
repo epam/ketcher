@@ -2,7 +2,6 @@ import { BaseOperation } from 'application/editor/operations/BaseOperation';
 import {
   allocateAttachmentPointId,
   getAttachmentPointNames,
-  type AttachmentPointId,
   type MonomerCreationState,
   type ReStruct,
 } from 'application/render';
@@ -12,7 +11,7 @@ import { getNextFreeAttachmentPoint } from 'domain/helpers';
 import { RemoveAttachmentPointOperation } from './RemoveAttachmentPointOperation';
 
 export class AssignLeavingGroupAtomOperation extends BaseOperation {
-  private attachmentPointId: AttachmentPointId | undefined;
+  private attachmentPointId: number | undefined;
   private potentialLeavingAtoms: Set<number> = new Set();
 
   constructor(

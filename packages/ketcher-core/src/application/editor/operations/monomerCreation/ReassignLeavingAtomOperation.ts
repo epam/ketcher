@@ -1,16 +1,12 @@
 import { BaseOperation } from 'application/editor/operations/BaseOperation';
 import { OperationType } from 'application/editor/operations/OperationType';
-import type {
-  AttachmentPointId,
-  MonomerCreationState,
-  ReStruct,
-} from 'application/render';
+import type { MonomerCreationState, ReStruct } from 'application/render';
 import { assert } from 'utilities';
 
 export class ReassignLeavingAtomOperation extends BaseOperation {
   constructor(
     private monomerCreationState: MonomerCreationState,
-    private readonly attachmentPointId: AttachmentPointId,
+    private readonly attachmentPointId: number,
     private readonly attachmentAtomId: number,
     private readonly newLeavingAtomId: number,
     private readonly previousLeavingAtomId: number,

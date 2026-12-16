@@ -4,7 +4,6 @@ import clsx from 'clsx';
 import {
   type AtomLabel,
   type AttachmentPointClickData,
-  type AttachmentPointId,
   type AttachmentPointName,
   assert,
 } from 'ketcher-core';
@@ -18,11 +17,8 @@ import type { Editor } from '../../../../editor';
 
 type Props = {
   data: AttachmentPointClickData;
-  onNameChange: (id: AttachmentPointId, newName: AttachmentPointName) => void;
-  onLeavingAtomChange: (
-    id: AttachmentPointId,
-    newLeavingAtomLabel: AtomLabel,
-  ) => void;
+  onNameChange: (id: number, newName: AttachmentPointName) => void;
+  onLeavingAtomChange: (id: number, newLeavingAtomLabel: AtomLabel) => void;
   onClose: VoidFunction;
   editor: Editor;
 };

@@ -15,10 +15,7 @@
  ***************************************************************************/
 
 import { BaseOperation } from 'application/editor/operations/BaseOperation';
-import type {
-  AttachmentPointId,
-  MonomerCreationState,
-} from 'application/render';
+import type { MonomerCreationState } from 'application/render';
 import { OperationType } from 'application/editor/operations/OperationType';
 import { assert } from 'utilities';
 import type { AttachmentPointName } from 'domain/types';
@@ -27,7 +24,7 @@ import type Restruct from 'application/render/restruct/restruct';
 export class ReassignAttachmentPointOperation extends BaseOperation {
   constructor(
     private readonly monomerCreationState: MonomerCreationState,
-    private readonly attachmentPointId: AttachmentPointId,
+    private readonly attachmentPointId: number,
     private readonly newName: AttachmentPointName,
     private previousName?: AttachmentPointName,
   ) {

@@ -37,6 +37,36 @@ import {
 } from './ContextMenuTrigger.utils';
 import TemplateTool from 'src/script/editor/tool/template';
 
+type EditorSelection = NonNullable<ReturnType<Editor['selection']>>;
+
+const getAttachmentPointIdFromTarget = (target: Element): number | null => {
+  const rLabelElement = target.closest('[data-attachment-point-id]');
+  const attachmentPointIdValue = (
+    rLabelElement as HTMLElement | SVGElement | null
+  )?.dataset.attachmentPointId;
+
+  return attachmentPointIdValue === undefined
+    ? null
+    : Number(attachmentPointIdValue);
+};
+
+const getTriggerTypeForSelectedItem = (
+  selection: EditorSelection,
+): ContextMenuTriggerType => {
+  if (
+    selection.bonds ||
+    selection.atoms ||
+    selection.rgroupAttachmentPoints ||
+    selection.attachmentGroups
+  ) {
+    return ContextMenuTriggerType.Selection;
+  }
+
+  return selection[MULTITAIL_ARROW_KEY]
+    ? ContextMenuTriggerType.ClosestItem
+    : ContextMenuTriggerType.None;
+};
+
 const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
   const { ketcherId } = useAppContext();
   const { show } = useContextMenu<ContextMenuProps>();
@@ -103,25 +133,19 @@ const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
 
       // TODO: Consider a better approach to handle context menus for auxiliary UI elements
       const target = event.target as Element;
-      if (editor.isMonomerCreationWizardActive) {
-        const rLabelElement = target.closest('[data-attachment-point-id]');
-        if (rLabelElement) {
-          const attachmentPointIdValue = (
-            rLabelElement as HTMLElement | SVGElement
-          ).dataset.attachmentPointId;
-          if (attachmentPointIdValue !== undefined) {
-            const attachmentPointId = Number(attachmentPointIdValue);
-            show({
-              id: CONTEXT_MENU_ID.FOR_ATTACHMENT_POINT_LABEL + ketcherId,
-              event,
-              props: {
-                attachmentPointId,
-                ketcherId,
-              },
-            });
-            return;
-          }
-        }
+      const attachmentPointId = editor.isMonomerCreationWizardActive
+        ? getAttachmentPointIdFromTarget(target)
+        : null;
+      if (attachmentPointId !== null) {
+        show({
+          id: CONTEXT_MENU_ID.FOR_ATTACHMENT_POINT_LABEL + ketcherId,
+          event,
+          props: {
+            attachmentPointId,
+            ketcherId,
+          },
+        });
+        return;
       }
 
       const foundItem = editor.findItem(event, null);
@@ -162,21 +186,7 @@ const ContextMenuTrigger: FC<PropsWithChildren> = ({ children }) => {
           selectedSGroupsIds,
         })
       ) {
-        if (
-          selection.bonds ||
-          selection.atoms ||
-          selection.rgroupAttachmentPoints ||
-          selection.attachmentGroups
-        ) {
-          triggerType = ContextMenuTriggerType.Selection;
-        } else {
-          const multitailArrows = selection[MULTITAIL_ARROW_KEY];
-          if (multitailArrows) {
-            triggerType = ContextMenuTriggerType.ClosestItem;
-          } else {
-            triggerType = ContextMenuTriggerType.None;
-          }
-        }
+        triggerType = getTriggerTypeForSelectedItem(selection);
       } else {
         // closestItem is outside of selection
         editor.selection(null);

@@ -4,7 +4,6 @@ import { Icon, IconButton } from 'components';
 import {
   type AtomLabel,
   type AssignedAttachmentPoints,
-  type AttachmentPointId,
   type AttachmentPointName,
   ketcherProvider,
 } from 'ketcher-core';
@@ -123,20 +122,20 @@ const MonomerCreationWizardFields = (
   };
 
   const handleAttachmentPointNameChange = (
-    id: AttachmentPointId,
+    id: number,
     newName: AttachmentPointName,
   ) => {
     editor.reassignAttachmentPoint(id, newName);
   };
 
   const handleLeavingAtomChange = (
-    id: AttachmentPointId,
+    id: number,
     newLeavingAtomLabel: AtomLabel,
   ) => {
     editor.changeLeavingAtomLabel(id, newLeavingAtomLabel);
   };
 
-  const handleAttachmentPointRemove = (id: AttachmentPointId) => {
+  const handleAttachmentPointRemove = (id: number) => {
     editor.removeAttachmentPoint(id);
   };
 

@@ -1,8 +1,4 @@
-import type {
-  AtomLabel,
-  AttachmentPointId,
-  AttachmentPointName,
-} from 'ketcher-core';
+import type { AtomLabel, AttachmentPointName } from 'ketcher-core';
 import styles from './AttachmentPoint.module.less';
 
 import { useAttachmentPointSelectsData } from '../../hooks/useAttachmentPointSelectsData';
@@ -13,15 +9,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
-  id: AttachmentPointId;
+  id: number;
   name: AttachmentPointName;
   editor: Editor;
-  onNameChange: (id: AttachmentPointId, newName: AttachmentPointName) => void;
-  onLeavingAtomChange: (
-    id: AttachmentPointId,
-    newLeavingAtomLabel: AtomLabel,
-  ) => void;
-  onRemove: (id: AttachmentPointId) => void;
+  onNameChange: (id: number, newName: AttachmentPointName) => void;
+  onLeavingAtomChange: (id: number, newLeavingAtomLabel: AtomLabel) => void;
+  onRemove: (id: number) => void;
 };
 
 const AttachmentPoint = ({
@@ -62,13 +55,11 @@ const AttachmentPoint = ({
 
   useEffect(() => {
     const handleAttachmentPointHighlight = (event: Event) => {
-      const attachmentPointId = (event as CustomEvent<AttachmentPointId>)
-        .detail;
+      const attachmentPointId = (event as CustomEvent<number>).detail;
       setHighlight(attachmentPointId === id);
     };
     const handleResetAttachmentPointHighlight = (event: Event) => {
-      const attachmentPointId = (event as CustomEvent<AttachmentPointId>)
-        .detail;
+      const attachmentPointId = (event as CustomEvent<number>).detail;
       if (attachmentPointId === id) {
         setHighlight(false);
       }

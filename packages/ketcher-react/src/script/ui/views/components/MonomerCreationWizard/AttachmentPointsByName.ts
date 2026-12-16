@@ -1,6 +1,5 @@
 import type {
   AssignedAttachmentPoints,
-  AttachmentPointId,
   AttachmentPointName,
 } from 'ketcher-core';
 
@@ -15,8 +14,8 @@ Ids of every attachment point that shares its name with another one.
 */
 export const findDuplicateAttachmentPointIds = (
   attachmentPoints: AssignedAttachmentPoints,
-): Set<AttachmentPointId> => {
-  const idsByName = new Map<AttachmentPointName, AttachmentPointId[]>();
+): Set<number> => {
+  const idsByName = new Map<AttachmentPointName, number[]>();
 
   attachmentPoints.forEach(({ name }, id) => {
     idsByName.set(name, [...(idsByName.get(name) ?? []), id]);
@@ -50,8 +49,7 @@ reach the user.
 */
 export const getAttachmentPointNamesWithExternalBonds = (
   assignedAttachmentPoints: AssignedAttachmentPoints,
-  attachmentAtomIdsWithExternalBonds:
-    Map<AttachmentPointId, [number, number]> | undefined,
+  attachmentAtomIdsWithExternalBonds: Map<number, [number, number]> | undefined,
 ): AttachmentPointName[] =>
   [...(attachmentAtomIdsWithExternalBonds?.keys() ?? [])].flatMap((id) => {
     const attachmentPoint = assignedAttachmentPoints.get(id);

@@ -2,7 +2,6 @@ import { BaseOperation } from 'application/editor/operations/BaseOperation';
 import type {
   AssignedAttachmentPoint,
   AssignedAttachmentPoints,
-  AttachmentPointId,
   MonomerCreationState,
 } from 'application/render';
 import { OperationType } from 'application/editor/operations/OperationType';
@@ -15,7 +14,7 @@ export class RemoveAttachmentPointOperation extends BaseOperation {
 
   constructor(
     private readonly monomerCreationState: MonomerCreationState,
-    private readonly attachmentPointId: AttachmentPointId,
+    private readonly attachmentPointId: number,
     private readonly potentialLeavingAtoms?: Set<number>,
     private readonly _assignedAttachmentPoints?: AssignedAttachmentPoints,
   ) {
@@ -79,7 +78,7 @@ export class RestoreAttachmentPointOperation extends BaseOperation {
 
   constructor(
     private readonly monomerCreationState: MonomerCreationState,
-    private readonly attachmentPointId: AttachmentPointId,
+    private readonly attachmentPointId: number,
     private readonly attachmentPoint: AssignedAttachmentPoint,
     private readonly _assignedAttachmentPoints?: AssignedAttachmentPoints,
   ) {

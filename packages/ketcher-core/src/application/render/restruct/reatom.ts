@@ -37,7 +37,7 @@ import {
 
 import ReObject from './reobject';
 import type ReStruct from './restruct';
-import type { AttachmentPointId, Render } from '../raphaelRender';
+import type { Render } from '../raphaelRender';
 import type { Element, RaphaelSet } from 'raphael';
 import {
   Scale,
@@ -178,22 +178,16 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     hoverElement.hover(
       () => {
         globalThis.dispatchEvent(
-          new CustomEvent<AttachmentPointId>(
-            'highlightAttachmentPointControls',
-            {
-              detail: attachmentPointId,
-            },
-          ),
+          new CustomEvent<number>('highlightAttachmentPointControls', {
+            detail: attachmentPointId,
+          }),
         );
       },
       () => {
         globalThis.dispatchEvent(
-          new CustomEvent<AttachmentPointId>(
-            'resetHighlightAttachmentPointControls',
-            {
-              detail: attachmentPointId,
-            },
-          ),
+          new CustomEvent<number>('resetHighlightAttachmentPointControls', {
+            detail: attachmentPointId,
+          }),
         );
       },
     );
@@ -922,12 +916,9 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               rLabelElement.attr({ fill: '#ffffff' });
 
               globalThis.dispatchEvent(
-                new CustomEvent<AttachmentPointId>(
-                  'highlightAttachmentPointControls',
-                  {
-                    detail: attachmentPointId,
-                  },
-                ),
+                new CustomEvent<number>('highlightAttachmentPointControls', {
+                  detail: attachmentPointId,
+                }),
               );
             },
             // Mouse leave
@@ -946,7 +937,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
               rLabelElement.attr({ fill: '#333333' });
 
               globalThis.dispatchEvent(
-                new CustomEvent<AttachmentPointId>(
+                new CustomEvent<number>(
                   'resetHighlightAttachmentPointControls',
                   {
                     detail: attachmentPointId,

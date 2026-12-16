@@ -1,5 +1,4 @@
 import type { Vec2 } from 'domain/entities/vec2';
-import type { AttachmentPointId } from 'application/render';
 
 export const MonomerCreationAttachmentPointClickEvent =
   'MonomerCreationAttachmentPointClick';
@@ -8,7 +7,7 @@ export const MonomerCreationComponentStructureUpdateEvent =
   'MonomerCreationComponentStructureUpdate';
 
 export type AttachmentPointClickData = {
-  attachmentPointId: AttachmentPointId;
+  attachmentPointId: number;
   position: Vec2;
 };
 

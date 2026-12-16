@@ -1,5 +1,4 @@
 import {
-  type AttachmentPointId,
   type AttachmentPointName,
   AtomLabel,
   getAttachmentPointNumberFromLabel,
@@ -95,7 +94,7 @@ export const createReadonlyAttachmentPointSelectData = (
 
 export const useAttachmentPointSelectsData = (
   editor: Editor,
-  attachmentPointId: AttachmentPointId,
+  attachmentPointId: number,
 ): AttachmentPointSelectData | null => {
   if (!editor.monomerCreationState) {
     return null;

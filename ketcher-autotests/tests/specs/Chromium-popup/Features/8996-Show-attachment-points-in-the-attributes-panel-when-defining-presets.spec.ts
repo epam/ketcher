@@ -5,12 +5,11 @@ import {
   takeElementScreenshot,
 } from '@utils';
 import { waitForRender } from '@utils/common/loaders/waitForRender';
-import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
+import { bondTwoAtoms } from '@utils/canvas/bonds/bondTwoAtoms';
 import { CreateMonomerDialog } from '@tests/pages/molecules/canvas/CreateMonomerDialog';
 import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
-import { MicroBondTool } from '@tests/pages/constants/bondSelectionTool/Constants';
 import { MonomerType as MonomerTypeInDropdown } from '@tests/pages/constants/createMonomerDialog/Constants';
 import { NucleotidePresetSection } from '@tests/pages/molecules/canvas/createMonomer/NucleotidePresetSection';
 import { NucleotidePresetTab } from '@tests/pages/molecules/canvas/createMonomer/constants/nucleiotidePresetSection/Constants';
@@ -76,19 +75,9 @@ async function openPresetWithConnectedLeavingGroups() {
 }
 
 async function eraseBond(bondId: number) {
-  await CommonLeftToolbar(page).erase();
+  await CommonLeftToolbar(page).erase({ timeout: 0 });
   await waitForRender(page, async () => {
     await getBondLocator(page, { bondId }).click({ force: true });
-  });
-}
-
-async function drawBondBetweenAtoms(fromAtomId: number, toAtomId: number) {
-  await CommonLeftToolbar(page).bondTool(MicroBondTool.Single);
-  await getAtomLocator(page, { atomId: fromAtomId }).hover({ force: true });
-  await page.mouse.down();
-  await getAtomLocator(page, { atomId: toAtomId }).hover({ force: true });
-  await waitForRender(page, async () => {
-    await page.mouse.up();
   });
 }
 
@@ -269,7 +258,7 @@ test.describe('Show attachment points in the attributes panel when defining pres
     await eraseBond(2);
     await expect(dialog.attachmentPointControlGroups).toHaveCount(3);
 
-    await drawBondBetweenAtoms(1, 3);
+    await bondTwoAtoms(page, 1, 3);
 
     await expect(dialog.r1ControlGroup).toHaveCount(0);
     await expect(dialog.r3ControlGroup).toHaveCount(0);
@@ -397,10 +386,10 @@ test.describe('Show attachment points in the attributes panel when defining pres
     await eraseBond(2);
     await expect(dialog.attachmentPointControlGroups).toHaveCount(3);
 
-    await drawBondBetweenAtoms(1, 3);
+    await bondTwoAtoms(page, 1, 3);
     await expect(dialog.attachmentPointControlGroups).toHaveCount(1);
 
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await waitForRender(page, async () => {
       await getBondLocator(page, { fromAtomId: 1, toAtomId: 3 })
         .or(getBondLocator(page, { fromAtomId: 3, toAtomId: 1 }))

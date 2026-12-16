@@ -16,7 +16,6 @@
 
 import templates from '../data/templates';
 import isHidden from './isHidden';
-import type { Struct } from 'ketcher-core';
 import type { UiAction } from './action.types';
 import type { Tool } from '../../editor/tool/Tool';
 
@@ -24,7 +23,7 @@ type ToolWithMode = Tool & {
   mode: unknown;
 };
 
-const templateStructs = templates as Struct[];
+const templateStructs = templates;
 
 const isToolWithMode = (tool: Tool | null): tool is ToolWithMode =>
   typeof tool === 'object' && tool !== null && 'mode' in tool;

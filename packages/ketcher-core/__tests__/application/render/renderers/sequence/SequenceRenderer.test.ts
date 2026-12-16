@@ -21,7 +21,7 @@ import {
   createRenderersManager,
 } from '../../../../helpers/dom';
 
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
@@ -159,5 +159,17 @@ describe('SequenceRenderer', () => {
 
     expect(svg).not.toContain('blinking');
     expect(svg).not.toContain('sequence-start-arrow');
+  });
+
+  it('returns the next chain position when no chains are rendered (#12975)', () => {
+    SequenceRenderer.show(ChainsCollection.fromMonomers([]));
+
+    expect(SequenceRenderer.chainsCollection.chains).toHaveLength(0);
+
+    let nextChainPosition: Vec2 | undefined;
+    expect(() => {
+      nextChainPosition = SequenceRenderer.getNextChainPosition();
+    }).not.toThrow();
+    expect(nextChainPosition).toEqual(SequenceRenderer.lastChainStartPosition);
   });
 });

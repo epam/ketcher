@@ -7,7 +7,10 @@ import type {
 } from 'domain/entities/rgroupAttachmentPoint';
 import type { Struct } from 'domain/entities/struct';
 import { Vec2 } from 'domain/entities/vec2';
-import { Scale } from 'domain/helpers';
+import {
+  Scale,
+  isRGroupAttachmentPointNumberingRequired,
+} from 'domain/helpers';
 import type ReAtom from './reatom';
 import ReObject from './reobject';
 import type ReStruct from './restruct';
@@ -373,7 +376,8 @@ function newVectorFromAngle(angle: number): Vec2 {
 }
 
 function isAttachmentPointLabelRequired(restruct: ReStruct) {
-  return restruct.molecule.atoms.some(
+  return isRGroupAttachmentPointNumberingRequired(
+    restruct.molecule.atoms.values(),
     ({ attachmentPoints }) =>
       attachmentPoints === AttachmentPoints.SecondSideOnly ||
       attachmentPoints === AttachmentPoints.BothSides,

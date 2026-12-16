@@ -1,7 +1,7 @@
 import { Page, test } from '@fixtures';
 import {
   clickOnCanvas,
-  deleteByKeyboard,
+  deleteByKeyboardOnCanvas,
   dragMouseTo,
   dragTo,
   getCoordinatesOfTheMiddleOfTheScreen,
@@ -40,7 +40,7 @@ async function clickCanvas(page: Page) {
 
 async function selectReactionLeftPart(page: Page) {
   const shift = 5;
-  const emptySpace = { x: 100, y: 100 };
+  const emptySpace = { x: 110, y: 110 };
   const mostRightAtom = await getAtomLocator(page, { atomLabel: 'Br' })
     .first()
     .boundingBox();
@@ -188,11 +188,11 @@ test.describe('Rectangle selection tool', () => {
       SelectionToolType.Rectangle,
     );
     await selectReactionLeftPart(page);
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await getAtomLocator(page, { atomLabel: 'C', atomId: 41 }).click({
       force: true,
     });
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await takeEditorScreenshot(page);
   });
 });

@@ -286,15 +286,8 @@ function fromMonomerSGroupExpansionLayout(
       const otherMonomerStereoValue =
         otherMonomerStereo ?? Bond.PATTERN.STEREO.NONE;
 
-      let hasEffectiveCurrentStereo = hasCurrentStereo;
-      let hasEffectiveOtherStereo = hasOtherStereo;
-      if (expanded !== otherMonomerIsExpanded) {
-        if (hasCurrentStereo && expanded) {
-          hasEffectiveOtherStereo = false;
-        } else if (otherMonomerIsExpanded && hasOtherStereo) {
-          hasEffectiveCurrentStereo = false;
-        }
-      }
+      const hasEffectiveCurrentStereo = hasCurrentStereo && expanded;
+      const hasEffectiveOtherStereo = hasOtherStereo && otherMonomerIsExpanded;
 
       if (hasEffectiveCurrentStereo && !hasEffectiveOtherStereo) {
         if (bondToOutside.begin === atomInsideCurrentMonomer) {
@@ -324,7 +317,7 @@ function fromMonomerSGroupExpansionLayout(
             ),
           );
         }
-      } else if (hasEffectiveCurrentStereo && hasEffectiveOtherStereo) {
+      } else if (hasCurrentStereo || hasOtherStereo) {
         action.addOp(
           new BondAttribute(bondId, 'stereo', Bond.PATTERN.STEREO.NONE),
         );
@@ -1090,7 +1083,7 @@ function getAtomsBondIds(struct: Struct, atoms: number[]): number[] {
 
   return [...struct.bonds.keys()].filter((bid) => {
     const bond = struct.bonds.get(bid);
-    return !bond ? false : atomSet.has(bond.begin) && atomSet.has(bond.end);
+    return bond ? atomSet.has(bond.begin) && atomSet.has(bond.end) : false;
   });
 }
 

@@ -178,17 +178,18 @@ function makeMonomerSGroup(
   return { sGroupId, atomIds, sGroup, mockMonomer };
 }
 
+// Minimal restruct for tests: satisfies AtomMove/SGroupDataMove.execute without a render layer
+const restruct = (struct: Struct): ReStruct =>
+  ({
+    molecule: struct,
+    atoms: new Map(),
+    getBondEndpoint: () => undefined,
+    markItem: () => undefined,
+  }) as unknown as ReStruct;
+
 describe('fromRotate: collapsed MonomerMicromolecule', () => {
   const center = new Vec2(0, 0);
   const angle = Math.PI / 2;
-  // Minimal restruct for tests: satisfies AtomMove/SGroupDataMove.execute without a render layer
-  const restruct = (struct: Struct): ReStruct =>
-    ({
-      molecule: struct,
-      atoms: new Map(),
-      getBondEndpoint: () => undefined,
-      markItem: () => undefined,
-    }) as unknown as ReStruct;
 
   it('translates (does not individually rotate) atoms of a collapsed monomer when no expanded monomer is in the selection', () => {
     const struct = new Struct();
@@ -282,13 +283,6 @@ describe('fromRotate: collapsed MonomerMicromolecule', () => {
 
 describe('fromFlip: collapsed MonomerMicromolecule', () => {
   const center = new Vec2(0, 0);
-  const restruct = (struct: Struct): ReStruct =>
-    ({
-      molecule: struct,
-      atoms: new Map(),
-      getBondEndpoint: () => undefined,
-      markItem: () => undefined,
-    }) as unknown as ReStruct;
 
   it('translates (does not individually flip) atoms of a collapsed monomer when no expanded monomer is in the selection', () => {
     const struct = new Struct();

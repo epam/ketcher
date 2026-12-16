@@ -868,18 +868,18 @@ abstract class SelectBase implements BaseTool {
       secondConnectedMonomer.center,
     );
 
-    return !alignment
-      ? this.calculateSideDistanceSnap(
-          cursorPosition,
-          initialMonomer,
-          connectedMonomer,
-        )
-      : this.calculateInBetweenDistanceSnap(
+    return alignment
+      ? this.calculateInBetweenDistanceSnap(
           cursorPosition,
           initialMonomer,
           connectedMonomer,
           secondConnectedMonomer,
           alignment,
+        )
+      : this.calculateSideDistanceSnap(
+          cursorPosition,
+          initialMonomer,
+          connectedMonomer,
         );
   }
 
@@ -1499,7 +1499,8 @@ abstract class SelectBase implements BaseTool {
     this.rotationCenterUnsubscribe?.();
     this.editor.events.selectEntities.remove(this.selectEntitiesHandler);
 
-    if (this.editor.selectedTool?.name === 'eraser-tool') {
+    const nextTool = this.editor.selectedTool;
+    if (nextTool?.name === 'eraser-tool' || this.editor.isHandToolSelected) {
       return;
     }
 

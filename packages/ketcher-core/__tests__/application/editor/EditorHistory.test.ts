@@ -4,6 +4,8 @@ import {
   createRenderersManager,
 } from '../../helpers/dom';
 import { Command } from 'domain/entities/Command';
+import { EditorHistoryAction } from 'application/editor/EditorHistoryAction';
+import { Action } from 'application/editor/actions/action';
 
 describe('EditorHistory', () => {
   let canvas;
@@ -47,6 +49,35 @@ describe('EditorHistory', () => {
     expect(history.historyStack.length).toEqual(2);
   });
 
+  it('returns the previous command only for command history entries', () => {
+    const command = new Command();
+    history.update(command);
+    expect(history.previousCommand).toBe(command);
+
+    const stack = vi.spyOn(history, 'historyStack', 'get');
+    vi.spyOn(history, 'historyPointer', 'get').mockReturnValue(1);
+
+    stack.mockReturnValue([
+      new EditorHistoryAction(
+        () => {},
+        () => {},
+        command,
+      ),
+    ]);
+    expect(history.previousCommand).toBe(command);
+    stack.mockReturnValue([
+      new EditorHistoryAction(
+        () => {},
+        () => {},
+      ),
+    ]);
+    expect(history.previousCommand).toBeUndefined();
+    stack.mockReturnValue([new Action()]);
+    expect(history.previousCommand).toBeUndefined();
+    stack.mockReturnValue([]);
+    expect(history.previousCommand).toBeUndefined();
+  });
+
   it('should move pointer when undo/redo methods called', () => {
     history.update(new Command());
     history.update(new Command());
@@ -61,6 +92,36 @@ describe('EditorHistory', () => {
     expect(history.historyPointer).toEqual(0);
     history.redo();
     expect(history.historyPointer).toEqual(1);
+  });
+
+  it('returns a stable snapshot until the history changes', () => {
+    const initialSnapshot = history.getSnapshot();
+
+    expect(history.getSnapshot()).toBe(initialSnapshot);
+
+    history.update(new Command());
+
+    const updatedSnapshot = history.getSnapshot();
+    expect(updatedSnapshot).not.toBe(initialSnapshot);
+    expect(updatedSnapshot).toEqual({
+      historyPointer: 1,
+      historyStackLength: 1,
+    });
+    expect(history.getSnapshot()).toBe(updatedSnapshot);
+  });
+
+  it('notifies subscribers on model changes and supports unsubscribing', () => {
+    let callCount = 0;
+    const unsubscribe = history.subscribe(() => {
+      callCount += 1;
+    });
+
+    editor.events.modelChange.dispatch();
+    expect(callCount).toBe(1);
+
+    unsubscribe();
+    editor.events.modelChange.dispatch();
+    expect(callCount).toBe(1);
   });
 
   it('should have stack maximum size equal 32 commands', () => {

@@ -186,7 +186,7 @@ export interface KetLegacyTextNode {
 export type KetTextNode = KetTextV2Node | KetLegacyTextNode;
 
 export interface KetFragment {
-  atoms?: KetAtomNode[];
+  atoms?: (KetAtomNode | KetRgLabelNode)[];
   bonds?: KetBondNode[];
 }
 

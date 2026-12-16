@@ -142,11 +142,11 @@ export const RulerArea = () => {
   );
 
   const previewValue = useMemo(() => {
-    return !isDragging
-      ? lineLengthValue
-      : calculateLineLength(
+    return isDragging
+      ? calculateLineLength(
           getDragPosition(transform, translateValue, dragDelta),
-        );
+        )
+      : lineLengthValue;
   }, [
     isDragging,
     lineLengthValue,
@@ -250,7 +250,7 @@ export const RulerArea = () => {
   }
 
   // Temporary solution to disable autozoom for the macro editor in e2e tests
-  const isRulerVisible = !window._ketcher_isChainLengthRulerDisabled;
+  const isRulerVisible = !globalThis._ketcher_isChainLengthRulerDisabled;
 
   return isRulerVisible ? (
     <div

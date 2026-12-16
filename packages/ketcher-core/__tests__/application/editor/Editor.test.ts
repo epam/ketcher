@@ -2069,12 +2069,12 @@ describe('CoreEditor', () => {
         expect(rightClickCanvasSequenceHandler).not.toHaveBeenCalled();
       } finally {
         noDataTarget.remove();
-        if (savedEFP !== undefined) {
-          (document as unknown as Record<string, unknown>).elementsFromPoint =
-            savedEFP;
-        } else {
+        if (savedEFP === undefined) {
           delete (document as unknown as Record<string, unknown>)
             .elementsFromPoint;
+        } else {
+          (document as unknown as Record<string, unknown>).elementsFromPoint =
+            savedEFP;
         }
         unselectSpy.mockRestore();
         if (initialGetBBox) {

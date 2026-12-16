@@ -12,11 +12,7 @@ import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesMana
 import { Sugar } from 'domain/entities/Sugar';
 import { RNABase } from 'domain/entities/RNABase';
 import { KetMonomerClass } from 'domain/constants/monomers';
-import {
-  AttachmentPointName,
-  type MonomerOrAmbiguousType,
-  type MonomerItemType,
-} from 'domain/types';
+import { AttachmentPointName, type MonomerOrAmbiguousType } from 'domain/types';
 import type { IRnaPreset } from 'application/editor/tools/Tool';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { PolymerBondSnapToMonomersOperation } from 'application/editor/operations/polymerBond';
@@ -178,7 +174,7 @@ function getItemAttachmentPoints(
   if (isAmbiguousMonomerLibraryItem(item)) {
     return item.monomers[0]?.listOfAttachmentPoints ?? [];
   }
-  const definition = (item as MonomerItemType).attachmentPoints;
+  const definition = item.attachmentPoints;
   if (definition && definition.length > 0) {
     return BaseMonomer.getAttachmentPointDictFromMonomerDefinition(definition)
       .attachmentPointsList;

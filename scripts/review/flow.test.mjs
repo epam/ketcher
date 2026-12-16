@@ -1,8 +1,9 @@
 // Test of a whole review round with a fake GitHub and a fake model runner.
 // It covers what the unit tests cannot see and what costs money or touches
 // someone else's pull request when it breaks: the round limit, the dry run,
-// label removal on failure, a review GitHub refuses, and no repeat in a later
-// round. The prompts, rules and documents are the real ones of this checkout.
+// label removal on failure, a review GitHub refuses, no repeat in a later
+// round, and a round whose model runs failed, which must not read as a clean
+// review. The prompts, rules and documents are the real ones of this checkout.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -67,12 +68,17 @@ function roleOf(args) {
 /** The lens of a finder run, read from its input. */
 const lensOf = (input) => /through the `([^`]+)` lens/.exec(input)?.[1];
 
+/** What a run answers when the account has run out of usage. */
+const LOGGED_OUT = 'run failed (HTTP 401): Not logged in · Please run /login';
+
 /**
  * A fake model runner: a finder answers the given findings of its lens, the
- * other roles a fixed answer. Every call is recorded with its role.
+ * other roles a fixed answer. Every call is recorded with its role and input.
+ * A run that `fail` gives an error for fails with that error.
  * @param {Record<string, object[]>} [findings] findings per lens
+ * @param {{ fail?: (call: { role: string, lens?: string }) => string | undefined }} [options]
  */
-function fakeRunner(findings = {}) {
+function fakeRunner(findings = {}, { fail = () => undefined } = {}) {
   const calls = [];
   const outputs = {
     finder: (input) => ({ findings: findings[lensOf(input)] ?? [] }),
@@ -82,7 +88,12 @@ function fakeRunner(findings = {}) {
   };
   const run = async ({ args, input }) => {
     const role = roleOf(args);
-    calls.push({ role, lens: role === 'finder' ? lensOf(input) : undefined });
+    const call = { role, lens: role === 'finder' ? lensOf(input) : undefined };
+    calls.push({ ...call, input });
+    const error = fail(call);
+    if (error) {
+      return { ok: false, error, costUsd: 0, durationMs: 1, models: [] };
+    }
     const output = outputs[role](input);
     return { ok: true, output, costUsd: 0.01, durationMs: 1, models: [MODEL] };
   };
@@ -105,7 +116,9 @@ const earlierBrief = (state) => ({
  * @param {Error} [options.failPostReview] thrown by postReview
  * @param {(comment: object) => boolean} [options.refuseComment] refused alone
  * @param {string} [options.previousBase] merge base of the previous head
- * @param {string} [options.diffText] the diff of every range instead of the fixture
+ * @param {string | ((from: string, to: string) => string)} [options.diffText]
+ *   the diff of every range, or of the given range, instead of the fixture
+ * @param {number[]} [options.linkedIssues] the issues the pull request links
  */
 function fakeGitHub({
   comments = [],
@@ -114,6 +127,7 @@ function fakeGitHub({
   refuseComment,
   previousBase,
   diffText,
+  linkedIssues = [],
 } = {}) {
   const writes = [];
   const diffs = [];
@@ -124,11 +138,13 @@ function fakeGitHub({
     isAncestor: async () => true,
     diff: async (from, to) => {
       diffs.push([from, to]);
-      return diffText ?? fixture('flow-source.diff');
+      const text =
+        typeof diffText === 'function' ? diffText(from, to) : diffText;
+      return text ?? fixture('flow-source.diff');
     },
     linkedIssues: async () => {
       if (failLinkedIssues) throw failLinkedIssues;
-      return [];
+      return linkedIssues.map((number) => ({ number, type: null }));
     },
     issue: async (number) => ({ number, title: 'Label', body: 'Fix label.' }),
     postReview: async (number, review) => {
@@ -156,21 +172,31 @@ const pullRequest = {
   labels: [LABELS.standard],
 };
 
+/** The options of one round with the fakes. */
+const roundOptions = ({
+  github,
+  run,
+  dryRun = false,
+  print,
+  warn = () => {},
+  env = {},
+}) => ({
+  prNumber: 7,
+  pr: pullRequest,
+  github,
+  baseDir: repoRoot,
+  prDir: '/pr',
+  models: { finder: MODEL, verifier: MODEL, strong: 'claude-opus-5-5' },
+  authMode: 'oauth',
+  dryRun,
+  run,
+  print,
+  warn,
+  env,
+});
+
 /** Runs one round with the fakes. */
-function review({ github, run, dryRun = false, print }) {
-  return runReview({
-    prNumber: 7,
-    pr: pullRequest,
-    github,
-    baseDir: repoRoot,
-    prDir: '/pr',
-    models: { finder: MODEL, verifier: MODEL, strong: 'claude-opus-5-5' },
-    authMode: 'oauth',
-    dryRun,
-    run,
-    print,
-  });
-}
+const review = (options) => runReview(roundOptions(options));
 
 /** The writes of one kind. */
 const writesOf = (writes, kind) =>
@@ -277,7 +303,7 @@ test('a later round reviews the whole pull request after a merge of master', asy
 
 test('a source file whose name git quotes gets the lenses of a source change', async () => {
   // git quotes a path with non-ASCII characters and escapes them in octal.
-  const quoted = '"b/packages/ketcher-core/src/\\303\\251.ts"';
+  const quoted = String.raw`"b/packages/ketcher-core/src/\303\251.ts"`;
   const diffText = [
     `diff --git ${quoted.replace('"b/', '"a/')} ${quoted}`,
     'index 1111111..2222222 100644',
@@ -310,4 +336,159 @@ test('a dry run prints the round and writes nothing to GitHub', async () => {
   assert.deepEqual(writes, []);
   assert.ok(printed.some((text) => text.startsWith(`--- ${FILE}:2`)));
   assert.ok(printed.some((text) => text.includes('round 1 of 3')));
+});
+
+test('a round in which every model run fails posts nothing, keeps the label and fails with the reason', async () => {
+  const { github, writes } = fakeGitHub({ linkedIssues: [5] });
+  const { run, calls } = fakeRunner({}, { fail: () => LOGGED_OUT });
+  const warnings = [];
+  await assert.rejects(
+    review({ github, run, warn: (line) => warnings.push(line) }),
+    (error) => {
+      assert.match(error.message, /no result/);
+      assert.ok(error.message.includes(LOGGED_OUT));
+      return true;
+    },
+  );
+
+  assert.ok(calls.length > 0);
+  // No brief, so no marker and no counted round; no inline review; and the
+  // label stays, so the pull request shows that the review is still due.
+  assert.deepEqual(writes, []);
+  for (const lens of ['correctness', 'reuse', 'code-quality']) {
+    assert.ok(
+      warnings.some((line) => line.includes(lens) && line.includes(LOGGED_OUT)),
+      `no log line names ${lens} with its reason`,
+    );
+  }
+});
+
+test('a linked-issue answer alone is no result: the round fails when every finder pass fails', async () => {
+  const { github, writes } = fakeGitHub({ linkedIssues: [5] });
+  const { run, calls } = fakeRunner(
+    {},
+    { fail: ({ role }) => (role === 'finder' ? LOGGED_OUT : undefined) },
+  );
+  await assert.rejects(review({ github, run }), /no finder pass gave a result/);
+
+  assert.ok(calls.some((call) => call.role === 'linked-issue'));
+  assert.deepEqual(writes, []);
+});
+
+test('findings that no verifier could check are no result either', async () => {
+  const { github, writes } = fakeGitHub();
+  const { run } = fakeRunner(
+    { correctness: [FINDING] },
+    { fail: ({ role }) => (role === 'verifier' ? LOGGED_OUT : undefined) },
+  );
+  const log = {};
+  await assert.rejects(
+    runReview({ ...roundOptions({ github, run }), log }),
+    /no verifier run gave a verdict/,
+  );
+
+  assert.deepEqual(writes, []);
+  assert.equal(log.noResult, 'no verifier run gave a verdict');
+});
+
+test('a round that fails in part posts its brief, and names each failed pass with its reason in the brief and the log', async () => {
+  const { github, writes } = fakeGitHub();
+  const { run } = fakeRunner(
+    { correctness: [FINDING] },
+    { fail: ({ lens }) => (lens === 'reuse' ? LOGGED_OUT : undefined) },
+  );
+  const warnings = [];
+  await review({ github, run, warn: (line) => warnings.push(line) });
+
+  const [briefText] = writesOf(writes, 'comment');
+  assert.notEqual(readMarker(briefText), undefined);
+  assert.match(
+    briefText,
+    /### Passes without a result\n\n- `reuse`: run failed \(HTTP 401\): Not logged in/,
+  );
+  assert.deepEqual(warnings, [`Pass without a result: reuse: ${LOGGED_OUT}`]);
+  assert.deepEqual(writesOf(writes, 'label'), [LABELS.standard]);
+});
+
+test('a round that needs no model run still posts its brief', async () => {
+  // A lock file is left out of the finder passes, so no lens applies; and
+  // no issue is linked, so no model runs at all.
+  const diffText = [
+    'diff --git a/package-lock.json b/package-lock.json',
+    '--- a/package-lock.json',
+    '+++ b/package-lock.json',
+    '@@ -1 +1 @@',
+    '-{ "version": "1" }',
+    '+{ "version": "2" }',
+  ].join('\n');
+  const { github, writes } = fakeGitHub({ diffText });
+  const { run, calls } = fakeRunner({}, { fail: () => LOGGED_OUT });
+  await review({ github, run });
+
+  assert.equal(calls.length, 0);
+  const [briefText] = writesOf(writes, 'comment');
+  assert.notEqual(readMarker(briefText), undefined);
+  assert.match(briefText, /\*\*Panel:\*\* no lens applies\./);
+});
+
+test('a round whose only run is the linked issue has no result when that run fails', async () => {
+  const { github, writes } = fakeGitHub({ diffText: '', linkedIssues: [5] });
+  const { run, calls } = fakeRunner({}, { fail: () => LOGGED_OUT });
+  await assert.rejects(review({ github, run }), /no model run gave a result/);
+
+  assert.deepEqual(
+    calls.map((call) => call.role),
+    ['linked-issue'],
+  );
+  assert.deepEqual(writes, []);
+});
+
+test('the linked-issue run reads the whole pull request, also in a later round whose range is empty', async () => {
+  const comments = [
+    earlierBrief({ round: 1, head: PREVIOUS_HEAD, posted: [] }),
+  ];
+  // No commit since the previous round: its range has no file.
+  const { github, writes, diffs } = fakeGitHub({
+    comments,
+    linkedIssues: [5],
+    diffText: (from) => (from === PREVIOUS_HEAD ? '' : undefined),
+  });
+  const { run, calls } = fakeRunner();
+  await review({ github, run });
+
+  assert.deepEqual(diffs, [
+    [PREVIOUS_HEAD, HEAD],
+    [BASE, HEAD],
+  ]);
+  const [linked] = calls.filter((call) => call.role === 'linked-issue');
+  assert.ok(linked.input.includes(`- \`${FILE}\` (modified, +2 -1)`));
+  assert.ok(linked.input.includes('const text = atom.label.trim();'));
+  const [briefText] = writesOf(writes, 'comment');
+  assert.match(
+    briefText,
+    /\*\*Linked issue:\*\* #5: the diff fixes it in part\./,
+  );
+});
+
+test('the log line of a failed pass holds no secret value', async () => {
+  const token = 'sk-ant-oat01-secret-value';
+  const { github } = fakeGitHub();
+  const { run } = fakeRunner(
+    {},
+    {
+      fail: ({ lens }) =>
+        lens === 'reuse' ? `no JSON output: token ${token} refused` : undefined,
+    },
+  );
+  const warnings = [];
+  await review({
+    github,
+    run,
+    warn: (line) => warnings.push(line),
+    env: { CLAUDE_CODE_OAUTH_TOKEN: token },
+  });
+
+  assert.deepEqual(warnings, [
+    'Pass without a result: reuse: no JSON output: token [redacted] refused',
+  ]);
 });

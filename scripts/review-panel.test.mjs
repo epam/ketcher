@@ -34,10 +34,10 @@ test('parseDiff keeps the new path of a rename and only lines added in hunks', (
 test('a source file whose name git quotes gets its lenses', () => {
   // git quotes a path with non-ASCII characters and escapes them in octal.
   const diff = [
-    'diff --git "a/packages/ketcher-core/src/\\303\\251.ts" "b/packages/ketcher-core/src/\\303\\251.ts"',
+    String.raw`diff --git "a/packages/ketcher-core/src/\303\251.ts" "b/packages/ketcher-core/src/\303\251.ts"`,
     'index 1111111..2222222 100644',
-    '--- "a/packages/ketcher-core/src/\\303\\251.ts"',
-    '+++ "b/packages/ketcher-core/src/\\303\\251.ts"',
+    String.raw`--- "a/packages/ketcher-core/src/\303\251.ts"`,
+    String.raw`+++ "b/packages/ketcher-core/src/\303\251.ts"`,
     '@@ -1 +1,2 @@',
     ' unchanged',
     '+const label = atom.label;',

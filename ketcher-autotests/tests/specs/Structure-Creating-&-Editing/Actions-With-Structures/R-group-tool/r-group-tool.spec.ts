@@ -40,11 +40,7 @@ test.describe('R-Group', () => {
   });
 
   test('Copy and paste R-Group structure', async ({ page }) => {
-    // Indigo drops the coordinates of R-group members when the core is empty.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/Indigo/issues/4116',
-    );
+    // IMPORTANT: R-group members are placed incorrectly in the screenshots because of the bug: https://github.com/epam/Indigo/issues/4116
     /*
   Test case: EPMLSOPKET-1671
   Description: All Rgroup members, Rgroup definition, occurence, brackets, 

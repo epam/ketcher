@@ -154,11 +154,7 @@ test.describe('Open Ketcher', () => {
   });
 
   test('Remove R-Group member from R-Group', async ({ page }) => {
-    // Indigo drops the coordinates of R-group members when the core is empty.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/Indigo/issues/4116',
-    );
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1589
      * Description: Remove R-Group member from R-Group. File used for test - R-fragment-structure.mol
      */

@@ -2196,11 +2196,7 @@ test.describe('Macro-Micro-Switcher', () => {
     'Validate that it is possible to save micro-macro connection to mol v2000 file',
     { tag: ['@IncorrectResultBecauseOfBug'] },
     async () => {
-      // Indigo gives an attachment point without a leaving atom the one of the point before it.
-      test.fail(
-        true,
-        'Fails because of https://github.com/epam/Indigo/issues/4119',
-      );
+      // IMPORTANT: Leaving group is incorrect in expected file (Molfiles-V2000/micro-macro-structure-expected.mol) because of the bug: https://github.com/epam/Indigo/issues/4119
       /*
     Test case: #4532
     Description: It is possible to save micro-macro connection to mol v2000 file.

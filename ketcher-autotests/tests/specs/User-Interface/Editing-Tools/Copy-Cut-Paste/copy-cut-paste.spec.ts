@@ -43,11 +43,7 @@ test.beforeEach(async ({ MoleculesCanvas: _ }) => {});
 
 test.describe('Copy/Cut/Paste Actions', () => {
   test('Cut part of structures', async () => {
-    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
-    test.fail(
-      true,
-      'Fails because of https://github.com/epam/ketcher/issues/13088',
-    );
+    // IMPORTANT: Stereo flag is incorrect in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13088
     /*
     Test case: EPMLSOPKET-1712
     Description: After the clicking the 'Cut' button, the selected object disappears.

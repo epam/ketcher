@@ -1,6 +1,7 @@
 import {
   type IKetMacromoleculesContent,
   KetMonomerClass,
+  KetTemplateType,
   type MonomerItemType,
   Struct,
 } from 'ketcher-core';
@@ -197,14 +198,34 @@ describe('hasAxoLabsAliasCollision', () => {
   const emptyJson: IKetMacromoleculesContent = {
     root: { nodes: [], connections: [], templates: [] },
   };
-  const parsedJson = {
-    root: { templates: [{ $ref: 'monomerGroupTemplate-X' }] },
+  const parsedJson: IKetMacromoleculesContent = {
+    root: {
+      nodes: [],
+      connections: [],
+      templates: [
+        { $ref: 'monomerGroupTemplate-X' },
+        { $ref: 'monomerTemplate-Y' },
+      ],
+    },
     'monomerGroupTemplate-X': {
-      type: 'monomerGroupTemplate',
+      type: KetTemplateType.MONOMER_GROUP_TEMPLATE,
+      id: 'X',
+      name: 'X',
+      templates: [],
       aliasAxoLabs: 'preset1',
     },
-    'monomerTemplate-Y': { type: 'monomerTemplate', aliasAxoLabs: 'notPreset' },
-  } as unknown as IKetMacromoleculesContent;
+    // A monomer template's alias is checked through the library, not here.
+    'monomerTemplate-Y': {
+      type: KetTemplateType.MONOMER_TEMPLATE,
+      id: 'Y',
+      alias: 'Y',
+      naturalAnalogShort: 'Y',
+      root: { nodes: [] },
+      atoms: [],
+      bonds: [],
+      aliasAxoLabs: 'notPreset',
+    },
+  };
 
   it('finds a monomer with the same alias, ignoring brackets', () => {
     expect(hasAxoLabsAliasCollision([monomer('abc')], emptyJson, '(abc)')).toBe(

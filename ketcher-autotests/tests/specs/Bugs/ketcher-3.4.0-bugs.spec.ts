@@ -26,10 +26,7 @@ import {
   getSymbolLocator,
 } from '@utils/macromolecules/monomer';
 
-import {
-  keyboardPressOnCanvas,
-  keyboardTypeOnCanvas,
-} from '@utils/keyboard/index';
+import { keyboardTypeOnCanvas } from '@utils/keyboard/index';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import {
@@ -191,7 +188,7 @@ test.describe('Ketcher bugs in 3.4.0', () => {
      */
 
     await Library(page).selectMonomer(Preset.U);
-    await keyboardPressOnCanvas(page, 'Enter');
+    await page.keyboard.press('Enter');
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,

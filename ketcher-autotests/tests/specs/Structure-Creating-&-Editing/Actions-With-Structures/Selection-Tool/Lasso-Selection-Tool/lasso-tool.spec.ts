@@ -329,7 +329,7 @@ test.describe('Lasso Selection tool', () => {
      * Description: Don't break the selection if the user's cursor goes beyond the canvas.
      * GitHub issue: https://github.com/epam/ketcher/issues/2060
      */
-    const yShift = 100;
+    const yShift = 200;
     const xShift = 500;
     await CommonLeftToolbar(page).bondTool(MicroBondTool.SingleAromatic);
     await clickOnCanvas(page, xAxis, yAxis, { from: 'pageTopLeft' });

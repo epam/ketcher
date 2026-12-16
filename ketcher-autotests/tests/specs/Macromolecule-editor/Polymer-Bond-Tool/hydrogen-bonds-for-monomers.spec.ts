@@ -37,6 +37,7 @@ import { AttachmentPointsDialog } from '@tests/pages/macromolecules/canvas/Attac
 import { NotificationBannerOnMacro } from '@tests/pages/macromolecules/canvas/NotificationBannerOnMacro';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 test.setTimeout(40000);
@@ -746,8 +747,7 @@ Object.values(monomers).forEach((leftMonomer) => {
 
       expect(await bondLine.count()).toEqual(1);
 
-      await CommonLeftToolbar(page).erase();
-      await bondLine.click({ force: true });
+      await erase(page, bondLine);
 
       expect(await bondLine.count()).toEqual(0);
     });

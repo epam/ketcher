@@ -85,10 +85,8 @@ test.describe('Erase Tool', () => {
 
     await takeEditorScreenshot(page);
 
-    await CommonLeftToolbar(page).erase();
-
     // Delete peptide linked with two other peptides by bonds
-    await peptide3.click();
+    await erase(page, peptide3);
 
     // Get rid of flakiness because of preview
     await MonomerPreviewTooltip(page).hide();
@@ -139,8 +137,7 @@ test.describe('Erase Tool', () => {
     await moveMouseAway(page);
     await takeEditorScreenshot(page, { hideMonomerPreview: true });
     await clickOnCanvas(page, 100, 100);
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Chem.Test_6_Ch).click();
+    await erase(page, getMonomerLocator(page, Chem.Test_6_Ch));
     await takeEditorScreenshot(page);
   });
 

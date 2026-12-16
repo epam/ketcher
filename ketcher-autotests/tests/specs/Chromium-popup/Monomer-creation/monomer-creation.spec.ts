@@ -1843,8 +1843,7 @@ for (const monomerToCreate of monomersToCreate25) {
       ...monomerToCreate,
     });
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }));
 
     const monomerOnMicro = getAbbreviationLocator(page, {
       name: monomerToCreate.code,
@@ -3497,8 +3496,7 @@ for (const monomerToCreate of monomersToCreate48) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }));
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
@@ -3567,8 +3565,7 @@ for (const monomerToCreate of monomersToCreate49) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }));
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
@@ -3637,8 +3634,7 @@ for (const monomerToCreate of monomersToCreate50) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }));
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
@@ -3735,8 +3731,7 @@ for (const monomerToCreate of monomersToCreate51) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }));
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await CommonTopLeftToolbar(page).saveFile();
@@ -3898,8 +3893,7 @@ test.describe('', () => {
       await createMonomer(page, {
         ...monomerToCreate,
       });
-      await getAtomLocator(page, { atomId: 0 }).click();
-      await CommonLeftToolbar(page).erase();
+      await erase(page, getAtomLocator(page, { atomId: 0 }));
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
       if (monomerToCreate.helm) {
@@ -4146,8 +4140,7 @@ for (const monomerToCreate of monomersToCreate56) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }));
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
@@ -4232,8 +4225,7 @@ for (const monomerToCreate of monomersToCreate) {
         await createMonomer(page, {
           ...monomerToCreate,
         });
-        await getAtomLocator(page, { atomId: 0 }).click();
-        await CommonLeftToolbar(page).erase();
+        await erase(page, getAtomLocator(page, { atomId: 0 }));
       }
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
@@ -4293,8 +4285,7 @@ for (const monomerToCreate of monomersToCreate) {
         await createMonomer(page, {
           ...monomerToCreate,
         });
-        await getAtomLocator(page, { atomId: 0 }).click();
-        await CommonLeftToolbar(page).erase();
+        await erase(page, getAtomLocator(page, { atomId: 0 }));
       }
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
@@ -4354,8 +4345,7 @@ for (const monomerToCreate of monomersToCreate) {
         await createMonomer(page, {
           ...monomerToCreate,
         });
-        await getAtomLocator(page, { atomId: 0 }).click();
-        await CommonLeftToolbar(page).erase();
+        await erase(page, getAtomLocator(page, { atomId: 0 }));
       }
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
@@ -4421,8 +4411,7 @@ for (const monomerToCreate of monomersToCreate) {
         await createMonomer(page, {
           ...monomerToCreate,
         });
-        await getAtomLocator(page, { atomId: 0 }).click();
-        await CommonLeftToolbar(page).erase();
+        await erase(page, getAtomLocator(page, { atomId: 0 }));
       }
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(

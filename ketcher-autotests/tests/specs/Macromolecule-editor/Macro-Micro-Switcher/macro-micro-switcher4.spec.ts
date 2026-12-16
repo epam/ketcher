@@ -62,12 +62,10 @@ test(`Verify that undo/redo functionality restores deleted bonds correctly in ma
    * 4. Undo every deletion and take screenshot after each undo
    * 5. Redo every deletion and take screenshot after each redo
    */
-  test.slow();
   await openFileAndAddToCanvasAsNewProject(
     page,
     'KET/Micro-Macro-Switcher/Deleting a bonds in macromolecules mode test.ket',
   );
-  await CommonLeftToolbar(page).erase();
 
   const bondsToDelete = [
     { bondType: BondType.Single, bondStereo: BondStereo.None, bondId: 138 },
@@ -88,7 +86,7 @@ test(`Verify that undo/redo functionality restores deleted bonds correctly in ma
 
   for (const bond of bondsToDelete) {
     const bondLocator = getBondLocator(page, bond);
-    await bondLocator.first().click({ force: true });
+    await erase(page, bondLocator.first());
   }
 
   for (let i = bondsToDelete.length - 1; i >= 0; i--) {

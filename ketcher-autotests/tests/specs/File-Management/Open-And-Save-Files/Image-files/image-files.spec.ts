@@ -1215,8 +1215,7 @@ test.describe('Image files', () => {
     await BottomToolbar(page).clickRing(RingButton.Benzene);
     await clickOnCanvas(page, 200, 500, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase();
-    await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+    await erase(page, { x: 200, y: 200 });
     await takeEditorScreenshot(page);
     await verifyFileExport(
       page,

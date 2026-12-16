@@ -935,11 +935,8 @@ test.describe('Macro-Micro-Switcher', () => {
     await selectAllStructuresOnCanvas(page);
     await LeftToolbar(page).sGroup();
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase();
     // R1 group is actually H atom
-    await getAtomLocator(page, { atomLabel: 'H' }).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'H' }));
     await takeEditorScreenshot(page);
     await selectAllStructuresOnCanvas(page);
     await LeftToolbar(page).sGroup();
@@ -1338,11 +1335,10 @@ test.describe('Macro-Micro-Switcher', () => {
         data.bondEndpoints.first,
         data.bondEndpoints.second,
       );
-      await CommonLeftToolbar(page).erase();
       const bondLine = getBondLocator(page, {
         bondType: MacroBondType.Single,
       }).first();
-      await bondLine.click({ force: true });
+      await erase(page, bondLine);
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);
@@ -1372,11 +1368,10 @@ test.describe('Macro-Micro-Switcher', () => {
       AttachmentPoint.R1,
       AttachmentPoint.R3,
     );
-    await CommonLeftToolbar(page).erase();
     const bondLine = getBondLocator(page, {
       bondType: MacroBondType.Single,
     }).first();
-    await bondLine.click({ force: true });
+    await erase(page, bondLine);
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);

@@ -433,8 +433,7 @@ test.describe('Data S-Group tool', () => {
     */
     await openFileAndAddToCanvas(page, 'KET/chain-with-name-and-value.ket');
     await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
-    await CommonLeftToolbar(page).erase();
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 3 }).click();
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 3 }));
     await deleteByKeyboardOnCanvas(page);
     await takeEditorScreenshot(page);
 

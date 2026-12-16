@@ -879,8 +879,7 @@ test.describe('Import-Saving .idt Files', () => {
       throw new Error('Bond line is not present, likely due to a known bug.');
     }
 
-    await CommonLeftToolbar(page).erase();
-    await bondLine.click({ force: true });
+    await erase(page, bondLine);
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
@@ -911,8 +910,7 @@ test.describe('Import-Saving .idt Files', () => {
       AttachmentPoint.R3,
       AttachmentPoint.R4,
     );
-    await CommonLeftToolbar(page).erase();
-    await getBondLocator(page, {}).first().click({ force: true });
+    await erase(page, getBondLocator(page, {}).first());
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);

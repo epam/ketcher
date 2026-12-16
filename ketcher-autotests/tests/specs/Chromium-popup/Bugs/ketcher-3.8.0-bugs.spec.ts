@@ -37,7 +37,6 @@ import {
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { expandMonomer } from '@utils/canvas/monomer/helpers';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
-import { erase } from '@utils/common/canvas/helpers';
 import {
   FileType,
   verifyFileExport,

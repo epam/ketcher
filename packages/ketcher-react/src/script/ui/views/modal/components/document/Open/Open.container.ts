@@ -18,9 +18,12 @@ import Open, { type OpenProps, type OpenResult } from './Open';
 
 import type { BaseCallProps } from '../../../modal.types';
 import { connect } from 'react-redux';
+import { KetcherLogger } from 'ketcher-core';
 import { canExecuteClipboardCommand } from '../../../../../component/cliparea/cliparea';
 import { load } from '../../../../../state';
 import { changeImage } from '../../../../../state/options';
+import { setAnalyzingFile } from '../../../../../state/request';
+import { waitForPaint } from '../../../../../utils';
 
 type StateProps = OpenProps;
 
@@ -36,18 +39,35 @@ const mapStateToProps = (state): StateProps => ({
   isAnalyzingFile: state.requestsStatuses.isAnalyzingFile,
 });
 
-const mapDispatchToProps = (dispatch): DispatchProps => ({
-  onOk: (result: OpenResult) => {
+export const mapDispatchToProps = (dispatch): DispatchProps => ({
+  // `result` is null when the Dialog's Enter key handler calls onOk: the Open
+  // dialog has no form result, and its own buttons pass one explicitly.
+  onOk: (result: OpenResult | null) => {
+    if (!result) return;
     if (result.fragment) canExecuteClipboardCommand('copy');
-    dispatch(
-      load(result.structStr, {
-        badHeaderRecover: true,
-        fragment: result.fragment,
-        'input-format': result['input-format'],
-      }),
-      // TODO: Removed ownProps.onOk call. consider refactoring of load function in release 2.4
-      // See PR #731 (https://github.com/epam/ketcher/pull/731)
-    );
+    // Show the loader and let it paint before `load` starts: KET (and MOL
+    // V2000) is parsed and rendered synchronously on the main thread, which
+    // would otherwise freeze the dialog before the loader reaches the screen.
+    dispatch(setAnalyzingFile(true));
+    void (async () => {
+      try {
+        await waitForPaint();
+        await dispatch(
+          load(result.structStr, {
+            badHeaderRecover: true,
+            fragment: result.fragment,
+            'input-format': result['input-format'],
+          }),
+          // TODO: Removed ownProps.onOk call. consider refactoring of load function in release 2.4
+          // See PR #731 (https://github.com/epam/ketcher/pull/731)
+        );
+      } catch (error) {
+        // `load` resets the loader itself on parse errors; this covers a
+        // rejection from outside its try block, so the dialog is not stuck.
+        KetcherLogger.error('Open.container.ts::onOk', error);
+        dispatch(setAnalyzingFile(false));
+      }
+    })();
   },
   onImageUpload: (file) => {
     dispatch(changeImage(file));

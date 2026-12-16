@@ -77,7 +77,7 @@ export class ImageTool implements BaseTool {
       return;
     }
 
-    const image = new window.Image();
+    const image = new globalThis.Image();
     const reader = new FileReader();
 
     reader.addEventListener('load', () => {

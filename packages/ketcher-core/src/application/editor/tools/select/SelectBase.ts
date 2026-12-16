@@ -1222,6 +1222,36 @@ abstract class SelectBase implements BaseTool {
       return;
     }
 
+    this.moveSelection(event);
+  }
+
+  private moveSelection(event: MouseEvent) {
+    const movementDelta = this.getMovementDelta();
+    const modelChanges = new Command();
+    const snapResult = this.tryToSnap(event, movementDelta);
+
+    this.editor.transientDrawingView.clear();
+
+    modelChanges.merge(
+      this.editor.drawingEntitiesManager.moveSelectedDrawingEntities(
+        snapResult.snapPosition ?? movementDelta,
+      ),
+    );
+
+    if (snapResult.snapPosition) {
+      this.showSnapPreview(snapResult);
+    }
+
+    this.mousePositionAfterMove = this.editor.lastCursorPositionOfCanvas;
+
+    requestAnimationFrame(() => {
+      this.editor.renderersContainer.update(modelChanges);
+      this.editor.drawingEntitiesManager.rerenderBondsOverlappedByMonomers();
+      this.editor.transientDrawingView.update();
+    });
+  }
+
+  private getMovementDelta() {
     if (!this.firstMonomerPositionBeforeMove) {
       this.firstMonomerPositionBeforeMove = this.editor.drawingEntitiesManager
         .selectedMonomers[0]?.position
@@ -1252,7 +1282,7 @@ abstract class SelectBase implements BaseTool {
         distanceBetweenFirstMonomerAndCursorBeforeMove,
         distanceBetweenFirstMonomerAndCursor,
       );
-    const movementDelta = Coordinates.canvasToModel(
+    return Coordinates.canvasToModel(
       firstMonomerPositionDelta ||
         new Vec2(
           this.editor.lastCursorPositionOfCanvas.x -
@@ -1261,77 +1291,50 @@ abstract class SelectBase implements BaseTool {
             this.mousePositionAfterMove.y,
         ),
     );
+  }
 
-    const modelChanges = new Command();
-
-    const snapResult = this.tryToSnap(event, movementDelta);
-    const { snapPosition } = snapResult;
-
-    this.editor.transientDrawingView.clear();
-
-    if (snapPosition) {
-      modelChanges.merge(
-        this.editor.drawingEntitiesManager.moveSelectedDrawingEntities(
-          snapPosition,
-        ),
-      );
-
-      if (isGroupCenterSnapResult(snapResult)) {
-        this.editor.transientDrawingView.showGroupCenterSnap({
-          isVertical: snapResult.isVertical,
-          absoluteSnapPosition: snapResult.absoluteSnapPosition,
-          monomerPair: snapResult.monomerPair,
-        });
-      } else {
-        const {
-          showAngleSnapping: shouldShowAngleSnapping,
-          connectedMonomer,
-          bond,
-          showBondLengthSnapping: shouldShowBondLengthSnapping,
-          showDistanceSnapping: shouldShowDistanceSnapping,
-          alignment,
-          alignedMonomers,
-        } = snapResult;
-
-        if (shouldShowAngleSnapping) {
-          this.editor.transientDrawingView.showAngleSnap({
-            connectedMonomer,
-            polymerBond: bond,
-            isBondLengthSnapped: shouldShowBondLengthSnapping,
-          });
-        }
-
-        if (shouldShowBondLengthSnapping) {
-          this.editor.transientDrawingView.showBondSnap(bond);
-        }
-
-        if (shouldShowDistanceSnapping) {
-          this.editor.transientDrawingView.showDistanceSnap({
-            alignment,
-            alignedMonomers,
-          });
-        }
-      }
-    } else {
-      modelChanges.merge(
-        this.editor.drawingEntitiesManager.moveSelectedDrawingEntities(
-          movementDelta,
-        ),
-      );
+  private showSnapPreview(snapResult: SnapResult | GroupCenterSnapResult) {
+    if (isGroupCenterSnapResult(snapResult)) {
+      this.editor.transientDrawingView.showGroupCenterSnap({
+        isVertical: snapResult.isVertical,
+        absoluteSnapPosition: snapResult.absoluteSnapPosition,
+        monomerPair: snapResult.monomerPair,
+      });
+      return;
     }
 
-    this.mousePositionAfterMove = this.editor.lastCursorPositionOfCanvas;
+    const {
+      showAngleSnapping: shouldShowAngleSnapping,
+      connectedMonomer,
+      bond,
+      showBondLengthSnapping: shouldShowBondLengthSnapping,
+      showDistanceSnapping: shouldShowDistanceSnapping,
+      alignment,
+      alignedMonomers,
+    } = snapResult;
 
-    requestAnimationFrame(() => {
-      this.editor.renderersContainer.update(modelChanges);
-      this.editor.drawingEntitiesManager.rerenderBondsOverlappedByMonomers();
-      this.editor.transientDrawingView.update();
-    });
+    if (shouldShowAngleSnapping) {
+      this.editor.transientDrawingView.showAngleSnap({
+        connectedMonomer,
+        polymerBond: bond,
+        isBondLengthSnapped: shouldShowBondLengthSnapping,
+      });
+    }
+
+    if (shouldShowBondLengthSnapping) {
+      this.editor.transientDrawingView.showBondSnap(bond);
+    }
+
+    if (shouldShowDistanceSnapping) {
+      this.editor.transientDrawingView.showDistanceSnap({
+        alignment,
+        alignedMonomers,
+      });
+    }
   }
 
   mouseup(event: MouseEvent) {
     const renderer = event.target?.__data__;
-    const history = EditorHistory.getInstance(this.editor);
 
     try {
       if (this.mode === 'resizing') {
@@ -1355,51 +1358,56 @@ abstract class SelectBase implements BaseTool {
         (renderer?.drawingEntity?.selected ||
           this.editor.drawingEntitiesManager.selectedEntitiesArr.length > 0)
       ) {
-        const selectedMonomers =
-          this.editor.drawingEntitiesManager.selectedMonomers;
-        const hasMonomerSelection = selectedMonomers.length > 0;
-        if (hasMonomerSelection) {
-          const firstMonomerCurrentPosition = selectedMonomers[0]?.position;
-          const actualMovementDelta =
-            firstMonomerCurrentPosition && this.firstMonomerPositionBeforeMove
-              ? Vec2.diff(
-                  firstMonomerCurrentPosition,
-                  this.firstMonomerPositionBeforeMove,
-                )
-              : undefined;
-          const epsilon = 0.001; // small epsilon at which snapping is not triggered
-          if (!actualMovementDelta || actualMovementDelta.length() < epsilon) {
-            return;
-          }
-
-          const modelChanges =
-            this.editor.drawingEntitiesManager.moveSelectedDrawingEntities(
-              new Vec2(0, 0),
-              actualMovementDelta,
-            );
-          history.update(modelChanges);
-        } else {
-          const canvasDelta = Vec2.diff(
-            this.mousePositionAfterMove,
-            this.mousePositionBeforeMove,
-          );
-          if (canvasDelta.length() === 0) {
-            return;
-          }
-
-          const fullMovementOffset = Coordinates.canvasToModel(canvasDelta);
-          const modelChanges =
-            this.editor.drawingEntitiesManager.moveSelectedDrawingEntities(
-              new Vec2(0, 0),
-              fullMovementOffset,
-            );
-          history.update(modelChanges);
-        }
+        this.finishMovement();
       }
     } finally {
       this.firstMonomerPositionBeforeMove = undefined;
       this.stopMovement();
       this.setSelectedEntities();
+    }
+  }
+
+  private finishMovement() {
+    const history = EditorHistory.getInstance(this.editor);
+    const selectedMonomers =
+      this.editor.drawingEntitiesManager.selectedMonomers;
+    const hasMonomerSelection = selectedMonomers.length > 0;
+    if (hasMonomerSelection) {
+      const firstMonomerCurrentPosition = selectedMonomers[0]?.position;
+      const actualMovementDelta =
+        firstMonomerCurrentPosition && this.firstMonomerPositionBeforeMove
+          ? Vec2.diff(
+              firstMonomerCurrentPosition,
+              this.firstMonomerPositionBeforeMove,
+            )
+          : undefined;
+      const epsilon = 0.001; // small epsilon at which snapping is not triggered
+      if (!actualMovementDelta || actualMovementDelta.length() < epsilon) {
+        return;
+      }
+
+      const modelChanges =
+        this.editor.drawingEntitiesManager.moveSelectedDrawingEntities(
+          new Vec2(0, 0),
+          actualMovementDelta,
+        );
+      history.update(modelChanges);
+    } else {
+      const canvasDelta = Vec2.diff(
+        this.mousePositionAfterMove,
+        this.mousePositionBeforeMove,
+      );
+      if (canvasDelta.length() === 0) {
+        return;
+      }
+
+      const fullMovementOffset = Coordinates.canvasToModel(canvasDelta);
+      const modelChanges =
+        this.editor.drawingEntitiesManager.moveSelectedDrawingEntities(
+          new Vec2(0, 0),
+          fullMovementOffset,
+        );
+      history.update(modelChanges);
     }
   }
 

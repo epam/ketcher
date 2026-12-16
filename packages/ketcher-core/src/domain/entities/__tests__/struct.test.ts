@@ -391,15 +391,15 @@ describe('Struct.applyMonomersTransformations', () => {
   });
 });
 
-describe('Struct image scaling', () => {
-  function structWithImage(): Struct {
-    const struct = new Struct();
-    struct.images.add(
-      new Image('data:image/png;base64,AA==', new Vec2(4, 6), new Vec2(1, 2)),
-    );
-    return struct;
-  }
+function structWithImage(): Struct {
+  const struct = new Struct();
+  struct.images.add(
+    new Image('data:image/png;base64,AA==', new Vec2(4, 6), new Vec2(1, 2)),
+  );
+  return struct;
+}
 
+describe('Struct image scaling', () => {
   it('scale resizes an image but keeps its center', () => {
     const struct = structWithImage();
 

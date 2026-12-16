@@ -1,0 +1,7 @@
+services:
+  autotests:
+    image: ketcher-autotests-bun
+    build:
+      dockerfile: ../Dockerfile-bun
+    volumes:
+      - ./test_run_bun.sh:/app/test_run.sh:ro

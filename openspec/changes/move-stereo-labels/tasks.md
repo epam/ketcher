@@ -35,18 +35,18 @@ PR 1 covers groups 1–4 (CIP labels). PR 2 covers groups 5–6 (enhanced-stereo
 
 ## 5. Enhanced-stereo labels (PR 2)
 
-- [ ] 5.1 In `ReAtom.show`, when `stereoLabelOffset` is set:
+- [x] 5.1 In `ReAtom.show`, when `stereoLabelOffset` is set:
   - Keep the stereo line in the combined text block but do not paint it.
   - Draw the label as its own text element at that line's place plus the offset, without adding it to the visel extents.
   - Record its box.
   - Verify: unit test shows the query/AAM text and the CIP label positions are unchanged when the label is moved, and that rendering with no offset is unchanged.
-- [ ] 5.2 Extend the `stereoLabels` finder and the drag helper to `kind: 'enhanced'`, including a label that has never been moved (its box comes from the combined block's first line). Verify: unit tests for hitting and dragging an `or1` label.
+- [x] 5.2 Extend the `stereoLabels` finder and the drag helper to `kind: 'enhanced'`, including a label that has never been moved (its box comes from the combined block's first line). Verify: unit tests for hitting and dragging an `or1` label.
 
 ## 6. PR 2 checks
 
-- [ ] 6.1 Run the same checks as 4.1. Verify: all green.
-- [ ] 6.2 Extend the E2E spec with the enhanced scenarios: drag an `or1` label, the CIP and query text don't move, and Calculate CIP resets it. Verify: passes locally, and the existing stereo screenshot specs are unchanged.
-- [ ] 6.3 Run `verify-ketcher` on the mixed AND/OR glucose scenario. Verify: evidence saved and referenced in the PR.
+- [x] 6.1 Run the same checks as 4.1. Verify: all green.
+- [x] 6.2 Extend the E2E spec with the enhanced scenarios: drag an `or1` label, the CIP and query text don't move, and Calculate CIP resets it. Verify: passes locally, and the existing stereo screenshot specs are unchanged.
+- [x] 6.3 Run `verify-ketcher` on the mixed AND/OR glucose scenario. Verify: evidence saved and referenced in the PR.
 
 ## Memory Bank (at archive)
 

@@ -17,7 +17,6 @@
 import {
   type Box2Abs,
   type ReStruct,
-  type StereoLabelOwner,
   type ImageReferencePositionInfo,
   type RenderOptions,
   Fragment,
@@ -382,24 +381,25 @@ function findClosestStereoLabel(
 ): StereoLabelTarget | null {
   let closest: StereoLabelTarget | null = null;
   let minDist = Number.POSITIVE_INFINITY;
-  const check = (
-    owner: StereoLabelOwner,
-    id: number,
-    box: Box2Abs | undefined,
-  ) => {
+  const check = (target: StereoLabelTarget, box: Box2Abs | undefined) => {
     if (!box?.contains(pos)) return;
     const dist = Vec2.dist(box.centre(), pos);
     if (dist >= minDist) return;
     minDist = dist;
-    closest = { owner, id, kind: 'cip' };
+    closest = target;
   };
 
-  // The model check skips a label whose CIP value is gone but not redrawn yet.
+  // The model checks skip a label whose value is gone but not redrawn yet.
   restruct.atoms.forEach((reAtom, id) => {
-    if (reAtom.a.cip) check('atoms', id, reAtom.cip?.box);
+    if (reAtom.a.cip)
+      check({ owner: 'atoms', id, kind: 'cip' }, reAtom.cip?.box);
+    if (reAtom.a.stereoLabel) {
+      check({ owner: 'atoms', id, kind: 'enhanced' }, reAtom.stereo?.box);
+    }
   });
   restruct.bonds.forEach((reBond, id) => {
-    if (reBond.b.cip) check('bonds', id, reBond.cip?.box);
+    if (reBond.b.cip)
+      check({ owner: 'bonds', id, kind: 'cip' }, reBond.cip?.box);
   });
   return closest;
 }

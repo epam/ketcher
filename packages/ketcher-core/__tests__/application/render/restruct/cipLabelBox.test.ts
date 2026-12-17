@@ -8,24 +8,62 @@ import { Atom, Bond, Struct, Vec2 } from 'domain/entities';
 import { AtomCIP, BondCIP } from 'domain/entities/types';
 
 // jsdom has no layout, so this paper keeps each element's box itself and
-// moves it on translateAbs, which is all the CIP placement needs.
+// moves it on translateAbs, which is all the label placement needs. Text gets
+// one 20 × 10 tspan per line, each with its box before translation.
 type Box = { x: number; y: number; width: number; height: number };
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const LINE_HEIGHT = 10;
 
-function fakeElement(box: Box) {
+function fakeElement(
+  box: Box,
+  node = document.createElementNS(SVG_NS, 'text'),
+) {
   const element = {
     box: { ...box },
-    node: document.createElementNS('http://www.w3.org/2000/svg', 'text'),
-    attr: vi.fn().mockReturnThis(),
-    getBBox: () => ({ ...element.box }),
+    delta: { x: 0, y: 0 },
+    node,
+    attr: vi.fn((nameOrAttrs?: unknown) =>
+      typeof nameOrAttrs === 'string' ? undefined : element,
+    ),
+    getBBox: (isWithoutTransform?: boolean) =>
+      isWithoutTransform
+        ? { ...element.box }
+        : {
+            ...element.box,
+            x: element.box.x + element.delta.x,
+            y: element.box.y + element.delta.y,
+          },
     translateAbs(dx: number, dy: number) {
-      element.box.x += dx;
-      element.box.y += dy;
+      element.delta.x += dx;
+      element.delta.y += dy;
       return element;
     },
     toFront: () => element,
     insertBefore: vi.fn(),
   };
   return element;
+}
+
+function fakeText(x: number, y: number, text = '') {
+  const lines = text.split('\n');
+  const top = y - (LINE_HEIGHT * lines.length) / 2;
+  const node = document.createElementNS(SVG_NS, 'text');
+  lines.forEach((line, index) => {
+    const tspan = document.createElementNS(SVG_NS, 'tspan');
+    tspan.textContent = line;
+    const lineBox = {
+      x: x - 10,
+      y: top + LINE_HEIGHT * index,
+      width: 20,
+      height: LINE_HEIGHT,
+    };
+    Object.assign(tspan, { getBBox: () => ({ ...lineBox }) });
+    node.appendChild(tspan);
+  });
+  return fakeElement(
+    { x: x - 10, y: top, width: 20, height: LINE_HEIGHT * lines.length },
+    node,
+  );
 }
 
 type FakeItem = {
@@ -61,8 +99,7 @@ function fakeSet() {
 }
 
 const fakePaper = {
-  text: (x: number, y: number) =>
-    fakeElement({ x: x - 10, y: y - 5, width: 20, height: 10 }),
+  text: fakeText,
   rect: (x: number, y: number, width: number, height: number) =>
     fakeElement({ x, y, width, height }),
   path: () => fakeElement({ x: 0, y: 0, width: 0, height: 0 }),
@@ -236,5 +273,108 @@ describe('bond CIP label box', () => {
     expect(node?.dataset.testid).toBe('cip-label');
     expect(node?.dataset.bondId).toBe(String(bid));
     drawCIPLabel.mockRestore();
+  });
+});
+
+type FakeElement = ReturnType<typeof fakeElement>;
+
+// Draws an atom with an or1 label and atom-mapping text below it, so the
+// annotation block has two lines: "or1" and ".1.".
+function drawAtomStereo(stereoLabelOffset?: Vec2) {
+  const molecule = new Struct();
+  const atom = new Atom({
+    label: 'C',
+    pp: new Vec2(2, 3),
+    cip: AtomCIP.S,
+    stereoLabel: 'or1',
+    aam: 1,
+    stereoLabelOffset,
+  });
+  const aid = molecule.atoms.add(atom);
+  const reatom = new ReAtom(atom);
+  vi.spyOn(reatom, 'setHover').mockImplementation(() => undefined);
+  const restruct = createRestruct(molecule);
+
+  reatom.show(restruct, aid, options);
+
+  // The annotation block is the added path whose first line is the label.
+  const block = vi
+    .mocked(restruct.addReObjectPath)
+    .mock.calls.map((call) => call[2] as FakeElement)
+    .find((path) => path.node?.firstChild?.textContent === 'or1');
+  if (!block) {
+    throw new Error('Expected the annotation block');
+  }
+  const stereoLine = block.node.firstChild as SVGTSpanElement;
+  if (!reatom.stereo || !reatom.cip) {
+    throw new Error('Expected a stereo label and a CIP label');
+  }
+  return { reatom, stereo: reatom.stereo, block, stereoLine };
+}
+
+function lineCanvasBox(block: FakeElement, line: SVGTSpanElement) {
+  const box = (line as unknown as { getBBox: () => Box }).getBBox();
+  return { ...box, x: box.x + block.delta.x, y: box.y + block.delta.y };
+}
+
+describe('enhanced stereo label', () => {
+  it('records the box of the block first line when not moved', () => {
+    const { stereo, block, stereoLine } = drawAtomStereo();
+
+    const line = lineCanvasBox(block, stereoLine);
+    const expected = utility.canvasBoxToModel(
+      {
+        x: line.x - 1,
+        y: line.y - 1,
+        width: line.width + 2,
+        height: line.height + 2,
+      },
+      options,
+    );
+    expect(stereo.box).toEqual(expected);
+    expect(stereoLine.textContent).toBe('or1');
+    expect(stereoLine.dataset.testid).toBe('stereo-label');
+    expect(stereoLine.dataset.atomId).toBe('0');
+  });
+
+  it('draws nothing extra and keeps the line painted when not moved', () => {
+    const { stereo, stereoLine } = drawAtomStereo();
+
+    const items = (stereo.path as unknown as { items: unknown[] }).items;
+    expect(items).toEqual([stereo.rectangle]);
+    expect(stereoLine.getAttribute('fill-opacity')).not.toBe('0');
+  });
+
+  it('draws a moved label on its own, shifted by the offset', () => {
+    const offset = new Vec2(1.5, -0.5);
+    const base = drawAtomStereo();
+    const moved = drawAtomStereo(offset);
+
+    expectBoxShift(moved.stereo.box, base.stereo.box, offset);
+    expect(moved.stereoLine.getAttribute('fill-opacity')).toBe('0');
+    expect(moved.stereoLine.dataset.testid).toBeUndefined();
+    const label = (moved.stereo.path as unknown as { items: FakeElement[] })
+      .items[0];
+    expect(label.node.dataset.testid).toBe('stereo-label');
+  });
+
+  it('keeps the atom-mapping text and the CIP label in place when moved', () => {
+    const base = drawAtomStereo();
+    const moved = drawAtomStereo(new Vec2(1.5, -0.5));
+
+    expect(moved.block.getBBox()).toEqual(base.block.getBBox());
+    expect(moved.reatom.cip?.box).toEqual(base.reatom.cip?.box);
+  });
+
+  it('records no label when the atom has none', () => {
+    const molecule = new Struct();
+    const atom = new Atom({ label: 'C', pp: new Vec2(2, 3), aam: 1 });
+    const aid = molecule.atoms.add(atom);
+    const reatom = new ReAtom(atom);
+    vi.spyOn(reatom, 'setHover').mockImplementation(() => undefined);
+
+    reatom.show(createRestruct(molecule), aid, options);
+
+    expect(reatom.stereo).toBeUndefined();
   });
 });

@@ -6,6 +6,11 @@ import { StereoLabelMoveTool } from './stereoLabelMoveTool';
 
 const ATOM_LABEL: StereoLabelTarget = { owner: 'atoms', id: 0, kind: 'cip' };
 const BOND_LABEL: StereoLabelTarget = { owner: 'bonds', id: 0, kind: 'cip' };
+const ENHANCED_LABEL: StereoLabelTarget = {
+  owner: 'atoms',
+  id: 0,
+  kind: 'enhanced',
+};
 
 function createEditor() {
   const struct = new Struct();
@@ -113,6 +118,17 @@ describe('StereoLabelMoveTool', () => {
     expect(atomOffset(editor)).toBeUndefined();
   });
 
+  it('moves an enhanced-stereo label and leaves the CIP label alone', () => {
+    labelUnderPointer(ENHANCED_LABEL);
+    drag(tool, new Vec2(0.5, -1));
+    tool.mouseup();
+
+    const atom = editor.struct().atoms.get(0);
+    expect(atom?.stereoLabelOffset).toEqual(new Vec2(0.5, -1));
+    expect(atom?.cipLabelOffset).toBeUndefined();
+    expect(addedSteps()).toBe(1);
+  });
+
   it('adds no history step for a click', () => {
     labelUnderPointer(ATOM_LABEL);
 
@@ -175,6 +191,24 @@ describe('StereoLabelMoveTool', () => {
       expect(rectangle.attrs.stroke).toBe('none');
       expect(rectangle.attrs['stroke-width']).toBe(1);
       expect(canvas.getAttribute('cursor')).toBeNull();
+    });
+
+    it('moves the highlight between the two labels of one atom', () => {
+      const cipRectangle = fakeRectangle();
+      const stereoRectangle = fakeRectangle();
+      const reAtom = editor.render.ctab.atoms.get(0);
+      if (!reAtom) throw new Error('Expected a ReAtom');
+      reAtom.cip = { rectangle: cipRectangle } as never;
+      reAtom.stereo = { rectangle: stereoRectangle } as never;
+      const hoverStroke = editor.render.options.hoverStyle.stroke;
+      const hit = labelUnderPointer(ATOM_LABEL);
+      tool.mousemove(new Vec2(0, 0));
+
+      hit.mockReturnValue(ENHANCED_LABEL);
+      tool.mousemove(new Vec2(0, 1));
+
+      expect(cipRectangle.attrs.stroke).toBe('none');
+      expect(stereoRectangle.attrs.stroke).toBe(hoverStroke);
     });
   });
 });

@@ -5,6 +5,8 @@ import { IndigoFunctionsToolbar } from '@tests/pages/molecules/IndigoFunctionsTo
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { dragCipLabel } from '@utils/canvas/cipLabels/dragCipLabel';
 import { getCipLabelLocator } from '@utils/canvas/cipLabels/getCipLabelLocator';
+import { dragEnhancedStereoLabel } from '@utils/canvas/stereoLabels/dragEnhancedStereoLabel';
+import { getEnhancedStereoLabelLocator } from '@utils/canvas/stereoLabels/getEnhancedStereoLabelLocator';
 import { selectAllStructuresOnCanvas } from '@utils/canvas';
 import { dragTo } from '@utils/clicks';
 import {
@@ -22,6 +24,15 @@ async function openGlucoseAndButene() {
   await openFileAndAddToCanvasAsNewProject(
     page,
     'KET/Chromium-popup/3672-Moving-stereolabels/glucose-and-2-butene-with-cip.ket',
+  );
+}
+
+async function openWithStereoGroups() {
+  // The same structure with stereo groups: or1 on atom 2, &1 on atoms 6 and 8,
+  // so atom 8 shows both (S) and &1.
+  await openFileAndAddToCanvasAsNewProject(
+    page,
+    'KET/Chromium-popup/3672-Moving-stereolabels/glucose-and-2-butene-with-cip-and-stereo-groups.ket',
   );
 }
 
@@ -266,5 +277,90 @@ test.describe('Moving stereo labels', () => {
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
 
     expectShift(await boxOf(label), labelMoved, { x: 0, y: 0 });
+  });
+
+  test('Case 10 - Enhanced-stereo label can be dragged without moving its atom', async () => {
+    /*
+     * Test task: https://github.com/epam/ketcher/issues/3672
+     * Description: Dragging an &1 label moves only the label; its atom stays put
+     * Scenario:
+     * 1. Open glucose and (E)-2-butene with CIP labels and stereo groups
+     * 2. Drag the &1 label of atom 8 60 px left and 60 px down
+     * 3. Verify the label moved by that much and the atom did not move
+     *
+     * Version 3.23.0
+     */
+    await openWithStereoGroups();
+    const label = getEnhancedStereoLabelLocator(page, { atomId: 8 });
+    const atom = getAtomLocator(page, { atomId: 8 });
+    const labelBefore = await boxOf(label);
+    const atomBefore = await boxOf(atom);
+
+    await dragEnhancedStereoLabel(page, { atomId: 8 }, { x: -60, y: 60 });
+
+    expectShift(await boxOf(label), labelBefore, { x: -60, y: 60 });
+    expectShift(await boxOf(atom), atomBefore, { x: 0, y: 0 });
+  });
+
+  test('Case 11 - Moving an enhanced-stereo label keeps the CIP label in place', async () => {
+    /*
+     * Test task: https://github.com/epam/ketcher/issues/3672
+     * Description: Dragging the &1 label of an atom leaves its (S) label where it was
+     * Scenario:
+     * 1. Open glucose and (E)-2-butene with CIP labels and stereo groups
+     * 2. Drag the &1 label of atom 8
+     * 3. Verify the (S) label of atom 8 did not move
+     *
+     * Version 3.23.0
+     */
+    await openWithStereoGroups();
+    const cipLabel = getCipLabelLocator(page, { atomId: 8 });
+    const cipLabelBefore = await boxOf(cipLabel);
+
+    await dragEnhancedStereoLabel(page, { atomId: 8 }, { x: -60, y: 60 });
+
+    expectShift(await boxOf(cipLabel), cipLabelBefore, { x: 0, y: 0 });
+  });
+
+  test('Case 12 - Calculate CIP returns a moved enhanced-stereo label to its default place', async () => {
+    /*
+     * Test task: https://github.com/epam/ketcher/issues/3672
+     * Description: Calculate CIP resets a moved &1 label
+     * Scenario:
+     * 1. Open glucose and (E)-2-butene with CIP labels and stereo groups
+     * 2. Drag the &1 label of atom 8
+     * 3. Press Calculate CIP
+     * 4. Verify the label is back at its default place
+     *
+     * Version 3.23.0
+     */
+    await openWithStereoGroups();
+    const label = getEnhancedStereoLabelLocator(page, { atomId: 8 });
+    const labelBefore = await boxOf(label);
+
+    await dragEnhancedStereoLabel(page, { atomId: 8 }, { x: -60, y: 60 });
+    await IndigoFunctionsToolbar(page).calculateCIP();
+
+    expectShift(await boxOf(label), labelBefore, { x: 0, y: 0 });
+  });
+
+  test('Case 13 - Moving an enhanced-stereo label does not change the saved KET', async () => {
+    /*
+     * Test task: https://github.com/epam/ketcher/issues/3672
+     * Description: Enhanced-stereo label positions are not saved, so the KET stays the same
+     * Scenario:
+     * 1. Open glucose and (E)-2-butene with CIP labels and stereo groups
+     * 2. Read the KET
+     * 3. Drag the &1 label of atom 8
+     * 4. Verify the KET is unchanged
+     *
+     * Version 3.23.0
+     */
+    await openWithStereoGroups();
+    const ketBefore = await getKet(page);
+
+    await dragEnhancedStereoLabel(page, { atomId: 8 }, { x: -60, y: 60 });
+
+    expect(await getKet(page)).toEqual(ketBefore);
   });
 });

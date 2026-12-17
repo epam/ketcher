@@ -2270,7 +2270,8 @@ const atomCustomQueryPatterns: readonly AtomCustomQueryPattern[] = [
   {
     propertyName: 'unsaturatedAtom',
     getValue: (atom) => atom.unsaturatedAtom,
-    format: (value) => (value === 'true' || Number(value) === 1 ? 'u' : ''),
+    format: (value) =>
+      value === 'true' || Number(value) === 1 ? '$(*=,#,:*)' : '',
   },
   {
     propertyName: 'explicitValence',
@@ -2347,6 +2348,7 @@ export function checkIsSmartPropertiesExist(atom: Atom) {
   ];
   return (
     atom.implicitHCount !== null ||
+    atom.unsaturatedAtom !== 0 ||
     smartsSpecificProperties.some((name) => {
       const value = atom.queryProperties?.[name];
       return Boolean(value) || value === 0;
@@ -2405,7 +2407,7 @@ function getQueryAttributesText(atom: ReAtom): string {
   }
   if (unsaturatedAtom > 0) {
     addSemicolon();
-    if (unsaturatedAtom === 1) queryAttributesText += 'u';
+    if (unsaturatedAtom === 1) queryAttributesText += '$(*=,#,:*)';
     else throw new Error('Unsaturated atom invalid value');
   }
   if (hCount > 0) {

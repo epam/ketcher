@@ -14,10 +14,11 @@
  * limitations under the License.
  ***************************************************************************/
 
-// Webpack configuration shared by the two webpack-bundled alternative builds:
-// "webpack" (ts-loader + Terser) and "swc" (swc-loader + SWC minifier). The
-// builds differ only in the TypeScript transform and the JavaScript
-// minifier passed in here; bundling is identical.
+// Webpack configuration shared by the webpack-API alternative builds:
+// "webpack" (ts-loader + Terser) and "swc" (swc-loader + SWC minifier) run on
+// webpack 5; "rspack" runs on Rspack, which takes the same configuration.
+// The builds differ only in the bundler API, the TypeScript transform and
+// the JavaScript minifier passed in here.
 //
 // What webpack handles natively and therefore needs no configuration:
 // - CommonJS dependencies, and the guarded `require("raphael")` inside
@@ -104,12 +105,19 @@ class HtmlPagesPlugin {
  * @param {string} options.bundlerLabel shown in the page title
  * @param {import('webpack').RuleSetRule} options.scriptRule transpiles example/src
  * @param {import('webpack').WebpackPluginInstance[]} options.minimizer JS minifier
+ * @param {object} [options.bundler] the bundler's plugin API. Defaults to
+ *   webpack 5. Rspack passes its own DefinePlugin and CssExtractRspackPlugin,
+ *   because plugin instances of one bundler do not run in the other.
  */
 export const createWebpackConfig = ({
   name,
   bundlerLabel,
   scriptRule,
   minimizer,
+  bundler = {
+    DefinePlugin: webpack.DefinePlugin,
+    CssExtractPlugin: MiniCssExtractPlugin,
+  },
 }) => {
   runPreflightChecks();
   const outDir = getOutDir(name);
@@ -143,15 +151,15 @@ export const createWebpackConfig = ({
           // react-contexify's, from ketcher-react) must never be
           // tree-shaken.
           sideEffects: true,
-          use: [MiniCssExtractPlugin.loader, resolveLoader('css-loader')],
+          use: [bundler.CssExtractPlugin.loader, resolveLoader('css-loader')],
         },
       ],
     },
     plugins: [
       // `mode: 'production'` already defines process.env.NODE_ENV with the
       // same value.
-      new webpack.DefinePlugin(PROCESS_ENV_DEFINES),
-      new MiniCssExtractPlugin({
+      new bundler.DefinePlugin(PROCESS_ENV_DEFINES),
+      new bundler.CssExtractPlugin({
         filename: `${CSS_DIR}/[name]-[contenthash:8].css`,
         chunkFilename: `${CSS_DIR}/[name]-[contenthash:8].css`,
       }),

@@ -2,8 +2,9 @@
 # smoke-tests each build in Chromium.
 #
 # - Vite is the official build (example/vite.config.js, `npm run build`).
-# - Rollup, Webpack and SWC (Webpack + swc-loader) are alternative builds in
-#   example/alternative-builds/, kept out of the normal build pipeline.
+# - Rollup, Webpack, SWC (Webpack + swc-loader) and Rspack are alternative
+#   builds in example/alternative-builds/, kept out of the normal build
+#   pipeline.
 #
 # Each approach is its own job, "Build and smoke (<bundler>)", so a failure
 # names the build system that broke, and each job can be a required status
@@ -68,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bundler: [vite, rollup, swc, webpack]
+        bundler: [vite, rollup, swc, webpack, rspack]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

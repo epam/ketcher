@@ -161,4 +161,29 @@ describe('mergeFragmentsToStruct', () => {
     expect(result.atoms).toEqual(expectedStruct.atoms);
     expect(result.bonds).toEqual(expectedStruct.bonds);
   });
+
+  // Indigo writes an R-group atom inside an R-group member like this
+  it('should read an R-group label inside a fragment', () => {
+    const ketItem: KetItem = {
+      fragments: [
+        {
+          atoms: [
+            { type: 'rg-label', $refs: ['rg-8'], location: [1.5, -2, 0] },
+            { label: 'C', location: [0.5, -2, 0] },
+          ],
+          bonds: [{ type: 1, atoms: [0, 1] }],
+        },
+      ],
+    };
+
+    const result = mergeFragmentsToStruct(ketItem, new Struct());
+    const rgroupAtom = result.atoms.get(0);
+
+    expect(rgroupAtom?.label).toBe('R#');
+    expect(rgroupAtom?.rglabel).toBe(1 << 7);
+    expect(rgroupAtom?.pp.x).toBe(1.5);
+    expect(rgroupAtom?.pp.y).toBe(2);
+    expect(result.atoms.get(1)?.label).toBe('C');
+    expect(result.bonds.size).toBe(1);
+  });
 });

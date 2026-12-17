@@ -477,6 +477,31 @@ describe('deserialize (ToStruct)', () => {
   it('drops S-group when all atom references are invalid (#1804)', () => {
     expect(ket.deserialize(sgroupAllInvalidAtomsKet).sgroups.size).toBe(0);
   });
+  it('reads an S-group of a type the editor does not support, so that the caller can ask about it', () => {
+    // Indigo writes these types when it converts a molfile to KET
+    const formulationKet = JSON.stringify({
+      root: { nodes: [{ $ref: 'mol0' }] },
+      mol0: {
+        type: 'molecule',
+        atoms: [
+          { label: 'C', location: [0, 0, 0] },
+          { label: 'C', location: [1, 0, 0] },
+        ],
+        bonds: [{ type: 1, atoms: [0, 1] }],
+        sgroups: [
+          { type: 'FOR', atoms: [0, 1] },
+          { type: 'COM', atoms: [0] },
+        ],
+      },
+    });
+
+    const struct = ket.deserialize(formulationKet);
+
+    expect([...struct.sgroups.values()].map((sgroup) => sgroup.type)).toEqual([
+      'FOR',
+      'COM',
+    ]);
+  });
   it('rgroupToStruct', () => {
     const spy = vi.spyOn(rgroupToStruct, 'rgroupToStruct');
     ket.deserialize(moleculeRgroupKet);

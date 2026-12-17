@@ -26,7 +26,6 @@ import {
   SupportedFormat,
   getStructure,
   isEditableInputTarget,
-  MolSerializer,
   runAsyncAction,
   SettingsManager,
   keyNorm,
@@ -573,19 +572,14 @@ function legacyClipData(editor: Editor): clipArea.ClipboardData | null {
 
   const struct = editor.structSelected();
   const errorHandler = editor.errorHandler;
-  const molSerializer = new MolSerializer();
   try {
     const serializer = new KetSerializer();
     const ket = serializer.serialize(struct);
-    const type = struct.isReaction
-      ? ChemicalMimeType.Mol
-      : ChemicalMimeType.Rxn;
-    const data = molSerializer.serialize(struct);
 
+    // Can't wait for Indigo here, so KET only
     return {
       [ChemicalMimeType.KET]: ket,
-      'text/plain': data,
-      [type]: data,
+      'text/plain': ket,
     };
   } catch (error) {
     KetcherLogger.error('hotkeys.ts::legacyClipData', error);

@@ -209,7 +209,6 @@ export function serverTransform(
           load(loadedStruct, {
             preserveViewport:
               method === 'aromatize' || method === 'dearomatize',
-            reactionRelayout: method === 'clean',
             method,
           }),
         );

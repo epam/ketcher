@@ -108,9 +108,9 @@ function scopeSlug(sortedGlobs) {
     sortedGlobs
       .join(',')
       .toLowerCase()
-      .replace(/\*/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'all'
+      .replaceAll('*', '')
+      .replaceAll(/[^a-z0-9]+/g, '-')
+      .replaceAll(/^-+|-+$/g, '') || 'all'
   );
 }
 
@@ -126,8 +126,12 @@ function renderFile({ globs, rules }, rulesPath) {
     '',
   ];
   for (const rule of rules) {
-    out.push(`## ${rule.id}: ${rule.title} (${rule.severity})`, '');
-    out.push(`Why: ${rule.why}`, '');
+    out.push(
+      `## ${rule.id}: ${rule.title} (${rule.severity})`,
+      '',
+      `Why: ${rule.why}`,
+      '',
+    );
     if (rule.bad !== undefined)
       out.push(`Bad: ${rule.bad}`, '', `Good: ${rule.good}`, '');
   }

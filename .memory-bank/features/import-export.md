@@ -17,6 +17,12 @@ The system SHALL ensure that its editable contents are previewed and, on confirm
 - **WHEN** the user opens a file in a supported format
 - **THEN** its editable contents are previewed and, on confirmation, the parsed structure is placed on the canvas
 
+#### Scenario: Opening multiline formatted text
+
+- **WHEN** imported text contains line breaks inside styled fragments and changes of formatting within a paragraph
+- **THEN** the text starts at its imported top edge and continues on the correct lines, including after italic, subscript, or superscript fragments
+- **AND** text without embedded line breaks retains its existing first-line anchor, while overlapping adjacent paragraphs are separated
+
 ### Requirement: Format auto-recognition in molecules mode
 
 The system SHALL ensure that the format is recognized automatically without the user selecting it.

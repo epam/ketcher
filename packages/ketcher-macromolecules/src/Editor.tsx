@@ -108,7 +108,10 @@ import { SequenceItemContextMenu } from 'components/contextMenu/SequenceItemCont
 import { Preview } from 'components/preview/Preview';
 import { SequenceTypeGroupButton } from 'components/SequenceTypeGroupButton';
 import { TopMenuComponent } from 'components/TopMenuComponent';
-import { LeftMenuComponent } from 'components/LeftMenuComponent';
+import {
+  LeftMenuComponent,
+  type ButtonsConfig,
+} from 'components/LeftMenuComponent';
 import { ZoomControls } from 'components/ZoomControls/ZoomControls';
 import { VerticalDivider } from 'components/menu/styles';
 import {
@@ -136,6 +139,7 @@ interface EditorProps {
   ketcherId: string;
   theme?: DeepPartial<EditorTheme>;
   togglerComponent?: JSX.Element;
+  buttons?: ButtonsConfig;
   monomersLibraryUpdate?: string | JSON;
   monomersLibraryReplace?: string | JSON;
   onInit?: (editor: CoreEditor) => void;
@@ -150,6 +154,7 @@ function EditorContainer({
   ketcherId,
   theme,
   togglerComponent,
+  buttons,
   monomersLibraryUpdate,
   monomersLibraryReplace,
   isMacromoleculesEditorTurnedOn,
@@ -180,6 +185,7 @@ function EditorContainer({
               ketcherId={ketcherId}
               theme={editorTheme}
               togglerComponent={togglerComponent}
+              buttons={buttons}
               monomersLibraryUpdate={monomersLibraryUpdate}
               monomersLibraryReplace={monomersLibraryReplace}
               onInit={onInit}
@@ -195,6 +201,7 @@ function Editor({
   ketcherId,
   theme,
   togglerComponent,
+  buttons,
   monomersLibraryUpdate,
   monomersLibraryReplace,
   onInit,
@@ -448,7 +455,7 @@ function Editor({
         </Layout.Top>
 
         <Layout.Left>
-          <LeftMenuComponent />
+          <LeftMenuComponent buttons={buttons} />
         </Layout.Left>
 
         <Layout.Main data-testid={MACROMOLECULES_MAIN_AREA_TEST_ID}>

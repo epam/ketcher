@@ -481,6 +481,9 @@ Object.values(monomers).forEach((leftMonomer) => {
         await errorTooltip.waitForBecomeHidden();
       }
 
+      // Guessing race condition: Trying to establish a hydrogen bond immediately after a single bond connection might trigger an error.
+      await page.waitForTimeout(500); // Wait for 500ms to avoid race condition
+
       await bondTwoMonomers(
         page,
         getMonomerLocator(page, { monomerAlias: leftMonomer.alias }).first(),

@@ -1091,6 +1091,17 @@ class ReStruct {
           item.selectionPlate,
         );
 
+        item.selectionOutline = item.makeSelectionOutline?.(
+          this,
+          paper,
+          options,
+        );
+        this.addReObjectPath(
+          LayerMap.selectionOutline,
+          item.visel,
+          item.selectionOutline,
+        );
+
         if (typeof item.makeAdditionalInfo === 'function') {
           item.additionalInfo = item.makeAdditionalInfo(this);
           this.addReObjectPath(
@@ -1101,6 +1112,7 @@ class ReStruct {
         }
       }
       if (item.selectionPlate) {
+        item.selectionOutline?.show();
         item.selectionPlate.show();
         item.additionalInfo?.show();
         item.cip?.rectangle.attr({
@@ -1111,6 +1123,7 @@ class ReStruct {
       }
     } else if (hasSelectionSvgObject && item.selectionPlate) {
       item.selectionPlate.hide();
+      item.selectionOutline?.hide();
       item.hidePoints?.();
       item.additionalInfo?.hide();
       item.cip?.rectangle.attr({

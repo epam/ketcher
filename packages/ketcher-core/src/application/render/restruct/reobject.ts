@@ -29,6 +29,7 @@ class ReObject {
   public hovering: RaphaelSet | Element | null = null;
   public selected = false;
   public selectionPlate: RaphaelSet | Element | null = null;
+  public selectionOutline: RaphaelSet | Element | null = null;
 
   constructor(viselType: string) {
     this.visel = new Visel(viselType);
@@ -100,6 +101,14 @@ class ReObject {
     _styles: RenderOptions,
   ): RaphaelSet | Element | null {
     throw new Error('ReObject.makeSelectionPlate is not overridden');
+  }
+
+  makeSelectionOutline(
+    _restruct: ReStruct,
+    _paper: RaphaelPaper,
+    _styles: RenderOptions,
+  ): RaphaelSet | Element | null {
+    return null;
   }
 }
 

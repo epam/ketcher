@@ -90,6 +90,7 @@ export type RenderOptions = {
   arrowSnappingStyle: RenderOptionStyles;
   bondSnappingStyle: RenderOptionStyles;
   selectionStyle: RenderOptionStyles;
+  selectionOutlineStyle: RenderOptionStyles;
   hoverStyle: RenderOptionStyles;
   innerHoverStyle: RenderOptionStyles;
   movingStyle: RenderOptionStyles;

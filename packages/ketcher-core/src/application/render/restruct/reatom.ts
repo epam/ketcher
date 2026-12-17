@@ -536,10 +536,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
             contractedPosition,
             render.options,
           );
-          const fontFamily = options.font.substr(
-            options.font.indexOf(' ') + 1,
-            options.font.length,
-          );
+          const fontFamily = utility.getFontFamily(options.font);
           const sGroupName = sgroup.superatomLabel;
           const path = render.paper
             .text(position.x, position.y, sGroupName)

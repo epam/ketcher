@@ -128,6 +128,30 @@ export const Accordion = ({
   ...props
 }: React.HTMLAttributes<HTMLElement>) => <div {...props}>{children}</div>;
 
+export type SettingsFieldLayout =
+  'toggle' | 'measure' | 'measure-stacked' | 'select' | 'color';
+
+export const SettingsFieldRow = ({
+  label,
+  hint,
+  children,
+  testId,
+}: {
+  label: string;
+  layout: SettingsFieldLayout;
+  hint?: string;
+  hintAlign?: 'left' | 'right';
+  children: React.ReactNode;
+  className?: string;
+  testId?: string;
+}) => (
+  <div data-testid={testId}>
+    <span>{label}</span>
+    {children}
+    {hint && <span>{hint}</span>}
+  </div>
+);
+
 export const IndigoProvider = {
   getIndigo: () => undefined,
 };

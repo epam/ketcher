@@ -1,4 +1,5 @@
 import { provideEditorInstance } from 'application/editor/editorSingleton';
+import { ketcherProvider } from 'application/ketcherProvider';
 import { monomerFactory } from './monomerFactory';
 import { notifyRenderComplete } from 'application/render/internal';
 import type { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
@@ -700,6 +701,16 @@ export class RenderersManager {
       return;
     }
 
+    let aromaticCircle = true;
+    try {
+      aromaticCircle =
+        ketcherProvider
+          .getKetcher(editor.ketcherId)
+          .settingsService?.getSettings().aromaticCircle ?? true;
+    } catch {
+      aromaticCircle = true;
+    }
+
     // Remove existing aromatic circles
     canvas.selectAll('.aromatic-circle').remove();
 
@@ -709,7 +720,7 @@ export class RenderersManager {
         return;
       }
 
-      if (loop.isConvex) {
+      if (loop.isConvex && aromaticCircle) {
         // For convex loops, draw a circle
         const { center, radius } = this.calculateLoopCenterAndRadius(loop);
 
@@ -823,6 +834,29 @@ export class RenderersManager {
     if (this.needRecalculateMonomersEnumeration) {
       this.recalculateMonomersEnumeration();
     }
+    this.renderAromaticCircles();
+  }
+
+  /**
+  Redraws every rendered atom's label (text, color, font) in place, without
+  touching the model. Called after a settings change, since atom labels read
+  settings live at render time (see `AtomRenderer`) and otherwise only
+  refresh on the next Command-driven redraw.
+  */
+  public redrawAtomLabels() {
+    this.atoms.forEach((atomRenderer) => atomRenderer.redrawLabel());
+  }
+
+  /**
+  Redraws every rendered bond (geometry, stereo wedges/hashes, aromatic
+  circles) in place, without touching the model. Called after a settings
+  change, since bond geometry (`bondSpacing`/`bondThickness`/
+  `stereoBondWidth`/`hashSpacing`/`aromaticCircle`) is read live at render
+  time (see `BondRenderer`) and otherwise only refreshes on the next
+  Command-driven redraw.
+  */
+  public redrawBonds() {
+    this.bonds.forEach((bondRenderer) => bondRenderer.move());
     this.renderAromaticCircles();
   }
 

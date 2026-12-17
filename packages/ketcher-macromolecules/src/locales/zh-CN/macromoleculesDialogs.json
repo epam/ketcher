@@ -88,7 +88,10 @@
   },
   "settings": {
     "importFailed": "导入失败：{message}",
-    "exportFailed": "导出失败"
+    "exportFailed": "导出失败",
+    "noMacroEffectTooltip": "此设置在大分子模式下无效",
+    "noMacroFeatureYetTooltip": "大分子模式尚不支持此功能",
+    "atomLabelsOnlyTooltip": "在大分子模式下，此设置仅影响原子标签"
   },
   "confirmationDialog": {
     "defaultTitle": "确认您的操作"

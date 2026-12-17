@@ -14,6 +14,7 @@ export enum ToolName {
   shapeLine = 'shape-line',
   image = 'images',
   text = 'text',
+  paste = 'paste',
 }
 
 export enum MACROMOLECULES_BOND_TYPES {

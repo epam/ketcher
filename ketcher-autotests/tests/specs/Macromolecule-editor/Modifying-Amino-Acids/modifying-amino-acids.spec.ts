@@ -2828,8 +2828,6 @@ for (const aminoAcidForNMethylation of aminoAcidsForNMethylation) {
      *     4. Delete all monomers
      *     5. Take screenshot to validate canvas is empty and all monomers got deleted
      */
-    test.setTimeout(15000);
-
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,

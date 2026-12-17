@@ -847,7 +847,10 @@ test(`Verify that deleting an expanded monomer in a chain structure using the Er
       page,
       getAbbreviationLocator(page, { name: monomer.name }),
     ).click(MonomerOnMicroOption.ExpandMonomer);
-    await erase(page, getAtomLocator(page, { atomId: monomer.AtomId }));
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
+    await getAtomLocator(page, { atomId: monomer.AtomId }).click({
+      force: true,
+    });
     await expect(EditAbbreviationDialog(page).window).toBeVisible();
     await EditAbbreviationDialog(page).cancel();
     await CommonTopLeftToolbar(page).undo();

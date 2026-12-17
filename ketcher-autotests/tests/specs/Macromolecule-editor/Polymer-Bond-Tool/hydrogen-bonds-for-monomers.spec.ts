@@ -442,9 +442,9 @@ Object.values(monomers).forEach((leftMonomer) => {
      *              1. Clear canvas
      *              2. Load %leftMonomer% and %rigthMonomere% and put them on the canvas
      *              3. Establish single bond connection between %leftMonomer%(center) and %rightMonomer%(center)
-     *              4. Close error message (if appear): You have connected monomers with attachment points of the same group
+     *              4. Close notification banner with error message (if appear): You have connected monomers with attachment points of the same group
      *              5. Establish hydrogen connection between %leftMonomer%(center) and %rightMonomer%(center)
-     *              5. Validate error message
+     *              5. Validate error message in notification banner
      */
 
     test(`4. Connect with hydrogen bond ${leftMonomer.monomerType}(${leftMonomer.alias}) and ${rightMonomer.monomerType}(${rightMonomer.alias}) already connected with single bond`, async () => {
@@ -494,7 +494,7 @@ Object.values(monomers).forEach((leftMonomer) => {
         MacroBondTool.Hydrogen,
       );
 
-      await errorTooltip.waitForBecomeVisible(3000);
+      await errorTooltip.waitForBecomeVisible(1000);
       expect(await errorTooltip.message.textContent()).toContain(
         'Unable to establish a hydrogen bond between two monomers connected with a single bond',
       );

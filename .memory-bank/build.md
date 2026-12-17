@@ -163,11 +163,14 @@ script.
   lost its `.js`, and, before packing, when the packages' versions differ or a `ketcher-*`
   dependency does not pin that version. See [testing/testing.md](./testing/testing.md).
 - `node scripts/check-standalone-consumer.mjs` installs packed `ketcher-core` and `ketcher-standalone`
-  tarballs into Vite and webpack 5 consumers in an OS temp directory, asserts each emits a worker
+  tarballs into Vite, webpack 5 and Rspack consumers in an OS temp directory. Each loads the
+  default, `jsNoRender` and both binaryWasm entries. The script asserts each build emits a worker
   file and a matching `.wasm` for both binaryWasm variants, then loads each bundle in jsdom. The
-  webpack consumer builds twice: once through `import` and once through `require()`. The
-  consumers live outside the repo so Node and npm cannot fall back to workspace links and hide
-  undeclared dependencies.
+  webpack and Rspack consumers build twice: once through `import` and once through `require()`. A
+  plain esbuild consumer loads only the default and `jsNoRender` entries, which inline the worker
+  and the wasm: esbuild emits no worker or `.wasm` for the binaryWasm variants, so an esbuild app
+  copies their `assets` folder itself. The consumers live outside the repo so Node and npm cannot
+  fall back to workspace links and hide undeclared dependencies.
 - The `example-ssr` build proves the entry points load through `exports` and are SSR-safe.
 - `npm run test:build-config` runs `node --test` suites for the `example` and `demo` Vite configs,
   and checks which dependencies the react and macromolecules configs bundle.

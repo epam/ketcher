@@ -14,7 +14,8 @@ type LeftToolbarLocators = {
   createMonomerButton: Locator;
   reactionPlusToolButton: Locator;
   arrowToolsButton: Locator;
-  reactionMappingToolsButton: Locator;
+  reactionMappingToolButton: Locator;
+  reactionMappingToolSelectionPanel: Locator;
   shapeToolsButton: Locator;
   addTextButton: Locator;
   addImageButton: Locator;
@@ -31,15 +32,16 @@ export const LeftToolbar = (page: Page) => {
     createMonomerButton: page.getByTestId('create-monomer'),
     reactionPlusToolButton: page.getByTestId('reaction-plus'),
     arrowToolsButton: page.getByTestId('arrows-drop-down-button'),
-    reactionMappingToolsButton: page.getByTestId(
+    reactionMappingToolButton: page.getByTestId(
       'reaction-mapping-tools-drop-down-button',
     ),
+    reactionMappingToolSelectionPanel: page.getByTestId('multi-tool-dropdown'),
     shapeToolsButton: page.getByTestId('shapes-drop-down-button'),
     addTextButton: page.getByTestId('text'),
     addImageButton: page.getByTestId('images'),
   };
 
-  return {
+  const pageObject = {
     ...locators,
 
     async chain() {
@@ -66,7 +68,7 @@ export const LeftToolbar = (page: Page) => {
       const rGroupToolbar = page.getByTestId('multi-tool-dropdown');
 
       try {
-        await this.reactionPlusTool();
+        await pageObject.reactionPlusTool();
         await locators.rGroupToolsButton.click({ force: true });
         await page.waitForTimeout(100);
         await locators.rGroupToolsButton.click({ force: true });
@@ -81,7 +83,7 @@ export const LeftToolbar = (page: Page) => {
     },
 
     async selectRGroupTool(rGroupType: RGroupType = RGroupType.RGroupLabel) {
-      await this.expandRGroupToolsDropdown();
+      await pageObject.expandRGroupToolsDropdown();
       await page.getByTestId(rGroupType).first().click();
     },
 
@@ -97,7 +99,7 @@ export const LeftToolbar = (page: Page) => {
       const arrowToolbar = page.getByTestId('multi-tool-dropdown');
 
       try {
-        await this.reactionPlusTool();
+        await pageObject.reactionPlusTool();
         await locators.arrowToolsButton.click();
         await page.waitForTimeout(100);
         await locators.arrowToolsButton.click();
@@ -114,23 +116,28 @@ export const LeftToolbar = (page: Page) => {
     },
 
     async selectArrowTool(arrowType: ArrowTool = ArrowTool.ArrowOpenAngle) {
-      await this.expandArrowToolsDropdown();
+      await pageObject.expandArrowToolsDropdown();
       await page.getByTestId(arrowType).first().click();
     },
 
     async expandReactionMappingToolsDropdown() {
-      const reactionMappingToolbar = page.getByTestId('multi-tool-dropdown');
+      if (await this.isReactionMappingToolActive()) {
+        await locators.reactionMappingToolButton.click();
+      } else {
+        await locators.reactionMappingToolButton.click();
+        await page.waitForTimeout(100);
+        await locators.reactionMappingToolButton.click();
+      }
 
-      await locators.reactionMappingToolsButton
-        .getByTestId('dropdown-expand')
-        .click();
-      await reactionMappingToolbar.waitFor({ state: 'visible' });
+      await locators.reactionMappingToolSelectionPanel.waitFor({
+        state: 'visible',
+      });
     },
 
     async selectReactionMappingTool(
       reactionMappingType: ReactionMappingType = ReactionMappingType.ReactionMapping,
     ) {
-      await this.expandReactionMappingToolsDropdown();
+      await pageObject.expandReactionMappingToolsDropdown();
       await page.getByTestId(reactionMappingType).first().click();
     },
 
@@ -142,7 +149,7 @@ export const LeftToolbar = (page: Page) => {
     },
 
     async selectShapeTool(shapeType: ShapeType) {
-      await this.expandShapeToolsDropdown();
+      await pageObject.expandShapeToolsDropdown();
       await page.getByTestId(shapeType).first().click();
     },
 
@@ -153,7 +160,26 @@ export const LeftToolbar = (page: Page) => {
     async image() {
       await locators.addImageButton.click();
     },
+
+    async isReactionMappingToolActive() {
+      return !(await locators.reactionMappingToolButton.isVisible())
+        ? false
+        : (await locators.reactionMappingToolButton.getAttribute(
+            'data-is-selected',
+          )) === 'true';
+    },
+
+    async isReactionMappingToolSelected(
+      reactionMappingType: ReactionMappingType,
+    ) {
+      const ccc = await locators.reactionMappingToolButton
+        .getByTestId(reactionMappingType)
+        .isVisible();
+      return ccc;
+    },
   };
+
+  return pageObject;
 };
 
 export type LeftToolbarType = ReturnType<typeof LeftToolbar>;

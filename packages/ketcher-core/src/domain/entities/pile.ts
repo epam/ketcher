@@ -16,34 +16,34 @@
 
 export class Pile<TValue = unknown> extends Set<TValue> {
   /**
-   * Union multiple sets which have intersections
-   * @example ```
-   * const setA = new Pile([0, 1])
-   * const setB = new Pile([1, 2])
-   * const setC = new Pile([2, 3])
-   * const setD = new Pile([4, 5])
-   * console.log(Pile.unionMultiple([setA, setB, setC, setD]))
-   * // [{0, 1, 2, 3}, {4, 5}]
-   * ```
-   */
+  Union multiple sets which have intersections
+  @example ```
+  const setA = new Pile([0, 1])
+  const setB = new Pile([1, 2])
+  const setC = new Pile([2, 3])
+  const setD = new Pile([4, 5])
+  console.log(Pile.unionMultiple([setA, setB, setC, setD]))
+  // [{0, 1, 2, 3}, {4, 5}]
+  ```
+  */
   static unionIntersections<T>(sets: Array<Pile<T>>): Array<Pile<T>> {
     let unionized = false;
 
     // Union two of sets
-    const setsToReturn = sets.reduce((prevSets, curSet) => {
-      let isCurSetMerged = false;
+    const setsToReturn = sets.reduce((previousSets, currentSet) => {
+      let isCurrentSetMerged = false;
 
-      const newSets = prevSets.map((set) => {
-        const intersec = set.intersection(curSet);
+      const newSets = previousSets.map((set) => {
+        const intersec = set.intersection(currentSet);
         if (intersec.size > 0) {
           unionized = true;
-          isCurSetMerged = true;
-          return set.union(curSet);
+          isCurrentSetMerged = true;
+          return set.union(currentSet);
         }
         return set;
       });
 
-      if (!isCurSetMerged) newSets.push(curSet);
+      if (!isCurrentSetMerged) newSets.push(currentSet);
       return newSets;
     }, new Array<Pile<T>>());
 
@@ -73,7 +73,7 @@ export class Pile<TValue = unknown> extends Set<TValue> {
     return true;
   }
 
-  filter(isMatchingItem: (arg: TValue) => boolean): Pile<TValue> {
+  filter(isMatchingItem: (argument: TValue) => boolean): Pile<TValue> {
     return new Pile([...this].filter(isMatchingItem));
   }
 

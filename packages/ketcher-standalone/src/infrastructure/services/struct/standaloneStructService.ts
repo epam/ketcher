@@ -69,6 +69,7 @@ import {
   CalculateMacromoleculePropertiesData,
   CalculateMacromoleculePropertiesResult,
   provideEditorInstance,
+  isMonomerLibraryNeeded,
 } from 'ketcher-core';
 
 import EventEmitter from 'events';
@@ -183,17 +184,13 @@ function convertMimeTypeToOutputFormat(
 }
 
 function mapCalculatedPropertyName(property: CalculateProps) {
-  if (property === 'gross-formula') {
-    return 'gross';
-  }
-  return property;
+  return property === 'gross-formula' ? 'gross' : property;
 }
 
 function mapWarningGroup(property: string) {
-  if (property === 'OVERLAP_BOND') {
-    return 'overlapping_bonds';
-  }
-  return property.toLowerCase();
+  return property === 'OVERLAP_BOND'
+    ? 'overlapping_bonds'
+    : property.toLowerCase();
 }
 
 // Timers of the calls of one service that still wait for a worker reply, keyed
@@ -211,14 +208,14 @@ function cancelPendingTimeouts(eventEmitter: EventEmitter) {
 }
 
 /**
- * Creates a wrapper that adds timeout functionality to worker communication
- * @param eventEmitter - The event emitter instance
- * @param workerEvent - The worker event type to listen to
- * @param action - The callback function to execute on success
- * @param reject - The callback function to execute on timeout
- * @param timeout - Timeout in milliseconds (0 means no timeout)
- * @returns An object with setup method to initialize the timeout wrapper
- */
+Creates a wrapper that adds timeout functionality to worker communication
+@param eventEmitter - The event emitter instance
+@param workerEvent - The worker event type to listen to
+@param action - The callback function to execute on success
+@param reject - The callback function to execute on timeout
+@param timeout - Timeout in milliseconds (0 means no timeout)
+@returns An object with setup method to initialize the timeout wrapper
+*/
 function createTimeoutWrapper<T>(
   eventEmitter: EventEmitter,
   workerEvent: WorkerEvent,
@@ -419,8 +416,11 @@ class IndigoService implements StructService {
     const format = convertMimeTypeToOutputFormat(outputFormat);
     const timeout = options?.['request-timeout'] as number | undefined;
 
-    // Without this, the worker gets no monomer library if macromolecules mode was never opened.
-    await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    const needsMonomerLibrary = isMonomerLibraryNeeded(data);
+    if (needsMonomerLibrary) {
+      // Without this, the worker gets no monomer library if macromolecules mode was never opened.
+      await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    }
 
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
@@ -447,9 +447,9 @@ class IndigoService implements StructService {
         timeout,
       );
 
-      const monomerLibrary = JSON.stringify(
-        provideEditorInstance()?.monomersLibraryParsedJson,
-      );
+      const monomerLibrary = needsMonomerLibrary
+        ? JSON.stringify(provideEditorInstance()?.monomersLibraryParsedJson)
+        : undefined;
       const commandOptions: CommandOptions = {
         ...this.getStandardServerOptions(options),
         'bond-length-unit': options?.['bond-length-unit'],
@@ -459,7 +459,11 @@ class IndigoService implements StructService {
         'reaction-component-margin-size':
           options?.['reaction-component-margin-size'],
         'image-resolution': options?.['image-resolution'],
-        'input-format': inputFormat,
+        // KET is declared by callers only to decide on the monomer library.
+        // Indigo detects KET itself, and a declared KET changes how it loads
+        // the document for macromolecule output formats.
+        'input-format':
+          inputFormat === ChemicalMimeType.KET ? undefined : inputFormat,
         'molfile-saving-mode': options?.['molfile-saving-mode'],
         'monomer-library-saving-mode': options?.['monomer-library-saving-mode'],
         'molfile-saving-skip-date': options?.['molfile-saving-skip-date'],

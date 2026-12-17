@@ -45,9 +45,9 @@ class ReRxnPlus extends ReObject {
   }
 
   drawHover(render: Render) {
-    const ret = this.hoverPath(render).attr(render.options.hoverStyle);
-    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, ret);
-    return ret;
+    const returnValue = this.hoverPath(render).attr(render.options.hoverStyle);
+    render.ctab.addReObjectPath(LayerMap.hovering, this.visel, returnValue);
+    return returnValue;
   }
 
   makeSelectionPlate(
@@ -64,7 +64,7 @@ class ReRxnPlus extends ReObject {
     const centre = Scale.modelToCanvas(this.item.pp, options);
     const path = draw.plus(render.paper, centre, options);
     const offset = options.offset;
-    if (offset != null) path.translateAbs(offset.x, offset.y);
+    if (offset != undefined) path.translateAbs(offset.x, offset.y);
     this.visel.add(path, Box2Abs.fromRelBox(util.relBox(path.getBBox())));
     path.node?.setAttribute('data-testid', 'rxn-plus');
   }

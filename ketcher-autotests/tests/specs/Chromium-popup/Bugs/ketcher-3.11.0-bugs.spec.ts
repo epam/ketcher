@@ -1214,7 +1214,6 @@ test.describe('Bugs: ketcher-3.11.0 — first trio', () => {
 
     await dialog.submit();
 
-    await clickOnCanvas(page, 0, 0);
     await page.waitForTimeout(1000);
     await takeElementScreenshot(page, getAtomLocator(page, { atomId: 5 }), {
       padding: 240,
@@ -1277,7 +1276,7 @@ test.describe('Bugs: ketcher-3.11.0 — first trio', () => {
     });
 
     await Library(page).dragMonomerOnCanvas(Base._Base2, {
-      x: 50,
+      x: 80,
       y: 10,
       fromCenter: true,
     });
@@ -1285,7 +1284,7 @@ test.describe('Bugs: ketcher-3.11.0 — first trio', () => {
       page,
       getMonomerLocator(page, { monomerId: 0 }),
       {
-        padding: 40,
+        padding: 100,
       },
     );
   });
@@ -1558,6 +1557,7 @@ test.describe('Bugs: ketcher-3.11.0 — first trio', () => {
     await openFileAndAddToCanvasAsNewProject(
       page,
       'Molfiles-V2000/unsupported-s-group.mol',
+      true,
     );
     const warningMessage = await ConfirmMessageDialog(page).getQuestionText();
     expect(warningMessage).toContain(

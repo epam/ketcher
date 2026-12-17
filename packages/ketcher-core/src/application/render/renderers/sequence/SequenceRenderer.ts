@@ -284,30 +284,32 @@ export class SequenceRenderer {
         chain.length,
       );
 
-      if (!isEditInRnaBuilderMode) {
-        const nextChain = sequenceViewModel.chains[chainIndex + 1];
+      if (isEditInRnaBuilderMode) {
+        return;
+      }
 
-        // Extract actual Chain objects with type safety
-        const currentChain = chain.firstNode?.chain;
-        const nextChainObj = nextChain?.firstNode?.chain;
+      const nextChain = sequenceViewModel.chains[chainIndex + 1];
 
-        // Check if chains are connected via side-chain bonds
-        // If two sequences have at least one sidechain connection, the "plus" button between them should be absent
-        const hasSideChainConnection =
-          currentChain &&
-          nextChainObj &&
-          this.hasSideChainConnectionBetweenChains(currentChain, nextChainObj);
+      // Extract actual Chain objects with type safety
+      const currentChain = chain.firstNode?.chain;
+      const nextChainObject = nextChain?.firstNode?.chain;
 
-        // Show PLUS button only if there are no side-chain connections between chains
-        if (!hasSideChainConnection) {
-          this.showNewSequenceButton(
-            chainIndex,
-            Math.max(
-              chain.lastRow.sequenceViewModelItems.length,
-              nextChain?.firstRow?.sequenceViewModelItems.length ?? 0,
-            ),
-          );
-        }
+      // Check if chains are connected via side-chain bonds
+      // If two sequences have at least one sidechain connection, the "plus" button between them should be absent
+      const hasSideChainConnection =
+        currentChain &&
+        nextChainObject &&
+        this.hasSideChainConnectionBetweenChains(currentChain, nextChainObject);
+
+      // Show PLUS button only if there are no side-chain connections between chains
+      if (!hasSideChainConnection) {
+        this.showNewSequenceButton(
+          chainIndex,
+          Math.max(
+            chain.lastRow.sequenceViewModelItems.length,
+            nextChain?.firstRow?.sequenceViewModelItems.length ?? 0,
+          ),
+        );
       }
     });
 
@@ -320,14 +322,19 @@ export class SequenceRenderer {
 
   public static getNextChainPosition(
     currentChainStartPosition: Vec2 = this.lastChainStartPosition,
-    previousChainLength: number = this.lastChainLength,
+    previousChainLength?: number,
   ) {
+    if (previousChainLength === undefined && !this.lastChain) {
+      return new Vec2(currentChainStartPosition);
+    }
+
+    const chainLength = previousChainLength ?? this.lastChainLength;
     const lineLength = SettingsManager.editorLineLength['sequence-layout-mode'];
     return new Vec2(
       currentChainStartPosition.x,
       currentChainStartPosition.y +
         80 +
-        47 * Math.floor((previousChainLength - 1) / lineLength),
+        47 * Math.floor((chainLength - 1) / lineLength),
     );
   }
 
@@ -433,16 +440,13 @@ export class SequenceRenderer {
               // If side connection comes from rna base then take connected sugar and draw side connection from it
               // because for rna we display only one letter instead of three
               const connectedSugarToBase = getSugarFromRnaBase(anotherMonomer);
-              if (
+              bondRenderer =
                 connectedSugarToBase &&
                 isRnaBaseOrAmbiguousRnaBase(anotherMonomer)
-              ) {
-                bondRenderer = new PolymerBondSequenceRenderer(
-                  new PolymerBond(monomer, connectedSugarToBase),
-                );
-              } else {
-                bondRenderer = new PolymerBondSequenceRenderer(polymerBond);
-              }
+                  ? new PolymerBondSequenceRenderer(
+                      new PolymerBond(monomer, connectedSugarToBase),
+                    )
+                  : new PolymerBondSequenceRenderer(polymerBond);
               this.showBondRenderer(bondRenderer);
               polymerBond.setRenderer(bondRenderer);
               handledAttachmentPoints.add(attachmentPointName);
@@ -467,17 +471,19 @@ export class SequenceRenderer {
           });
         });
       });
-      if (chain.isCyclic) {
-        const polymerBond = chain.firstMonomer?.attachmentPointsToBonds
-          .R1 as PolymerBond;
-        const bondRenderer = new PolymerBondSequenceRenderer(
-          polymerBond,
-          chain.firstNode,
-          chain.lastNonEmptyNode,
-        );
-        this.showBondRenderer(bondRenderer);
-        polymerBond.setRenderer(bondRenderer);
+      if (!chain.isCyclic) {
+        return;
       }
+
+      const polymerBond = chain.firstMonomer?.attachmentPointsToBonds
+        .R1 as PolymerBond;
+      const bondRenderer = new PolymerBondSequenceRenderer(
+        polymerBond,
+        chain.firstNode,
+        chain.lastNonEmptyNode,
+      );
+      this.showBondRenderer(bondRenderer);
+      polymerBond.setRenderer(bondRenderer);
     });
   }
 
@@ -637,15 +643,17 @@ export class SequenceRenderer {
     const monomers: BaseMonomer[] = [];
     this.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
       if (
-        startCaretPosition <= nodeIndexOverall &&
-        nodeIndexOverall < (endCaretPosition ?? this.caretPosition)
+        startCaretPosition > nodeIndexOverall ||
+        nodeIndexOverall >= (endCaretPosition ?? this.caretPosition)
       ) {
-        if (twoStrandedNode.senseNode?.monomer) {
-          monomers.push(twoStrandedNode.senseNode?.monomer);
-        }
-        if (twoStrandedNode.antisenseNode?.monomer) {
-          monomers.push(twoStrandedNode.antisenseNode?.monomer);
-        }
+        return;
+      }
+
+      if (twoStrandedNode.senseNode?.monomer) {
+        monomers.push(twoStrandedNode.senseNode?.monomer);
+      }
+      if (twoStrandedNode.antisenseNode?.monomer) {
+        monomers.push(twoStrandedNode.antisenseNode?.monomer);
       }
     });
     return monomers;
@@ -695,15 +703,11 @@ export class SequenceRenderer {
   private static get currentChainRow() {
     const currentEdittingNode = this.currentEdittingNode;
 
-    if (!currentEdittingNode) {
-      return [];
-    }
-
-    return (
-      this.nodesGroupedByRows.find((idexRow) =>
-        idexRow.includes(currentEdittingNode),
-      ) ?? []
-    );
+    return currentEdittingNode
+      ? (this.nodesGroupedByRows.find((idexRow) =>
+          idexRow.includes(currentEdittingNode),
+        ) ?? [])
+      : [];
   }
 
   private static get previousRowOfNodes() {
@@ -1038,11 +1042,9 @@ export class SequenceRenderer {
   public static get previousNodeInSameChain() {
     const currentEdittingNode = this.currentEdittingNode;
 
-    if (!currentEdittingNode) {
-      return undefined;
-    }
-
-    return this.getPreviousNodeInSameChain(currentEdittingNode);
+    return currentEdittingNode
+      ? this.getPreviousNodeInSameChain(currentEdittingNode)
+      : undefined;
   }
 
   private static get nextCaretPosition(): number | undefined {
@@ -1060,13 +1062,17 @@ export class SequenceRenderer {
   }
 
   public static get lastChain() {
-    return this.chainsCollection.chains[
-      this.chainsCollection.chains.length - 1
-    ];
+    return this.chainsCollection.chains.at(-1);
   }
 
   public static get lastChainLength() {
-    return this.lastChain.length;
+    const lastChain = this.lastChain;
+
+    if (!lastChain) {
+      throw new Error('Cannot get the length of an empty sequence collection');
+    }
+
+    return lastChain.length;
   }
 
   public static startNewSequence(indexOfRowBefore?: number) {
@@ -1253,15 +1259,13 @@ export class SequenceRenderer {
         editor.drawingEntitiesManager.getAllSelectedEntitiesForSingleEntity(
           senseNodeMonomer,
         );
-      if (shouldTurnOffSelection) {
-        modelChanges.merge(
-          editor.drawingEntitiesManager.addDrawingEntitiesToSelection(
-            result.drawingEntities,
-          ),
-        );
-      } else {
-        modelChanges.merge(result.command);
-      }
+      modelChanges.merge(
+        shouldTurnOffSelection
+          ? editor.drawingEntitiesManager.addDrawingEntitiesToSelection(
+              result.drawingEntities,
+            )
+          : result.command,
+      );
     }
 
     if (antiSenseNodeMonomer) {
@@ -1269,15 +1273,13 @@ export class SequenceRenderer {
         editor.drawingEntitiesManager.getAllSelectedEntitiesForSingleEntity(
           antiSenseNodeMonomer,
         );
-      if (shouldTurnOffSelection) {
-        modelChanges.merge(
-          editor.drawingEntitiesManager.addDrawingEntitiesToSelection(
-            result.drawingEntities,
-          ),
-        );
-      } else {
-        modelChanges.merge(result.command);
-      }
+      modelChanges.merge(
+        shouldTurnOffSelection
+          ? editor.drawingEntitiesManager.addDrawingEntitiesToSelection(
+              result.drawingEntities,
+            )
+          : result.command,
+      );
     }
 
     return modelChanges;
@@ -1299,16 +1301,18 @@ export class SequenceRenderer {
         twoStrandedNode.senseNode.renderer?.removeSelection();
       }
       if (
-        twoStrandedNode.antisenseNode instanceof EmptySequenceNode ||
-        twoStrandedNode.antisenseNode instanceof BackBoneSequenceNode
+        !(twoStrandedNode.antisenseNode instanceof EmptySequenceNode) &&
+        !(twoStrandedNode.antisenseNode instanceof BackBoneSequenceNode)
       ) {
-        command.merge(
-          editor.drawingEntitiesManager.unselectDrawingEntity(
-            twoStrandedNode.antisenseNode.monomer,
-          ),
-        );
-        twoStrandedNode.antisenseNode.renderer?.removeSelection();
+        return;
       }
+
+      command.merge(
+        editor.drawingEntitiesManager.unselectDrawingEntity(
+          twoStrandedNode.antisenseNode.monomer,
+        ),
+      );
+      twoStrandedNode.antisenseNode.renderer?.removeSelection();
     });
     return command;
   }
@@ -1404,16 +1408,18 @@ export class SequenceRenderer {
 
     this.forEachNode(({ twoStrandedNode }) => {
       if (
-        twoStrandedNode.senseNode?.monomers.includes(monomer) ||
-        twoStrandedNode.antisenseNode?.monomers.includes(monomer)
+        !twoStrandedNode.senseNode?.monomers.includes(monomer) &&
+        !twoStrandedNode.antisenseNode?.monomers.includes(monomer)
       ) {
-        const renderer =
-          twoStrandedNode.senseNode?.renderer ??
-          twoStrandedNode.antisenseNode?.renderer;
+        return;
+      }
 
-        if (renderer instanceof BaseSequenceItemRenderer) {
-          rendererToReturn = renderer;
-        }
+      const renderer =
+        twoStrandedNode.senseNode?.renderer ??
+        twoStrandedNode.antisenseNode?.renderer;
+
+      if (renderer instanceof BaseSequenceItemRenderer) {
+        rendererToReturn = renderer;
       }
     });
 
@@ -1421,22 +1427,22 @@ export class SequenceRenderer {
   }
 
   /**
-   * Checks if two chains have at least one side-chain connection between them.
-   *
-   * @param chain1 - First chain to check
-   * @param chain2 - Second chain to check
-   * @returns true if any monomer in chain1 has a side-chain bond to any monomer in chain2
-   *
-   * @example
-   * // Two chains connected by R3-R3 bond
-   * const hasConnection = hasSideChainConnectionBetweenChains(chainA, chainB);
-   * // Returns: true
-   *
-   * @remarks
-   * - Returns false if either chain is empty or undefined
-   * - Uses Set for O(1) lookup performance
-   * - Only checks connections from chain1 to chain2 (assumes bidirectional bonds)
-   */
+  Checks if two chains have at least one side-chain connection between them.
+
+  @param chain1 - First chain to check
+  @param chain2 - Second chain to check
+  @returns true if any monomer in chain1 has a side-chain bond to any monomer in chain2
+
+  @example
+  // Two chains connected by R3-R3 bond
+  const hasConnection = hasSideChainConnectionBetweenChains(chainA, chainB);
+  // Returns: true
+
+  @remarks
+  - Returns false if either chain is empty or undefined
+  - Uses Set for O(1) lookup performance
+  - Only checks connections from chain1 to chain2 (assumes bidirectional bonds)
+  */
   private static hasSideChainConnectionBetweenChains(
     chain1: Chain,
     chain2: Chain,
@@ -1495,10 +1501,12 @@ export class SequenceRenderer {
       this.chainsCollection.chains.forEach((chain) => {
         chain.monomers.forEach((monomer) => {
           monomer.forEachBond((bond) => {
-            if (!handledBonds.has(bond)) {
-              handledBonds.add(bond);
-              bond.renderer?.remove();
+            if (handledBonds.has(bond)) {
+              return;
             }
+
+            handledBonds.add(bond);
+            bond.renderer?.remove();
           });
         });
       });

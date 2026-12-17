@@ -57,16 +57,12 @@ export abstract class BaseRenderer implements IBaseRenderer {
 
   public get rootBBox() {
     const rootNode = this.rootElement?.node();
-    if (!rootNode) return undefined;
-
-    return rootNode.getBBox();
+    return rootNode ? rootNode.getBBox() : undefined;
   }
 
   public get rootBoundingClientRect() {
     const rootNode = this.rootElement?.node();
-    if (!rootNode) return undefined;
-
-    return rootNode.getBoundingClientRect();
+    return rootNode ? rootNode.getBoundingClientRect() : undefined;
   }
 
   public get labelTooltipText(): string | null {

@@ -47,11 +47,7 @@ export class AmbiguousMonomer extends BaseMonomer implements IVariantMonomer {
       return monomerClass !== monomerClassToCompare;
     });
 
-    if (hasDifferentMonomerTypes) {
-      return KetMonomerClass.CHEM;
-    }
-
-    return monomerClass;
+    return hasDifferentMonomerTypes ? KetMonomerClass.CHEM : monomerClass;
   }
 
   private static getAttachmentPoints(monomers: BaseMonomer[]) {
@@ -127,9 +123,13 @@ export class AmbiguousMonomer extends BaseMonomer implements IVariantMonomer {
           for (const [attachmentPointName, label] of Object.entries(
             monomer.monomerItem.props.MonomerCaps,
           )) {
-            if (!monomerCaps[attachmentPointName]) {
+            const existingCap = monomerCaps[attachmentPointName];
+            if (
+              !Object.hasOwn(monomerCaps, attachmentPointName) ||
+              !existingCap
+            ) {
               delete monomerCaps[attachmentPointName];
-            } else if (monomerCaps[attachmentPointName] !== label) {
+            } else if (existingCap !== label) {
               monomerCaps[attachmentPointName] = '';
             }
           }

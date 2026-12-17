@@ -46,6 +46,7 @@ import {
   type RecognizeResult,
   type StructService,
   type StructServiceOptions,
+  isMonomerLibraryNeeded,
 } from 'domain/services';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { KetcherLogger, normalizeError } from 'utilities';
@@ -89,14 +90,11 @@ function parametrizeUrl(url: string, params: Record<string, string>) {
       }
 
       const key = segment.slice(1);
-      if (
-        Object.prototype.hasOwnProperty.call(params, key) &&
+      return Object.prototype.hasOwnProperty.call(params, key) &&
         params[key] !== undefined &&
         params[key] !== null
-      ) {
-        return String(params[key]);
-      }
-      return segment;
+        ? String(params[key])
+        : segment;
     })
     .join('');
 }
@@ -108,9 +106,10 @@ async function request<T = unknown>(
   headers?: Record<string, string>,
   responseHandler?: (promise: Promise<Response>) => Promise<T>,
 ): Promise<T> {
-  let requestUrl = url;
-  if (data && method === 'GET')
-    requestUrl = parametrizeUrl(url, data as Record<string, string>);
+  const requestUrl =
+    data && method === 'GET'
+      ? parametrizeUrl(url, data as Record<string, string>)
+      : url;
 
   const mergedHeaders = {
     Accept: 'application/json',
@@ -174,9 +173,9 @@ function indigoCall<TData extends object, TResult>(
       ...(data as unknown as Record<string, unknown>),
     };
     body.options = {
-      ...((body.options as Record<string, unknown>) ?? {}),
-      ...(defaultOptions ?? {}),
-      ...(options ?? {}),
+      ...(body.options as Record<string, unknown>),
+      ...defaultOptions,
+      ...options,
     };
     return request<TResult>(
       method,
@@ -217,7 +216,7 @@ export class RemoteStructService implements StructService {
   private readonly apiPath: string;
   private readonly defaultOptions: StructServiceOptions;
   private readonly customHeaders?: Record<string, string>;
-  private ketcherId: string | null;
+  private ketcherId: string | undefined;
 
   constructor(
     apiPath: string,
@@ -227,7 +226,7 @@ export class RemoteStructService implements StructService {
     this.apiPath = apiPath;
     this.defaultOptions = defaultOptions;
     this.customHeaders = customHeaders;
-    this.ketcherId = null;
+    this.ketcherId = undefined;
   }
 
   private getStandardServerOptions(options?: StructServiceOptions) {
@@ -300,12 +299,15 @@ export class RemoteStructService implements StructService {
     data: ConvertData,
     options?: StructServiceOptions,
   ): Promise<ConvertResult> {
-    // Without this, the server gets no monomer library if macromolecules mode was never opened.
-    await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    const needsMonomerLibrary = isMonomerLibraryNeeded(data);
+    if (needsMonomerLibrary) {
+      // Without this, the server gets no monomer library if macromolecules mode was never opened.
+      await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    }
 
-    const monomerLibrary = JSON.stringify(
-      provideEditorInstance()?.monomersLibraryParsedJson,
-    );
+    const monomerLibrary = needsMonomerLibrary
+      ? JSON.stringify(provideEditorInstance()?.monomersLibraryParsedJson)
+      : undefined;
     const expandedOptions = {
       monomerLibrary,
       ...this.getStandardServerOptions(options),
@@ -467,7 +469,7 @@ export class RemoteStructService implements StructService {
       request<ImagoStatusResponse>('GET', statusUrl, data, customHeaders);
     const data = await req;
     const response = await pollDeferred(
-      status.bind(null, { id: data.upload_id }),
+      status.bind(undefined, { id: data.upload_id }),
       (statusResponse: ImagoStatusResponse) => {
         if (statusResponse.state === 'FAILURE')
           throw new Error(JSON.stringify(statusResponse));

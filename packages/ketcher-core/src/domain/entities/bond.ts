@@ -105,14 +105,17 @@ export class Bond extends BaseMicromoleculeEntity {
   static getAttrHash(
     bond: Bond,
   ): Partial<Pick<BondAttributes, keyof typeof Bond.attrlist>> {
-    const attrs: Partial<Pick<BondAttributes, keyof typeof Bond.attrlist>> = {};
-    for (const attr in this.attrlist) {
-      const key = attr as keyof typeof Bond.attrlist;
-      if (key === 'stereo' || bond[key]) {
-        attrs[key] = bond[key] as never;
+    const attributes: Partial<
+      Pick<BondAttributes, keyof typeof Bond.attrlist>
+    > = {};
+    for (const attribute in this.attrlist) {
+      const key = attribute as keyof typeof Bond.attrlist;
+      const value = bond[key];
+      if (key === 'stereo' || value) {
+        attributes[key] = value as never;
       }
     }
-    return attrs;
+    return attributes;
   }
 
   static getBondNeighbourIds(struct: Struct, bondId: number) {
@@ -223,9 +226,9 @@ export class Bond extends BaseMicromoleculeEntity {
     return [1, 3];
   }
 
-  static attrGetDefault(attr: string) {
-    if (attr in this.attrlist) {
-      return this.attrlist[attr];
+  static attrGetDefault(attribute: string) {
+    if (Object.hasOwn(this.attrlist, attribute)) {
+      return this.attrlist[attribute];
     }
   }
 
@@ -252,15 +255,13 @@ export class Bond extends BaseMicromoleculeEntity {
   getCenter(struct: StructBondEndpointAccess): Vec2 {
     const p1 = struct.getBondEndpoint(this.begin)?.pp;
     const p2 = struct.getBondEndpoint(this.end)?.pp;
-    if (!p1 || !p2) return new Vec2();
-    return Vec2.lc2(p1, 0.5, p2, 0.5);
+    return !p1 || !p2 ? new Vec2() : Vec2.lc2(p1, 0.5, p2, 0.5);
   }
 
   getDir(struct: StructBondEndpointAccess): Vec2 {
     const p1 = struct.getBondEndpoint(this.begin)?.pp;
     const p2 = struct.getBondEndpoint(this.end)?.pp;
-    if (!p1 || !p2) return new Vec2();
-    return p2.sub(p1).normalized();
+    return !p1 || !p2 ? new Vec2() : p2.sub(p1).normalized();
   }
 
   clone(aidMap?: Map<number, number> | null): Bond {
@@ -289,11 +290,7 @@ export class Bond extends BaseMicromoleculeEntity {
     const sGroup1 = struct.getGroupFromAtomId(this.begin);
     const sGroup2 = struct.getGroupFromAtomId(this.end);
 
-    if (!sGroup1 || !sGroup2) {
-      return false;
-    }
-
-    return sGroup1 !== sGroup2;
+    return !sGroup1 || !sGroup2 ? false : sGroup1 !== sGroup2;
   }
 
   public static isBondToHiddenLeavingGroup(

@@ -9,7 +9,8 @@ import {
 import {
   BaseMonomer,
   BaseSequenceItemRenderer,
-  DeprecatedFlexModeOrSnakeModePolymerBondRenderer,
+  FlexModePolymerBondRenderer,
+  SnakeModePolymerBondRenderer,
 } from 'ketcher-core';
 import { StyledMenu } from 'components/contextMenu/styles';
 import { CONTEXT_MENU_ID } from 'components/contextMenu/types';
@@ -28,7 +29,8 @@ export interface MenuItem {
         props,
       }: {
         props?: {
-          polymerBondRenderer?: DeprecatedFlexModeOrSnakeModePolymerBondRenderer;
+          polymerBondRenderer?:
+            FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
           sequenceItemRenderer?: BaseSequenceItemRenderer;
           selectedMonomers?: BaseMonomer[];
         };
@@ -39,7 +41,8 @@ export interface MenuItem {
         props,
       }: {
         props?: {
-          polymerBondRenderer?: DeprecatedFlexModeOrSnakeModePolymerBondRenderer;
+          polymerBondRenderer?:
+            FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
           sequenceItemRenderer?: BaseSequenceItemRenderer;
           selectedMonomers?: BaseMonomer[];
         };
@@ -139,6 +142,11 @@ export const ContextMenu = ({
 }: MenuProps) => {
   const dispatch = useAppDispatch();
   const isContextMenuActive = useAppSelector(isContextMenuActivated);
+  const handleMenuItemClick = (params: ItemParams) => {
+    contextMenu.hideAll();
+    dispatch(setContextMenuActive(false));
+    handleMenuChange(params);
+  };
 
   useEffect(() => {
     // Prevent menu from closing when clicking inside it
@@ -205,7 +213,7 @@ export const ContextMenu = ({
 
   return (
     <StyledMenu id={id} onVisibilityChange={onVisibilityChange}>
-      {assembleMenuItems(menuItems, handleMenuChange) as never}
+      {assembleMenuItems(menuItems, handleMenuItemClick) as never}
     </StyledMenu>
   );
 };

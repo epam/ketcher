@@ -40,6 +40,7 @@ import { AttachmentPointsDialog } from '@tests/pages/macromolecules/canvas/Attac
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
 import { AbbreviationPreviewTooltip } from '@tests/pages/molecules/canvas/AbbreviationPreviewTooltip';
+import { erase } from '@utils/common/canvas/helpers';
 
 test.describe('Common connection rules: ', () => {
   let page: Page;
@@ -145,9 +146,7 @@ test.describe('Common connection rules: ', () => {
     await waitForRender(page, async () => {
       await page.mouse.move(x, y);
     });
-    await waitForRender(page, async () => {
-      await page.mouse.up();
-    });
+    await page.mouse.up();
     await moveMouseAway(page);
   }
 
@@ -155,10 +154,9 @@ test.describe('Common connection rules: ', () => {
     const monomerLocator = getMonomerLocator(page, monomer).first();
 
     // removing selections
-    await clickOnCanvas(page, 100, 100, { from: 'pageTopLeft' });
+    await clickOnCanvas(page, 110, 110, { from: 'pageTopLeft' });
 
-    await monomerLocator.click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, monomerLocator);
   }
 
   /*
@@ -329,7 +327,6 @@ test.describe('Common connection rules: ', () => {
     await selectAllStructuresOnCanvas(page);
     await grabSelectionAndMoveTo(page, Chem.A6OH, 200, 200);
     await moveMouseAway(page);
-    await waitForRender(page);
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       // Small anti-aliasing drift appears in CI on this post-drag frame.
@@ -339,14 +336,12 @@ test.describe('Common connection rules: ', () => {
     // Check that 4 connected by Bond A6OH monomers are possible to Zoom In/ Zoom Out
     await zoomInByKeyboard(page);
     await moveMouseAway(page);
-    await waitForRender(page);
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       maxDiffPixelRatio: a6ohScreenshotTolerance,
     });
     await zoomOutByKeyboard(page);
     await moveMouseAway(page);
-    await waitForRender(page);
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       maxDiffPixelRatio: a6ohScreenshotTolerance,
@@ -355,7 +350,6 @@ test.describe('Common connection rules: ', () => {
     // Check that 4 connected by Bond A6OH monomers are possible to Erase
     await eraseMonomer(page, Chem.A6OH);
     await moveMouseAway(page);
-    await waitForRender(page);
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       maxDiffPixelRatio: a6ohScreenshotTolerance,

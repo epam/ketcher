@@ -84,7 +84,7 @@ function convertStructToString(
 ): string {
   if (typeof struct !== 'string') {
     const aidMap = new Map();
-    const result = struct.clone(null, null, false, aidMap);
+    const result = struct.clone(undefined, undefined, false, aidMap);
 
     return serializer.serialize(result);
   }
@@ -110,7 +110,10 @@ export class Indigo {
     options?: ConvertOptions,
   ): Promise<ConvertResult> {
     const outputFormat = options?.outputFormat ?? ChemicalMimeType.KET;
-    const inputFormat = options?.inputFormat;
+    // A Struct is serialized to KET below; a string keeps the caller's format
+    const inputFormat =
+      options?.inputFormat ??
+      (typeof struct === 'string' ? undefined : ChemicalMimeType.KET);
     const outputContentType = options?.outputContentType;
 
     return this.#structService.convert(

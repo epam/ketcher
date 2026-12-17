@@ -55,6 +55,7 @@ The system SHALL ensure that the corresponding structure is parsed and added to 
 ## Guarantees
 
 - Pasted structures are independent copies; editing them does not affect the original.
+- In macromolecules mode, shapes, images, text, and reaction symbols pasted without any structure follow the cursor until the user clicks to place them, as in molecules mode. Pressing `Esc` or choosing another tool discards them.
 - Paste is a single atomic entry in the undo history (see [undo-redo](../undo-redo/spec.md)).
 - Copy never mutates the canvas; cut mutates it exactly once.
 

@@ -21,3 +21,7 @@ export const imageReferencePositionToCursor: Record<
   bottomLeftPosition: CURSOR_DIAGONAL_NESW,
   leftMiddlePosition: CURSOR_HORIZONTAL,
 };
+
+export const IMAGE_SUPPORTED_MIME_TYPES = ['image/png', 'image/svg+xml'];
+export const IMAGE_MIN_DIMENSION_SIZE = 16;
+export const IMAGE_MIN_SIZELESS_SRC_LENGTH = 320;

@@ -4,6 +4,7 @@ import { BaseMode } from 'application/editor/modes/BaseMode';
 import type { LayoutMode } from 'application/editor/modes/types';
 import { isTwoStrandedNodeRestrictedForHydrogenBondCreation } from './helpers';
 import ZoomTool from 'application/editor/tools/Zoom';
+import { Coordinates } from 'application/editor/shared/coordinates';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
 import {
   type TwoStrandedNodeSelection,
@@ -3560,6 +3561,14 @@ export class SequenceMode extends BaseMode {
         ? SequenceRenderer.getNextChainPosition()
         : new Vec2(0, 0);
     }
+  }
+
+  protected override getNewStaticObjectsPosition() {
+    const newNodePosition = this.getNewNodePosition();
+
+    return this.isEditMode
+      ? newNodePosition
+      : Coordinates.canvasToModel(newNodePosition);
   }
 
   private deleteSelectedDrawingEntities() {

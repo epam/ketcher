@@ -19,8 +19,11 @@ export async function arrangeAsARingByKeyboard(page: Page) {
 }
 
 export async function resetZoomLevelToDefault(page: Page) {
-  await page.keyboard.press(`ControlOrMeta+0`);
-  await expect(CommonTopRightToolbar(page).zoomSelector).toContainText('100%');
+  const zoomSelector = CommonTopRightToolbar(page).zoomSelector;
+  await expect(async () => {
+    await page.keyboard.press(`ControlOrMeta+0`);
+    await expect(zoomSelector).toContainText('100%', { timeout: 1000 });
+  }).toPass({ timeout: 5000 });
 }
 
 export async function zoomOutByKeyboard(

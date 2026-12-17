@@ -36,6 +36,7 @@ interface MacromoleculesEditorProps {
   ketcherId: string;
   togglerComponent?: JSX.Element;
   isMacromoleculesEditorTurnedOn?: boolean;
+  buttons?: EditorProps['buttons'];
   monomersLibraryUpdate?: string | JSON;
   monomersLibraryReplace?: string | JSON;
   onInit(macromoleculesEditor: CoreEditor): void;
@@ -438,6 +439,7 @@ export const Editor = (props: Props) => {
                 togglerComponent={togglerComponent}
                 ketcherId={ketcherId}
                 isMacromoleculesEditorTurnedOn={isMacromoleculesEditorTurnedOn}
+                buttons={restProps.buttons}
                 monomersLibraryUpdate={monomersLibraryUpdate}
                 monomersLibraryReplace={monomersLibraryReplace}
                 onInit={onInitMacromoleculesEditor}

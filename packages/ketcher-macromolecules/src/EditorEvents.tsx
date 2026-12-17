@@ -27,6 +27,7 @@ import {
   ConfirmationDialogOnlyProps,
   InsertionConnectionOnlyProps,
   MonomerConnectionOnlyProps,
+  TextEditorOnlyProps,
 } from 'components/modal/modalContainer';
 import { useAppDispatch, useAppSelector, useDebouncedShowPreview } from 'hooks';
 
@@ -136,6 +137,8 @@ export const EditorEvents = () => {
     const handleOpenConfirmationDialog = (
       additionalProps: ConfirmationDialogOnlyProps,
     ) => dispatch(openModal({ name: 'confirmationDialog', additionalProps }));
+    const handleOpenTextEditor = (additionalProps: TextEditorOnlyProps) =>
+      dispatch(openModal({ name: 'textEditor', additionalProps }));
 
     if (editor) {
       editor.events.error.add(handleError);
@@ -147,6 +150,7 @@ export const EditorEvents = () => {
         handleOpenInsertionConnectionModal,
       );
       editor.events.openConfirmationDialog.add(handleOpenConfirmationDialog);
+      editor.events.openTextEditor.add(handleOpenTextEditor);
       editor.events.selectTool.add(selectToolHandler);
 
       // Initialize with saved selection tool or default to rectangle
@@ -172,6 +176,7 @@ export const EditorEvents = () => {
       editor?.events.openConfirmationDialog.remove(
         handleOpenConfirmationDialog,
       );
+      editor?.events.openTextEditor.remove(handleOpenTextEditor);
     };
   }, [editor, dispatch]);
 

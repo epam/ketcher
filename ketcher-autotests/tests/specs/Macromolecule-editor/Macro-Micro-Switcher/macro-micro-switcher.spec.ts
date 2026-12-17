@@ -2062,11 +2062,11 @@ test.describe('Macro-Micro-Switcher', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Verify that added to Canvas images together (PNG, SVG) are not presented on the Canvas after switching to Macro mode and presented after returning to Micro', async () => {
+  test('Verify that added to Canvas images together (PNG, SVG) are presented on the Canvas after switching to Macro mode and after returning to Micro', async () => {
     /**
      * Test case: #4911
-     * Description: Added to Canvas images together (PNG, SVG) are not presented on the
-     * Canvas after switching to Macro mode and presented after returning to Micro
+     * Description: Added to Canvas images together (PNG, SVG) are presented on the
+     * Canvas after switching to Macro mode and after returning to Micro
      */
 
     await openFileAndAddToCanvas(page, 'KET/images-png-svg.ket');
@@ -2077,11 +2077,11 @@ test.describe('Macro-Micro-Switcher', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Added to Canvas (from CDX file) of allowed formats (PNG) are not presented on Canvas after switching to Macro mode and presented after returning to Micro ', async () => {
+  test('Added to Canvas (from CDX file) of allowed formats (PNG) are presented on Canvas after switching to Macro mode and after returning to Micro ', async () => {
     /**
      * Test case: https://github.com/epam/Indigo/issues/2028
-     * Description: Added to Canvas (from CDX file) of allowed formats (PNG) are not presented on the Canvas after switching
-     * to Macro mode and presented after returning to Micro
+     * Description: Added to Canvas (from CDX file) of allowed formats (PNG) are presented on the Canvas after switching
+     * to Macro mode and after returning to Micro
      */
 
     const fileContent = await readFileContent('CDX/image-png-expected.cdx');
@@ -2094,11 +2094,11 @@ test.describe('Macro-Micro-Switcher', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Added to Canvas (from CDXML file) of allowed formats (PNG) are not presented on Canvas after switching to Macro mode and presented after returning to Micro ', async () => {
+  test('Added to Canvas (from CDXML file) of allowed formats (PNG) are presented on Canvas after switching to Macro mode and after returning to Micro ', async () => {
     /**
      * Test case: https://github.com/epam/Indigo/issues/2028
-     * Description: Added to Canvas (from CDXML file) of allowed formats (PNG) are not presented on the Canvas after switching
-     * to Macro mode and presented after returning to Micro
+     * Description: Added to Canvas (from CDXML file) of allowed formats (PNG) are presented on the Canvas after switching
+     * to Macro mode and after returning to Micro
      */
 
     await openFileAndAddToCanvas(page, 'CDXML/image-png-expected.cdxml');
@@ -2109,11 +2109,11 @@ test.describe('Macro-Micro-Switcher', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Added to Canvas (from CDX file) of allowed formats (SVG) are not presented on Canvas after switching to Macro mode and presented after returning to Micro ', async () => {
+  test('Added to Canvas (from CDX file) of allowed formats (SVG) are presented on Canvas after switching to Macro mode and after returning to Micro ', async () => {
     /**
      * Test case: https://github.com/epam/Indigo/issues/2209
-     * Description: Added to Canvas (from CDX file) of allowed formats (SVG) are not presented on the Canvas after switching
-     * to Macro mode and presented after returning to Micro (SVG image replaced by placeholder)
+     * Description: Added to Canvas (from CDX file) of allowed formats (SVG) are presented on the Canvas after switching
+     * to Macro mode and after returning to Micro (SVG image replaced by placeholder)
      */
     await openFileAndAddToCanvas(page, 'CDX/image-svg-expected.cdx');
     await takeEditorScreenshot(page);
@@ -2123,11 +2123,11 @@ test.describe('Macro-Micro-Switcher', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Added to Canvas (from CDXML file) of allowed formats (SVG) are not presented on Canvas after switching to Macro mode and presented after returning to Micro ', async () => {
+  test('Added to Canvas (from CDXML file) of allowed formats (SVG) are presented on Canvas after switching to Macro mode and after returning to Micro ', async () => {
     /**
      * Test case: https://github.com/epam/Indigo/issues/2209
-     * Description: Added to Canvas (from CDXML file) of allowed formats (SVG) are not presented on the Canvas after switching
-     * to Macro mode and presented after returning to Micro (SVG image replaced by placeholder)
+     * Description: Added to Canvas (from CDXML file) of allowed formats (SVG) are presented on the Canvas after switching
+     * to Macro mode and after returning to Micro (SVG image replaced by placeholder)
      */
 
     await openFileAndAddToCanvas(page, 'CDXML/image-svg-expected.cdxml');
@@ -2138,11 +2138,11 @@ test.describe('Macro-Micro-Switcher', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Added to Canvas (from CDX file) of allowed formats together (PNG, SVG) are not presented on Canvas after switching to Macro mode and presented after returning to Micro ', async () => {
+  test('Added to Canvas (from CDX file) of allowed formats together (PNG, SVG) are presented on Canvas after switching to Macro mode and after returning to Micro ', async () => {
     /**
      * Test case: https://github.com/epam/Indigo/issues/2209
-     * Description: Added to Canvas (from CDX file) of allowed formats together (PNG, SVG) are not presented on the Canvas after switching
-     * to Macro mode and presented after returning to Micro (SVG image replaced by placeholder)
+     * Description: Added to Canvas (from CDX file) of allowed formats together (PNG, SVG) are presented on the Canvas after switching
+     * to Macro mode and after returning to Micro (SVG image replaced by placeholder)
      */
     await openFileAndAddToCanvas(page, 'CDX/image-png-svg-together.cdx');
     await takeEditorScreenshot(page);
@@ -2152,11 +2152,11 @@ test.describe('Macro-Micro-Switcher', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Added to Canvas (from CDXML file) of allowed formats together (PNG, SVG) are not presented on Canvas after switching to Macro mode and presented after returning to Micro ', async () => {
+  test('Added to Canvas (from CDXML file) of allowed formats together (PNG, SVG) are presented on Canvas after switching to Macro mode and after returning to Micro ', async () => {
     /**
      * Test case: https://github.com/epam/Indigo/issues/2209
-     * Description: Added to Canvas (from CDXML file) of allowed formats together (PNG, SVG) are not presented on the Canvas after switching
-     * to Macro mode and presented after returning to Micro (SVG image replaced by placeholder)
+     * Description: Added to Canvas (from CDXML file) of allowed formats together (PNG, SVG) are presented on the Canvas after switching
+     * to Macro mode and after returning to Micro (SVG image replaced by placeholder)
      */
 
     await openFileAndAddToCanvas(page, 'CDXML/image-png-svg-together.cdxml');

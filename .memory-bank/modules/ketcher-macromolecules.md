@@ -12,6 +12,7 @@ Provides the React + Redux + MUI component tree that hosts the D3/SVG-based macr
   - `ketcherId: string` — ID linking to the `Ketcher` instance in `ketcherProvider`
   - `togglerComponent?: JSX.Element` — the mode-toggle button injected by `ketcher-react`
   - `isMacromoleculesEditorTurnedOn?: boolean`
+  - `buttons?: ButtonsConfig` — the same config the molecules editor gets. `{ hidden: true }` hides `shapes`, `shape-ellipse`, `shape-rectangle`, `shape-line`, `text`, and `images` in the left toolbar. Other macromolecules buttons ignore it
   - `monomersLibraryUpdate / monomersLibraryReplace` — library customization
   - `onInit(editor: CoreEditor): void` — callback after editor is ready
 

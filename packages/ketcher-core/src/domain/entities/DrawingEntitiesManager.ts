@@ -409,6 +409,24 @@ export class DrawingEntitiesManager {
     return this.allEntities.length > 0;
   }
 
+  public get staticObjects(): DrawingEntity[] {
+    return [
+      ...this.rxnArrows.values(),
+      ...this.multitailArrows.values(),
+      ...this.rxnPluses.values(),
+      ...this.simpleObjects.values(),
+      ...this.images.values(),
+      ...this.texts.values(),
+    ];
+  }
+
+  public get hasOnlyStaticObjects() {
+    return (
+      this.hasDrawingEntities &&
+      this.allEntities.length === this.staticObjects.length
+    );
+  }
+
   public get hasMonomers() {
     const monomers = [...this.monomers.values()].filter(
       (monomer) =>

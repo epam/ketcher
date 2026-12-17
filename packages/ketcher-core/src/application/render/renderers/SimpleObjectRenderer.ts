@@ -77,9 +77,9 @@ export class SimpleObjectRenderer extends StaticObjectRenderer {
 
     return (
       `M${a1.x},${a1.y}L${b1.x},${b1.y}` +
-      `A${offset},${offset} 0 0 1 ${b2.x},${b2.y}` +
+      `A${offset},${offset} 0 0 0 ${b2.x},${b2.y}` +
       `L${a2.x},${a2.y}` +
-      `A${offset},${offset} 0 0 1 ${a1.x},${a1.y}Z`
+      `A${offset},${offset} 0 0 0 ${a1.x},${a1.y}Z`
     );
   }
 

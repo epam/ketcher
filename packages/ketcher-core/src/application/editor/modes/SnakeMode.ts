@@ -54,6 +54,11 @@ export class SnakeMode extends BaseMode {
     );
   }
 
+  protected override getNewStaticObjectsPosition() {
+    return provideEditorInstance().drawingEntitiesManager
+      .bottomRightMonomerPosition;
+  }
+
   async scrollForView() {
     const zoom = ZoomTool.instance;
     const drawnEntitiesBoundingBox = getRenderedStructuresBbox();

@@ -27,6 +27,7 @@ import { SelectFragment } from 'application/editor/tools/select/SelectFragment';
 import { SimpleObjectTool } from 'application/editor/tools/SimpleObject';
 import { ImageTool } from 'application/editor/tools/Image';
 import { TextTool } from 'application/editor/tools/Text';
+import { PasteTool } from 'application/editor/tools/Paste';
 
 export const toolsMap: Record<ToolName, ToolConstructorInterface> = {
   [ToolName.monomer]: MonomerTool,
@@ -44,6 +45,7 @@ export const toolsMap: Record<ToolName, ToolConstructorInterface> = {
   [ToolName.shapeLine]: SimpleObjectTool,
   [ToolName.image]: ImageTool,
   [ToolName.text]: TextTool,
+  [ToolName.paste]: PasteTool,
 };
 
 export * from './Tool';

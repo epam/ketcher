@@ -3,6 +3,7 @@ import { SelectLayoutModeOperation } from '../operations/polymerBond';
 import { EditorHistory } from '../EditorHistory';
 import type { CoreEditor } from '../Editor';
 import { provideEditorInstance } from '../editorSingleton';
+import { ToolName } from '../tools/types';
 import { type LayoutMode, DEFAULT_LAYOUT_MODE } from './types';
 import { getModeConstructor } from './modesRegistry';
 import {
@@ -91,15 +92,25 @@ export abstract class BaseMode {
   private updateEntitiesPosition(
     drawingEntitiesManager: DrawingEntitiesManager,
   ): void {
-    const newNodePosition = this.getNewNodePosition();
-    const firstEntityPosition =
-      drawingEntitiesManager.allEntities[0]?.[1].position;
-    const offset = Vec2.diff(newNodePosition, new Vec2(firstEntityPosition));
+    const firstEntityPosition = new Vec2(
+      drawingEntitiesManager.allEntities[0]?.[1].position,
+    );
+    const structureOffset = Vec2.diff(
+      this.getNewNodePosition(),
+      firstEntityPosition,
+    );
+    const staticObjectsOffset = Vec2.diff(
+      this.getNewStaticObjectsPosition(),
+      firstEntityPosition,
+    );
+    const staticObjects = new Set(drawingEntitiesManager.staticObjects);
 
-    drawingEntitiesManager.allEntities.forEach(([, drawindEntity]) => {
+    drawingEntitiesManager.allEntitiesArray.forEach((drawingEntity) => {
       drawingEntitiesManager.moveDrawingEntityModelChange(
-        drawindEntity,
-        offset,
+        drawingEntity,
+        staticObjects.has(drawingEntity)
+          ? staticObjectsOffset
+          : structureOffset,
       );
     });
   }
@@ -195,6 +206,10 @@ export abstract class BaseMode {
   }
 
   abstract getNewNodePosition(): Vec2;
+
+  protected getNewStaticObjectsPosition(): Vec2 {
+    return this.getNewNodePosition();
+  }
 
   abstract applyAdditionalPasteOperations(
     _drawingEntitiesManager: DrawingEntitiesManager,
@@ -442,6 +457,14 @@ export abstract class BaseMode {
         errorMessage:
           'It is impossible to merge fragments. Attachment point to establish bonds are not available.',
       });
+      return;
+    }
+
+    if (drawingEntitiesManager.hasOnlyStaticObjects) {
+      editor.events.selectTool.dispatch([
+        ToolName.paste,
+        { drawingEntitiesManager },
+      ]);
       return;
     }
 

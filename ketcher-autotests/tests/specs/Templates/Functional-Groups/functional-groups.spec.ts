@@ -388,7 +388,10 @@ test.describe('Functional Groups', () => {
       page,
       'Molfiles-V2000/functional-group-expanded.mol',
     );
-    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 15 }));
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
+    await getAtomLocator(page, { atomLabel: 'C', atomId: 15 }).click({
+      force: true,
+    });
     await takeEditorScreenshot(page);
   });
 

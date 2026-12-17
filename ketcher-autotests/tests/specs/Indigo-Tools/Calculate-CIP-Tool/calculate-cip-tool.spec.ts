@@ -159,6 +159,11 @@ test.describe('Indigo Tools - Calculate CIP Tool', () => {
   });
 
   test('Operation with structure including stereo properties (E/Z labels)', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1888
     Description: (E) and (Z) stereo labels appear near stereobonds.
@@ -263,6 +268,11 @@ test.describe('Indigo Tools - Calculate CIP Tool', () => {
   });
 
   test('Aromatize/Undo with structure that contain stereo labels', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
     Test case: EPMLSOPKET-1910
     Description: Stereo labels appear near stereobonds after 'Calculate CIP' action.

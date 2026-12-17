@@ -154,6 +154,7 @@ test.describe('Open Ketcher', () => {
   });
 
   test('Remove R-Group member from R-Group', async ({ page }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1589
      * Description: Remove R-Group member from R-Group. File used for test - R-fragment-structure.mol
      */
@@ -173,6 +174,7 @@ test.describe('Open Ketcher', () => {
   test('Change R-Group definition for multiple R-Group members', async ({
     page,
   }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1588
      * Description: Change R-Group definition for multiple R-Group members. File used for test - R-fragment-structure.mol
      */
@@ -239,6 +241,7 @@ test.describe('Open Ketcher', () => {
   test('R-Group definition is not deleted when root structure was deleted', async ({
     page,
   }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1591
      * Description: R-Group definition is not deleted when root structure was deleted
      */
@@ -254,6 +257,7 @@ test.describe('Open Ketcher', () => {
   });
 
   test('Delete R-Group member', async ({ page }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1590
      * Description: Delete R-Group member
      */
@@ -289,6 +293,7 @@ test.describe('Open Ketcher', () => {
   test('Layout action to the distorted structure with R-Group Label', async ({
     page,
   }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1609
      * Description: The structure is layout correctly without R-group label loss.
      */
@@ -301,6 +306,7 @@ test.describe('Open Ketcher', () => {
   });
 
   test('Copy/Paste actions Structure with R-Group label', async ({ page }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*   Test case: EPMLSOPKET-1601
      * Description: User is able to Copy/Paste structure with R-group label.
      */
@@ -316,6 +322,7 @@ test.describe('Open Ketcher', () => {
   });
 
   test('Cut/Paste actions Structure with R-Group label', async ({ page }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*      Test case: EPMLSOPKET-1601
      * Description: User is able to Cut/Paste the structure with R-group label.
      */
@@ -337,6 +344,7 @@ test.describe('R-Group Fragment Tool', () => {
   });
 
   test('Save as *.mol V2000 file', async ({ page }) => {
+    // IMPORTANT: R-group members are placed incorrectly in expected file (Molfiles-V2000/r1-several-structures-expected.mol) because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1602
      * Description: All R-group members, R-group definition, occurrence,
      * brackets are rendered correctly after saving as *.mol V2000 file.

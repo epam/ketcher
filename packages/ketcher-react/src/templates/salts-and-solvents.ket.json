@@ -1,0 +1,6091 @@
+[
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "acetic acid" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.5143, 0.5143, 0] },
+          { "label": "C", "location": [-0.7848, -0.2357, 0] },
+          { "label": "O", "location": [1.8133, -0.2357, 0] },
+          { "label": "O", "location": [0.5143, 2.0143, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "acetic acid",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "acetic acid",
+      "abbreviation": "acetic acid",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "acetic anhydride" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.5143, 0.5143, 0] },
+          { "label": "C", "location": [-0.7848, -0.2357, 0] },
+          { "label": "O", "location": [1.8133, -0.2357, 0] },
+          { "label": "O", "location": [0.5143, 2.0143, 0] },
+          { "label": "C", "location": [3.1123, 0.5143, 0] },
+          { "label": "O", "location": [3.1124, 2.0143, 0] },
+          { "label": "C", "location": [4.4114, -0.2357, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "acetic anhydride",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "acetic anhydride",
+      "abbreviation": "acetic anhydride",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "formic acid" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.5143, 0.5143, 0] },
+          { "label": "H", "location": [-0.7848, -0.2357, 0] },
+          { "label": "O", "location": [1.8133, -0.2357, 0] },
+          { "label": "O", "location": [0.5143, 2.0143, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "formic acid",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "formic acid",
+      "abbreviation": "formic acid",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methane sulphonic acid" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "S", "location": [0.5143, 0.5143, 0] },
+          { "label": "O", "location": [0.5143, 2.0143, 0] },
+          { "label": "O", "location": [0.5143, -0.9857, 0] },
+          { "label": "O", "location": [2.0143, 0.5143, 0] },
+          { "label": "C", "location": [-0.9857, 0.5143, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "methane sulphonic acid",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methane sulphonic acid",
+      "abbreviation": "methane sulphonic acid",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "propionic acid" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.5143, 0.5143, 0] },
+          { "label": "C", "location": [-0.7848, -0.2357, 0] },
+          { "label": "O", "location": [1.8133, -0.2357, 0] },
+          { "label": "O", "location": [0.5143, 2.0143, 0] },
+          { "label": "C", "location": [-2.0838, 0.5143, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] },
+          { "type": 1, "atoms": [1, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "propionic acid",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "propionic acid",
+      "abbreviation": "propionic acid",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1,2-propanediol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-3.3587, -3.5057, 0] },
+          { "label": "C", "location": [-2.0597, -2.7557, 0] },
+          { "label": "O", "location": [-2.0596, -1.2558, 0] },
+          { "label": "C", "location": [-0.7606, -3.5057, 0] },
+          { "label": "O", "location": [0.5384, -2.7557, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "1,2-propanediol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1,2-propanediol",
+      "abbreviation": "1,2-propanediol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1,3-propanediol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [15.0779, -8.5508, 0] },
+          { "label": "C", "location": [16.3769, -9.3007, 0] },
+          { "label": "C", "location": [17.6759, -8.5507, 0] },
+          { "label": "C", "location": [18.975, -9.3007, 0] },
+          { "label": "O", "location": [20.274, -8.5507, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "1,3-propanediol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1,3-propanediol",
+      "abbreviation": "1,3-propanediol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1,4-butanediol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [-0.348, 1.2991, 0] },
+          { "label": "C", "location": [0.9509, 2.0491, 0] },
+          { "label": "C", "location": [2.25, 1.2991, 0] },
+          { "label": "C", "location": [3.5491, 2.0491, 0] },
+          { "label": "C", "location": [4.8481, 1.2991, 0] },
+          { "label": "O", "location": [6.1472, 2.0491, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "1,4-butanediol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1,4-butanediol",
+      "abbreviation": "1,4-butanediol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1-butanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.1714, 0.3286, 0] },
+          { "label": "O", "location": [1.4705, 1.0786, 0] },
+          { "label": "C", "location": [-1.1276, 1.0786, 0] },
+          { "label": "C", "location": [-2.4266, 0.3286, 0] },
+          { "label": "C", "location": [-3.7257, 1.0786, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "1-butanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1-butanol",
+      "abbreviation": "1-butanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1-propanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [0.1714, 1.2286, 0] },
+          { "label": "C", "location": [-1.1276, 0.4786, 0] },
+          { "label": "C", "location": [-2.4266, 1.2286, 0] },
+          { "label": "C", "location": [-3.7257, 0.4786, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "1-propanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1-propanol",
+      "abbreviation": "1-propanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "2-butanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.1714, 1.2286, 0] },
+          { "label": "C", "location": [1.4705, 0.4786, 0] },
+          { "label": "C", "location": [-1.1276, 0.4786, 0] },
+          { "label": "C", "location": [-2.4266, 1.2286, 0] },
+          { "label": "O", "location": [0.1714, 2.7286, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "2-butanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "2-butanol",
+      "abbreviation": "2-butanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "2-ethylhexanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [10.7337, 0.4167, 0] },
+          { "label": "C", "location": [8.1355, 0.4167, 0] },
+          { "label": "C", "location": [6.8365, -0.3333, 0] },
+          { "label": "C", "location": [5.5375, 0.4167, 0] },
+          { "label": "C", "location": [8.1355, 1.9167, 0] },
+          { "label": "C", "location": [9.4345, -0.3333, 0] },
+          { "label": "C", "location": [4.2384, -0.3333, 0] },
+          { "label": "C", "location": [9.4345, 2.6667, 0] },
+          { "label": "C", "location": [2.9394, 0.4167, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 5] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 1, "atoms": [1, 5] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 6] },
+          { "type": 1, "atoms": [4, 7] },
+          { "type": 1, "atoms": [6, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "2-ethylhexanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "2-ethylhexanol",
+      "abbreviation": "2-ethylhexanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "isopropanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.1714, 1.2286, 0] },
+          { "label": "C", "location": [1.4705, 0.4786, 0] },
+          { "label": "C", "location": [-1.1276, 0.4786, 0] },
+          { "label": "O", "location": [0.1714, 2.7286, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "2-propanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "isopropanol",
+      "abbreviation": "2-propanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "2-methoxyethanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.1714, 0.3286, 0] },
+          { "label": "O", "location": [1.4705, 1.0786, 0] },
+          { "label": "C", "location": [-1.1276, 1.0786, 0] },
+          { "label": "O", "location": [-2.4266, 0.3286, 0] },
+          { "label": "C", "location": [-3.7257, 1.0786, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "2-methoxyethanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "2-methoxyethanol",
+      "abbreviation": "2-methoxyethanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "2-pentanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-5.1971, -3.5, 0] },
+          { "label": "C", "location": [-3.898, -2.75, 0] },
+          { "label": "C", "location": [-2.5991, -3.5, 0] },
+          { "label": "C", "location": [-1.3, -2.75, 0] },
+          { "label": "C", "location": [-0.0009, -3.5, 0] },
+          { "label": "O", "location": [-1.3, -1.25, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "2-pentanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "2-pentanol",
+      "abbreviation": "2-pentanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "benzyl alcohol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.1, 0.25, 0] },
+          { "label": "C", "location": [4.801, -0.5, 0] },
+          { "label": "C", "location": [7.399, -0.5, 0] },
+          { "label": "C", "location": [4.801, -2, 0] },
+          { "label": "C", "location": [6.1, -2.75, 0] },
+          { "label": "C", "location": [7.399, -2, 0] },
+          { "label": "C", "location": [6.1, 1.75, 0] },
+          { "label": "O", "location": [7.399, 2.5, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 2, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 2] },
+          { "type": 1, "atoms": [0, 6] },
+          { "type": 1, "atoms": [6, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "benzyl alcohol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "benzyl alcohol",
+      "abbreviation": "benzyl alcohol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "cyclohexanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [4.299, 2.0175, 0] },
+          { "label": "C", "location": [4.299, 0.5175, 0] },
+          { "label": "C", "location": [3, -0.2325, 0] },
+          { "label": "C", "location": [5.5981, -0.2325, 0] },
+          { "label": "C", "location": [3, -1.7325, 0] },
+          { "label": "C", "location": [5.5981, -1.7325, 0] },
+          { "label": "C", "location": [4.299, -2.4825, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [4, 6] },
+          { "type": 1, "atoms": [5, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "cyclohexanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "cyclohexanol",
+      "abbreviation": "cyclohexanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "ethanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [0.1714, 1.2286, 0] },
+          { "label": "C", "location": [-1.1276, 0.4786, 0] },
+          { "label": "C", "location": [-2.4266, 1.2286, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2],
+            "name": "ethyl alcohol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "ethanol",
+      "abbreviation": "ethyl alcohol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "ethylene glycol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [0.1714, 1.2286, 0] },
+          { "label": "C", "location": [-1.1276, 0.4786, 0] },
+          { "label": "C", "location": [-2.4266, 1.2286, 0] },
+          { "label": "O", "location": [-3.7256, 0.4786, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "ethane-1,2-diol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "ethylene glycol",
+      "abbreviation": "ethane-1,2-diol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "glycerol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [0.9915, 2.658, 0] },
+          { "label": "C", "location": [2.2906, 1.908, 0] },
+          { "label": "C", "location": [3.5896, 2.658, 0] },
+          { "label": "O", "location": [3.5897, 4.158, 0] },
+          { "label": "C", "location": [4.8887, 1.908, 0] },
+          { "label": "O", "location": [6.1878, 2.658, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [4, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "glycerol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "glycerol",
+      "abbreviation": "glycerol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "isoamyl alcohol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.1714, 0.3286, 0] },
+          { "label": "O", "location": [1.4705, 1.0786, 0] },
+          { "label": "C", "location": [-1.1276, 1.0786, 0] },
+          { "label": "C", "location": [-2.4266, 0.3286, 0] },
+          { "label": "C", "location": [-3.7257, 1.0786, 0] },
+          { "label": "C", "location": [-2.4266, -1.1714, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "isoamyl alcohol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "isoamyl alcohol",
+      "abbreviation": "isoamyl alcohol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "isobutanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [0.1714, 1.2286, 0] },
+          { "label": "C", "location": [-1.1276, 0.4786, 0] },
+          { "label": "C", "location": [-2.4266, 1.2286, 0] },
+          { "label": "C", "location": [-3.7257, 0.4786, 0] },
+          { "label": "C", "location": [-2.4266, 2.7286, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [2, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "isobutanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "isobutanol",
+      "abbreviation": "isobutanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.0709, 0.8536, 0] },
+          { "label": "O", "location": [1.571, 0.8536, 0] }
+        ],
+        "bonds": [{ "type": 1, "atoms": [0, 1] }],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1],
+            "name": "methyl alcohol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methanol",
+      "abbreviation": "methyl alcohol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "t-butanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.0709, 0.8536, 0] },
+          { "label": "O", "location": [1.571, 0.8536, 0] },
+          { "label": "C", "location": [-1.4291, 0.8536, 0] },
+          { "label": "C", "location": [0.0709, 2.3536, 0] },
+          { "label": "C", "location": [0.0709, -0.6464, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "t-butanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "t-butanol",
+      "abbreviation": "t-butanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "water" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [{ "label": "O", "location": [0.75, 2.95, 0] }],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0],
+            "name": "water",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "water",
+      "abbreviation": "water",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "carbon dioxide" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-1.2, 0.85, 0] },
+          { "label": "O", "location": [-2.7, 0.85, 0] },
+          { "label": "O", "location": [0.3, 0.85, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2],
+            "name": "carbon dioxide",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "carbon dioxide",
+      "abbreviation": "carbon dioxide",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "benzene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.1, 0.25, 0] },
+          { "label": "C", "location": [4.801, -0.5, 0] },
+          { "label": "C", "location": [7.399, -0.5, 0] },
+          { "label": "C", "location": [4.801, -2, 0] },
+          { "label": "C", "location": [6.1, -2.75, 0] },
+          { "label": "C", "location": [7.399, -2, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 2, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "benzene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "benzene",
+      "abbreviation": "benzene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "cumene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [4.2989, 1.875, 0] },
+          { "label": "C", "location": [4.2989, 0.375, 0] },
+          { "label": "C", "location": [5.5981, 2.625, 0] },
+          { "label": "C", "location": [3, 2.625, 0] },
+          { "label": "C", "location": [5.5981, -0.375, 0] },
+          { "label": "C", "location": [3, -0.375, 0] },
+          { "label": "C", "location": [5.5981, -1.875, 0] },
+          { "label": "C", "location": [3, -1.875, 0] },
+          { "label": "C", "location": [4.2989, -2.625, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 2, "atoms": [1, 4] },
+          { "type": 1, "atoms": [1, 5] },
+          { "type": 1, "atoms": [4, 6] },
+          { "type": 2, "atoms": [5, 7] },
+          { "type": 2, "atoms": [6, 8] },
+          { "type": 1, "atoms": [7, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "cumene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "cumene",
+      "abbreviation": "cumene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "mesitylene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [1.2991, 3.75, 0] },
+          { "label": "C", "location": [1.2991, 2.25, 0] },
+          { "label": "C", "location": [2.598, 1.5, 0] },
+          { "label": "C", "location": [2.598, 0, 0] },
+          { "label": "C", "location": [3.8971, -0.75, 0] },
+          { "label": "C", "location": [1.2991, -0.75, 0] },
+          { "label": "C", "location": [0, 0, 0] },
+          { "label": "C", "location": [-1.2991, -0.75, 0] },
+          { "label": "C", "location": [0, 1.5, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [3, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 2, "atoms": [6, 8] },
+          { "type": 1, "atoms": [1, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "mesitylene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "mesitylene",
+      "abbreviation": "mesitylene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "toluene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.1, 0.25, 0] },
+          { "label": "C", "location": [4.801, -0.5, 0] },
+          { "label": "C", "location": [7.399, -0.5, 0] },
+          { "label": "C", "location": [4.801, -2, 0] },
+          { "label": "C", "location": [6.1, -2.75, 0] },
+          { "label": "C", "location": [7.399, -2, 0] },
+          { "label": "C", "location": [6.1, 1.75, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 2, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 2] },
+          { "type": 1, "atoms": [0, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "toluene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "toluene",
+      "abbreviation": "toluene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "n,n-dimethylaniline" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "N", "location": [4.2989, 1.875, 0] },
+          { "label": "C", "location": [4.2989, 0.375, 0] },
+          { "label": "C", "location": [5.5981, -0.375, 0] },
+          { "label": "C", "location": [3, -0.375, 0] },
+          { "label": "C", "location": [5.5981, 2.625, 0] },
+          { "label": "C", "location": [3, 2.625, 0] },
+          { "label": "C", "location": [5.5981, -1.875, 0] },
+          { "label": "C", "location": [3, -1.875, 0] },
+          { "label": "C", "location": [4.2989, -2.625, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 4] },
+          { "type": 1, "atoms": [0, 5] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [2, 6] },
+          { "type": 2, "atoms": [3, 7] },
+          { "type": 2, "atoms": [6, 8] },
+          { "type": 1, "atoms": [7, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "N,N-dimethylaniline",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "n,n-dimethylaniline",
+      "abbreviation": "N,N-dimethylaniline",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "pyridine" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "N", "location": [6.1, 0.25, 0] },
+          { "label": "C", "location": [4.801, -0.5, 0] },
+          { "label": "C", "location": [7.399, -0.5, 0] },
+          { "label": "C", "location": [4.801, -2, 0] },
+          { "label": "C", "location": [6.1, -2.75, 0] },
+          { "label": "C", "location": [7.399, -2, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 2, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "pyridine",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "pyridine",
+      "abbreviation": "pyridine",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "triethylamine" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "N", "location": [1.5, 0, 0] },
+          { "label": "C", "location": [1.5, 1.5, 0] },
+          { "label": "C", "location": [0.201, -0.75, 0] },
+          { "label": "C", "location": [2.799, -0.75, 0] },
+          { "label": "C", "location": [2.799, 2.25, 0] },
+          { "label": "C", "location": [4.098, 0, 0] },
+          { "label": "C", "location": [-1.098, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [2, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "triethylamine",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "triethylamine",
+      "abbreviation": "triethylamine",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "acetonitrile" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [1.5, 0, 0] },
+          { "label": "N", "location": [3, 0, 0] },
+          { "label": "C", "location": [0, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 3, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2],
+            "name": "acetonitrile",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "acetonitrile",
+      "abbreviation": "acetonitrile",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "dimethyl acetamide" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [2.799, 0, 0] },
+          { "label": "O", "location": [2.799, 1.5, 0] },
+          { "label": "C", "location": [4.098, -0.75, 0] },
+          { "label": "N", "location": [1.5, -0.75, 0] },
+          { "label": "C", "location": [1.5, -2.25, 0] },
+          { "label": "C", "location": [0.2009, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "dimethyl acetamide",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "dimethyl acetamide",
+      "abbreviation": "dimethyl acetamide",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "dimethyl formamide" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [2.799, 0, 0] },
+          { "label": "O", "location": [2.799, 1.5, 0] },
+          { "label": "H", "location": [4.098, -0.75, 0] },
+          { "label": "N", "location": [1.5, -0.75, 0] },
+          { "label": "C", "location": [1.5, -2.25, 0] },
+          { "label": "C", "location": [0.2009, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "DMF",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "dimethyl formamide",
+      "abbreviation": "DMF",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "dimethyl sulfoxide" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "S", "location": [1.5, 0, 0] },
+          { "label": "C", "location": [0.201, -0.75, 0] },
+          { "label": "C", "location": [2.799, -0.75, 0] },
+          { "label": "O", "location": [1.5, 1.5, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "DMSO",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "dimethyl sulfoxide",
+      "abbreviation": "DMSO",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "dimethylpropylene urea" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [3.4378, 2.0544, 0] },
+          { "label": "N", "location": [2.1388, 1.3044, 0] },
+          { "label": "C", "location": [2.1387, -0.1955, 0] },
+          { "label": "C", "location": [0.8397, -0.9455, 0] },
+          { "label": "C", "location": [-0.4593, -0.1956, 0] },
+          { "label": "N", "location": [-0.4593, 1.3044, 0] },
+          { "label": "C", "location": [-1.7584, 2.0545, 0] },
+          { "label": "C", "location": [0.8397, 2.0544, 0] },
+          { "label": "O", "location": [0.8397, 3.5545, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [5, 7] },
+          { "type": 1, "atoms": [1, 7] },
+          { "type": 2, "atoms": [7, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "dimethylpropylene urea",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "dimethylpropylene urea",
+      "abbreviation": "dimethylpropylene urea",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "formamide" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "N", "location": [0.2485, -6.0342, 0] },
+          { "label": "C", "location": [1.5476, -5.2841, 0] },
+          { "label": "O", "location": [1.5476, -3.7842, 0] },
+          { "label": "H", "location": [2.8467, -6.0341, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "formamide",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "formamide",
+      "abbreviation": "formamide",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "n-methyl-2-pyrrolidone" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "N", "location": [0.75, 2.31, 0] },
+          { "label": "C", "location": [-0.46, 1.43, 0] },
+          { "label": "C", "location": [0, 0, 0] },
+          { "label": "C", "location": [1.96, 1.43, 0] },
+          { "label": "C", "location": [1.5, 0, 0] },
+          { "label": "C", "location": [0.75, 3.81, 0] },
+          { "label": "O", "location": [3.386, 1.8953, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [2, 1] },
+          { "type": 1, "atoms": [1, 0] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 2] },
+          { "type": 1, "atoms": [0, 5] },
+          { "type": 2, "atoms": [3, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "N-methyl-2-pyrrolidone",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "n-methyl-2-pyrrolidone",
+      "abbreviation": "N-methyl-2-pyrrolidone",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "n-methylformamide" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "N", "location": [0.1009, 0.55, 0] },
+          { "label": "C", "location": [1.4, 1.3, 0] },
+          { "label": "O", "location": [1.4, 2.8, 0] },
+          { "label": "H", "location": [2.699, 0.55, 0] },
+          { "label": "C", "location": [-1.1981, 1.3, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "N-methylformamide",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "n-methylformamide",
+      "abbreviation": "N-methylformamide",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "propane nitrile" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "N", "location": [6.8971, 0.75, 0] },
+          { "label": "C", "location": [4.299, -0.75, 0] },
+          { "label": "C", "location": [3, 0, 0] },
+          { "label": "C", "location": [5.5981, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 3, "atoms": [0, 3] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "propane nitrile",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "propane nitrile",
+      "abbreviation": "propane nitrile",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "sulfolane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "S", "location": [0.75, 2.31, 0] },
+          { "label": "C", "location": [-0.46, 1.43, 0] },
+          { "label": "C", "location": [0, 0, 0] },
+          { "label": "C", "location": [1.96, 1.43, 0] },
+          { "label": "C", "location": [1.5, 0, 0] },
+          { "label": "O", "location": [1.5, 3.609, 0] },
+          { "label": "O", "location": [-0.0673, 3.5678, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [2, 1] },
+          { "type": 1, "atoms": [1, 0] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 2] },
+          { "type": 2, "atoms": [0, 5] },
+          { "type": 2, "atoms": [0, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "sulfolane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "sulfolane",
+      "abbreviation": "sulfolane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "amyl acetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [5.8307, 0.3714, 0] },
+          { "label": "C", "location": [7.1297, -0.3786, 0] },
+          { "label": "O", "location": [4.5316, -0.3786, 0] },
+          { "label": "O", "location": [5.8307, 1.8714, 0] },
+          { "label": "C", "location": [3.2326, 0.3714, 0] },
+          { "label": "C", "location": [1.9335, -0.3785, 0] },
+          { "label": "C", "location": [0.6345, 0.3715, 0] },
+          { "label": "C", "location": [-0.6646, -0.3785, 0] },
+          { "label": "C", "location": [-1.9636, 0.3715, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 1, "atoms": [7, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "amyl acetate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "amyl acetate",
+      "abbreviation": "amyl acetate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "butyl acetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [7.5466, 0, 0] },
+          { "label": "O", "location": [8.8456, 2.25, 0] },
+          { "label": "C", "location": [4.9486, 0, 0] },
+          { "label": "C", "location": [3.6495, 0.75, 0] },
+          { "label": "C", "location": [6.2476, 0.75, 0] },
+          { "label": "C", "location": [2.3505, 0, 0] },
+          { "label": "C", "location": [8.8456, 0.75, 0] },
+          { "label": "C", "location": [10.1446, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 4] },
+          { "type": 1, "atoms": [0, 6] },
+          { "type": 2, "atoms": [1, 6] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [6, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "butyl acetate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "butyl acetate",
+      "abbreviation": "butyl acetate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "dimethyl carbonate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.5429, -0.3429, 0] },
+          { "label": "O", "location": [0.5429, 1.1571, 0] },
+          { "label": "O", "location": [-0.7562, -1.0929, 0] },
+          { "label": "O", "location": [1.8419, -1.0929, 0] },
+          { "label": "C", "location": [-2.0552, -0.3429, 0] },
+          { "label": "C", "location": [3.1409, -0.3429, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [3, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "dimethyl carbonate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "dimethyl carbonate",
+      "abbreviation": "dimethyl carbonate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "ethyl acetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [2.7079, -0.3429, 0] },
+          { "label": "O", "location": [2.7079, 1.1571, 0] },
+          { "label": "C", "location": [4.007, -1.0929, 0] },
+          { "label": "O", "location": [1.4089, -1.0929, 0] },
+          { "label": "C", "location": [0.1099, -0.3429, 0] },
+          { "label": "C", "location": [-1.1891, -1.0929, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "ethyl acetate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "ethyl acetate",
+      "abbreviation": "ethyl acetate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "ethyl formate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [5.8087, -2.6404, 0] },
+          { "label": "O", "location": [5.8087, -1.1506, 0] },
+          { "label": "O", "location": [4.5094, -3.4018, 0] },
+          { "label": "C", "location": [3.2098, -2.6486, 0] },
+          { "label": "C", "location": [1.9103, -3.4018, 0] },
+          { "label": "H", "location": [7.1078, -3.3904, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [1, 0] },
+          { "type": 1, "atoms": [2, 0] },
+          { "type": 1, "atoms": [3, 2] },
+          { "type": 1, "atoms": [4, 3] },
+          { "type": 1, "atoms": [0, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "ethyl formate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "ethyl formate",
+      "abbreviation": "ethyl formate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "ethyl lactate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-0.348, 1.2991, 0] },
+          { "label": "C", "location": [0.9509, 2.0491, 0] },
+          { "label": "O", "location": [2.25, 1.2991, 0] },
+          { "label": "C", "location": [3.5491, 2.0491, 0] },
+          { "label": "O", "location": [3.5491, 3.5491, 0] },
+          { "label": "C", "location": [4.848, 1.2991, 0] },
+          { "label": "C", "location": [6.1471, 2.0491, 0] },
+          { "label": "O", "location": [4.848, -0.2009, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 2, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [5, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "ethyl lactate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "ethyl lactate",
+      "abbreviation": "ethyl lactate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "ethyl propionate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-0.348, 1.2991, 0] },
+          { "label": "C", "location": [0.9509, 2.0491, 0] },
+          { "label": "O", "location": [2.25, 1.2991, 0] },
+          { "label": "C", "location": [3.5491, 2.0491, 0] },
+          { "label": "O", "location": [3.5491, 3.5491, 0] },
+          { "label": "C", "location": [4.848, 1.2991, 0] },
+          { "label": "C", "location": [6.1471, 2.0491, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 2, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [5, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "ethyl propionate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "ethyl propionate",
+      "abbreviation": "ethyl propionate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "ethylene carbonate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [1.0323, 3.5259, 0] },
+          { "label": "C", "location": [1.0323, 2.0259, 0] },
+          { "label": "O", "location": [2.2458, 1.1443, 0] },
+          { "label": "C", "location": [1.7823, -0.2824, 0] },
+          { "label": "C", "location": [0.2824, -0.2824, 0] },
+          { "label": "O", "location": [-0.1813, 1.1443, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [1, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "ethylene carbonate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "ethylene carbonate",
+      "abbreviation": "ethylene carbonate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "isobutyl acetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [4.4399, -0.3429, 0] },
+          { "label": "O", "location": [4.4399, 1.1571, 0] },
+          { "label": "C", "location": [5.739, -1.0929, 0] },
+          { "label": "O", "location": [3.1409, -1.0929, 0] },
+          { "label": "C", "location": [1.8419, -0.3429, 0] },
+          { "label": "C", "location": [0.5429, -1.0929, 0] },
+          { "label": "C", "location": [0.5429, -2.5929, 0] },
+          { "label": "C", "location": [-0.7561, -0.3429, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [5, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "isobutyl acetate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "isobutyl acetate",
+      "abbreviation": "isobutyl acetate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "isopropyl acetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [3.1409, -0.3429, 0] },
+          { "label": "O", "location": [3.1409, 1.1571, 0] },
+          { "label": "C", "location": [4.44, -1.0929, 0] },
+          { "label": "O", "location": [1.8419, -1.0929, 0] },
+          { "label": "C", "location": [0.5429, -0.3429, 0] },
+          { "label": "C", "location": [-0.7561, -1.0929, 0] },
+          { "label": "C", "location": [0.5429, 1.1571, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "isopropyl acetate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "isopropyl acetate",
+      "abbreviation": "isopropyl acetate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methyl acetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.5429, -0.3429, 0] },
+          { "label": "O", "location": [0.5429, 1.1571, 0] },
+          { "label": "C", "location": [-0.7562, -1.0929, 0] },
+          { "label": "O", "location": [1.8419, -1.0929, 0] },
+          { "label": "C", "location": [3.1409, -0.3429, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "methyl acetate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methyl acetate",
+      "abbreviation": "methyl acetate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methyl formate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [1.5821, -0.3429, 0] },
+          { "label": "O", "location": [1.5821, 1.1571, 0] },
+          { "label": "H", "location": [2.8812, -1.0929, 0] },
+          { "label": "O", "location": [0.2831, -1.0929, 0] },
+          { "label": "C", "location": [-1.0159, -0.3429, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "methyl formate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methyl formate",
+      "abbreviation": "methyl formate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methyl lactate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [7.6971, -2.1071, 0] },
+          { "label": "O", "location": [6.398, -2.8571, 0] },
+          { "label": "C", "location": [5.0991, -2.1071, 0] },
+          { "label": "O", "location": [5.0991, -0.6071, 0] },
+          { "label": "C", "location": [3.8, -2.8571, 0] },
+          { "label": "C", "location": [2.5009, -2.1071, 0] },
+          { "label": "O", "location": [3.8, -4.3571, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 2, "atoms": [2, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "methyl lactate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methyl lactate",
+      "abbreviation": "methyl lactate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "n-octylacetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [7.7009, 4.9462, 0] },
+          { "label": "C", "location": [9, 5.6962, 0] },
+          { "label": "C", "location": [10.2991, 4.9462, 0] },
+          { "label": "C", "location": [11.598, 5.6962, 0] },
+          { "label": "C", "location": [12.8971, 4.9462, 0] },
+          { "label": "C", "location": [14.1962, 5.6962, 0] },
+          { "label": "C", "location": [15.4953, 4.9462, 0] },
+          { "label": "C", "location": [16.7942, 5.6962, 0] },
+          { "label": "O", "location": [18.0933, 4.9462, 0] },
+          { "label": "C", "location": [19.3924, 5.6962, 0] },
+          { "label": "C", "location": [20.6913, 4.9462, 0] },
+          { "label": "O", "location": [19.3924, 7.1962, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 1, "atoms": [7, 8] },
+          { "type": 1, "atoms": [8, 9] },
+          { "type": 1, "atoms": [9, 10] },
+          { "type": 2, "atoms": [9, 11] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+            "name": "n-octylacetate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "n-octylacetate",
+      "abbreviation": "n-octylacetate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "propyl acetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [6.3403, -0.1607, 0] },
+          { "label": "O", "location": [7.6395, 2.0893, 0] },
+          { "label": "C", "location": [3.7423, -0.1607, 0] },
+          { "label": "C", "location": [5.0413, 0.5893, 0] },
+          { "label": "C", "location": [2.4433, 0.5893, 0] },
+          { "label": "C", "location": [7.6395, 0.5893, 0] },
+          { "label": "C", "location": [8.9385, -0.1607, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [0, 5] },
+          { "type": 2, "atoms": [1, 5] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [5, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "propyl acetate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "propyl acetate",
+      "abbreviation": "propyl acetate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "propylene carbonate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.5661, -1.8745, 0] },
+          { "label": "C", "location": [0.5661, -0.3746, 0] },
+          { "label": "C", "location": [-0.6474, 0.5071, 0] },
+          { "label": "O", "location": [-0.1839, 1.9338, 0] },
+          { "label": "C", "location": [1.316, 1.9338, 0] },
+          { "label": "O", "location": [2.1978, 3.1472, 0] },
+          { "label": "O", "location": [1.7797, 0.5071, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] },
+          { "type": 1, "atoms": [1, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "propylene carbonate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "propylene carbonate",
+      "abbreviation": "propylene carbonate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "t-butyl acetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.0125, -7.4927, 0] },
+          { "label": "C", "location": [4.7134, -6.7427, 0] },
+          { "label": "O", "location": [4.7134, -5.2428, 0] },
+          { "label": "O", "location": [3.4144, -7.4928, 0] },
+          { "label": "C", "location": [2.1153, -6.7428, 0] },
+          { "label": "C", "location": [0.8163, -5.9928, 0] },
+          { "label": "C", "location": [1.3653, -8.0418, 0] },
+          { "label": "C", "location": [2.8653, -5.4437, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] },
+          { "type": 1, "atoms": [4, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "t-butyl acetate",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "t-butyl acetate",
+      "abbreviation": "t-butyl acetate",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1,2-dimethoxyethane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-0.0857, 0.1714, 0] },
+          { "label": "C", "location": [1.2133, -0.5786, 0] },
+          { "label": "O", "location": [2.5124, 0.1714, 0] },
+          { "label": "O", "location": [-1.3848, -0.5786, 0] },
+          { "label": "C", "location": [3.8114, -0.5786, 0] },
+          { "label": "C", "location": [-2.6838, 0.1714, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [3, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "1,2-dimethoxyethane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1,2-dimethoxyethane",
+      "abbreviation": "1,2-dimethoxyethane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1,4-dioxane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [3.949, -2.3, 0] },
+          { "label": "C", "location": [2.65, -3.05, 0] },
+          { "label": "C", "location": [2.65, -4.55, 0] },
+          { "label": "O", "location": [3.949, -5.3, 0] },
+          { "label": "C", "location": [5.2481, -4.55, 0] },
+          { "label": "C", "location": [5.2481, -3.05, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 0] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 0] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "1,4-dioxane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1,4-dioxane",
+      "abbreviation": "1,4-dioxane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "2-methyl tetrahydrofuran" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [0.75, 2.31, 0] },
+          { "label": "C", "location": [-0.46, 1.43, 0] },
+          { "label": "C", "location": [0, 0, 0] },
+          { "label": "C", "location": [1.96, 1.43, 0] },
+          { "label": "C", "location": [1.5, 0, 0] },
+          { "label": "C", "location": [3.386, 1.8953, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [2, 1] },
+          { "type": 1, "atoms": [1, 0] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 2] },
+          { "type": 1, "atoms": [3, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "2-methyl tetrahydrofuran",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "2-methyl tetrahydrofuran",
+      "abbreviation": "2-methyl tetrahydrofuran",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "anisole" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.1, 0.25, 0] },
+          { "label": "C", "location": [4.801, -0.5, 0] },
+          { "label": "C", "location": [7.399, -0.5, 0] },
+          { "label": "C", "location": [4.801, -2, 0] },
+          { "label": "C", "location": [6.1, -2.75, 0] },
+          { "label": "C", "location": [7.399, -2, 0] },
+          { "label": "O", "location": [6.1, 1.75, 0] },
+          { "label": "C", "location": [7.399, 2.5, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 2, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 2] },
+          { "type": 1, "atoms": [0, 6] },
+          { "type": 1, "atoms": [6, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "anisole",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "anisole",
+      "abbreviation": "anisole",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "butyl carbitol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-0.2227, -3.0342, 0] },
+          { "label": "C", "location": [1.0742, -3.7829, 0] },
+          { "label": "C", "location": [2.375, -3.0387, 0] },
+          { "label": "C", "location": [3.6719, -3.7875, 0] },
+          { "label": "O", "location": [4.9782, -3.0336, 0] },
+          { "label": "C", "location": [6.2751, -3.7823, 0] },
+          { "label": "C", "location": [7.5758, -3.0382, 0] },
+          { "label": "O", "location": [8.8728, -3.787, 0] },
+          { "label": "C", "location": [10.1792, -3.033, 0] },
+          { "label": "C", "location": [11.4761, -3.7817, 0] },
+          { "label": "O", "location": [12.7768, -3.0376, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 1, "atoms": [7, 8] },
+          { "type": 1, "atoms": [8, 9] },
+          { "type": 1, "atoms": [9, 10] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "name": "butyl carbitol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "butyl carbitol",
+      "abbreviation": "butyl carbitol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "cyclopentyl methyl ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [6.1, 1.75, 0] },
+          { "label": "C", "location": [4.801, 1, 0] },
+          { "label": "C", "location": [7.399, 1, 0] },
+          { "label": "C", "location": [3.5053, 1.7481, 0] },
+          { "label": "C", "location": [2.3855, 0.7467, 0] },
+          { "label": "C", "location": [4.4886, -0.4632, 0] },
+          { "label": "C", "location": [2.995, -0.6239, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [4, 3] },
+          { "type": 1, "atoms": [3, 1] },
+          { "type": 1, "atoms": [1, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "cyclopentyl methyl ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "cyclopentyl methyl ether",
+      "abbreviation": "cyclopentyl methyl ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "dibutyl ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [5.4509, 4.6471, 0] },
+          { "label": "C", "location": [6.75, 3.8971, 0] },
+          { "label": "C", "location": [8.0491, 4.6471, 0] },
+          { "label": "C", "location": [9.348, 3.8971, 0] },
+          { "label": "O", "location": [10.647, 4.6471, 0] },
+          { "label": "C", "location": [11.9461, 3.8971, 0] },
+          { "label": "C", "location": [13.2452, 4.6471, 0] },
+          { "label": "C", "location": [14.5441, 3.8971, 0] },
+          { "label": "C", "location": [15.8432, 4.6471, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 1, "atoms": [7, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "dibutyl ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "dibutyl ether",
+      "abbreviation": "dibutyl ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "diethyl ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [6.1, 1.75, 0] },
+          { "label": "C", "location": [7.399, 2.5, 0] },
+          { "label": "C", "location": [4.801, 2.5, 0] },
+          { "label": "C", "location": [3.5019, 1.75, 0] },
+          { "label": "C", "location": [8.698, 1.75, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [1, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "diethyl ether",
+      "abbreviation": "ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "diethylene glycol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [7.7875, -1.4835, 0] },
+          { "label": "C", "location": [6.4896, -2.2328, 0] },
+          { "label": "O", "location": [5.1892, -1.479, 0] },
+          { "label": "C", "location": [3.8854, -2.2317, 0] },
+          { "label": "C", "location": [2.5884, -1.484, 0] },
+          { "label": "O", "location": [1.2906, -2.2333, 0] },
+          { "label": "O", "location": [9.0845, -2.2313, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 6] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "diethylene glycol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "diethylene glycol",
+      "abbreviation": "diethylene glycol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "diglyme" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-0.0857, 0.1714, 0] },
+          { "label": "C", "location": [1.2133, -0.5786, 0] },
+          { "label": "O", "location": [2.5124, 0.1714, 0] },
+          { "label": "O", "location": [-1.3848, -0.5786, 0] },
+          { "label": "C", "location": [3.8114, -0.5786, 0] },
+          { "label": "C", "location": [-2.6838, 0.1714, 0] },
+          { "label": "C", "location": [-3.9828, -0.5786, 0] },
+          { "label": "O", "location": [-5.2818, 0.1714, 0] },
+          { "label": "C", "location": [-6.5809, -0.5786, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 1, "atoms": [7, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "diglyme",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "diethylene glycol dimethyl ether",
+      "abbreviation": "diglyme",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "diisopropyl ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [5.5971, 2.85, 0] },
+          { "label": "C", "location": [4.298, 3.6, 0] },
+          { "label": "C", "location": [4.298, 5.1, 0] },
+          { "label": "O", "location": [2.9991, 2.85, 0] },
+          { "label": "C", "location": [1.7, 3.6, 0] },
+          { "label": "C", "location": [0.4009, 2.85, 0] },
+          { "label": "C", "location": [1.7, 5.1, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "diisopropyl ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "diisopropyl ether",
+      "abbreviation": "diisopropyl ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "dimethyl ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [4.2989, -0.375, 0] },
+          { "label": "C", "location": [5.598, 0.375, 0] },
+          { "label": "C", "location": [2.9999, 0.375, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2],
+            "name": "dimethyl ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "dimethyl ether",
+      "abbreviation": "dimethyl ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "diphenyl ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [7.119, 1.0305, 0] },
+          { "label": "C", "location": [5.82, 0.2805, 0] },
+          { "label": "C", "location": [5.82, -1.2196, 0] },
+          { "label": "C", "location": [4.521, -1.9696, 0] },
+          { "label": "C", "location": [3.2219, -1.2195, 0] },
+          { "label": "C", "location": [3.2219, 0.2805, 0] },
+          { "label": "C", "location": [4.5209, 1.0305, 0] },
+          { "label": "C", "location": [8.4181, 0.2804, 0] },
+          { "label": "C", "location": [9.7171, 1.0304, 0] },
+          { "label": "C", "location": [11.0161, 0.2805, 0] },
+          { "label": "C", "location": [11.0161, -1.2194, 0] },
+          { "label": "C", "location": [9.717, -1.9694, 0] },
+          { "label": "C", "location": [8.418, -1.2195, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 2, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 2, "atoms": [5, 6] },
+          { "type": 1, "atoms": [1, 6] },
+          { "type": 1, "atoms": [0, 7] },
+          { "type": 2, "atoms": [7, 8] },
+          { "type": 1, "atoms": [8, 9] },
+          { "type": 2, "atoms": [9, 10] },
+          { "type": 1, "atoms": [10, 11] },
+          { "type": 2, "atoms": [11, 12] },
+          { "type": 1, "atoms": [7, 12] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+            "name": "diphenyl ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "diphenyl ether",
+      "abbreviation": "diphenyl ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "ethoxybenzene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0, 6, 0] },
+          { "label": "C", "location": [0, 4.5, 0] },
+          { "label": "O", "location": [1.2991, 3.75, 0] },
+          { "label": "C", "location": [1.2991, 2.25, 0] },
+          { "label": "C", "location": [2.598, 1.5, 0] },
+          { "label": "C", "location": [2.598, 0, 0] },
+          { "label": "C", "location": [1.2991, -0.75, 0] },
+          { "label": "C", "location": [0, 0, 0] },
+          { "label": "C", "location": [0, 1.5, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 2, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 2, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 2, "atoms": [7, 8] },
+          { "type": 1, "atoms": [3, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "ethoxybenzene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "ethoxybenzene",
+      "abbreviation": "ethoxybenzene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methyl t-butyl ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [6.1, 1.75, 0] },
+          { "label": "C", "location": [4.801, 1, 0] },
+          { "label": "C", "location": [7.399, 1, 0] },
+          { "label": "C", "location": [3.5019, 0.25, 0] },
+          { "label": "C", "location": [4.051, 2.299, 0] },
+          { "label": "C", "location": [5.551, -0.299, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 1, "atoms": [1, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "methyl t-butyl ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methyl t-butyl ether",
+      "abbreviation": "methyl t-butyl ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "t-amyl methyl ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [6.8972, 0.75, 0] },
+          { "label": "C", "location": [5.5982, 0, 0] },
+          { "label": "C", "location": [4.299, -0.75, 0] },
+          { "label": "C", "location": [4.8482, 1.299, 0] },
+          { "label": "C", "location": [6.3482, -1.299, 0] },
+          { "label": "C", "location": [3, 0, 0] },
+          { "label": "C", "location": [8.1962, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 6] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 1, "atoms": [2, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "t-amyl methyl ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "t-amyl methyl ether",
+      "abbreviation": "t-amyl methyl ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "t-butylethyl ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [2.3688, -7.113, 0] },
+          { "label": "C", "location": [1.0698, -7.863, 0] },
+          { "label": "O", "location": [-0.2293, -7.1129, 0] },
+          { "label": "C", "location": [-1.5283, -7.8629, 0] },
+          { "label": "C", "location": [-2.8274, -8.6129, 0] },
+          { "label": "C", "location": [-2.2783, -6.5639, 0] },
+          { "label": "C", "location": [-0.7783, -9.162, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [3, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "t-butylethyl ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "t-butylethyl ether",
+      "abbreviation": "t-butylethyl ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "tetrahydrofuran" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [0.75, 2.31, 0] },
+          { "label": "C", "location": [-0.46, 1.43, 0] },
+          { "label": "C", "location": [0, 0, 0] },
+          { "label": "C", "location": [1.96, 1.43, 0] },
+          { "label": "C", "location": [1.5, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [2, 1] },
+          { "type": 1, "atoms": [1, 0] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "THF",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "tetrahydrofuran",
+      "abbreviation": "THF",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "triethylene glycol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [4.152, 3.8971, 0] },
+          { "label": "C", "location": [5.4509, 4.6471, 0] },
+          { "label": "C", "location": [6.75, 3.8971, 0] },
+          { "label": "O", "location": [8.0491, 4.6471, 0] },
+          { "label": "C", "location": [9.348, 3.8971, 0] },
+          { "label": "C", "location": [10.6471, 4.6471, 0] },
+          { "label": "O", "location": [11.9462, 3.8971, 0] },
+          { "label": "C", "location": [13.2453, 4.6471, 0] },
+          { "label": "C", "location": [14.5442, 3.8971, 0] },
+          { "label": "O", "location": [15.8433, 4.6471, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 1, "atoms": [7, 8] },
+          { "type": 1, "atoms": [8, 9] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            "name": "triethylene glycol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "triethylene glycol",
+      "abbreviation": "triethylene glycol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1,2,4-trichlorobenzene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [2.2506, -3.8983, 0] },
+          { "label": "C", "location": [2.9991, -2.5989, 0] },
+          { "label": "C", "location": [2.2506, -1.2994, 0] },
+          { "label": "C", "location": [0.7485, -1.2994, 0] },
+          { "label": "C", "location": [0, -2.5989, 0] },
+          { "label": "C", "location": [0.7485, -3.8983, 0] },
+          { "label": "Cl", "location": [0, -5.1978, 0] },
+          { "label": "Cl", "location": [0, 0, 0] },
+          { "label": "Cl", "location": [2.9991, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 5] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [2, 8] },
+          { "type": 2, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 7] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "1,2,4-trichlorobenzene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1,2,4-trichlorobenzene",
+      "abbreviation": "1,2,4-trichlorobenzene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1,2-dichlorobenzene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.9558, -0.8403, 0] },
+          { "label": "C", "location": [2.4581, -0.8408, 0] },
+          { "label": "C", "location": [3.2048, 0.4582, 0] },
+          { "label": "C", "location": [2.4555, 1.756, 0] },
+          { "label": "C", "location": [0.9571, 1.7589, 0] },
+          { "label": "C", "location": [0.2065, 0.4576, 0] },
+          { "label": "Cl", "location": [0.2078, 3.0567, 0] },
+          { "label": "Cl", "location": [3.206, 3.0573, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 5] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 2, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 7] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "1,2-dichlorobenzene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1,2-dichlorobenzene",
+      "abbreviation": "1,2-dichlorobenzene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1,2-dichloroethane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-0.2571, 0.8286, 0] },
+          { "label": "C", "location": [1.0419, 1.5786, 0] },
+          { "label": "Cl", "location": [2.3409, 0.8286, 0] },
+          { "label": "Cl", "location": [-1.5562, 1.5786, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [0, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "DCE",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1,2-dichloroethane",
+      "abbreviation": "DCE",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "2,2,2-trifluoroethanol" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [2.3661, -2.25, 0] },
+          { "label": "C", "location": [1.067, -1.5, 0] },
+          { "label": "C", "location": [1.067, 0, 0] },
+          { "label": "F", "location": [1.067, 1.5, 0] },
+          { "label": "F", "location": [-0.433, 0, 0] },
+          { "label": "F", "location": [2.567, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [2, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "2,2,2-trifluoroethanol",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "2,2,2-trifluoroethanol",
+      "abbreviation": "2,2,2-trifluoroethanol",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "2,3,4-trifluorotoluene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "F", "location": [4.0898, 1.7173, 0] },
+          { "label": "F", "location": [7.0899, 1.7173, 0] },
+          { "label": "F", "location": [8.5899, -0.8808, 0] },
+          { "label": "C", "location": [4.0898, -0.8807, 0] },
+          { "label": "C", "location": [4.8398, 0.4183, 0] },
+          { "label": "C", "location": [4.8399, -2.1798, 0] },
+          { "label": "C", "location": [6.3399, 0.4182, 0] },
+          { "label": "C", "location": [2.5898, -0.8807, 0] },
+          { "label": "C", "location": [6.3399, -2.1798, 0] },
+          { "label": "C", "location": [7.0899, -0.8808, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 4] },
+          { "type": 1, "atoms": [1, 6] },
+          { "type": 1, "atoms": [2, 9] },
+          { "type": 2, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [3, 7] },
+          { "type": 1, "atoms": [4, 6] },
+          { "type": 2, "atoms": [5, 8] },
+          { "type": 2, "atoms": [6, 9] },
+          { "type": 1, "atoms": [8, 9] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            "name": "2,3,4-trifluorotoluene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "2,3,4-trifluorotoluene",
+      "abbreviation": "2,3,4-trifluorotoluene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "carbon tetrachloride" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.1, 0.25, 0] },
+          { "label": "Cl", "location": [6.1, 1.75, 0] },
+          { "label": "Cl", "location": [6.1, -1.25, 0] },
+          { "label": "Cl", "location": [7.6, 0.25, 0] },
+          { "label": "Cl", "location": [4.6, 0.25, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "carbon tetrachloride",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "carbon tetrachloride",
+      "abbreviation": "carbon tetrachloride",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "chloroacetic acid" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [9.0626, -7.0246, 0] },
+          { "label": "O", "location": [9.0626, -5.5268, 0] },
+          { "label": "O", "location": [10.3632, -7.7759, 0] },
+          { "label": "Cl", "location": [6.4658, -7.0246, 0] },
+          { "label": "C", "location": [7.7666, -7.7759, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [1, 0] },
+          { "type": 1, "atoms": [2, 0] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 0] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "chloroacetic acid",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "chloroacetic acid",
+      "abbreviation": "chloroacetic acid",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "chlorobenzene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.1, 0.25, 0] },
+          { "label": "C", "location": [4.801, -0.5, 0] },
+          { "label": "C", "location": [7.399, -0.5, 0] },
+          { "label": "C", "location": [4.801, -2, 0] },
+          { "label": "C", "location": [6.1, -2.75, 0] },
+          { "label": "C", "location": [7.399, -2, 0] },
+          { "label": "Cl", "location": [6.1, 1.75, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 2, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 2] },
+          { "type": 1, "atoms": [0, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "chlorobenzene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "chlorobenzene",
+      "abbreviation": "chlorobenzene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "chloroform" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.1, 0.25, 0] },
+          { "label": "Cl", "location": [6.1, 1.75, 0] },
+          { "label": "Cl", "location": [6.1, -1.25, 0] },
+          { "label": "H", "location": [7.6, 0.25, 0] },
+          { "label": "Cl", "location": [4.6, 0.25, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "chloroform",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "chloroform",
+      "abbreviation": "chloroform",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "dichloromethane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.1, 0.25, 0] },
+          { "label": "Cl", "location": [4.801, -0.5, 0] },
+          { "label": "Cl", "location": [7.399, -0.5, 0] },
+          { "label": "H", "location": [6.85, 1.549, 0] },
+          { "label": "H", "location": [5.35, 1.549, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "DCM",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "dichloromethane",
+      "abbreviation": "DCM",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "fluorobenzene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "F", "location": [1.2991, 3.75, 0] },
+          { "label": "C", "location": [1.2991, 2.25, 0] },
+          { "label": "C", "location": [2.598, 1.5, 0] },
+          { "label": "C", "location": [2.598, 0, 0] },
+          { "label": "C", "location": [1.2991, -0.75, 0] },
+          { "label": "C", "location": [0, 0, 0] },
+          { "label": "C", "location": [0, 1.5, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 2, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 2, "atoms": [5, 6] },
+          { "type": 1, "atoms": [1, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "fluorobenzene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "fluorobenzene",
+      "abbreviation": "fluorobenzene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "perfluorocyclic ether" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "F", "location": [-1.9038, -6.0746, 0] },
+          { "label": "C", "location": [-1.9038, -4.5746, 0] },
+          { "label": "F", "location": [-3.4038, -4.5746, 0] },
+          { "label": "F", "location": [-1.9038, -3.0746, 0] },
+          { "label": "C", "location": [-0.4038, -4.5746, 0] },
+          { "label": "F", "location": [-0.4038, -6.0746, 0] },
+          { "label": "F", "location": [-0.4038, -3.0746, 0] },
+          { "label": "C", "location": [1.0962, -4.5746, 0] },
+          { "label": "F", "location": [1.0962, -6.0746, 0] },
+          { "label": "F", "location": [1.0962, -3.0746, 0] },
+          { "label": "C", "location": [2.5962, -4.5746, 0] },
+          { "label": "F", "location": [2.5962, -6.0746, 0] },
+          { "label": "F", "location": [2.5962, -3.0746, 0] },
+          { "label": "C", "location": [4.0962, -4.5746, 0] },
+          { "label": "F", "location": [3.9395, -6.0662, 0] },
+          { "label": "O", "location": [3.9395, -3.0827, 0] },
+          { "label": "C", "location": [5.3099, -2.4726, 0] },
+          { "label": "F", "location": [4.5598, -1.1736, 0] },
+          { "label": "F", "location": [6.5233, -1.5909, 0] },
+          { "label": "C", "location": [6.3135, -3.5873, 0] },
+          { "label": "F", "location": [7.3173, -2.4726, 0] },
+          { "label": "F", "location": [7.5271, -4.4689, 0] },
+          { "label": "C", "location": [5.5635, -4.8864, 0] },
+          { "label": "F", "location": [6.7677, -5.7808, 0] },
+          { "label": "F", "location": [5.4224, -6.3797, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] },
+          { "type": 1, "atoms": [4, 7] },
+          { "type": 1, "atoms": [7, 8] },
+          { "type": 1, "atoms": [7, 9] },
+          { "type": 1, "atoms": [7, 10] },
+          { "type": 1, "atoms": [10, 11] },
+          { "type": 1, "atoms": [10, 12] },
+          { "type": 1, "atoms": [10, 13] },
+          { "type": 1, "atoms": [13, 14] },
+          { "type": 1, "atoms": [13, 15] },
+          { "type": 1, "atoms": [15, 16] },
+          { "type": 1, "atoms": [16, 17] },
+          { "type": 1, "atoms": [16, 18] },
+          { "type": 1, "atoms": [16, 19] },
+          { "type": 1, "atoms": [19, 20] },
+          { "type": 1, "atoms": [19, 21] },
+          { "type": 1, "atoms": [19, 22] },
+          { "type": 1, "atoms": [13, 22] },
+          { "type": 1, "atoms": [22, 23] },
+          { "type": 1, "atoms": [22, 24] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+              19, 20, 21, 22, 23, 24
+            ],
+            "name": "perfluorocyclic ether",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "perfluorocyclic ether",
+      "abbreviation": "perfluorocyclic ether",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "perfluorocyclohexane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "F", "location": [7.8482, 2.049, 0] },
+          { "label": "F", "location": [8.5982, 0.75, 0] },
+          { "label": "F", "location": [6.5491, 2.799, 0] },
+          { "label": "F", "location": [5.049, 2.799, 0] },
+          { "label": "F", "location": [8.5982, -0.75, 0] },
+          { "label": "F", "location": [7.8482, -2.049, 0] },
+          { "label": "F", "location": [3, 0.75, 0] },
+          { "label": "F", "location": [3.75, 2.049, 0] },
+          { "label": "F", "location": [5.049, -2.799, 0] },
+          { "label": "F", "location": [6.5491, -2.799, 0] },
+          { "label": "F", "location": [3.75, -2.049, 0] },
+          { "label": "F", "location": [3, -0.75, 0] },
+          { "label": "C", "location": [7.0982, 0.75, 0] },
+          { "label": "C", "location": [5.7991, 1.5, 0] },
+          { "label": "C", "location": [7.0982, -0.75, 0] },
+          { "label": "C", "location": [4.5, 0.75, 0] },
+          { "label": "C", "location": [5.7991, -1.5, 0] },
+          { "label": "C", "location": [4.5, -0.75, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 12] },
+          { "type": 1, "atoms": [1, 12] },
+          { "type": 1, "atoms": [2, 13] },
+          { "type": 1, "atoms": [3, 13] },
+          { "type": 1, "atoms": [4, 14] },
+          { "type": 1, "atoms": [5, 14] },
+          { "type": 1, "atoms": [6, 15] },
+          { "type": 1, "atoms": [7, 15] },
+          { "type": 1, "atoms": [8, 16] },
+          { "type": 1, "atoms": [9, 16] },
+          { "type": 1, "atoms": [10, 17] },
+          { "type": 1, "atoms": [11, 17] },
+          { "type": 1, "atoms": [12, 13] },
+          { "type": 1, "atoms": [12, 14] },
+          { "type": 1, "atoms": [13, 15] },
+          { "type": 1, "atoms": [14, 16] },
+          { "type": 1, "atoms": [15, 17] },
+          { "type": 1, "atoms": [16, 17] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
+            ],
+            "name": "perfluorocyclohexane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "perfluorocyclohexane",
+      "abbreviation": "perfluorocyclohexane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "perfluorohexane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "F", "location": [6.1472, 0.924, 0] },
+          { "label": "F", "location": [7.6472, -1.674, 0] },
+          { "label": "F", "location": [8.9463, -0.924, 0] },
+          { "label": "F", "location": [7.4462, 1.674, 0] },
+          { "label": "F", "location": [6.3482, -2.424, 0] },
+          { "label": "F", "location": [4.8482, 0.174, 0] },
+          { "label": "F", "location": [8.7453, 2.424, 0] },
+          { "label": "F", "location": [10.2453, -0.174, 0] },
+          { "label": "F", "location": [5.0491, -3.174, 0] },
+          { "label": "F", "location": [3.549, -0.576, 0] },
+          { "label": "F", "location": [3, -2.625, 0] },
+          { "label": "F", "location": [10.0444, 3.174, 0] },
+          { "label": "F", "location": [11.5444, 0.576, 0] },
+          { "label": "F", "location": [12.0935, 2.625, 0] },
+          { "label": "C", "location": [6.8972, -0.375, 0] },
+          { "label": "C", "location": [8.1963, 0.375, 0] },
+          { "label": "C", "location": [5.5982, -1.125, 0] },
+          { "label": "C", "location": [9.4953, 1.125, 0] },
+          { "label": "C", "location": [4.2991, -1.875, 0] },
+          { "label": "C", "location": [10.7944, 1.875, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 14] },
+          { "type": 1, "atoms": [1, 14] },
+          { "type": 1, "atoms": [2, 15] },
+          { "type": 1, "atoms": [3, 15] },
+          { "type": 1, "atoms": [4, 16] },
+          { "type": 1, "atoms": [5, 16] },
+          { "type": 1, "atoms": [6, 17] },
+          { "type": 1, "atoms": [7, 17] },
+          { "type": 1, "atoms": [8, 18] },
+          { "type": 1, "atoms": [9, 18] },
+          { "type": 1, "atoms": [10, 18] },
+          { "type": 1, "atoms": [11, 19] },
+          { "type": 1, "atoms": [12, 19] },
+          { "type": 1, "atoms": [13, 19] },
+          { "type": 1, "atoms": [14, 15] },
+          { "type": 1, "atoms": [14, 16] },
+          { "type": 1, "atoms": [15, 17] },
+          { "type": 1, "atoms": [16, 18] },
+          { "type": 1, "atoms": [17, 19] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+              19
+            ],
+            "name": "perfluorohexane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "perfluorohexane",
+      "abbreviation": "perfluorohexane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "perfluorotoluene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "F", "location": [3, 0.75, 0] },
+          { "label": "F", "location": [8.1962, 0.75, 0] },
+          { "label": "F", "location": [5.5982, 3.75, 0] },
+          { "label": "F", "location": [7.0982, 2.25, 0] },
+          { "label": "F", "location": [4.0982, 2.25, 0] },
+          { "label": "F", "location": [8.1962, -2.25, 0] },
+          { "label": "F", "location": [3, -2.25, 0] },
+          { "label": "F", "location": [5.5982, -3.75, 0] },
+          { "label": "C", "location": [5.5982, 0.75, 0] },
+          { "label": "C", "location": [4.299, 0, 0] },
+          { "label": "C", "location": [6.8972, 0, 0] },
+          { "label": "C", "location": [5.5982, 2.25, 0] },
+          { "label": "C", "location": [6.8972, -1.5, 0] },
+          { "label": "C", "location": [4.299, -1.5, 0] },
+          { "label": "C", "location": [5.5982, -2.25, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 9] },
+          { "type": 1, "atoms": [1, 10] },
+          { "type": 1, "atoms": [2, 11] },
+          { "type": 1, "atoms": [3, 11] },
+          { "type": 1, "atoms": [4, 11] },
+          { "type": 1, "atoms": [5, 12] },
+          { "type": 1, "atoms": [6, 13] },
+          { "type": 1, "atoms": [7, 14] },
+          { "type": 2, "atoms": [8, 9] },
+          { "type": 1, "atoms": [8, 10] },
+          { "type": 1, "atoms": [8, 11] },
+          { "type": 1, "atoms": [9, 13] },
+          { "type": 2, "atoms": [10, 12] },
+          { "type": 1, "atoms": [12, 14] },
+          { "type": 2, "atoms": [13, 14] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+            "name": "perfluorotoluene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "perfluorotoluene",
+      "abbreviation": "perfluorotoluene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "trichloroacetic acid" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [4.3154, -3.6247, 0] },
+          { "label": "C", "location": [5.6336, -2.8642, 0] },
+          { "label": "O", "location": [5.6336, -1.3688, 0] },
+          { "label": "Cl", "location": [3.0543, -2.801, 0] },
+          { "label": "Cl", "location": [3.1051, -4.3218, 0] },
+          { "label": "Cl", "location": [4.309, -5.1835, 0] },
+          { "label": "O", "location": [6.9579, -3.612, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [1, 0] },
+          { "type": 2, "atoms": [2, 1] },
+          { "type": 1, "atoms": [3, 0] },
+          { "type": 1, "atoms": [4, 0] },
+          { "type": 1, "atoms": [5, 0] },
+          { "type": 1, "atoms": [6, 1] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "trichloroacetic acid",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "trichloroacetic acid",
+      "abbreviation": "trichloroacetic acid",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "trichloroacetonitrile" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "Cl", "location": [4.5, 0, 0] },
+          { "label": "C", "location": [3, 0, 0] },
+          { "label": "Cl", "location": [3, 1.5, 0] },
+          { "label": "Cl", "location": [3, -1.5, 0] },
+          { "label": "C", "location": [1.5, 0, 0] },
+          { "label": "N", "location": [0, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 3, "atoms": [4, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "trichloroacetonitrile",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "trichloroacetonitrile",
+      "abbreviation": "trichloroacetonitrile",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "trifluoroacetic acid" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [1.05, -4.9991, 0] },
+          { "label": "C", "location": [0.3, -3.7, 0] },
+          { "label": "O", "location": [1.05, -2.4009, 0] },
+          { "label": "C", "location": [-1.2, -3.7, 0] },
+          { "label": "F", "location": [-2.7, -3.7, 0] },
+          { "label": "F", "location": [-1.2, -2.2, 0] },
+          { "label": "F", "location": [-1.2, -5.2, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [3, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "trifluoroacetic acid",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "trifluoroacetic acid",
+      "abbreviation": "trifluoroacetic acid",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "trifluoromethylbenzene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [6.1, 0.25, 0] },
+          { "label": "C", "location": [4.801, -0.5, 0] },
+          { "label": "C", "location": [7.399, -0.5, 0] },
+          { "label": "C", "location": [4.801, -2, 0] },
+          { "label": "C", "location": [6.1, -2.75, 0] },
+          { "label": "C", "location": [7.399, -2, 0] },
+          { "label": "C", "location": [6.1, 1.75, 0] },
+          { "label": "F", "location": [6.1, 3.25, 0] },
+          { "label": "F", "location": [4.6, 1.75, 0] },
+          { "label": "F", "location": [7.6, 1.75, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 2, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 2] },
+          { "type": 1, "atoms": [0, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 1, "atoms": [6, 8] },
+          { "type": 1, "atoms": [6, 9] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            "name": "trifluoromethylbenzene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "trifluoromethylbenzene",
+      "abbreviation": "trifluoromethylbenzene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "2-methylpentane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.5471, -1, 0] },
+          { "label": "C", "location": [-0.752, -0.25, 0] },
+          { "label": "C", "location": [-2.0509, -1, 0] },
+          { "label": "C", "location": [-3.35, -0.25, 0] },
+          { "label": "C", "location": [-4.6491, -1, 0] },
+          { "label": "C", "location": [-3.35, 1.25, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "2-methylpentane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "2-methylpentane",
+      "abbreviation": "2-methylpentane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "cis-decalin" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          {
+            "label": "C",
+            "location": [2.613, -0.7481, 0],
+            "stereoLabel": "abs",
+            "stereoParity": 1
+          },
+          {
+            "label": "C",
+            "location": [2.613, -2.2234, 0],
+            "stereoLabel": "abs",
+            "stereoParity": 1
+          },
+          { "label": "C", "location": [1.3195, -3.0026, 0] },
+          { "label": "C", "location": [1.3195, 0, 0] },
+          { "label": "C", "location": [3.8754, 0, 0] },
+          { "label": "C", "location": [3.8754, -2.9714, 0] },
+          { "label": "C", "location": [0, -0.7481, 0] },
+          { "label": "C", "location": [5.1948, -0.7481, 0] },
+          { "label": "C", "location": [5.1948, -2.2234, 0] },
+          { "label": "C", "location": [0, -2.2234, 0] },
+          { "label": "H", "location": [2.5583, 0.8018, 0] },
+          { "label": "H", "location": [2.613, -3.6988, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [0, 4] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 5] },
+          { "type": 1, "atoms": [2, 9] },
+          { "type": 1, "atoms": [3, 6] },
+          { "type": 1, "atoms": [4, 7] },
+          { "type": 1, "atoms": [5, 8] },
+          { "type": 1, "atoms": [6, 9] },
+          { "type": 1, "atoms": [7, 8] },
+          { "type": 1, "atoms": [0, 10], "stereo": 1 },
+          { "type": 1, "atoms": [1, 11], "stereo": 1 }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+            "name": "cis-decalin",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "cis-decalin",
+      "abbreviation": "cis-decalin",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "cyclohexane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [3.949, -2.3, 0] },
+          { "label": "C", "location": [2.65, -3.05, 0] },
+          { "label": "C", "location": [2.65, -4.55, 0] },
+          { "label": "C", "location": [3.949, -5.3, 0] },
+          { "label": "C", "location": [5.2481, -4.55, 0] },
+          { "label": "C", "location": [5.2481, -3.05, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 0] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 0] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "cyclohexane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "cyclohexane",
+      "abbreviation": "cyclohexane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "isooctane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [4.6062, -2.5071, 0] },
+          { "label": "C", "location": [5.9052, -1.7571, 0] },
+          { "label": "C", "location": [7.2043, -2.5071, 0] },
+          { "label": "C", "location": [8.5033, -1.7571, 0] },
+          { "label": "C", "location": [9.8023, -2.5071, 0] },
+          { "label": "C", "location": [5.1552, -0.4581, 0] },
+          { "label": "C", "location": [6.6552, -0.458, 0] },
+          { "label": "C", "location": [8.5033, -0.2571, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [1, 5] },
+          { "type": 1, "atoms": [1, 6] },
+          { "type": 1, "atoms": [3, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "isooctane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "isooctane",
+      "abbreviation": "isooctane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methylcyclohexane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [3.949, -2.3, 0] },
+          { "label": "C", "location": [2.65, -3.05, 0] },
+          { "label": "C", "location": [2.65, -4.55, 0] },
+          { "label": "C", "location": [3.949, -5.3, 0] },
+          { "label": "C", "location": [5.2481, -4.55, 0] },
+          { "label": "C", "location": [5.2481, -3.05, 0] },
+          { "label": "C", "location": [3.949, -0.8, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 0] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 0] },
+          { "type": 1, "atoms": [0, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "methylcyclohexane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methylcyclohexane",
+      "abbreviation": "methylcyclohexane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methylcyclopentane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [4.2136, 0.4041, 0] },
+          { "label": "C", "location": [5.4271, -0.4776, 0] },
+          { "label": "C", "location": [3.0001, -0.4776, 0] },
+          { "label": "C", "location": [4.9636, -1.9041, 0] },
+          { "label": "C", "location": [3.4636, -1.9041, 0] },
+          { "label": "C", "location": [4.2136, 1.9041, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 5] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [3, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "methylcyclopentane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methylcyclopentane",
+      "abbreviation": "methylcyclopentane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "heptane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [4.6062, -2.5071, 0] },
+          { "label": "C", "location": [5.9052, -1.7571, 0] },
+          { "label": "C", "location": [7.2043, -2.5071, 0] },
+          { "label": "C", "location": [8.5033, -1.7571, 0] },
+          { "label": "C", "location": [9.8023, -2.5071, 0] },
+          { "label": "C", "location": [11.1014, -1.7571, 0] },
+          { "label": "C", "location": [12.4004, -2.5071, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "n-heptane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "heptane",
+      "abbreviation": "n-heptane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "hexane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [4.6062, -2.5071, 0] },
+          { "label": "C", "location": [5.9052, -1.7571, 0] },
+          { "label": "C", "location": [7.2043, -2.5071, 0] },
+          { "label": "C", "location": [8.5033, -1.7571, 0] },
+          { "label": "C", "location": [9.8023, -2.5071, 0] },
+          { "label": "C", "location": [11.1014, -1.7571, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "n-hexane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "hexane",
+      "abbreviation": "n-hexane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "pentane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [2.5624, -4.323, 0] },
+          { "label": "C", "location": [5.1578, -4.323, 0] },
+          { "label": "C", "location": [3.86, -3.5708, 0] },
+          { "label": "C", "location": [6.4556, -3.5708, 0] },
+          { "label": "C", "location": [1.2647, -3.5708, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 0] },
+          { "type": 1, "atoms": [3, 1] },
+          { "type": 1, "atoms": [4, 0] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "pentane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "pentane",
+      "abbreviation": "pentane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "2-pentanone" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-1.5971, -4.2, 0] },
+          { "label": "C", "location": [-0.298, -3.45, 0] },
+          { "label": "C", "location": [1.0009, -4.2, 0] },
+          { "label": "C", "location": [2.3, -3.45, 0] },
+          { "label": "C", "location": [3.5991, -4.2, 0] },
+          { "label": "O", "location": [2.3, -1.95, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [3, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "2-pentanone",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "2-pentanone",
+      "abbreviation": "2-pentanone",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "3-pentanone" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [2.6558, 5.4039, 0] },
+          { "label": "C", "location": [3.9548, 4.6539, 0] },
+          { "label": "C", "location": [5.2538, 5.4039, 0] },
+          { "label": "O", "location": [5.2539, 6.904, 0] },
+          { "label": "C", "location": [6.553, 4.6539, 0] },
+          { "label": "C", "location": [7.852, 5.4039, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 2, "atoms": [2, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [4, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "3-pentanone",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "3-pentanone",
+      "abbreviation": "3-pentanone",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "acetone" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.0571, 0.3714, 0] },
+          { "label": "C", "location": [-1.2419, -0.3786, 0] },
+          { "label": "C", "location": [1.3562, -0.3786, 0] },
+          { "label": "O", "location": [0.0571, 1.8714, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "propanone",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "acetone",
+      "abbreviation": "propanone",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "cyclohexanone" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.0571, 0.3714, 0] },
+          { "label": "C", "location": [-1.2419, -0.3786, 0] },
+          { "label": "C", "location": [1.3562, -0.3786, 0] },
+          { "label": "O", "location": [0.0571, 1.8714, 0] },
+          { "label": "C", "location": [-1.2419, -1.8786, 0] },
+          { "label": "C", "location": [0.0571, -2.6286, 0] },
+          { "label": "C", "location": [1.3562, -1.8786, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "cyclohexanone",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "cyclohexanone",
+      "abbreviation": "cyclohexanone",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "cyclopentanone" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [1.0323, 3.5259, 0] },
+          { "label": "C", "location": [1.0323, 2.0259, 0] },
+          { "label": "C", "location": [2.2458, 1.1443, 0] },
+          { "label": "C", "location": [1.7823, -0.2824, 0] },
+          { "label": "C", "location": [0.2824, -0.2824, 0] },
+          { "label": "C", "location": [-0.1813, 1.1443, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [1, 5] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "cyclopentanone",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "cyclopentanone",
+      "abbreviation": "cyclopentanone",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methyl ethyl ketone" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.0571, 0.3714, 0] },
+          { "label": "C", "location": [-1.2419, -0.3786, 0] },
+          { "label": "C", "location": [1.3562, -0.3786, 0] },
+          { "label": "O", "location": [0.0571, 1.8714, 0] },
+          { "label": "C", "location": [-2.5409, 0.3714, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] },
+          { "type": 1, "atoms": [1, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "MEK",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methyl ethyl ketone",
+      "abbreviation": "MEK",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "methyl isobutyl ketone" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.0571, 0.3714, 0] },
+          { "label": "C", "location": [-1.2419, -0.3786, 0] },
+          { "label": "C", "location": [1.3562, -0.3786, 0] },
+          { "label": "O", "location": [0.0571, 1.8714, 0] },
+          { "label": "C", "location": [-2.5409, 0.3714, 0] },
+          { "label": "C", "location": [-3.8399, -0.3786, 0] },
+          { "label": "C", "location": [-2.5409, 1.8714, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 2, "atoms": [0, 3] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "methyl isobutyl ketone",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "methyl isobutyl ketone",
+      "abbreviation": "methyl isobutyl ketone",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "carbon disulfide" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "S", "location": [5.799, 0, 0] },
+          { "label": "S", "location": [2.7989, 0, 0] },
+          { "label": "C", "location": [4.2989, 0, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 2, "atoms": [1, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2],
+            "name": "carbon disulfide",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "carbon disulfide",
+      "abbreviation": "carbon disulfide",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "nitromethane" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [1.5009, 0.75, 0] },
+          { "label": "N", "location": [2.8, 1.5, 0], "charge": 1 },
+          { "label": "O", "location": [4.0991, 0.75, 0], "charge": -1 },
+          { "label": "O", "location": [2.8, 3, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 2, "atoms": [1, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3],
+            "name": "nitromethane",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "nitromethane",
+      "abbreviation": "nitromethane",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "o-xylene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-2.15, 4.475, 0] },
+          { "label": "C", "location": [-3.449, 3.725, 0] },
+          { "label": "C", "location": [-3.449, 2.225, 0] },
+          { "label": "C", "location": [-2.15, 1.475, 0] },
+          { "label": "C", "location": [-0.851, 2.225, 0] },
+          { "label": "C", "location": [-0.851, 3.725, 0] },
+          { "label": "C", "location": [-2.15, 5.975, 0] },
+          { "label": "C", "location": [0.4481, 4.475, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 2, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 0] },
+          { "type": 1, "atoms": [0, 6] },
+          { "type": 1, "atoms": [5, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "o-xylene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "o-xylene",
+      "abbreviation": "o-xylene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "m-xylene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-2.15, 4.475, 0] },
+          { "label": "C", "location": [-3.449, 3.725, 0] },
+          { "label": "C", "location": [-3.449, 2.225, 0] },
+          { "label": "C", "location": [-2.15, 1.475, 0] },
+          { "label": "C", "location": [-0.851, 2.225, 0] },
+          { "label": "C", "location": [-0.851, 3.725, 0] },
+          { "label": "C", "location": [-2.15, 5.975, 0] },
+          { "label": "C", "location": [0.448, 1.475, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 2, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 0] },
+          { "type": 1, "atoms": [0, 6] },
+          { "type": 1, "atoms": [4, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "m-xylene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "m-xylene",
+      "abbreviation": "m-xylene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "p-xylene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [-2.15, 4.475, 0] },
+          { "label": "C", "location": [-3.449, 3.725, 0] },
+          { "label": "C", "location": [-3.449, 2.225, 0] },
+          { "label": "C", "location": [-2.15, 1.475, 0] },
+          { "label": "C", "location": [-0.851, 2.225, 0] },
+          { "label": "C", "location": [-0.851, 3.725, 0] },
+          { "label": "C", "location": [-2.15, 5.975, 0] },
+          { "label": "C", "location": [-2.15, -0.025, 0] }
+        ],
+        "bonds": [
+          { "type": 2, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 2, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 2, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 0] },
+          { "type": 1, "atoms": [0, 6] },
+          { "type": 1, "atoms": [3, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "p-xylene",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "p-xylene",
+      "abbreviation": "p-xylene",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "DIPEA" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "N", "location": [-1.549, 7.3145, 0] },
+          { "label": "C", "location": [-1.549, 8.8145, 0] },
+          { "label": "C", "location": [-2.8481, 6.5645, 0] },
+          { "label": "C", "location": [-0.25, 6.5645, 0] },
+          { "label": "C", "location": [-4.1471, 7.3145, 0] },
+          { "label": "C", "location": [-2.8481, 5.0645, 0] },
+          { "label": "C", "location": [1.049, 7.3145, 0] },
+          { "label": "C", "location": [-0.25, 5.0645, 0] },
+          { "label": "C", "location": [-2.8481, 9.5645, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [2, 5] },
+          { "type": 1, "atoms": [3, 6] },
+          { "type": 1, "atoms": [3, 7] },
+          { "type": 1, "atoms": [1, 8] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "DIPEA",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "n,n-diisopropylethylamine",
+      "abbreviation": "DIPEA",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "1,5-diazabicyclo[5.4.0]undec-7-ene" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [1.6852, -0.3846, 0] },
+          { "label": "C", "location": [1.3514, 1.0778, 0] },
+          { "label": "C", "location": [0, 1.7286, 0] },
+          { "label": "N", "location": [-1.3515, 1.0777, 0] },
+          { "label": "N", "location": [-1.6852, -0.3847, 0] },
+          { "label": "C", "location": [-3.1695, -0.609, 0] },
+          { "label": "C", "location": [-3.7175, -2.0053, 0] },
+          { "label": "C", "location": [-2.7822, -3.1781, 0] },
+          { "label": "C", "location": [-1.299, -2.9545, 0] },
+          { "label": "C", "location": [-0.75, -1.5574, 0] },
+          { "label": "C", "location": [0.75, -1.5574, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [2, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 1, "atoms": [7, 8] },
+          { "type": 2, "atoms": [8, 9] },
+          { "type": 1, "atoms": [9, 4] },
+          { "type": 1, "atoms": [9, 10] },
+          { "type": 1, "atoms": [10, 0] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "name": "DBU",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "1,5-diazabicyclo[5.4.0]undec-7-ene",
+      "abbreviation": "DBU",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "hexamethylphosphoramide" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [2.3174, -0.9012, 0] },
+          { "label": "N", "location": [3.6235, -1.9903, 0] },
+          { "label": "C", "location": [4.89, -0.9145, 0] },
+          { "label": "P", "location": [3.5935, -3.2519, 0] },
+          { "label": "O", "location": [3.5935, -4.7619, 0] },
+          { "label": "N", "location": [5.0831, -3.2205, 0] },
+          { "label": "C", "location": [6.0654, -4.1562, 0] },
+          { "label": "C", "location": [6.1687, -1.9999, 0] },
+          { "label": "N", "location": [2.1521, -3.2278, 0] },
+          { "label": "C", "location": [1.3934, -4.557, 0] },
+          { "label": "C", "location": [1.0626, -2.3997, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 2, "atoms": [3, 4] },
+          { "type": 1, "atoms": [3, 5] },
+          { "type": 1, "atoms": [5, 6] },
+          { "type": 1, "atoms": [5, 7] },
+          { "type": 1, "atoms": [3, 8] },
+          { "type": 1, "atoms": [8, 9] },
+          { "type": 1, "atoms": [8, 10] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "name": "HMPA",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "hexamethylphosphoramide",
+      "abbreviation": "HMPA",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "hexamethylphosphorous triamide" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [0.0007, 0.0004, 0] },
+          { "label": "N", "location": [1.3, 0.75, 0] },
+          { "label": "C", "location": [1.3, 2.25, 0] },
+          { "label": "P", "location": [2.6, 0, 0] },
+          { "label": "N", "location": [3.9, 0.75, 0] },
+          { "label": "C", "location": [5.1992, 0.0004, 0] },
+          { "label": "C", "location": [3.9, 2.25, 0] },
+          { "label": "N", "location": [2.6031, -1.5008, 0] },
+          { "label": "C", "location": [3.9032, -2.249, 0] },
+          { "label": "C", "location": [1.3053, -2.2531, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [3, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] },
+          { "type": 1, "atoms": [3, 7] },
+          { "type": 1, "atoms": [7, 8] },
+          { "type": 1, "atoms": [7, 9] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            "name": "HMPT",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "hexamethylphosphorous triamide",
+      "abbreviation": "HMPT",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "heavy water" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "D", "location": [0.0007, 0.0004, 0] },
+          { "label": "O", "location": [1.3, 0.75, 0] },
+          { "label": "D", "location": [2.5993, 0.0004, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2],
+            "name": "D2O",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "heavy water",
+      "abbreviation": "D2O",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "TRIS" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [16.094, -10.7437, 0] },
+          { "label": "C", "location": [16.96, -10.2437, 0] },
+          { "label": "C", "location": [17.826, -10.7437, 0] },
+          { "label": "C", "location": [16.96, -9.2437, 0] },
+          { "label": "N", "location": [16.96, -11.2437, 0] },
+          { "label": "O", "location": [15.228, -10.2437, 0] },
+          { "label": "O", "location": [18.6921, -10.2437, 0] },
+          { "label": "O", "location": [17.826, -8.7437, 0] }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 1, "atoms": [0, 5] },
+          { "type": 1, "atoms": [2, 6] },
+          { "type": 1, "atoms": [3, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7],
+            "name": "TRIS",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "TRIS",
+      "abbreviation": "TRIS",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "TRIS HCl" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [15.7719, -6.6396, 0] },
+          { "label": "C", "location": [16.6379, -6.1396, 0] },
+          { "label": "C", "location": [17.504, -6.6396, 0] },
+          { "label": "C", "location": [16.6379, -5.1396, 0] },
+          { "label": "N", "location": [16.6379, -7.1396, 0], "charge": 1 },
+          { "label": "O", "location": [14.9059, -6.1396, 0] },
+          { "label": "O", "location": [18.37, -6.1396, 0] },
+          { "label": "O", "location": [17.504, -4.6396, 0] },
+          { "label": "Cl", "location": [16.6716, -7.9479, 0], "charge": -1 }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 1, "atoms": [1, 3] },
+          { "type": 1, "atoms": [1, 4] },
+          { "type": 1, "atoms": [0, 5] },
+          { "type": 1, "atoms": [2, 6] },
+          { "type": 1, "atoms": [3, 7] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "name": "TRIS HCl",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "TRIS HCl",
+      "abbreviation": "TRIS HCl",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "Sodium-chloride" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "Cl", "location": [16.4963, -6.35, 0], "charge": -1 },
+          { "label": "Na", "location": [15.6713, -6.35, 0], "charge": 1 }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1],
+            "name": "NaCl",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "Sodium-chloride",
+      "abbreviation": "NaCl",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "Sodium-acetate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "C", "location": [15.0102, -10.7437, 0] },
+          { "label": "C", "location": [15.8763, -10.2437, 0] },
+          { "label": "O", "location": [16.7423, -10.7437, 0], "charge": -1 },
+          { "label": "O", "location": [15.8763, -9.2437, 0] },
+          { "label": "Na", "location": [17.5182, -10.7687, 0], "charge": 1 }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 2, "atoms": [1, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "CH3COONa",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "Sodium-acetate",
+      "abbreviation": "CH3COONa",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "Potassium-chloride" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "Cl", "location": [16.239, -13.2275, 0], "charge": -1 },
+          { "label": "K", "location": [15.414, -13.2275, 0], "charge": 1 }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1],
+            "name": "KCl",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "Potassium-chloride",
+      "abbreviation": "KCl",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "Monopotassium phosphate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "P", "location": [15.0432, -14.6312, 0] },
+          { "label": "O", "location": [15.9093, -15.1312, 0], "charge": -1 },
+          { "label": "O", "location": [15.0432, -13.6312, 0] },
+          { "label": "O", "location": [14.1772, -15.1312, 0] },
+          { "label": "O", "location": [15.0432, -15.6312, 0] },
+          { "label": "K", "location": [16.6098, -15.1562, 0], "charge": 1 }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5],
+            "name": "KH2PO4",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "Monopotassium phosphate",
+      "abbreviation": "KH2PO4",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "Lithium-chloride" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "Cl", "location": [16.4828, -15.7375, 0], "charge": -1 },
+          { "label": "Li", "location": [15.6578, -15.7375, 0], "charge": 1 }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1],
+            "name": "LiCl",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "Lithium-chloride",
+      "abbreviation": "LiCl",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "Guanidine HCl" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "N", "location": [14.8573, -16.3937, 0] },
+          { "label": "C", "location": [15.7233, -15.8937, 0] },
+          { "label": "N", "location": [16.5893, -16.3937, 0], "charge": 1 },
+          { "label": "N", "location": [15.7233, -14.8937, 0] },
+          { "label": "Cl", "location": [17.8653, -16.3937, 0], "charge": -1 }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 2, "atoms": [1, 3] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4],
+            "name": "GuHCl",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "Guanidine HCl",
+      "abbreviation": "GuHCl",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "Disodium phosphate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "P", "location": [15.7195, -15.6812, 0] },
+          { "label": "O", "location": [16.5856, -16.1812, 0], "charge": -1 },
+          { "label": "O", "location": [15.7195, -14.6812, 0] },
+          { "label": "O", "location": [14.8535, -16.1812, 0], "charge": -1 },
+          { "label": "O", "location": [15.7195, -16.6812, 0] },
+          { "label": "Na", "location": [17.286, -16.2062, 0], "charge": 1 },
+          { "label": "Na", "location": [14.186, -16.1812, 0], "charge": 1 }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 1, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "Na2HPO4",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "Disodium phosphate",
+      "abbreviation": "Na2HPO4",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "Disodium EDTA" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "O", "location": [11.8472, -15.9313, 0] },
+          { "label": "C", "location": [12.7132, -15.4313, 0] },
+          { "label": "C", "location": [13.5792, -15.9313, 0] },
+          { "label": "O", "location": [12.7132, -14.4313, 0] },
+          { "label": "N", "location": [14.4453, -15.4313, 0] },
+          { "label": "C", "location": [15.3113, -15.9313, 0] },
+          { "label": "C", "location": [14.4453, -14.4313, 0] },
+          { "label": "C", "location": [15.3113, -13.9313, 0] },
+          { "label": "O", "location": [15.3113, -12.9313, 0] },
+          { "label": "O", "location": [16.1773, -14.4313, 0] },
+          { "label": "C", "location": [16.1773, -15.4313, 0] },
+          { "label": "N", "location": [17.0433, -15.9313, 0] },
+          { "label": "C", "location": [17.9094, -15.4313, 0] },
+          { "label": "C", "location": [17.0433, -16.9313, 0] },
+          { "label": "C", "location": [16.1773, -17.4313, 0] },
+          { "label": "O", "location": [16.1773, -18.4313, 0] },
+          { "label": "O", "location": [15.3113, -16.9313, 0], "charge": -1 },
+          { "label": "C", "location": [18.7754, -15.9313, 0] },
+          { "label": "O", "location": [19.6414, -15.4313, 0], "charge": -1 },
+          { "label": "O", "location": [18.7754, -16.9313, 0] },
+          { "label": "Na", "location": [14.5052, -16.9313, 0], "charge": 1 },
+          { "label": "Na", "location": [20.4552, -15.4313, 0], "charge": 1 }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 1, "atoms": [1, 2] },
+          { "type": 2, "atoms": [1, 3] },
+          { "type": 1, "atoms": [2, 4] },
+          { "type": 1, "atoms": [4, 5] },
+          { "type": 1, "atoms": [4, 6] },
+          { "type": 1, "atoms": [6, 7] },
+          { "type": 2, "atoms": [7, 8] },
+          { "type": 1, "atoms": [7, 9] },
+          { "type": 1, "atoms": [5, 10] },
+          { "type": 1, "atoms": [10, 11] },
+          { "type": 1, "atoms": [11, 12] },
+          { "type": 1, "atoms": [11, 13] },
+          { "type": 1, "atoms": [13, 14] },
+          { "type": 2, "atoms": [14, 15] },
+          { "type": 1, "atoms": [14, 16] },
+          { "type": 1, "atoms": [12, 17] },
+          { "type": 1, "atoms": [17, 18] },
+          { "type": 2, "atoms": [17, 19] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+              19, 20, 21
+            ],
+            "name": "Disodium EDTA",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "Disodium EDTA",
+      "abbreviation": "Disodium EDTA",
+      "group": "Salts and Solvents"
+    }
+  },
+  {
+    "struct": {
+      "ket_version": "2.0.0",
+      "root": {
+        "nodes": [{ "$ref": "mol0" }],
+        "connections": [],
+        "templates": []
+      },
+      "header": { "moleculeName": "Ammonium-sulfate" },
+      "mol0": {
+        "type": "molecule",
+        "atoms": [
+          { "label": "S", "location": [15.8979, -15.6813, 0] },
+          { "label": "O", "location": [16.7639, -16.1813, 0], "charge": -1 },
+          { "label": "O", "location": [15.8979, -14.6813, 0] },
+          { "label": "O", "location": [15.0319, -16.1813, 0], "charge": -1 },
+          { "label": "O", "location": [15.8979, -16.6813, 0] },
+          { "label": "N", "location": [13.7644, -16.2063, 0], "charge": 1 },
+          { "label": "N", "location": [17.4894, -16.2063, 0], "charge": 1 }
+        ],
+        "bonds": [
+          { "type": 1, "atoms": [0, 1] },
+          { "type": 2, "atoms": [0, 2] },
+          { "type": 1, "atoms": [0, 3] },
+          { "type": 2, "atoms": [0, 4] }
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [0, 1, 2, 3, 4, 5, 6],
+            "name": "(NH4)2SO4",
+            "expanded": false,
+            "id": 0
+          }
+        ]
+      }
+    },
+    "props": {
+      "name": "Ammonium-sulfate",
+      "abbreviation": "(NH4)2SO4",
+      "group": "Salts and Solvents"
+    }
+  }
+]

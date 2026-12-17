@@ -69,6 +69,7 @@ test.describe('3D Viewer', () => {
   test('Structure with a Stereobonds without Save Position', async ({
     page,
   }) => {
+    // IMPORTANT: Stereo flag is incorrect in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13088
     /*
     Test case: EPMLSOPKET-1942
     Description: 3D window is opened. Benzene with all stereo bonds is drawn in it.

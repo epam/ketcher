@@ -330,6 +330,7 @@ test.describe('Atom Tool', () => {
   });
 
   test('Colored atoms - save as mol-file and render', async () => {
+    // IMPORTANT: K atom has valence 2 in expected file (Molfiles-V2000/chain-with-colored-atoms-expected.mol) and h0 label in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4115
     /*
     Test case: EPMLSOPKET-1533
     Description: Structure is represented with correctly colored atoms.

@@ -106,8 +106,10 @@ means check `dist/` by hand after changing it.
   `import`/`require` mappings stay the same across ordinary build changes. A correctness or consumer
   fix may change them when its scope and reason are written here. Guard: `check:package-metadata`,
   `check-standalone-consumer`. Current exceptions:
-  - `./dist/binaryWasm` and `./dist/binaryWasmNoRender` have no `require` condition, since their
-    targets are ESM-only. `./dist/jsNoRender` keeps its CJS target.
+  - `./dist/binaryWasm` and `./dist/binaryWasmNoRender` have no CJS build, since their targets are
+    ESM-only. A `default` condition points every non-`import` resolution, `require` included, at
+    the ESM file, so CommonJS bundler builds (webpack, rspack) still resolve them, as the Rollup
+    `require` mapping did. `./dist/jsNoRender` keeps its CJS target.
   - Worker and `.wasm` files have fixed `assets/` names instead of hashed ones.
   - The `exports` maps carry `types` conditions that point at emitted declarations, and expose
     `./package.json`.
@@ -127,6 +129,13 @@ means check `dist/` by hand after changing it.
   cannot (the macromolecules CSS bundle, and Blob-inlined workers in standalone). Guard: none.
 - **`console.*` and `assert.*` are stripped** from each package's own `src/` in production; third-party
   glue (the Indigo worker) keeps its calls. Guard: none.
+- **Dependencies stay external, except `react-contexify` and `clsx`.** Every library leaves its
+  `dependencies` and `peerDependencies` to the consumer's bundler, deep imports included. react and
+  macromolecules bundle the JavaScript of these two, because clsx 1.x has a `module` field and no
+  `exports`: webpack and rspack hand `require('clsx')` its ES namespace, and the context menu then
+  throws in apps that load the CommonJS builds through `require()`. `react-contexify` stays in
+  `dependencies`, and `react-contexify/ReactContexify.css` stays an external import. The list is
+  `BUNDLED_DEPENDENCIES` in `build-config/external-predicate.mjs`. Guard: `test:build-config`.
 - **CJS output carries `__esModule`** (`esModule: true`); without it TypeScript and Babel interop
   build namespaces of non-configurable getters. Guard: none.
 - **`example` does not apply CSS in `dist/index.css` order.** It bundles the packages' styles from
@@ -156,10 +165,12 @@ script.
 - `node scripts/check-standalone-consumer.mjs` installs packed `ketcher-core` and `ketcher-standalone`
   tarballs into Vite and webpack 5 consumers in an OS temp directory, asserts each emits a worker
   file and a matching `.wasm` for both binaryWasm variants, then loads each bundle in jsdom. The
+  webpack consumer builds twice: once through `import` and once through `require()`. The
   consumers live outside the repo so Node and npm cannot fall back to workspace links and hide
   undeclared dependencies.
 - The `example-ssr` build proves the entry points load through `exports` and are SSR-safe.
-- `npm run test:build-config` runs `node --test` suites for the `example` and `demo` Vite configs.
+- `npm run test:build-config` runs `node --test` suites for the `example` and `demo` Vite configs,
+  and checks which dependencies the react and macromolecules configs bundle.
 - The `Alternative builds` workflow builds `example` with Vite, Rollup, Webpack and SWC, one job each.
   It then runs `ketcher-autotests/playwright.build-smoke.config.ts` against each build in Chromium.
   That smoke test checks that Ketcher initializes, that the worker starts, that the `.wasm` is

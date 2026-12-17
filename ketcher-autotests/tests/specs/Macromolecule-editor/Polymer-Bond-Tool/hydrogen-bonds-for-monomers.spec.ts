@@ -6,8 +6,8 @@ import {
   dragMouseTo,
   openFileAndAddToCanvasAsNewProject,
   waitForRender,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   zoomOutByKeyboard,
   undoByKeyboard,
 } from '@utils';
@@ -37,6 +37,7 @@ import { AttachmentPointsDialog } from '@tests/pages/macromolecules/canvas/Attac
 import { NotificationBannerOnMacro } from '@tests/pages/macromolecules/canvas/NotificationBannerOnMacro';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 test.setTimeout(40000);
@@ -441,13 +442,13 @@ Object.values(monomers).forEach((leftMonomer) => {
      *              1. Clear canvas
      *              2. Load %leftMonomer% and %rigthMonomere% and put them on the canvas
      *              3. Establish single bond connection between %leftMonomer%(center) and %rightMonomer%(center)
-     *              4. Close error message (if appear): You have connected monomers with attachment points of the same group
+     *              4. Close notification banner with error message (if appear): You have connected monomers with attachment points of the same group
      *              5. Establish hydrogen connection between %leftMonomer%(center) and %rightMonomer%(center)
-     *              5. Validate error message
+     *              5. Validate error message in notification banner
      */
 
     test(`4. Connect with hydrogen bond ${leftMonomer.monomerType}(${leftMonomer.alias}) and ${rightMonomer.monomerType}(${rightMonomer.alias}) already connected with single bond`, async () => {
-      test.setTimeout(60000);
+      test.slow();
 
       const errorTooltip = NotificationBannerOnMacro(page);
 
@@ -480,6 +481,9 @@ Object.values(monomers).forEach((leftMonomer) => {
         await errorTooltip.waitForBecomeHidden();
       }
 
+      // Guessing race condition: Trying to establish a hydrogen bond immediately after a single bond connection might trigger an error.
+      await page.waitForTimeout(500); // Wait for 500ms to avoid race condition
+
       await bondTwoMonomers(
         page,
         getMonomerLocator(page, { monomerAlias: leftMonomer.alias }).first(),
@@ -493,18 +497,14 @@ Object.values(monomers).forEach((leftMonomer) => {
         MacroBondTool.Hydrogen,
       );
 
-      try {
-        await errorTooltip.waitForBecomeVisible(10000);
-        expect(await errorTooltip.message.textContent()).toContain(
-          'Unable to establish a hydrogen bond between two monomers connected with a single bond',
-        );
+      await errorTooltip.waitForBecomeVisible(1000);
+      expect(await errorTooltip.message.textContent()).toContain(
+        'Unable to establish a hydrogen bond between two monomers connected with a single bond',
+      );
 
-        if (await errorTooltip.isVisible()) {
-          await errorTooltip.close();
-          await errorTooltip.waitForBecomeHidden();
-        }
-      } catch {
-        // Notification did not appear for this monomer pair; known issue #5934
+      if (await errorTooltip.isVisible()) {
+        await errorTooltip.close();
+        await errorTooltip.waitForBecomeHidden();
       }
     });
   });
@@ -746,8 +746,7 @@ Object.values(monomers).forEach((leftMonomer) => {
 
       expect(await bondLine.count()).toEqual(1);
 
-      await CommonLeftToolbar(page).erase();
-      await bondLine.click({ force: true });
+      await erase(page, bondLine);
 
       expect(await bondLine.count()).toEqual(0);
     });
@@ -789,9 +788,9 @@ Object.values(monomers).forEach((leftMonomer) => {
       );
 
       await selectAllStructuresOnCanvas(page);
-      await copyToClipboardByKeyboard(page);
+      await copyFromCanvasToClipboardByKeyboard(page);
       await page.mouse.move(500, 300);
-      await pasteFromClipboardByKeyboard(page);
+      await pasteFromClipboardToCanvasByKeyboard(page);
 
       await zoomWithMouseWheel(page, -600);
 

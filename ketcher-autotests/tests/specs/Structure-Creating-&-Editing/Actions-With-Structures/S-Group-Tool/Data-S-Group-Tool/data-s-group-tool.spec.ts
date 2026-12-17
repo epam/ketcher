@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { test } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
@@ -7,15 +8,14 @@ import {
   waitForPageInit,
   clickOnCanvas,
   MolFileFormat,
-  deleteByKeyboard,
+  deleteByKeyboardOnCanvas,
   waitForRender,
   moveMouseAway,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
+  cutFromCanvasToClipboardByKeyboard,
 } from '@utils';
-import {
-  copyAndPaste,
-  cutAndPaste,
-  selectAllStructuresOnCanvas,
-} from '@utils/canvas/selectSelection';
+import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import {
   FileType,
   verifyFileExport,
@@ -165,7 +165,9 @@ test.describe('Data S-Group tool', () => {
       Description: User is able to copy and paste structure with Data S-group.
     */
     await openFileAndAddToCanvas(page, 'KET/chain-with-name-and-value.ket');
-    await copyAndPaste(page);
+    await selectAllStructuresOnCanvas(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await clickOnCanvas(page, 600, 600, {
       from: 'pageTopLeft',
     });
@@ -178,7 +180,9 @@ test.describe('Data S-Group tool', () => {
       Description: User is able to cut and paste structure with Data S-group.
     */
     await openFileAndAddToCanvas(page, 'KET/chain-with-name-and-value.ket');
-    await cutAndPaste(page);
+    await selectAllStructuresOnCanvas(page);
+    await cutFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await clickInTheMiddleOfTheCanvas(page);
     await takeEditorScreenshot(page);
   });
@@ -290,7 +294,7 @@ test.describe('Data S-Group tool', () => {
       PropertyLabelType: PropertyLabelType.Absolute,
     });
     await waitForRender(page, async () => {
-      await moveMouseToTheMiddleOfTheScreen(page);
+      await page.getByText('Qw@!23#$%').hover();
     });
     await takeEditorScreenshot(page);
   });
@@ -365,10 +369,7 @@ test.describe('Data S-Group tool', () => {
       Description: User is able to delete and undo/redo atom on structure with Data S-group.
     */
     await openFileAndAddToCanvas(page, 'KET/chain-with-name-and-value.ket');
-    await CommonLeftToolbar(page).erase();
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 17 }).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 17 }));
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();
@@ -432,9 +433,8 @@ test.describe('Data S-Group tool', () => {
     */
     await openFileAndAddToCanvas(page, 'KET/chain-with-name-and-value.ket');
     await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
-    await CommonLeftToolbar(page).erase();
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 3 }).click();
-    await deleteByKeyboard(page);
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 3 }));
+    await deleteByKeyboardOnCanvas(page);
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();

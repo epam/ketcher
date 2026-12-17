@@ -19,21 +19,32 @@ const PACKAGE_NAMES = [
   'ketcher-macromolecules',
   'ketcher-react',
 ];
-// ATW's Node 16 profile reports these exact ESM import targets as ambiguous
-// .js files; the packages' Node 24.20+ floor enables syntax detection. The
-// validator permits only these entrypoint/resolution/file combinations.
-const ATW_NODE_24_ESM_IMPORTS = {
-  'ketcher-standalone': {
-    '.': 'dist/main.js',
-    './dist/binaryWasm': 'dist/binaryWasm/main.js',
-    './dist/jsNoRender': 'dist/jsNoRender/main.js',
-    './dist/binaryWasmNoRender': 'dist/binaryWasmNoRender/main.js',
+// ATW's Node 16 profile reports these exact ESM targets as ambiguous .js
+// files; the packages' Node 24.20+ floor enables syntax detection, for
+// `import` and for `require()` alike. The validator permits only these
+// resolution/package/entrypoint/file combinations.
+const ATW_NODE_24_ESM_TARGETS = {
+  'node16-esm': {
+    'ketcher-standalone': {
+      '.': 'dist/main.js',
+      './dist/binaryWasm': 'dist/binaryWasm/main.js',
+      './dist/jsNoRender': 'dist/jsNoRender/main.js',
+      './dist/binaryWasmNoRender': 'dist/binaryWasmNoRender/main.js',
+    },
+    'ketcher-macromolecules': {
+      '.': 'dist/index.modern.js',
+    },
+    'ketcher-react': {
+      '.': 'dist/index.js',
+    },
   },
-  'ketcher-macromolecules': {
-    '.': 'dist/index.modern.js',
-  },
-  'ketcher-react': {
-    '.': 'dist/index.js',
+  // The binaryWasm variants are ESM-only, and their `default` condition
+  // points `require` at the ESM file so CommonJS bundler builds resolve them.
+  'node16-cjs': {
+    'ketcher-standalone': {
+      './dist/binaryWasm': 'dist/binaryWasm/main.js',
+      './dist/binaryWasmNoRender': 'dist/binaryWasmNoRender/main.js',
+    },
   },
 };
 const ATW_EXCLUDED_ENTRYPOINTS = {
@@ -66,8 +77,6 @@ const DTS_WITHOUT_JS_EXEMPTIONS = {
     // of one of these paths would fail: a real gap, not just a type-only file.
     // Remove the entry once the barrel is emitted or deleted.
     'dist/domain/entities/internal.d.ts',
-    'dist/domain/services/index.d.ts',
-    'dist/domain/services/struct/index.d.ts',
     'dist/domain/types/index.d.ts',
     'dist/application/editor/modes/internal.d.ts',
     'dist/application/render/renderers/TransientView/index.d.ts',
@@ -196,7 +205,7 @@ function checkAreTheTypesWrong(tarball, packageName, entrypoints) {
 
   if (allowedFindings.length) {
     log(
-      `${packageName}: allowed ${allowedFindings.length} Node 24 ESM import ` +
+      `${packageName}: allowed ${allowedFindings.length} Node 24 ESM ` +
         `syntax finding(s) in the exact declared resolutions (${allowedFindings.join(', ')}).`,
     );
   } else {
@@ -205,7 +214,6 @@ function checkAreTheTypesWrong(tarball, packageName, entrypoints) {
 }
 
 function validateAtwReport(report, packageName) {
-  const expectedEsmImports = ATW_NODE_24_ESM_IMPORTS[packageName] ?? {};
   const problems = Object.entries(report.problems ?? {}).flatMap(
     ([rule, findings]) => findings.map((finding) => ({ rule, finding })),
   );
@@ -229,21 +237,21 @@ function validateAtwReport(report, packageName) {
           continue;
         }
 
-        const expectedFile = expectedEsmImports[entrypoint];
+        const expectedFile =
+          ATW_NODE_24_ESM_TARGETS[resolutionName]?.[packageName]?.[entrypoint];
         const expectedFileSuffix = expectedFile
           ? `/${packageName}/${expectedFile}`
           : undefined;
         const reportedFile = problem.finding.fileName?.replaceAll('\\', '/');
         const implementationFile =
           resolution.implementationResolution?.fileName?.replaceAll('\\', '/');
-        const isExpectedNode24Import =
+        const isExpectedNode24EsmTarget =
           problem.rule === 'UnexpectedModuleSyntax' &&
-          resolutionName === 'node16-esm' &&
           expectedFileSuffix &&
           reportedFile?.endsWith(expectedFileSuffix) &&
           implementationFile === reportedFile;
 
-        if (isExpectedNode24Import) {
+        if (isExpectedNode24EsmTarget) {
           allowedFindings.push(`${entrypoint} (${resolutionName})`);
         } else {
           rejectedFindings.push(

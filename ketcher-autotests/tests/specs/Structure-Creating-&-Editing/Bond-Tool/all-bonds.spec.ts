@@ -8,9 +8,9 @@ import {
   openFileAndAddToCanvas,
   takeLeftToolbarScreenshot,
   waitForRender,
-  cutToClipboardByKeyboard,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  cutFromCanvasToClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   clickOnCanvas,
   openFileAndAddToCanvasAsNewProject,
   takeElementScreenshot,
@@ -52,6 +52,7 @@ import {
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { getMonomerLocator } from '@utils/macromolecules/monomer';
 import { SGroupPropertiesDialog } from '@tests/pages/molecules/canvas/S-GroupPropertiesDialog';
+import { erase } from '@utils/common/canvas/helpers';
 
 const buttonIdToTitle: Record<MicroBondTool, string> = {
   [MicroBondTool.Single]: 'Single Bond (1)',
@@ -134,9 +135,7 @@ test.describe(`Bond tool:`, () => {
 
       expect(countBondsWithRing).toEqual(drawnBondsWithRing);
 
-      await CommonLeftToolbar(page).erase();
-
-      await getAtomLocator(page, { atomLabel: 'C', atomId: 12 }).click();
+      await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 12 }));
 
       const sizeAfterErase = await page.evaluate(() => {
         return globalThis.window.ketcher.editor.struct().bonds.size;
@@ -349,8 +348,8 @@ test.describe(`Bond tool (copy-paste):`, () => {
           from: 'pageTopLeft',
         });
 
-        await copyToClipboardByKeyboard(page);
-        await pasteFromClipboardByKeyboard(page);
+        await copyFromCanvasToClipboardByKeyboard(page);
+        await pasteFromClipboardToCanvasByKeyboard(page);
 
         await clickOnCanvas(page, point.x + 100, point.y, {
           waitForRenderTimeOut: 100,
@@ -358,15 +357,15 @@ test.describe(`Bond tool (copy-paste):`, () => {
         await CommonTopLeftToolbar(page).undo();
 
         await clickInTheMiddleOfTheCanvas(page);
-        await cutToClipboardByKeyboard(page);
-        await pasteFromClipboardByKeyboard(page);
+        await cutFromCanvasToClipboardByKeyboard(page);
+        await pasteFromClipboardToCanvasByKeyboard(page);
         await clickOnCanvas(page, point.x + 100, point.y, {
           waitForRenderTimeOut: 100,
         });
         await CommonTopLeftToolbar(page).undo();
         await CommonTopLeftToolbar(page).undo();
 
-        await CommonLeftToolbar(page).erase();
+        await CommonLeftToolbar(page).erase({ timeout: 100 });
         await clickInTheMiddleOfTheCanvas(page);
 
         await CommonTopLeftToolbar(page).undo();

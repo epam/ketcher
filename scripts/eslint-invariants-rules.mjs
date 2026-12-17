@@ -271,7 +271,7 @@ const resolvesIntoApplication = (specifier, filepath) => {
   if (!specifier.startsWith('.')) {
     return false;
   }
-  const dir = path.posix.dirname(filepath.replace(/\\/g, '/'));
+  const dir = path.posix.dirname(filepath.replaceAll('\\', '/'));
   const resolved = path.posix.normalize(path.posix.join(dir, specifier));
   return /(^|\/)application(\/|$)/.test(resolved);
 };
@@ -313,7 +313,7 @@ const isTypeOnlyStatement = (node) => {
 const isAllowed = (allow, filename, specifier) =>
   allow.some(
     (entry) =>
-      filename.replace(/\\/g, '/').endsWith(entry.file) &&
+      filename.replaceAll('\\', '/').endsWith(entry.file) &&
       (entry.imports || []).includes(specifier),
   );
 
@@ -516,7 +516,7 @@ export const rules = {
       const allowedForFile = (patternKey) =>
         allowedFiles.some(
           (entry) =>
-            context.filename.replace(/\\/g, '/').endsWith(entry.file) &&
+            context.filename.replaceAll('\\', '/').endsWith(entry.file) &&
             entry.patterns.includes(patternKey),
         );
 
@@ -575,7 +575,7 @@ export const rules = {
     create(context) {
       const allowedFiles =
         context.options?.[0]?.allowedFiles ?? ALLOWED_HTML_SINKS;
-      const filename = context.filename.replace(/\\/g, '/');
+      const filename = context.filename.replaceAll('\\', '/');
       if (allowedFiles.some((file) => filename.endsWith(file))) {
         return {};
       }

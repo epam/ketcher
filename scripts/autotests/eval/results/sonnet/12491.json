@@ -8,9 +8,7 @@
     "costUsd": 0.37736820000000004,
     "durationMs": 76501,
     "turns": 23,
-    "models": [
-      "claude-sonnet-5-5"
-    ],
+    "models": ["claude-sonnet-5-5"],
     "testDataReport": ""
   },
   "files": [
@@ -236,9 +234,7 @@
         "title": "Rotation of monomers in Macromolecules mode > Case 16 - Center of rotation can be moved",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       }
     ],

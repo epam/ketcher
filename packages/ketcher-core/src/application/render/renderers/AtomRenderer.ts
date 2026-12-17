@@ -307,11 +307,11 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   public get labelText() {
-    if (this.atom.properties.atomList) {
-      return this.atom.properties.atomList.label();
-    }
     if (this.atom.properties.alias) {
       return this.atom.properties.alias;
+    }
+    if (this.atom.properties.atomList) {
+      return this.atom.properties.atomList.label();
     }
     if (this.atom.properties.rglabel) {
       return getRGroupAtomLabel(this.atom.properties.rglabel);
@@ -324,6 +324,13 @@ export class AtomRenderer extends BaseRenderer {
   */
   public get isGenericLabel(): boolean {
     return isGenericAtom(this.atom.label);
+  }
+
+  /**
+  True when the label is drawn in italic: every alias, and every generic label.
+  */
+  public get isItalicLabel(): boolean {
+    return Boolean(this.atom.properties.alias) || this.isGenericLabel;
   }
 
   // A bondless D/T isotope still needs its implicit hydrogen suffix (DH, TH); only a
@@ -500,7 +507,7 @@ export class AtomRenderer extends BaseRenderer {
       .attr(
         'style',
         `user-select: none; font-family: Arial; letter-spacing: 1.2px;${
-          this.isGenericLabel ? ' font-style: italic;' : ''
+          this.isItalicLabel ? ' font-style: italic;' : ''
         }`,
       )
       .attr('font-size', '13px')

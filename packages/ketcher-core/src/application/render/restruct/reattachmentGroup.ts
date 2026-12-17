@@ -124,11 +124,8 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
     this.a.recalculatePosition(restruct.molecule.atoms);
 
     const isConnected = isAttachmentGroupWithHapticBond(restruct.molecule, id);
-    const markerState = isConnected
-      ? 'connectedSelected'
-      : this.selected
-        ? 'selected'
-        : 'default';
+    const unconnectedState = this.selected ? 'selected' : 'default';
+    const markerState = isConnected ? 'connectedSelected' : unconnectedState;
     if (!isConnected || this.selected) {
       const markerPosition = Scale.modelToCanvas(
         this.a.pp,

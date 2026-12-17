@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Page, test } from '@fixtures';
 import {
   takeEditorScreenshot,
@@ -9,7 +10,7 @@ import {
   clickOnCanvas,
   zoomInByKeyboard,
   zoomOutByKeyboard,
-  deleteByKeyboard,
+  deleteByKeyboardOnCanvas,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Constants';
@@ -25,10 +26,10 @@ import { getTextLabelLocator } from '@utils/canvas/text/getTextLabelLocator';
 import { BottomToolbar } from '@tests/pages/molecules/BottomToolbar';
 
 async function selectStructureWithSelectionTool(page: Page) {
-  const point = { x: 97, y: 79 };
+  const point = { x: 110, y: 110 };
   const point1 = { x: 943, y: 114 };
   const point2 = { x: 844, y: 579 };
-  const point3 = { x: 66, y: 611 };
+  const point3 = { x: 110, y: 611 };
   await page.mouse.move(point.x, point.y);
   await page.mouse.down();
   await page.mouse.move(point1.x, point1.y);
@@ -70,8 +71,7 @@ test.describe('Text tools test cases', () => {
     await addTextBoxToCanvas(page);
     await TextEditorDialog(page).setText('TEST');
     await TextEditorDialog(page).apply();
-    await CommonLeftToolbar(page).erase();
-    await getTextLabelLocator(page, { text: 'TEST' }).click();
+    await erase(page, getTextLabelLocator(page, { text: 'TEST' }));
     await CommonTopLeftToolbar(page).undo();
     await CommonTopLeftToolbar(page).redo();
     await CommonTopLeftToolbar(page).undo();
@@ -85,7 +85,7 @@ test.describe('Text tools test cases', () => {
     await openFileAndAddToCanvas(page, 'KET/text-object-for-test.ket');
     await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Lasso);
     await getTextLabelLocator(page, { text: 'TEXT' }).click();
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await CommonTopLeftToolbar(page).undo();
     await CommonTopLeftToolbar(page).redo();
     await CommonTopLeftToolbar(page).undo();
@@ -101,7 +101,7 @@ test.describe('Text tools test cases', () => {
     await TextEditorDialog(page).cancel();
     await getTextLabelLocator(page, { text: 'TEST' }).dblclick();
     await TextEditorDialog(page).selectAllText();
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await TextEditorDialog(page).apply();
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
@@ -187,8 +187,7 @@ test.describe('Text tools test cases', () => {
 
   test('Text tool - Delete with Erase tool', async ({ page }) => {
     await openFileAndAddToCanvas(page, 'KET/two-different-text-objects.ket');
-    await CommonLeftToolbar(page).erase();
-    await getTextLabelLocator(page, { text: '&&&' }).dblclick();
+    await erase(page, getTextLabelLocator(page, { text: '&&&' }));
     await CommonTopLeftToolbar(page).undo();
     await CommonTopLeftToolbar(page).redo();
     await CommonTopLeftToolbar(page).undo();
@@ -203,7 +202,7 @@ test.describe('Text tools test cases', () => {
     await getTextLabelLocator(page, {
       text: 'Ketcher is a cool tool',
     }).click();
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await CommonTopLeftToolbar(page).undo();
     await CommonTopLeftToolbar(page).redo();
     await CommonTopLeftToolbar(page).undo();
@@ -223,7 +222,7 @@ test.describe('Text tools test cases', () => {
     await takeEditorScreenshot(page);
     await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Lasso);
     await selectStructureWithSelectionTool(page);
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await CommonTopLeftToolbar(page).undo();
     await CommonTopLeftToolbar(page).redo();
     await CommonTopLeftToolbar(page).undo();

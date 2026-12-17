@@ -52,6 +52,7 @@ import {
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { getMonomerLocator } from '@utils/macromolecules/monomer';
 import { SGroupPropertiesDialog } from '@tests/pages/molecules/canvas/S-GroupPropertiesDialog';
+import { erase } from '@utils/common/canvas/helpers';
 
 const buttonIdToTitle: Record<MicroBondTool, string> = {
   [MicroBondTool.Single]: 'Single Bond (1)',
@@ -134,9 +135,7 @@ test.describe(`Bond tool:`, () => {
 
       expect(countBondsWithRing).toEqual(drawnBondsWithRing);
 
-      await CommonLeftToolbar(page).erase();
-
-      await getAtomLocator(page, { atomLabel: 'C', atomId: 12 }).click();
+      await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 12 }));
 
       const sizeAfterErase = await page.evaluate(() => {
         return globalThis.window.ketcher.editor.struct().bonds.size;

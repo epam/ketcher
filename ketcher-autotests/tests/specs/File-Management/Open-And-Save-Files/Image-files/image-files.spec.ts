@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@fixtures';
+import { erase } from '@utils/common/canvas/helpers';
 import {
   clickInTheMiddleOfTheCanvas,
   clickOnCanvas,
@@ -624,8 +625,7 @@ test.describe('Image files', () => {
     await openImageAndAddToCanvas(page, 'Images/image-svg.svg');
     await openImageAndAddToCanvas(page, 'Images/image-png.png', 200, 200);
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+    await erase(page, { x: 200, y: 200 });
     await clickInTheMiddleOfTheCanvas(page);
     await takeEditorScreenshot(page);
     for (let i = 0; i < 2; i++) {
@@ -1190,8 +1190,7 @@ test.describe('Image files', () => {
     await openImageAndAddToCanvas(page, 'Images/image-svg.svg');
     await openImageAndAddToCanvas(page, 'Images/image-png.png', 200, 200);
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+    await erase(page, { x: 200, y: 200 });
     await takeEditorScreenshot(page);
     await verifyFileExport(
       page,
@@ -1216,8 +1215,7 @@ test.describe('Image files', () => {
     await BottomToolbar(page).clickRing(RingButton.Benzene);
     await clickOnCanvas(page, 200, 500, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+    await erase(page, { x: 200, y: 200 });
     await takeEditorScreenshot(page);
     await verifyFileExport(
       page,
@@ -1242,8 +1240,7 @@ test.describe('Image files', () => {
     await BottomToolbar(page).clickRing(RingButton.Benzene);
     await clickOnCanvas(page, 200, 500, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+    await erase(page, { x: 200, y: 200 });
     await takeEditorScreenshot(page);
     await verifyFileExport(
       page,

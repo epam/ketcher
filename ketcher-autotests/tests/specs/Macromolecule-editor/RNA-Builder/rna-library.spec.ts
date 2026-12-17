@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Page, test, expect } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
@@ -872,8 +873,7 @@ test.describe('RNA Library', () => {
         page,
         'KET/monomers-connected-with-bonds.ket',
       );
-      await CommonLeftToolbar(page).erase({ timeout: 0 });
-      await getMonomerLocator(page, monomer.monomer).click();
+      await erase(page, getMonomerLocator(page, monomer.monomer));
       await takeEditorScreenshot(page);
     });
   }
@@ -887,8 +887,7 @@ test.describe('RNA Library', () => {
   for (const monomer of monomerToDelete) {
     test(`Draw Sugar-Base-Phosphate and Delete ${monomer.monomer.alias} monomer`, async () => {
       await drawThreeMonomersConnectedWithBonds(page);
-      await CommonLeftToolbar(page).erase();
-      await getMonomerLocator(page, monomer.monomer).click();
+      await erase(page, getMonomerLocator(page, monomer.monomer));
       await takeEditorScreenshot(page);
     });
   }
@@ -899,8 +898,7 @@ test.describe('RNA Library', () => {
     Description: Bond deleted.
     */
     await drawThreeMonomersConnectedWithBonds(page);
-    await CommonLeftToolbar(page).erase();
-    await getBondLocator(page, {}).nth(1).click({ force: true });
+    await erase(page, getBondLocator(page, {}).nth(1));
     await takeEditorScreenshot(page, { hideMonomerPreview: true });
   });
 
@@ -1122,8 +1120,7 @@ test.describe('RNA Library', () => {
         hideMonomerPreview: true,
         hideMacromoleculeEditorScrollBars: true,
       });
-      await CommonLeftToolbar(page).erase({ timeout: 0 });
-      await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+      await erase(page, getMonomerLocator(page, monomer));
       await takeEditorScreenshot(page, {
         hideMonomerPreview: true,
         hideMacromoleculeEditorScrollBars: true,
@@ -1180,10 +1177,9 @@ test.describe('RNA Library', () => {
       page,
       'KET/chain-with-unsplit-nucleotides.ket',
     );
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getMonomerLocator(page, Nucleotide.AmMC6T).click();
-    await getMonomerLocator(page, { monomerAlias: 'Super G' }).click();
-    await getMonomerLocator(page, { monomerAlias: '5-Bromo dU' }).click();
+    await erase(page, getMonomerLocator(page, Nucleotide.AmMC6T));
+    await erase(page, getMonomerLocator(page, { monomerAlias: 'Super G' }));
+    await erase(page, getMonomerLocator(page, { monomerAlias: '5-Bromo dU' }));
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
@@ -1251,8 +1247,7 @@ test.describe('RNA Library', () => {
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).redo();
-      await CommonLeftToolbar(page).erase({ timeout: 0 });
-      await clickOnCanvas(page, 200, 200, { from: 'pageTopLeft' });
+      await erase(page, getMonomerLocator(page, monomer));
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);

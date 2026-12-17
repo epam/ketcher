@@ -109,6 +109,13 @@ means check `dist/` by hand after changing it.
   cannot (the macromolecules CSS bundle, and Blob-inlined workers in standalone). Guard: none.
 - **`console.*` and `assert.*` are stripped** from each package's own `src/` in production; third-party
   glue (the Indigo worker) keeps its calls. Guard: none.
+- **Dependencies stay external, except `react-contexify` and `clsx`.** Every library leaves its
+  `dependencies` and `peerDependencies` to the consumer's bundler, deep imports included. react and
+  macromolecules bundle the JavaScript of these two, because clsx 1.x has a `module` field and no
+  `exports`: webpack and rspack hand `require('clsx')` its ES namespace, and the context menu then
+  throws in apps that load the CommonJS builds through `require()`. `react-contexify` stays in
+  `dependencies`, and `react-contexify/ReactContexify.css` stays an external import. The list is
+  `BUNDLED_DEPENDENCIES` in `build-config/external-predicate.mjs`. Guard: `test:build-config`.
 - **CJS output carries `__esModule`** (`esModule: true`); without it TypeScript and Babel interop
   build namespaces of non-configurable getters. Guard: none.
 - **`example` does not apply CSS in `dist/index.css` order.** It bundles the packages' styles from
@@ -142,4 +149,5 @@ script.
   consumers live outside the repo so Node and npm cannot fall back to workspace links and hide
   undeclared dependencies.
 - The `example-ssr` build proves the entry points load through `exports` and are SSR-safe.
-- `npm run test:build-config` runs `node --test` suites for the `example` and `demo` Vite configs.
+- `npm run test:build-config` runs `node --test` suites for the `example` and `demo` Vite configs,
+  and checks which dependencies the react and macromolecules configs bundle.

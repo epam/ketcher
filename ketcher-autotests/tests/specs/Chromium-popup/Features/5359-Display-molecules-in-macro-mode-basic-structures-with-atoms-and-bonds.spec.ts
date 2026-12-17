@@ -3,9 +3,9 @@ import {
   openFileAndAddToCanvasAsNewProject,
   takeEditorScreenshot,
   moveMouseAway,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
-  cutToClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
+  cutFromCanvasToClipboardByKeyboard,
   pasteFromClipboardAndAddToCanvas,
   MolFileFormat,
 } from '@utils';
@@ -264,7 +264,7 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
     });
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getAtomLocator(page, {}).first().click({ force: true });
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -291,7 +291,7 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
     });
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getBondLocator(page, {
       bondType: BondType.Single,
       bondStereo: BondStereo.None,
@@ -321,7 +321,7 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       page,
       'KET/Micro-Macro-Switcher/Deleting a bonds in macromolecules mode test.ket',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getAtomLocator(page, {}).first().click({ force: true });
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -349,7 +349,7 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       page,
       'KET/Micro-Macro-Switcher/All Bonds on Macro.ket',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getBondLocator(page, {
       bondType: BondType.Double,
       bondStereo: BondStereo.None,
@@ -591,9 +591,9 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       'KET/Micro-Macro-Switcher/All Bonds on Macro.ket',
     );
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     await page.mouse.move(700, 400);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -618,14 +618,14 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       'KET/Micro-Macro-Switcher/All Bonds on Macro.ket',
     );
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
 
     await page.mouse.move(600, 300);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await page.mouse.move(700, 400);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await page.mouse.move(500, 500);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
 
     await moveMouseAway(page);
     await takeEditorScreenshot(page, {
@@ -652,12 +652,12 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       'KET/Micro-Macro-Switcher/All Bonds on Macro.ket',
     );
     await selectAllStructuresOnCanvas(page);
-    await cutToClipboardByKeyboard(page);
+    await cutFromCanvasToClipboardByKeyboard(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
     });
     await page.mouse.move(640, 360);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -682,7 +682,7 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       'KET/Micro-Macro-Switcher/All Bonds on Macro.ket',
     );
     await selectAllStructuresOnCanvas(page);
-    await cutToClipboardByKeyboard(page);
+    await cutFromCanvasToClipboardByKeyboard(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -708,9 +708,9 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       'KET/Micro-Macro-Switcher/All Bonds on Macro.ket',
     );
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     await page.mouse.move(700, 400);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page, {
@@ -738,16 +738,16 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       'KET/Micro-Macro-Switcher/All Bonds on Macro.ket',
     );
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     await page.mouse.move(700, 300);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
 
     // Re-select all (original + pasted) and copy again
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     await page.mouse.move(640, 500);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -775,9 +775,9 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
     );
     // Ctrl+C (copy) — original stays
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     await page.mouse.move(700, 400);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -785,14 +785,14 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
 
     // Ctrl+X (cut) — originals removed, clipboard updated
     await selectAllStructuresOnCanvas(page);
-    await cutToClipboardByKeyboard(page);
+    await cutFromCanvasToClipboardByKeyboard(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
     });
 
     // Ctrl+V (paste) — restored from clipboard
     await page.mouse.move(640, 360);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -818,9 +818,9 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       'KET/Micro-Macro-Switcher/All type of monomers connected to micro.ket',
     );
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     await page.mouse.move(700, 400);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -851,9 +851,9 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
       hideMonomerPreview: true,
     });
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     await page.mouse.move(700, 500);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,

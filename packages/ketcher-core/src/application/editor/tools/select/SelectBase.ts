@@ -305,13 +305,7 @@ abstract class SelectBase implements BaseTool {
     const modelChanges = new Command();
     const drawingEntitiesToSelect: DrawingEntity[] = [];
     if (renderer instanceof BaseSequenceItemRenderer) {
-      const twoStrandedNode = renderer.twoStrandedNode;
-      if (twoStrandedNode.senseNode) {
-        drawingEntitiesToSelect.push(twoStrandedNode.senseNode.monomer);
-      }
-      if (twoStrandedNode.antisenseNode) {
-        drawingEntitiesToSelect.push(twoStrandedNode.antisenseNode.monomer);
-      }
+      drawingEntitiesToSelect.push(...renderer.twoStrandedMonomers);
     } else {
       drawingEntitiesToSelect.push(renderer.drawingEntity);
     }

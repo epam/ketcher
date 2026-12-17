@@ -301,7 +301,8 @@ test.describe('Erase Tool', () => {
       page,
       `KET/peptides-flex-chain.ket`,
     );
-    await erase(page, { x: 100, y: 100 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
+    await clickOnCanvas(page, 110, 110, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
   });
 

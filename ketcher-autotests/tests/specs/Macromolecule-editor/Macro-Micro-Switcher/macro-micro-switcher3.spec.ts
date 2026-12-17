@@ -35,6 +35,7 @@ import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocato
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
 import { erase } from '@utils/common/canvas/helpers';
+import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 
 let page: Page;
 
@@ -967,7 +968,6 @@ test(
      *           3.7 Press Undo button
      *           3.8 Take screenshot to witness monomer got collapsed
      */
-    test.slow();
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
 
     await openFileAndAddToCanvasAsNewProject(
@@ -984,7 +984,10 @@ test(
         page,
         getAbbreviationLocator(page, { name: monomer.name }),
       ).click(MonomerOnMicroOption.ExpandMonomer);
-      await erase(page, getAtomLocator(page, { atomId: monomer.AtomId }));
+      await getAtomLocator(page, { atomId: monomer.AtomId }).click({
+        force: true,
+      });
+      await CommonLeftToolbar(page).erase();
       // Pic 2, 5, 8, 11, 14, 17
       await takeEditorScreenshot(page, {
         hideMacromoleculeEditorScrollBars: true,

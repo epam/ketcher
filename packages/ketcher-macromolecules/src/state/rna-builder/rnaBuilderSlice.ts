@@ -36,7 +36,10 @@ import {
   setCachedCustomRnaPreset,
   toggleCachedCustomRnaPresetFavorites,
 } from 'helpers/manipulateCachedRnaPresets';
-import { transformRnaPresetToRnaLabeledPreset } from './rnaBuilderSlice.helper';
+import {
+  deriveIdtAliasFromDefaults,
+  transformRnaPresetToRnaLabeledPreset,
+} from './rnaBuilderSlice.helper';
 import { getValidations } from 'helpers/rnaValidations';
 import {
   isShortNameOnlySearch,
@@ -248,7 +251,17 @@ export const rnaBuilderSlice = createSlice({
     },
     savePreset: (state, action: PayloadAction<IRnaPreset>) => {
       const preset = action.payload;
-      const newPreset = { ...preset };
+      // state.presetsDefault is an IRnaPreset[], but Immer's draft type nests
+      // Draft<Struct> on each monomer's struct, which isn't assignable back
+      // to Struct. The cast is read-only: the helper never mutates it.
+      const idtAliases = deriveIdtAliasFromDefaults(
+        preset,
+        state.presetsDefault as IRnaPreset[],
+      );
+      const newPreset = {
+        ...preset,
+        ...(idtAliases && { idtAliases }),
+      };
 
       setCachedCustomRnaPreset(transformRnaPresetToRnaLabeledPreset(newPreset));
 

@@ -339,8 +339,8 @@ All fields from description of "atom" type except label.
 | • display | no | boolean | | display units |
 | • placement | no | boolean | | |
 | • bonds | no | array of integers | integer >= 0 | |
-| • x | no | float | | data label position x coord |
-| • y | no | float | | data label position y coord |
+| • x | no | float | | data label position x coord. With `placement: false` it is an offset from the centre of the group's atoms. `x: 0, y: 0` means no position |
+| • y | no | float | | data label position y coord, y axis up |
 
 ## R-Group Object Properties
 

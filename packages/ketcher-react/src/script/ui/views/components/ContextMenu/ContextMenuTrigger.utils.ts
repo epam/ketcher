@@ -331,14 +331,17 @@ export function getMenuPropsForSelection(
         functionalGroups,
         primaryMonomerFG,
       );
+      let totalMonomerCount: number | undefined;
+      if (editor) {
+        totalMonomerCount =
+          selectedMatchingCount > 1
+            ? selectedMatchingCount
+            : computeTotalMonomerCount(editor, primaryMonomerFG);
+      }
       return {
         id: CONTEXT_MENU_ID.FOR_MACROMOLECULE + ketcherId,
         functionalGroups,
-        totalMonomerCount: editor
-          ? selectedMatchingCount > 1
-            ? selectedMatchingCount
-            : computeTotalMonomerCount(editor, primaryMonomerFG)
-          : undefined,
+        totalMonomerCount,
         hasNonMonomerStructure: editor
           ? hasSelectedNonMonomerStructure(editor, selectedFunctionalGroups)
           : undefined,

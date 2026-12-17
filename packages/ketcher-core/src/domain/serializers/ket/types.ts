@@ -97,6 +97,9 @@ export interface KetSGroupNode {
   context?: string;
   fieldName?: string;
   fieldData?: string;
+  // Label position of a data S-group, with the y axis up.
+  x?: number;
+  y?: number;
   bonds?: number[];
 }
 
@@ -186,7 +189,7 @@ export interface KetLegacyTextNode {
 export type KetTextNode = KetTextV2Node | KetLegacyTextNode;
 
 export interface KetFragment {
-  atoms?: KetAtomNode[];
+  atoms?: (KetAtomNode | KetRgLabelNode)[];
   bonds?: KetBondNode[];
 }
 

@@ -4,7 +4,6 @@ import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import {
   clickInTheMiddleOfTheCanvas,
-  clickOnCanvas,
   dragMouseTo,
   MacroFileType,
   shiftCanvas,
@@ -184,9 +183,9 @@ test.describe('Bugs: ketcher-3.13.0 — Small molecules positioning rule', () =>
     await dialog.selectType(MonomerType.NucleotidePreset);
     await presetSection.setName('sss');
 
-    await presetSection.setupBase({
-      atomIds: [7, 8, 9, 10],
-      bondIds: [7, 8, 9],
+    await presetSection.setupPhosphate({
+      atomIds: [0, 1, 11, 12],
+      bondIds: [0, 10, 11],
     });
 
     await presetSection.setupSugar({
@@ -194,25 +193,23 @@ test.describe('Bugs: ketcher-3.13.0 — Small molecules positioning rule', () =>
       bondIds: [2, 3, 4, 5],
     });
 
-    await presetSection.setupPhosphate({
-      atomIds: [0, 1, 11, 12],
-      bondIds: [0, 10, 11],
+    await presetSection.setupBase({
+      atomIds: [7, 8, 9, 10],
+      bondIds: [7, 8, 9],
     });
 
     // Step 5: Submit monomer creation
     await dialog.submit();
 
-    await clickOnCanvas(page, 0, 0);
-
     // Step 6: Collapse new monomer via context menu
     const sugarAtom = getAtomLocator(page, { atomId: 4 });
     await ContextMenu(page, sugarAtom).click(
-      MonomerOnMicroOption.CollapseMonomer,
+      MonomerOnMicroOption.CollapseMonomers,
     );
 
     // Step 7: Screenshot stereogenic center to verify stereo bonds persist
     const collapsedLabel = getAbbreviationLocator(page, { name: 'sssS' });
-    await shiftCanvas(page, 150, 0);
+
     await takeElementScreenshot(page, collapsedLabel, { padding: 180 });
   });
 
@@ -464,8 +461,6 @@ test.describe('Bugs: ketcher-3.13.0 — Small molecules positioning rule', () =>
 
     // Step 5: Submit wizard
     await dialog.submit();
-
-    await clickOnCanvas(page, 0, 0);
 
     // Visual verification: take a screenshot where bad valence (if present) is visible.
     await shiftCanvas(page, 150, 0);

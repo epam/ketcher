@@ -112,8 +112,11 @@ export class StereoLabelMoveTool {
   }
 
   private setHovered(target: StereoLabelTarget | null): boolean {
+    // An atom can show both labels, so the kind tells them apart.
     const isSame =
-      target?.owner === this.hovered?.owner && target?.id === this.hovered?.id;
+      target?.owner === this.hovered?.owner &&
+      target?.id === this.hovered?.id &&
+      target?.kind === this.hovered?.kind;
     if (!isSame) {
       this.unhighlight();
       this.hovered = target;
@@ -161,10 +164,11 @@ export class StereoLabelMoveTool {
   private getRectangle(target: StereoLabelTarget | null): Element | undefined {
     if (!target) return undefined;
     const { ctab } = this.editor.render;
-    const item =
-      target.owner === 'atoms'
-        ? ctab.atoms.get(target.id)
-        : ctab.bonds.get(target.id);
-    return item?.cip?.rectangle;
+    if (target.owner === 'bonds') {
+      return ctab.bonds.get(target.id)?.cip?.rectangle;
+    }
+    const reAtom = ctab.atoms.get(target.id);
+    const label = target.kind === 'enhanced' ? reAtom?.stereo : reAtom?.cip;
+    return label?.rectangle;
   }
 }

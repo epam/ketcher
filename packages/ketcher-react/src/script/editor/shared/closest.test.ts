@@ -138,12 +138,13 @@ describe('closest.item', () => {
 });
 
 function setLabelBox(
-  item: { cip?: unknown } | undefined,
+  item: { cip?: unknown; stereo?: unknown } | undefined,
   x0: number,
   y0: number,
+  kind: 'cip' | 'stereo' = 'cip',
 ) {
   if (!item) throw new Error('Expected a render item');
-  item.cip = { box: new Box2Abs(x0, y0, x0 + 0.5, y0 + 0.3) };
+  item[kind] = { box: new Box2Abs(x0, y0, x0 + 0.5, y0 + 0.3) };
 }
 
 // CIP labels come from KET, as they do after Calculate CIP.
@@ -165,6 +166,10 @@ function buildWithLabels() {
   const struct = new KetSerializer().deserialize(KET_WITH_CIP_LABELS);
   const [a1, a2] = [...struct.atoms.keys()];
   const [bid] = [...struct.bonds.keys()];
+  // Reading KET recomputes enhanced labels from wedge bonds, which this
+  // fixture lacks, so the label is set after reading.
+  const atom = struct.atoms.get(a1);
+  if (atom) atom.stereoLabel = 'or1';
   const restruct = new ReStruct(
     struct,
     new Render(document as unknown as HTMLElement, {
@@ -174,6 +179,7 @@ function buildWithLabels() {
     }),
   );
   setLabelBox(restruct.atoms.get(a1), 0.2, 0.2);
+  setLabelBox(restruct.atoms.get(a1), 0.2, -0.8, 'stereo');
   setLabelBox(restruct.bonds.get(bid), 1, -0.5);
   return { restruct, a1, a2, bid };
 }
@@ -197,6 +203,24 @@ describe('closest.stereoLabel', () => {
       id: bid,
       kind: 'cip',
     });
+  });
+
+  it('finds an atom enhanced-stereo label under the pointer', () => {
+    const { restruct, a1 } = buildWithLabels();
+
+    expect(closest.stereoLabel(restruct, new Vec2(0.3, -0.7))).toEqual({
+      owner: 'atoms',
+      id: a1,
+      kind: 'enhanced',
+    });
+  });
+
+  it('skips an enhanced-stereo box left over after the label was removed', () => {
+    const { restruct, a1 } = buildWithLabels();
+    const atom = restruct.molecule.atoms.get(a1);
+    if (atom) atom.stereoLabel = null;
+
+    expect(closest.stereoLabel(restruct, new Vec2(0.3, -0.7))).toBeNull();
   });
 
   it('finds nothing outside the label boxes, even on the atom', () => {

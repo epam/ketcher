@@ -44,12 +44,17 @@ describe('stereo label offsets on Atom and Bond', () => {
     const atom = new Atom({ label: 'C' });
     const bond = new Bond({ type: 1, begin: 0, end: 1 });
     expect(atom.cipLabelOffset).toBeUndefined();
+    expect(atom.stereoLabelOffset).toBeUndefined();
     expect(bond.cipLabelOffset).toBeUndefined();
   });
 
   it('are copied by the constructor and clone(), as new vectors', () => {
     const offset = new Vec2(1, 2);
-    const atom = new Atom({ label: 'C', cipLabelOffset: offset });
+    const atom = new Atom({
+      label: 'C',
+      cipLabelOffset: offset,
+      stereoLabelOffset: new Vec2(3, 4),
+    });
     const bond = new Bond({
       type: 1,
       begin: 0,
@@ -64,6 +69,7 @@ describe('stereo label offsets on Atom and Bond', () => {
     expect(atom.cipLabelOffset).not.toBe(offset);
     expect(atomClone.cipLabelOffset).toEqual(new Vec2(1, 2));
     expect(atomClone.cipLabelOffset).not.toBe(atom.cipLabelOffset);
+    expect(atomClone.stereoLabelOffset).toEqual(new Vec2(3, 4));
     expect(bondClone.cipLabelOffset).toEqual(new Vec2(5, 6));
   });
 
@@ -77,6 +83,7 @@ describe('stereo label offsets on Atom and Bond', () => {
     const bond = struct.bonds.get(bid);
     if (!atom || !bond) throw new Error('fixture missing');
     atom.cipLabelOffset = new Vec2(1, 1);
+    atom.stereoLabelOffset = new Vec2(2, 2);
     bond.cipLabelOffset = new Vec2(3, 3);
 
     expect(new KetSerializer().serialize(struct)).toBe(before);
@@ -92,12 +99,25 @@ describe('StereoLabelMove', () => {
       new StereoLabelMove('atoms', a1, 'cip', new Vec2(1, 2)),
     );
     expect(struct.atoms.get(a1)?.cipLabelOffset).toEqual(new Vec2(1, 2));
+    expect(struct.atoms.get(a1)?.stereoLabelOffset).toBeUndefined();
 
     const redo = undo.perform(restruct);
     expect(struct.atoms.get(a1)?.cipLabelOffset).toBeUndefined();
 
     redo.perform(restruct);
     expect(struct.atoms.get(a1)?.cipLabelOffset).toEqual(new Vec2(1, 2));
+  });
+
+  it('moves the enhanced-stereo label of an atom on its own field', () => {
+    const { restruct, struct, a1 } = createRestruct();
+
+    move(
+      restruct,
+      new StereoLabelMove('atoms', a1, 'enhanced', new Vec2(1, 0)),
+    );
+
+    expect(struct.atoms.get(a1)?.stereoLabelOffset).toEqual(new Vec2(1, 0));
+    expect(struct.atoms.get(a1)?.cipLabelOffset).toBeUndefined();
   });
 
   it('adds up successive moves of the same label', () => {
@@ -119,6 +139,17 @@ describe('StereoLabelMove', () => {
     expect(struct.bonds.get(bid)?.cipLabelOffset).toEqual(new Vec2(-1, 1));
 
     undo.perform(restruct);
+    expect(struct.bonds.get(bid)?.cipLabelOffset).toBeUndefined();
+  });
+
+  it('ignores an enhanced label on a bond, which has none', () => {
+    const { restruct, struct, bid } = createRestruct();
+
+    move(
+      restruct,
+      new StereoLabelMove('bonds', bid, 'enhanced', new Vec2(1, 1)),
+    );
+
     expect(struct.bonds.get(bid)?.cipLabelOffset).toBeUndefined();
   });
 
@@ -164,11 +195,17 @@ describe('moved stereo label survives delete and undo', () => {
       restruct,
       new StereoLabelMove('atoms', a1, 'cip', new Vec2(1, 2)),
     );
+    move(
+      restruct,
+      new StereoLabelMove('atoms', a1, 'enhanced', new Vec2(3, 0)),
+    );
+
     const undoDelete = fromFragmentDeletion(restruct, { atoms: [a1] });
     expect(struct.atoms.has(a1)).toBe(false);
 
     undoDelete.perform(restruct);
     expect(struct.atoms.get(a1)?.cipLabelOffset).toEqual(new Vec2(1, 2));
+    expect(struct.atoms.get(a1)?.stereoLabelOffset).toEqual(new Vec2(3, 0));
 
     undoMove.perform(restruct);
     expect(struct.atoms.get(a1)?.cipLabelOffset).toBeUndefined();

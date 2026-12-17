@@ -21,8 +21,8 @@ import { OperationType } from './OperationType';
 import type { ReStruct } from '../../render';
 
 export type StereoLabelOwner = 'atoms' | 'bonds';
-/** `cip`: (R)/(S)/(E)/(Z) label. */
-export type StereoLabelKind = 'cip';
+/** `cip`: (R)/(S)/(E)/(Z) label; `enhanced`: &n/orn/abs label (atoms only). */
+export type StereoLabelKind = 'cip' | 'enhanced';
 
 type StereoLabelMoveData = {
   owner: StereoLabelOwner;
@@ -47,15 +47,20 @@ export class StereoLabelMove extends BaseOperation<StereoLabelMoveData> {
   }
 
   execute(restruct: ReStruct) {
-    const { owner, id, delta } = this.data;
+    const { owner, id, kind, delta } = this.data;
 
     if (owner === 'atoms') {
       const atom = restruct.molecule.atoms.get(id);
       if (!atom) return;
-      atom.cipLabelOffset = sumOffset(atom.cipLabelOffset, delta);
+      if (kind === 'enhanced') {
+        atom.stereoLabelOffset = sumOffset(atom.stereoLabelOffset, delta);
+      } else {
+        atom.cipLabelOffset = sumOffset(atom.cipLabelOffset, delta);
+      }
     } else {
+      // Bonds carry only a CIP label: (E)/(Z).
       const bond = restruct.molecule.bonds.get(id);
-      if (!bond) return;
+      if (!bond || kind !== 'cip') return;
       bond.cipLabelOffset = sumOffset(bond.cipLabelOffset, delta);
     }
 

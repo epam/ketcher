@@ -11,6 +11,7 @@ import {
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import {
+  bondMonomerPointToMoleculeAtom,
   BondType,
   BondStereo,
   getBondLocator,
@@ -26,11 +27,13 @@ import { MacromoleculesFileFormatType } from '@tests/pages/constants/fileFormats
 import { SaveStructureDialog } from '@tests/pages/common/SaveStructureDialog';
 import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
-import { MacroBondTool } from '@tests/pages/constants/bondSelectionTool/Constants';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
-import { getMonomerLocator } from '@utils/macromolecules/monomer';
+import {
+  AttachmentPoint,
+  getMonomerLocator,
+} from '@utils/macromolecules/monomer';
 import { drawBenzeneRing } from '@tests/pages/molecules/BottomToolbar';
 
 let page: Page;
@@ -123,8 +126,8 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
      * 2. Switch to Macromolecules mode
      * 3. Add a peptide monomer from the library
      * 4. Select the MacroBond tool (single bond)
-     * 5. Draw a bond from an atom of the benzene molecule to the peptide monomer
-     * 6. Take a screenshot to verify the connection was created
+     * 5. Draw a bond from R2 of the peptide to a benzene atom
+     * 6. Verify the connection and capture the result
      *
      * Version 2.26.0
      */
@@ -132,15 +135,14 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
     );
-    await Library(page).dragMonomerOnCanvas(Peptide.Tza, { x: 500, y: 300 });
-    await CommonLeftToolbar(page).bondTool(MacroBondTool.Single);
-    const benzeneAtom = getAtomLocator(page, {}).first();
-    const peptideMonomer = getMonomerLocator(page, Peptide.Tza);
-    await benzeneAtom.hover({ force: true });
-    await page.mouse.down();
-    await peptideMonomer.hover({ force: true });
-    await page.mouse.up();
-    await moveMouseAway(page);
+    await Library(page).dragMonomerOnCanvas(Peptide.Tza, { x: 150, y: 300 });
+    await bondMonomerPointToMoleculeAtom(
+      page,
+      getMonomerLocator(page, Peptide.Tza),
+      getAtomLocator(page, {}).first(),
+      AttachmentPoint.R2,
+    );
+    await expect(getBondLocator(page, {})).toHaveCount(7);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
       hideMonomerPreview: true,
@@ -553,8 +555,9 @@ test.describe('5359 - Display molecules in macro mode: basic structures with ato
     await SaveStructureDialog(page).chooseFileFormat(
       MacromoleculesFileFormatType.SVGDocument,
     );
-    const svgContent = await SaveStructureDialog(page).getTextAreaValue();
-    expect(svgContent.length).toBeGreaterThan(0);
+    await expect(
+      SaveStructureDialog(page).saveStructureTextarea.locator(':scope > svg'),
+    ).toBeVisible();
     await SaveStructureDialog(page).cancel();
 
     // HELM - expect error for micro-molecules

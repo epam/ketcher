@@ -41,7 +41,6 @@ const mapDispatchToProps = (dispatch): DispatchProps => ({
     if (result.fragment) canExecuteClipboardCommand('copy');
     dispatch(
       load(result.structStr, {
-        badHeaderRecover: true,
         fragment: result.fragment,
         'input-format': result['input-format'],
       }),

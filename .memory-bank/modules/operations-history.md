@@ -4,13 +4,13 @@
 
 Cross-cutting deep-dive. Every mutation of model in Ketcher is an operation; the editor never mutates the model in place. There are **two parallel systems** that share the same operations folder but use different abstractions — one for micromolecules, one for macromolecules.
 
-| Aspect  | Micro (small molecules)                | Macro (monomers/polymers)             |
-| ------- | -------------------------------------- | ------------------------------------- |
-| Unit    | Base operation (class, self-inverting) | Operation (interface)                 |
-| Group   | Action                                 | Command                               |
-| History | shared stack held by the micro editor  | EditorHistory adapter to that stack   |
-| Size    | 32 steps total, including mode switches | same shared limit                    |
-| Render  | re-render via the ReStruct pipeline    | re-render via the renderers container |
+| Aspect  | Micro (small molecules)                 | Macro (monomers/polymers)             |
+| ------- | --------------------------------------- | ------------------------------------- |
+| Unit    | Base operation (class, self-inverting)  | Operation (interface)                 |
+| Group   | Action                                  | Command                               |
+| History | shared stack held by the micro editor   | EditorHistory adapter to that stack   |
+| Size    | 32 steps total, including mode switches | same shared limit                     |
+| Render  | re-render via the ReStruct pipeline     | re-render via the renderers container |
 
 ## Micromolecules: Action + Base operation
 
@@ -60,6 +60,7 @@ Action factory functions (the `fromXxx(...)` helpers, organized by concern such 
 - Sequence edits append a reversible `SequenceIdsResetOperation` to the same Command. It clears imported sequence IDs on the affected covalently connected monomers, while newly imported independent sequences and non-sequence changes retain their IDs.
 - **undo** — decrements the pointer, inverts the Command, unselects all entities, and re-renders. **The same Command object is re-invoked** — unlike micro, which swaps in the inverse Action.
 - **redo** — the mirror, re-executing the Command.
+- **subscribe / getSnapshot** — expose a cached, immutable history pointer and stack length to external-store consumers. Subscribers are notified by model changes and the associated Ketcher change event; unsubscribe removes both event handlers.
 
 **Mode transitions**:
 

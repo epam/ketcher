@@ -6,18 +6,13 @@ import {
 } from '@utils/files/readFile';
 import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
 import {
-  pasteFromClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   selectAllStructuresOnCanvas,
   takeEditorScreenshot,
   takeElementScreenshot,
   takeTopToolbarScreenshot,
 } from '@utils/canvas';
-import {
-  clickOnCanvas,
-  clickInTheMiddleOfTheCanvas,
-  dragMouseTo,
-} from '@utils/index';
-import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
+import { clickOnCanvas, clickInTheMiddleOfTheCanvas } from '@utils/index';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { ContextMenu } from '@tests/pages/common/ContextMenu';
 import { ConnectionPointOption } from '@tests/pages/constants/contextMenu/Constants';
@@ -67,14 +62,8 @@ test(`1. Verify that right clicking on a potential LGA on canvas, shows an optio
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'C' }).first();
 
@@ -84,7 +73,6 @@ test(`1. Verify that right clicking on a potential LGA on canvas, shows an optio
     ),
   ).toBeTruthy();
 
-  await clickOnCanvas(page, 0, 0);
   await CreateMonomerDialog(page).discard();
 });
 
@@ -108,14 +96,8 @@ test(`2. Check that potential LGA is every atom that has one and only one simple
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CBr(C)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtoms = getAtomLocator(page, { atomLabel: 'C' });
   for (const targetAtom of await targetAtoms.all()) {
@@ -153,14 +135,8 @@ test(`3. Check that non potential LGA is every atom that has any another kind of
     page,
     'VmpDRDAxMDAEAwIBAAAAAAAAAAAAAAAAAAAAAAUIBAAAAB4AGggCAAMAGwgCAAQAAAEkAAAAAgACAOn9BQBBcmlhbAMA6f0PAFRpbWVzIE5ldyBSb21hbgADMgAIAP///////wAAAAAAAP//AAAAAP////8AAAAA//8AAAAA/////wAAAAD/////AAD//wGAAAAAABAIAgABAA8IAgABAAQCEAACgBsBhiKsAP5/0AB4XewBA4AEAAAABIAFAAAAAAIIAAMAPAAAAAAAAAAEgAYAAAAAAggAAgAtAOL6GQAAAASABwAAAAACCAABAB4AxfUzAAAABIAIAAAAAAIIAAIALQCn8E0AAAAEgAkAAAAAAggAAQAeAIvrZwAAAASACgAAAAACCAACAC0AbeaBAAAABIALAAAAAAIIAAEAHgBQ4ZsAAAAEgAwAAAAAAggAAgAtAMDetQAAAASADQAAAAACCAABAB4ApNnPAAAABIAOAAAAAAIIAAIALQCH1OkAAAAEgA8AAAAAAggAAAAAAMX1MwAAAASAEAAAAAACCAAEAEsAp/BNAAAABIARAAAAAAIIAAAAAACL62cAAAAEgBIAAAAAAggABABLAG3mgQAAAASAEwAAAAACCAAAAAAAUOGbAAAABIAUAAAAAAIIAAQASwDA3rUAAAAEgBUAAAAAAggAAAAAAKTZzwAAAASAFgAAAAACCAAEAEsAh9TpAAAABIAXAAAAAAIIAAEAHgAuRQwBMAQBAAcxBBAAGAAAABkAAAAOAAAABQAAAEYEAQACAAAEgBgAAAAAAggAAAAAAC5FDAEAAASAGQAAAAACCAACAC0AEEAmATAEAQAHMQQQABcAAAAaAAAAGwAAAAUAAABGBAEAAgAABIAaAAAAAAIIAAQASwAQQCYBAAAEgBsAAAAABAIABwAzBAMAAABBAAIIAAEAHgDwOkABBoAAAAAAAAIIAAEAHgDwOkABIwgBAAAABw4AAQAAAAMAYADIAAAAUjEAAAAABYAcAAAABAYEAAUAAAAFBgQABgAAAAAGAgAEAAAABYAdAAAABAYEAAYAAAAFBgQABwAAAAAABYAeAAAABAYEAAcAAAAFBgQACAAAAAAABYAfAAAABAYEAAgAAAAFBgQACQAAAAAABYAgAAAABAYEAAkAAAAFBgQACgAAAAAABYAhAAAABAYEAAoAAAAFBgQACwAAAAAABYAiAAAABAYEAAsAAAAFBgQADAAAAAAABYAjAAAABAYEAAwAAAAFBgQADQAAAAAABYAkAAAABAYEAA0AAAAFBgQADgAAAAAABYAlAAAABAYEAAcAAAAFBgQADwAAAAAGAgACAAAABYAmAAAABAYEAAgAAAAFBgQAEAAAAAAGAgD//wAABYAnAAAABAYEAAkAAAAFBgQAEQAAAAAGAgCAAAEGAgABAAIGAgABAAAABYAoAAAABAYEAAoAAAAFBgQAEgAAAAAGAgADAAAABYApAAAABAYEAAsAAAAFBgQAEwAAAAAGAgCBAAAABYAqAAAABAYEAAwAAAAFBgQAFAAAAAAGAgCCAAAABYArAAAABAYEAA0AAAAFBgQAFQAAAAAGAgAAEAAABYAsAAAABAYEAA4AAAAFBgQAFgAAAAAGAgAAQAAABYAtAAAABAYEABcAAAAFBgQAGAAAAAEGAgAIAAAABYAuAAAABAYEABcAAAAFBgQAGQAAAAAABYAvAAAABAYEABkAAAAFBgQAGgAAAAAGAgACAAEGAgAIAAAABYAwAAAABAYEABkAAAAFBgQAGwAAAAAABYAxAAAABAYEAA4AAAAFBgQAFwAAAAAAB4AAAAAABAIQAAAAAADwOkABAAAAAPA6QAEACgIABwAHCgIACwA9CgIAAAAGgAAAAAAAAggAAAAAAPA6QAEBBwEAAQgHAQAAAAcSAAEAAAADAGAAyAAAAENoaXJhbAAAAAAAAAAAAAAAAA==',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 600, 260);
 
   const targetAtoms = getAtomLocator(page, { atomLabel: 'C' });
   for (const targetAtom of await targetAtoms.all()) {
@@ -196,14 +172,8 @@ test(`4. Verify that both potential AAs and potential LGAs are marked on hover o
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'NP(C)=S');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 600, 320);
 
   const atoms = ['N', 'P', 'C', 'S'];
   for (const atom of atoms) {
@@ -238,14 +208,8 @@ test(`5. Check that after the option "Mark as leaving group" is clicked`, async 
     page,
     'C%91%92%93C.[*:2]%91.[*:1]%92.[*:3]%93 |$;;_R2;_R1;_R3$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 260);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'C', atomId: 1 });
   await ContextMenu(page, targetAtom).click(
@@ -274,14 +238,8 @@ test(`6. Check that right clicking on a potential AA on canvas, shows an option 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCNCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'N' }).first();
 
@@ -311,14 +269,8 @@ test(`7. Check that right clicking on a non potential AA on canvas, not shows an
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCBrCC');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 500, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
 
@@ -351,7 +303,6 @@ test(`8. Check that potential AA is every atom that is connected to a potential 
     page,
     'N(CC)([H])CN(C)CN(N)CN(O)CN(F)CN(CC)Cl',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -388,14 +339,8 @@ test(`9. Check that after the option "Mark as connection point" is clicked, an a
     page,
     'N(CC)([H])CN(C)CN(Br)CN(O)CN(F)CN(CC)Cl',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 550, 350);
 
   const targetAtoms = getAtomLocator(page, { atomLabel: 'N' });
   for (const targetAtom of await targetAtoms.all()) {
@@ -434,14 +379,8 @@ test(`10. Check that after the option ""Mark as connection point"" is clicked, a
     page,
     'N(CN(CC%91CN(CC%92CN(Cl)CC)O)C)([H])CC.[*:3]%91.[*:5]%92 |$;;;;;;;;;;;;;;;;;;;_R3;_R5$|',
   );
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 550, 350);
 
   const targetAtoms = getAtomLocator(page, { atomLabel: 'N' });
   await ContextMenu(page, targetAtoms.nth(0)).click(
@@ -493,14 +432,8 @@ test(`11. Check that if the potential AA is not attached to any potential LGAs, 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'C(NCC)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 550, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'N' }).first();
   await ContextMenu(page, targetAtom).click(
@@ -530,14 +463,8 @@ test(`12. Check that right-clicking on that label, gives a menu with two options
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'C(NCC)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 550, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'N' }).first();
   await ContextMenu(page, targetAtom).click(
@@ -582,14 +509,8 @@ test(`13. Check that clicking on "Remove assignment", deleted that AP - the LGA 
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'C(NCC)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 550, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'N' }).first();
   await ContextMenu(page, targetAtom).click(
@@ -629,14 +550,8 @@ test(`14. Check that clicking on "Edit attachment point" gives the user the opti
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'C(NCC)C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 550, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'N' }).first();
   await ContextMenu(page, targetAtom).click(
@@ -678,14 +593,8 @@ test(`15. Check that when editing the LGA, the user should see all possible LGAs
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'P' }).first();
   await ContextMenu(page, targetAtom).click(
@@ -727,14 +636,8 @@ test(`16. Check that hovering over any element of the AP (AA, LGA, Rn) highlight
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'P' }).first();
   await ContextMenu(page, targetAtom).click(
@@ -771,7 +674,6 @@ test(`17. Verify that in the attachment point section of the Attributes panel th
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
 
@@ -803,14 +705,8 @@ test(`18. Check that from the attributes panel, the user can delete an already s
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'P' }).first();
   await ContextMenu(page, targetAtom).click(
@@ -851,14 +747,8 @@ test(`19. Verify that hovering an AP on the attributes panel highlights the corr
    */
 
   await pasteFromClipboardAndOpenAsNewProject(page, 'CCCP(N)(O)([H])C');
-  await clickOnCanvas(page, 0, 0);
   await selectAllStructuresOnCanvas(page);
   await LeftToolbar(page).createMonomer();
-
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'P' }).first();
   await ContextMenu(page, targetAtom).click(
@@ -978,10 +868,6 @@ test.skip(`24. Check that when clicking on Remove explicit hydrogens, hydrogens 
   await deselectAtomAndBonds(page, ['0']);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
 
   await takeEditorScreenshot(page);
   await IndigoFunctionsToolbar(page).addRemoveExplicitHydrogens();
@@ -1010,14 +896,11 @@ test(`25. Verify that Copy button copies the selected structure fragment and Pas
   await deselectAtomAndBonds(page, ['0']);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
+
   await selectAllStructuresOnCanvas(page);
   await takeEditorScreenshot(page);
   await MoleculesTopToolbar(page).copy();
-  await pasteFromClipboardByKeyboard(page);
+  await pasteFromClipboardToCanvasByKeyboard(page);
   await clickOnCanvas(page, 500, 350, { from: 'pageTopLeft' });
   await takeEditorScreenshot(page);
   await CreateMonomerDialog(page).discard();
@@ -1044,14 +927,11 @@ test(`26. Verify that Cut button removes selected structure and stores it in the
   await deselectAtomAndBonds(page, ['0']);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
+
   await selectAllStructuresOnCanvas(page);
   await takeEditorScreenshot(page);
   await MoleculesTopToolbar(page).cut();
-  await pasteFromClipboardByKeyboard(page);
+  await pasteFromClipboardToCanvasByKeyboard(page);
   await clickOnCanvas(page, 500, 350, { from: 'pageTopLeft' });
   await takeEditorScreenshot(page);
   await CreateMonomerDialog(page).discard();
@@ -1077,10 +957,7 @@ test(`27. Verify that Aromatize button converts selected rings into aromatic for
   await selectAllStructuresOnCanvas(page);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
+
   await takeEditorScreenshot(page);
   await IndigoFunctionsToolbar(page).aromatize();
   await takeEditorScreenshot(page);
@@ -1111,10 +988,7 @@ test(`28. Verify that Calculate CIP button assigns correct R/S configuration lab
   await selectAllStructuresOnCanvas(page);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
+
   await takeEditorScreenshot(page);
   await IndigoFunctionsToolbar(page).calculateCIP();
   await takeEditorScreenshot(page);
@@ -1140,10 +1014,7 @@ test(`29. Verify that Check structure button performs validation and not shows e
   await selectAllStructuresOnCanvas(page);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
+
   await takeEditorScreenshot(page);
   await IndigoFunctionsToolbar(page).checkStructure();
   await takeEditorScreenshot(page, {
@@ -1172,10 +1043,7 @@ test(`30. Verify that Calculated values button displays modal with molecular pro
   await selectAllStructuresOnCanvas(page);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
+
   await takeEditorScreenshot(page);
   await IndigoFunctionsToolbar(page).calculatedValues();
   await takeEditorScreenshot(page);
@@ -1204,10 +1072,7 @@ test(`31. Verify that Add explicit hydrogens button adds hydrogens to all eligib
   await selectAllStructuresOnCanvas(page);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
+
   await takeEditorScreenshot(page);
   await IndigoFunctionsToolbar(page).addRemoveExplicitHydrogens();
   await takeEditorScreenshot(page);
@@ -1236,10 +1101,7 @@ test(`32. Verify that multiple toolbar actions can be used consecutively without
   await selectAllStructuresOnCanvas(page);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
-  // to make molecule visible
-  await CommonLeftToolbar(page).handTool();
-  await page.mouse.move(600, 200);
-  await dragMouseTo(page, 450, 250);
+
   await takeEditorScreenshot(page);
   await IndigoFunctionsToolbar(page).aromatize();
   await takeEditorScreenshot(page);

@@ -9,7 +9,6 @@ import {
   takeMonomerLibraryScreenshot,
   copyFromCanvasToClipboardByKeyboard,
   pasteFromClipboardToCanvasByKeyboard,
-  clickOnCanvas,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas';
 
@@ -48,6 +47,7 @@ import {
   AttachmentPointType,
   getAtomAttachmentPointLocator,
 } from '@utils/canvas/r-groups/getAtomAttachmentPointLocator';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 
@@ -520,11 +520,10 @@ test.describe('Ketcher bugs in 2.27.0', () => {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
     });
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
-    await getMonomerLocator(page, Peptide._1Nal).click();
-    await getMonomerLocator(page, Peptide.A).click();
-    await getMonomerLocator(page, Peptide.D).first().click();
-    await getMonomerLocator(page, Peptide.C).first().click();
+    await erase(page, getMonomerLocator(page, Peptide._1Nal));
+    await erase(page, getMonomerLocator(page, Peptide.A));
+    await erase(page, getMonomerLocator(page, Peptide.D).first());
+    await erase(page, getMonomerLocator(page, Peptide.C).first());
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
@@ -579,10 +578,9 @@ test.describe('Ketcher bugs in 2.27.0', () => {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
     });
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
-    await clickOnCanvas(page, 570, 400, { from: 'pageTopLeft' });
-    await clickOnCanvas(page, 600, 360, { from: 'pageTopLeft' });
-    await clickOnCanvas(page, 600, 420, { from: 'pageTopLeft' });
+    await erase(page, { x: 570, y: 400 });
+    await erase(page, { x: 600, y: 360 });
+    await erase(page, { x: 600, y: 420 });
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,

@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Page, test } from '@fixtures';
 import {
   takeEditorScreenshot,
@@ -256,15 +257,13 @@ test.describe('Template Manupulations', () => {
     await RightToolbar(page).clickAtom(Atom.Sulfur);
     await clickInTheMiddleOfTheCanvas(page);
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
-    await getAtomLocator(page, { atomLabel: 'S' }).click();
+    await erase(page, getAtomLocator(page, { atomLabel: 'S' }));
     await CommonLeftToolbar(page).areaSelectionTool(
       SelectionToolType.Rectangle,
     );
     await RightToolbar(page).clickAtom(Atom.Sulfur);
     await clickInTheMiddleOfTheCanvas(page);
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
-    await getAtomLocator(page, { atomLabel: 'S' }).click();
+    await erase(page, getAtomLocator(page, { atomLabel: 'S' }));
     await CommonTopLeftToolbar(page).clearCanvas();
     await BottomToolbar(page).structureLibrary();
     await StructureLibraryDialog(page).openTab(TabSection.TemplateLibrary);

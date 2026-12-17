@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Base } from '@tests/pages/constants/monomers/Bases';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
 import { Phosphate } from '@tests/pages/constants/monomers/Phosphates';
@@ -39,7 +40,6 @@ import {
 } from '@utils/keyboard/index';
 import { RightToolbar } from '@tests/pages/molecules/RightToolbar';
 import { Atom } from '@tests/pages/constants/atoms/atoms';
-import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { BottomToolbar } from '@tests/pages/molecules/BottomToolbar';
 import { RingButton } from '@tests/pages/constants/ringButton/Constants';
@@ -553,8 +553,7 @@ test(`Case 19: System keeps antisense base layout and enumeration even after cha
     bondType: MacroBondType.Hydrogen,
   }).first();
 
-  await CommonLeftToolbar(page).erase({ timeOut: 0 });
-  await hydrogenBond.click({ force: true });
+  await erase(page, hydrogenBond);
 
   const leftEndSugarfR = getMonomerLocator(page, {
     ...Sugar.fR,
@@ -642,8 +641,7 @@ test(`Case 21: RNA chain remain flipped after hydrogen bond removal`, async ({
     bondType: MacroBondType.Hydrogen,
   }).first();
 
-  await CommonLeftToolbar(page).erase({ timeOut: 0 });
-  await hydrogenBond.click({ force: true });
+  await erase(page, hydrogenBond);
 
   await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
   await takeEditorScreenshot(page, {

@@ -30,6 +30,7 @@ import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
 import { ArrowTool } from '@tests/pages/constants/arrowSelectionTool/Constants';
 import { INPUT_DELAY } from '@utils/globals';
 import { getArrowLocator } from '@utils/canvas/arrow-signes/getArrowLocator';
+import { erase } from '@utils/common/canvas/helpers';
 
 const xOffsetFromCenter = -35;
 const idToTitle: {
@@ -181,8 +182,10 @@ test.describe('Plus and Arrows tools ', () => {
     await clickOnCanvas(page, -80, 0, { from: 'pageCenter' });
     await takeEditorScreenshot(page);
 
-    await CommonLeftToolbar(page).erase();
-    await clickOnCanvas(page, -60, 0, { from: 'pageCenter' });
+    await erase(
+      page,
+      getArrowLocator(page, { arrowType: ArrowType.OpenAngle }),
+    );
     await takeEditorScreenshot(page);
 
     await LeftToolbar(page).selectArrowTool(ArrowTool.ArrowOpenAngle);
@@ -287,7 +290,7 @@ test.describe('Plus and Arrows tools ', () => {
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);
-      await CommonLeftToolbar(page).erase({ timeOut: 0 });
+      await CommonLeftToolbar(page).erase({ timeout: 0 });
       await page.mouse.move(point.x - 300, point.y - 100);
       await dragMouseTo(page, point.x - 140, point.y + 100);
     });
@@ -350,7 +353,7 @@ test.describe('Plus and Arrows tools ', () => {
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);
-      await CommonLeftToolbar(page).erase({ timeOut: 0 });
+      await CommonLeftToolbar(page).erase({ timeout: 0 });
       await page.mouse.move(point.x - 300, point.y - 100);
       await dragMouseTo(page, point.x - 140, point.y + 100);
     });
@@ -436,12 +439,16 @@ test.describe('Plus and Arrows tools ', () => {
     });
 
     test('Click the equilibrium arrow with the Erase tool, Undo, Erase for part of reaction, Undo/Redo', async () => {
-      await CommonLeftToolbar(page).erase();
-      await clickOnCanvas(page, -OFFSET_FROM_ARROW, 0, { from: 'pageCenter' });
+      await erase(
+        page,
+        getArrowLocator(page, {
+          arrowType: ArrowType.EquilibriumFilledHalfBow,
+        }),
+      );
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);
-      await CommonLeftToolbar(page).erase();
+      await CommonLeftToolbar(page).erase({ timeout: 100 });
       await page.mouse.move(point.x - 40, point.y - 300);
       await dragMouseTo(page, point.x + 400, point.y + 100);
       await moveMouseToTheMiddleOfTheScreen(page);

@@ -42,6 +42,7 @@ import { selectExtendedTableElement } from '@tests/pages/molecules/canvas/Extend
 import { ExtendedTableButton } from '@tests/pages/constants/extendedTableWindow/Constants';
 import { BottomToolbar } from '@tests/pages/molecules/BottomToolbar';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 test.beforeAll(async ({ initMoleculesCanvas }) => {
@@ -604,9 +605,8 @@ test.describe('Attachment Point Tool', () => {
       'Molfiles-V2000/chain-attachment-list.mol',
     );
 
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
-    await getAtomLocator(page, { atomId: 2 }).click();
-    await getAtomLocator(page, { atomId: 6 }).click();
+    await erase(page, getAtomLocator(page, { atomId: 2 }));
+    await erase(page, getAtomLocator(page, { atomId: 6 }));
     await takeEditorScreenshot(page);
 
     for (let i = 0; i < 2; i++) {
@@ -625,7 +625,7 @@ test.describe('Attachment Point Tool', () => {
       'Molfiles-V2000/chain-attachment-list.mol',
     );
 
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getAtomLocator(page, { atomId: 2 }).hover();
     await deleteByKeyboardOnCanvas(page);
 

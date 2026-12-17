@@ -53,6 +53,7 @@ import { OpenStructureDialog } from '@tests/pages/common/OpenStructureDialog';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { getArrowLocator } from '@utils/canvas/arrow-signes/getArrowLocator';
 import { MultiTailedArrow } from '@tests/pages/common/canvas/MultiTailedArrow';
+import { erase } from '@utils/common/canvas/helpers';
 
 test.describe('Multi-Tailed Arrow Tool', () => {
   let page: Page;
@@ -891,8 +892,7 @@ test.describe('Multi-Tailed Arrow Tool', () => {
     await takeEditorScreenshot(page);
 
     await multiTailedArrow.removeTail({ tailIndex: 1 });
-    await CommonLeftToolbar(page).erase();
-    await multiTailedArrow.click();
+    await erase(page, multiTailedArrow);
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();

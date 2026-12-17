@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { MAX_BOND_LENGTH } from '@constants/index';
 import { test, Page, expect } from '@fixtures';
 import {
@@ -228,8 +229,7 @@ test.describe('Atom Tool', () => {
       page,
       'Molfiles-V2000/structure-list-notlist.mol',
     );
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'AH' }).click();
+    await erase(page, getAtomLocator(page, { atomLabel: 'AH' }));
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page, {
       maxDiffPixels: 1,
@@ -466,10 +466,7 @@ test.describe('Atom Tool', () => {
     const { x, y } = await getCoordinatesOfTheMiddleOfTheScreen(page);
     const coordinatesWithShift = x + MAX_BOND_LENGTH;
     await dragMouseTo(page, coordinatesWithShift, y);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'Br' }).first().click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'Br' }).first());
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await getAtomLocator(page, { atomLabel: 'N' }).first().click({
@@ -484,10 +481,7 @@ test.describe('Atom Tool', () => {
     Description: Deleting of one middle atom from a bunch of three not deleting another two atoms
     */
     await openFileAndAddToCanvas(page, 'KET/three-bonded-atoms.ket');
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'N' }).first().click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'N' }).first());
     await takeEditorScreenshot(page);
   });
 });

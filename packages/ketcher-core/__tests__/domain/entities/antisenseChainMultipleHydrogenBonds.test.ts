@@ -1,4 +1,3 @@
-import { vi } from 'vitest';
 import { CoreEditor, MACROMOLECULES_BOND_TYPES } from 'application/editor';
 import { type BaseMonomer, Vec2 } from 'domain/entities';
 import { Nucleotide } from 'domain/entities/Nucleotide';
@@ -6,31 +5,11 @@ import { AttachmentPointName } from 'domain/types';
 import {
   createPolymerEditorCanvas,
   createRenderersManager,
+  mockEditorDomApis,
+  stubCanvasDimensions,
 } from '../../helpers/dom';
 
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-}));
-
-SVGElement.prototype.getBBox = vi.fn().mockReturnValue({
-  x: 0,
-  y: 0,
-  width: 12,
-  height: 12,
-});
-
-const stubCanvasDimensions = (canvas: SVGSVGElement) => {
-  Object.defineProperty(canvas, 'width', {
-    configurable: true,
-    value: { baseVal: { value: 500 } },
-  });
-  Object.defineProperty(canvas, 'height', {
-    configurable: true,
-    value: { baseVal: { value: 500 } },
-  });
-};
+mockEditorDomApis();
 
 const createNucleotideNode = (baseName: string, position: Vec2) => {
   const creationResult = Nucleotide.createOnCanvas(baseName, position);

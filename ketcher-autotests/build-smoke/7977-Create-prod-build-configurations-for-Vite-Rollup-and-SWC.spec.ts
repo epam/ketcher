@@ -2,8 +2,9 @@
 /**
  * Browser smoke test for a production build of the example application.
  * It runs unchanged against every build approach - Vite (official), Rollup,
- * Webpack, SWC and Rspack - through playwright.build-smoke.config.ts, which serves
- * the build named by BUILD_DIR. It is not part of the main E2E suite.
+ * Webpack, SWC, Rspack and Next.js (Turbopack) - through
+ * playwright.build-smoke.config.ts, which serves the build named by
+ * BUILD_DIR. It is not part of the main E2E suite.
  *
  * Each test opens its own page (per-test page pattern) so that page errors
  * are recorded from the very first script the build loads.

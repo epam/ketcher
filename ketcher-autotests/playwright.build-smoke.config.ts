@@ -2,7 +2,8 @@
 /**
  * Browser smoke test for a production build of the example application,
  * whichever bundler produced it: the official Vite build or one of the
- * alternative builds in example/alternative-builds (Rollup, Webpack, SWC).
+ * alternative builds in example/alternative-builds (Rollup, Webpack, SWC,
+ * Rspack, Next.js).
  *
  * Kept apart from playwright.config.ts on purpose: its testDir is
  * ./build-smoke, which the main config (testDir ./tests) never reads, and it

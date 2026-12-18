@@ -17,7 +17,11 @@ export interface AttachmentGroupHoverHost {
 }
 
 export type AttachmentGroupMarkerState =
-  'default' | 'selected' | 'hovered' | 'connectedSelected' | 'connectedHovered';
+  | 'default'
+  | 'selected'
+  | 'hovered'
+  | 'connectedSelected'
+  | 'connectedHovered';
 
 function getMarkerScale(render: Render, viewBoxSize: number) {
   return (render.options.atomSelectionPlateRadius * 2) / viewBoxSize;
@@ -223,12 +227,14 @@ function drawGroupAtomsHover(
   });
 
   render.ctab.bonds.forEach((rebond) => {
-    if (atomIds.has(rebond.b.begin) && atomIds.has(rebond.b.end)) {
-      const bondPlate = rebond.makeHoverPlate(render, false);
+    if (!atomIds.has(rebond.b.begin) || !atomIds.has(rebond.b.end)) {
+      return;
+    }
 
-      if (bondPlate) {
-        hoversToCombine.push(bondPlate);
-      }
+    const bondPlate = rebond.makeHoverPlate(render, false);
+
+    if (bondPlate) {
+      hoversToCombine.push(bondPlate);
     }
   });
 

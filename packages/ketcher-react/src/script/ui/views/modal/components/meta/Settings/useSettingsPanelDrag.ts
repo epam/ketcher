@@ -102,6 +102,20 @@ interface UseSettingsPanelDragParams {
 /** Minimum height the user can resize the panel to. */
 export const MIN_PANEL_HEIGHT = 325;
 
+function listenForResize(
+  onPointerMove: (event: globalThis.PointerEvent) => void,
+) {
+  const onPointerUp = () => {
+    globalThis.removeEventListener('pointermove', onPointerMove);
+    globalThis.removeEventListener('pointerup', onPointerUp);
+    globalThis.removeEventListener('pointercancel', onPointerUp);
+  };
+
+  globalThis.addEventListener('pointermove', onPointerMove);
+  globalThis.addEventListener('pointerup', onPointerUp);
+  globalThis.addEventListener('pointercancel', onPointerUp);
+}
+
 interface UseSettingsPanelDragResult {
   rect: PanelRect | null;
   setRect: (rect: PanelRect | null) => void;
@@ -198,14 +212,14 @@ export function useSettingsPanelDrag({
 
       const onPointerUp = () => {
         setIsDragging(false);
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-        window.removeEventListener('pointercancel', onPointerUp);
+        globalThis.removeEventListener('pointermove', onPointerMove);
+        globalThis.removeEventListener('pointerup', onPointerUp);
+        globalThis.removeEventListener('pointercancel', onPointerUp);
       };
 
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
+      globalThis.addEventListener('pointermove', onPointerMove);
+      globalThis.addEventListener('pointerup', onPointerUp);
+      globalThis.addEventListener('pointercancel', onPointerUp);
     },
     [getBounds, gutter, panelRef],
   );
@@ -238,15 +252,7 @@ export function useSettingsPanelDrag({
         );
       };
 
-      const onPointerUp = () => {
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-        window.removeEventListener('pointercancel', onPointerUp);
-      };
-
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
+      listenForResize(onPointerMove);
     },
     [getBounds, gutter, panelRef],
   );
@@ -282,15 +288,7 @@ export function useSettingsPanelDrag({
         );
       };
 
-      const onPointerUp = () => {
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-        window.removeEventListener('pointercancel', onPointerUp);
-      };
-
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
+      listenForResize(onPointerMove);
     },
     [getBounds, gutter, panelRef],
   );

@@ -108,7 +108,7 @@ const AttachmentPointEditPopup = ({
       const bounds = [...canvas.querySelectorAll(selector)].map((element) =>
         element.getBoundingClientRect(),
       );
-      if (!bounds.length) return;
+      if (bounds.length === 0) return;
 
       const parentBounds = parent.getBoundingClientRect();
       const canvasBounds = canvas.getBoundingClientRect();
@@ -213,7 +213,7 @@ const AttachmentPointEditPopup = ({
 
   return (
     <div
-      className={clsx(selectStyles.selectContainer, styles.popup)}
+      className={styles.popup}
       ref={popupRef}
       data-testid="attachment-point-edit-popup"
     >
@@ -222,7 +222,7 @@ const AttachmentPointEditPopup = ({
         data={selectsData}
         onNameChange={handleNameChange}
         onLeavingAtomChange={handleLeavingAtomChange}
-        className={styles.selectsWrapper}
+        className={clsx(selectStyles.selectContainer, styles.selectsWrapper)}
         isPopup
       />
     </div>

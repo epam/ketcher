@@ -175,7 +175,8 @@ const config: Record<string, UiAction> = {
     action: () => {
       copyAs('mol');
     },
-    disabled: (editor) => !hasSelection(editor),
+    disabled: (editor, _server, options) =>
+      !options.app.server || !hasSelection(editor),
     hidden: (options) => isHidden(options, 'copy-mol'),
   },
   'copy-ket': {

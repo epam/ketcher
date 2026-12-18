@@ -32,6 +32,7 @@ const initial: ToolbarState = {
   freqAtoms: [],
   currentAtom: 0,
   opened: null,
+  openedVersion: 0,
   visibleTools: {
     select: 'select-rectangle',
   },
@@ -77,10 +78,12 @@ export function initResize() {
 }
 
 export function removeResizeListener(): void {
-  if (resizeListener) {
-    removeEventListener('resize', resizeListener);
-    resizeListener = null;
+  if (!resizeListener) {
+    return;
   }
+
+  removeEventListener('resize', resizeListener);
+  resizeListener = null;
 }
 
 /*
@@ -116,16 +119,27 @@ export default function (
     }
     case 'OPENED': {
       const { data } = action;
+      const openedVersion = state.openedVersion + 1;
       return data.isSelected && state.opened
-        ? { ...state, opened: null }
-        : { ...state, opened: data.menuName };
+        ? { ...state, opened: null, openedVersion }
+        : { ...state, opened: data.menuName, openedVersion };
     }
-    case 'UPDATE':
+    case 'UPDATE': {
+      if (
+        action.openedVersion !== undefined &&
+        action.openedVersion !== state.openedVersion
+      ) {
+        return state;
+      }
+
       return { ...state, opened: null };
-    case 'MODAL_OPEN':
+    }
+    case 'MODAL_OPEN': {
       return { ...state, opened: null };
-    default:
+    }
+    default: {
       return state;
+    }
   }
 }
 /*
@@ -139,7 +153,7 @@ function addFreqAtom(
 ): Pick<ToolbarState, 'freqAtoms'> &
   Partial<Pick<ToolbarState, 'currentAtom'>> {
   label = capitalize(label);
-  if (basicAtoms.indexOf(label) > -1 || freqAtoms.indexOf(label) !== -1)
+  if (basicAtoms.includes(label) || freqAtoms.includes(label))
     return { freqAtoms };
 
   freqAtoms[index] = label;

@@ -47,13 +47,13 @@ const testRenderTheme = {
   },
 };
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest
+SVGElement.prototype.getBBox = vi
   .fn()
   .mockReturnValue({ x: 0, y: 0, width: 12, height: 12 });
 
@@ -115,7 +115,8 @@ const buildTwoPositionDuplex = (editor: CoreEditor) => {
 
 const rendererForMonomer = (nucleotide: Nucleotide) => {
   const renderer = nucleotide.rnaBase.renderer as unknown as
-    BaseSequenceItemRenderer | undefined;
+    | BaseSequenceItemRenderer
+    | undefined;
 
   if (!renderer) {
     throw new Error('Fixture setup failed: renderer not found for monomer');
@@ -183,7 +184,7 @@ describe('SequenceMode.insertPresetFromLibrary duplex refusal (task 3)', () => {
     );
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     stubCanvasDimensions(canvas);
     mode = new SequenceMode();
@@ -193,6 +194,7 @@ describe('SequenceMode.insertPresetFromLibrary duplex refusal (task 3)', () => {
       renderersContainer: createRenderersManager(testRenderTheme),
       mode,
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   afterEach(() => {
@@ -210,7 +212,7 @@ describe('SequenceMode.insertPresetFromLibrary duplex refusal (task 3)', () => {
       .filter(Boolean)
       .map((monomer) => monomer.id);
     const originalSenseBaseId = senseNucleotides[0].rnaBase.id;
-    const dispatchSpy = jest.spyOn(editor.events.error, 'dispatch');
+    const dispatchSpy = vi.spyOn(editor.events.error, 'dispatch');
 
     mode.insertPresetFromLibrary(buildPreset(editor, 'C'));
 
@@ -239,7 +241,7 @@ describe('SequenceMode.insertPresetFromLibrary duplex refusal (task 3)', () => {
     const monomerCountBefore = editor.drawingEntitiesManager.monomers.size;
     const history = EditorHistory.getInstance(editor);
     const historyLengthBefore = history.historyStack.length;
-    const dispatchSpy = jest.spyOn(editor.events.error, 'dispatch');
+    const dispatchSpy = vi.spyOn(editor.events.error, 'dispatch');
 
     mode.insertPresetFromLibrary(buildPreset(editor, 'C'));
 

@@ -51,8 +51,19 @@ export type CreateBondViaModalPayload = {
   initialSecondMonomerAttachmentPoint?: AttachmentPointName;
 };
 
+export type CreateInsertionBondsViaModalPayload = {
+  leftMonomer: BaseMonomer;
+  newMonomer: BaseMonomer;
+  rightMonomer: BaseMonomer;
+  leftAp: AttachmentPointName;
+  leftNewAp: AttachmentPointName;
+  rightNewAp: AttachmentPointName;
+  rightAp: AttachmentPointName;
+};
+
 export type SelectLayoutModePayload =
-  LayoutMode | { mode: LayoutMode; mergeWithLatestHistoryCommand: boolean };
+  | LayoutMode
+  | { mode: LayoutMode; mergeWithLatestHistoryCommand: boolean };
 
 export type EditMonomerVariant = 'single' | 'identical' | 'non-identical';
 
@@ -95,6 +106,7 @@ export interface RotateController {
 }
 
 export interface Editor {
+  centerViewportAccordingToStruct(): unknown;
   isDitrty: () => boolean;
   setOrigin: () => void;
   struct: (
@@ -102,6 +114,7 @@ export interface Editor {
     shouldCenterStruct?: boolean,
     x?: number,
     y?: number,
+    ignoreHistory?: boolean,
   ) => Struct;
   structToAddFragment: (struct: Struct, x?: number, y?: number) => Struct;
   subscribe: <T = unknown>(
@@ -112,17 +125,19 @@ export interface Editor {
     eventName: string,
     subscriber: EditorSubscriber<T>,
   ) => void;
-  selection: (arg?: EditorSelection | 'all' | null) => EditorSelection | null;
+  selection: (
+    argument?: EditorSelection | 'all' | null,
+  ) => EditorSelection | null;
   undo: () => void;
   redo: () => void;
   historyStack: Action[];
   historyPtr: number;
   addHistoryAction: (action: Action) => void;
-  clear: () => void;
+  clear: (ignoreHistory?: boolean) => void;
   clearHistory: () => void;
   options(): RenderOptions;
   options(value: EditorOptions): void;
-  setOptions: (opts: string) => void;
+  setOptions: (options: string) => void;
   zoom: (value?: number) => number | undefined;
   structSelected: () => Struct;
   explicitSelected: () => EditorSelection;
@@ -189,9 +204,9 @@ export type LibraryItemDragState = {
 } | null;
 
 /**
- * Identifies a specific free attachment point on a monomer.
- * Used to track drag-over hover targets during library-item drag operations.
- */
+Identifies a specific free attachment point on a monomer.
+Used to track drag-over hover targets during library-item drag operations.
+*/
 export type AttachmentPointTarget = {
   monomer: BaseMonomer;
   attachmentPointName: AttachmentPointName;

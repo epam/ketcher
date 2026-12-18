@@ -1,7 +1,7 @@
 /**
- * Helpers for normalizing settings between SettingsService format and UI form
- * formats used by Ketcher packages.
- */
+Helpers for normalizing settings between SettingsService format and UI form
+formats used by Ketcher packages.
+*/
 
 import type { Settings } from './types';
 
@@ -10,7 +10,11 @@ export type SettingsFormValue = Partial<
 > & {
   readonly imageResolution?: Settings['imageResolution'] | string;
   readonly stereoLabelStyle?:
-    Settings['stereoLabelStyle'] | 'Iupac' | 'Classic' | 'On' | 'Off';
+    | Settings['stereoLabelStyle']
+    | 'Iupac'
+    | 'Classic'
+    | 'On'
+    | 'Off';
   readonly showHydrogenLabels?: Settings['showHydrogenLabels'] | 'all';
   readonly init?: unknown;
 };
@@ -84,9 +88,9 @@ function normalizeStereoLabelStyleForForm(
 }
 
 /**
- * Normalize settings collected from UI forms or legacy Redux state to the
- * canonical SettingsService format validated by ketcher-core.
- */
+Normalize settings collected from UI forms or legacy Redux state to the
+canonical SettingsService format validated by ketcher-core.
+*/
 export function normalizeSettingsForCore(
   settings: SettingsFormValue,
 ): Partial<Settings> {
@@ -118,9 +122,9 @@ export function normalizeSettingsForCore(
 }
 
 /**
- * Normalize SettingsService values for UI controls that still use legacy form
- * enum/string values.
- */
+Normalize SettingsService values for UI controls that still use legacy form
+enum/string values.
+*/
 export function normalizeSettingsForForm(
   settings: Partial<Settings>,
   options: NormalizeSettingsFromCoreOptions = {},

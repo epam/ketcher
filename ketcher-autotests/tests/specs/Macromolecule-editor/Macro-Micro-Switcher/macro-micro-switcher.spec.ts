@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Base } from '@tests/pages/constants/monomers/Bases';
 import { Chem } from '@tests/pages/constants/monomers/Chem';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
@@ -118,9 +119,13 @@ async function zoomWithMouseWheel(page: Page, scrollValue: number) {
 }
 
 async function scrollHorizontally(page: Page, scrollValue: number) {
-  await waitForRender(page, async () => {
-    await page.mouse.wheel(scrollValue, 0);
-  });
+  await waitForRender(
+    page,
+    async () => {
+      await page.mouse.wheel(scrollValue, 0);
+    },
+    50,
+  );
 }
 
 let page: Page;
@@ -163,7 +168,13 @@ test.describe('Macro-Micro-Switcher', () => {
         name: label,
       }).hover();
       await AbbreviationPreviewTooltip(page).waitForBecomeVisible();
-      await takeEditorScreenshot(page);
+      await takeElementScreenshot(
+        page,
+        getAbbreviationLocator(page, {
+          name: label,
+        }),
+        { padding: 250 },
+      );
     }
   });
 
@@ -924,11 +935,8 @@ test.describe('Macro-Micro-Switcher', () => {
     await selectAllStructuresOnCanvas(page);
     await LeftToolbar(page).sGroup();
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase();
     // R1 group is actually H atom
-    await getAtomLocator(page, { atomLabel: 'H' }).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'H' }));
     await takeEditorScreenshot(page);
     await selectAllStructuresOnCanvas(page);
     await LeftToolbar(page).sGroup();
@@ -984,7 +992,7 @@ test.describe('Macro-Micro-Switcher', () => {
       page,
       'KET/structure-with-two-attachment-points.ket',
     );
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     // R1 group is actually H atom
     await ContextMenu(
       page,
@@ -1228,8 +1236,7 @@ test.describe('Macro-Micro-Switcher', () => {
         page,
         'KET/one-attachment-point-added-in-micro-mode.ket',
       );
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-      await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Snake,
       );
       await Library(page).dragMonomerOnCanvas(data.monomer, {
@@ -1259,8 +1266,9 @@ test.describe('Macro-Micro-Switcher', () => {
       page,
       'KET/one-attachment-point-added-in-micro-mode.ket',
     );
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Snake,
+    );
     await Library(page).dragMonomerOnCanvas(Chem.Test_6_Ch, {
       x: 750,
       y: 370,
@@ -1327,11 +1335,10 @@ test.describe('Macro-Micro-Switcher', () => {
         data.bondEndpoints.first,
         data.bondEndpoints.second,
       );
-      await CommonLeftToolbar(page).erase();
       const bondLine = getBondLocator(page, {
         bondType: MacroBondType.Single,
       }).first();
-      await bondLine.click({ force: true });
+      await erase(page, bondLine);
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);
@@ -1361,11 +1368,10 @@ test.describe('Macro-Micro-Switcher', () => {
       AttachmentPoint.R1,
       AttachmentPoint.R3,
     );
-    await CommonLeftToolbar(page).erase();
     const bondLine = getBondLocator(page, {
       bondType: MacroBondType.Single,
     }).first();
-    await bondLine.click({ force: true });
+    await erase(page, bondLine);
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
@@ -1423,8 +1429,10 @@ test.describe('Macro-Micro-Switcher', () => {
         data.bondEndpoints.second,
       );
       await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-      await CommonLeftToolbar(page).erase();
-      await getAbbreviationLocator(page, { name: data.monomer.alias }).click();
+      await erase(
+        page,
+        getAbbreviationLocator(page, { name: data.monomer.alias }),
+      );
       await takeEditorScreenshot(page);
       await CommonTopLeftToolbar(page).undo();
       await takeEditorScreenshot(page);
@@ -1456,8 +1464,7 @@ test.describe('Macro-Micro-Switcher', () => {
       AttachmentPoint.R3,
     );
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonLeftToolbar(page).erase();
-    await getBondLocator(page, {}).nth(6).click();
+    await erase(page, getBondLocator(page, {}).nth(6));
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
@@ -1501,8 +1508,7 @@ test.describe('Macro-Micro-Switcher', () => {
       AP label disappear if we delete bond between AP label and atom (stand alone AP label is not possible)
     */
     await openFileAndAddToCanvas(page, 'KET/oxygen-on-attachment-point.ket');
-    await CommonLeftToolbar(page).erase();
-    await clickOnCanvas(page, 645, 318, { from: 'pageTopLeft' });
+    await erase(page, { x: 645, y: 318 });
     await takeEditorScreenshot(page);
   });
 
@@ -1874,8 +1880,7 @@ test.describe('Macro-Micro-Switcher', () => {
           page,
           'KET/two-attachment-points-added-in-micro-mode.ket',
         );
-        await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-        await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+        await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
           LayoutMode.Sequence,
         );
 
@@ -1921,8 +1926,7 @@ test.describe('Macro-Micro-Switcher', () => {
       Description: R2-R1 connection was formed when switching to flex or snake mode
       */
         await drawBenzeneRing(page);
-        await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-        await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+        await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
           LayoutMode.Sequence,
         );
 
@@ -2188,6 +2192,7 @@ test.describe('Macro-Micro-Switcher', () => {
     'Validate that it is possible to save micro-macro connection to mol v2000 file',
     { tag: ['@IncorrectResultBecauseOfBug'] },
     async () => {
+      // IMPORTANT: Leaving group is incorrect in expected file (Molfiles-V2000/micro-macro-structure-expected.mol) because of the bug: https://github.com/epam/Indigo/issues/4119
       /*
     Test case: #4532
     Description: It is possible to save micro-macro connection to mol v2000 file.

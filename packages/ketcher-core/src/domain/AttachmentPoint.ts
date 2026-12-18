@@ -52,10 +52,12 @@ export class AttachmentPoint {
   protected canvasOffset: Coordinates;
   protected centerOfMonomer: Coordinates;
   protected element:
-    Selection<SVGGElement, this, HTMLElement, never> | undefined;
+    | Selection<SVGGElement, this, HTMLElement, never>
+    | undefined;
 
   private hoverableArea:
-    Selection<SVGGElement, this, HTMLElement, never> | undefined;
+    | Selection<SVGGElement, this, HTMLElement, never>
+    | undefined;
 
   protected initialAngle = 0;
   private readonly isUsed: boolean;
@@ -360,17 +362,9 @@ export class AttachmentPoint {
     shouldFlip = false,
   ) {
     let angleRadians: number;
-    if (shouldFlip) {
-      angleRadians = Vec2.oxAngleForVector(
-        polymerBond.endPosition,
-        polymerBond.position,
-      );
-    } else {
-      angleRadians = Vec2.oxAngleForVector(
-        polymerBond.position,
-        polymerBond.endPosition,
-      );
-    }
+    angleRadians = shouldFlip
+      ? Vec2.oxAngleForVector(polymerBond.endPosition, polymerBond.position)
+      : Vec2.oxAngleForVector(polymerBond.position, polymerBond.endPosition);
 
     return angleRadians;
   }
@@ -496,9 +490,8 @@ export class AttachmentPoint {
   }
 
   public getAngle() {
-    if (this.initialAngle < 0 && this.isUsed) {
-      return this.initialAngle + 360;
-    }
-    return this.initialAngle;
+    return this.initialAngle < 0 && this.isUsed
+      ? this.initialAngle + 360
+      : this.initialAngle;
   }
 }

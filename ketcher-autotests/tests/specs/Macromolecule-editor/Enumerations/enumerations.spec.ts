@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Base } from '@tests/pages/constants/monomers/Bases';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
 import { Phosphate } from '@tests/pages/constants/monomers/Phosphates';
@@ -21,8 +22,9 @@ import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Cons
 test.describe('Enumerations', () => {
   test.beforeEach(async ({ page }) => {
     await waitForPageInit(page);
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
   });
 
   test('Verify system enumeration for connected monomers through R2-R1', async ({
@@ -99,8 +101,7 @@ test.describe('Enumerations', () => {
     await CommonLeftToolbar(page).areaSelectionTool(
       SelectionToolType.Rectangle,
     );
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Base.baA).click();
+    await erase(page, getMonomerLocator(page, Base.baA));
     await takeEditorScreenshot(page);
   });
 
@@ -113,8 +114,7 @@ test.describe('Enumerations', () => {
     await CommonLeftToolbar(page).areaSelectionTool(
       SelectionToolType.Rectangle,
     );
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Base.baA).click();
+    await erase(page, getMonomerLocator(page, Base.baA));
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
   });
@@ -130,8 +130,7 @@ test.describe('Enumerations', () => {
       page,
       'KET/peptides-connected-with-bonds.ket',
     );
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Peptide.Tml).click();
+    await erase(page, getMonomerLocator(page, Peptide.Tml));
     await takeEditorScreenshot(page);
   });
 
@@ -147,10 +146,9 @@ test.describe('Enumerations', () => {
       page,
       'KET/three-peptide-chains-connected-through-chems.ket',
     );
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Peptide.Tml).click();
-    await getMonomerLocator(page, Peptide.His1Me).click();
-    await getMonomerLocator(page, Peptide.D_Hyp).click();
+    await erase(page, getMonomerLocator(page, Peptide.Tml));
+    await erase(page, getMonomerLocator(page, Peptide.His1Me));
+    await erase(page, getMonomerLocator(page, Peptide.D_Hyp));
     await takeEditorScreenshot(page);
   });
 
@@ -164,8 +162,7 @@ test.describe('Enumerations', () => {
     */
     await openFileAndAddToCanvasMacro(page, 'Molfiles-V3000/modified-rna.mol');
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Sugar._25R).click();
+    await erase(page, getMonomerLocator(page, Sugar._25R));
     await takeEditorScreenshot(page);
   });
 
@@ -179,8 +176,7 @@ test.describe('Enumerations', () => {
     */
     await openFileAndAddToCanvasMacro(page, 'Molfiles-V3000/modified-rna.mol');
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Sugar._3A6).click();
+    await erase(page, getMonomerLocator(page, Sugar._3A6));
     await takeEditorScreenshot(page);
   });
 
@@ -197,8 +193,7 @@ test.describe('Enumerations', () => {
       'Molfiles-V3000/rna-modified-sugars.mol',
     );
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Sugar._5A6).click();
+    await erase(page, getMonomerLocator(page, Sugar._5A6));
     await takeEditorScreenshot(page);
   });
 
@@ -214,10 +209,9 @@ test.describe('Enumerations', () => {
       page,
       'KET/three-peptide-chains-connected-through-chems.ket',
     );
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Peptide.Tml).click();
-    await getMonomerLocator(page, Peptide.His1Me).click();
-    await getMonomerLocator(page, Peptide.D_Hyp).click();
+    await erase(page, getMonomerLocator(page, Peptide.Tml));
+    await erase(page, getMonomerLocator(page, Peptide.His1Me));
+    await erase(page, getMonomerLocator(page, Peptide.D_Hyp));
 
     const pressCount = 3;
     for (let i = 0; i < pressCount; i++) {
@@ -238,9 +232,8 @@ test.describe('Enumerations', () => {
       page,
       'KET/intersected-monomers-chains.ket',
     );
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Peptide.Hcy).click();
-    await getMonomerLocator(page, Peptide.meC).click();
+    await erase(page, getMonomerLocator(page, Peptide.Hcy));
+    await erase(page, getMonomerLocator(page, Peptide.meC));
     await takeEditorScreenshot(page);
     const pressCount = 2;
     for (let i = 0; i < pressCount; i++) {
@@ -266,12 +259,8 @@ test.describe('Enumerations', () => {
     );
     await takeEditorScreenshot(page);
 
-    await CommonLeftToolbar(page).areaSelectionTool(
-      SelectionToolType.Rectangle,
-    );
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Sugar.R).click();
-    await getMonomerLocator(page, Phosphate.P).click();
+    await erase(page, getMonomerLocator(page, Sugar.R));
+    await erase(page, getMonomerLocator(page, Phosphate.P));
 
     await takeEditorScreenshot(page);
   });

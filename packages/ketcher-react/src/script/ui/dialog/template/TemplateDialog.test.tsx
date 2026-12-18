@@ -1,26 +1,38 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Struct } from 'ketcher-core';
 import { TemplateDialog } from './TemplateDialog';
 
-const mockSerialize = jest.fn();
-const mockDispatch = jest.fn();
-
-jest.mock('ketcher-core', () => ({
-  ...jest.requireActual('ketcher-core'),
-  SdfSerializer: jest.fn().mockImplementation(() => ({
-    serialize: mockSerialize,
-  })),
-  KetcherLogger: {
-    error: jest.fn(),
-  },
+const { mockGetTemplateLibrarySdf, mockDispatch } = vi.hoisted(() => ({
+  mockGetTemplateLibrarySdf: vi.fn(),
+  mockDispatch: vi.fn(),
 }));
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
+vi.mock('ketcher-core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('ketcher-core')>();
+  return {
+    ...actual,
+    KetcherLogger: {
+      error: vi.fn(),
+    },
+  };
+});
+
+vi.mock('./templateLibrarySdf', () => ({
+  getTemplateLibrarySdf: mockGetTemplateLibrarySdf,
+}));
+
+vi.mock('../../../../hooks', () => ({
+  useAppContext: () => ({ ketcherId: 'ketcher-id' }),
+}));
+
+vi.mock('react-redux', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-redux')>()),
   useDispatch: () => mockDispatch,
 }));
 
-jest.mock('../../views/components', () => ({
+vi.mock('../../views/components', () => ({
   Dialog: ({ children, footerContent }) => (
     <div>
       {children}
@@ -29,13 +41,13 @@ jest.mock('../../views/components', () => ({
   ),
 }));
 
-jest.mock('../../component/view/savebutton', () => ({
+vi.mock('../../component/view/savebutton', () => ({
   SaveButton: ({ children, getData, onError }) => (
     <button
       type="button"
-      onClick={() => {
+      onClick={async () => {
         try {
-          getData();
+          await getData();
         } catch (e) {
           onError(e);
         }
@@ -46,9 +58,9 @@ jest.mock('../../component/view/savebutton', () => ({
   ),
 }));
 
-jest.mock('./TemplateTable', () => () => null);
-jest.mock('components', () => ({ Icon: () => null }));
-jest.mock('./useSaltsAndSolvets', () => () => []);
+vi.mock('./TemplateTable', () => ({ default: () => null }));
+vi.mock('components', () => ({ Icon: () => null }));
+vi.mock('./useSaltsAndSolvets', () => ({ default: () => [] }));
 
 const defaultProps = {
   filter: '',
@@ -58,22 +70,22 @@ const defaultProps = {
   tab: 0,
   saltsAndSolvents: [],
   functionalGroups: [],
-  onAttach: jest.fn(),
-  onCancel: jest.fn(),
-  onChangeGroup: jest.fn(),
-  onDelete: jest.fn(),
-  onFilter: jest.fn(),
-  onOk: jest.fn(),
-  onSelect: jest.fn(),
-  onTabChange: jest.fn(),
+  onAttach: vi.fn(),
+  onCancel: vi.fn(),
+  onChangeGroup: vi.fn(),
+  onDelete: vi.fn(),
+  onFilter: vi.fn(),
+  onOk: vi.fn(),
+  onSelect: vi.fn(),
+  onTabChange: vi.fn(),
 };
 
 describe('TemplateDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
-  it('does not serialize a reaction with an R-Group fragment when opened', () => {
+  it('does not serialize a reaction with an R-Group fragment when opened', async () => {
     const struct = new Struct();
     struct.name = 'Reaction with R-Group fragment';
     const template = {
@@ -85,38 +97,39 @@ describe('TemplateDialog', () => {
         name: 'Reaction with R-Group fragment',
       },
     };
-    mockSerialize.mockImplementation(() => {
-      throw new Error(
-        'Reactions with r-groups are not supported at the moment',
-      );
-    });
+    mockGetTemplateLibrarySdf.mockResolvedValue('serialized template');
 
     expect(() =>
       render(<TemplateDialog {...defaultProps} lib={[template]} />),
     ).not.toThrow();
-    expect(mockSerialize).not.toHaveBeenCalled();
+    expect(mockGetTemplateLibrarySdf).not.toHaveBeenCalled();
 
-    mockSerialize.mockReturnValue('serialized template');
     fireEvent.click(screen.getByRole('button', { name: 'Save to SDF' }));
 
-    expect(mockSerialize).toHaveBeenCalledWith([template]);
+    await waitFor(() =>
+      expect(mockGetTemplateLibrarySdf).toHaveBeenCalledWith('ketcher-id', [
+        template,
+      ]),
+    );
+    expect(mockDispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'SHOW_SNACKBAR_NOTIFICATION' }),
+    );
   });
 
-  it('dispatches a snackbar notification when serialization fails on Save to SDF', () => {
-    const serializationError = new Error('Serialization failed');
-    mockSerialize.mockImplementation(() => {
-      throw serializationError;
-    });
+  it('dispatches a snackbar notification when the export is rejected on Save to SDF', async () => {
+    mockGetTemplateLibrarySdf.mockRejectedValue(new Error('Conversion failed'));
 
     render(<TemplateDialog {...defaultProps} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Save to SDF' }));
 
-    expect(mockDispatch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: 'SHOW_SNACKBAR_NOTIFICATION',
-        data: 'Some templates could not be exported.',
-      }),
+    await waitFor(() =>
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'SHOW_SNACKBAR_NOTIFICATION',
+          data: 'Some templates could not be exported.',
+        }),
+      ),
     );
   });
 });

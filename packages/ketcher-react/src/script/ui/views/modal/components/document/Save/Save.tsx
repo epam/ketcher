@@ -232,10 +232,10 @@ const PreviewContent = ({
 
 class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
   static readonly contextType = ErrorsContext;
-  declare context: ContextType<typeof ErrorsContext>;
   private readonly isRxn: boolean;
   private readonly textAreaRef: RefObject<HTMLTextAreaElement | null>;
   private readonly saveSchema: typeof saveSchema;
+  declare context: ContextType<typeof ErrorsContext>;
 
   constructor(props: SaveDialogProps) {
     super(props);
@@ -297,11 +297,23 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
   componentDidMount() {
     const { checkOptions } = this.props.checkState;
     this.props.onCheck(checkOptions);
-    this.changeType(
-      this.isRxn ? SupportedFormat.rxn : SupportedFormat.mol,
-    ).then(
-      (res) => res instanceof Error && this.setState({ disableControls: true }),
-    );
+    void (async () => {
+      const res = await this.changeType(
+        this.isRxn ? SupportedFormat.rxn : SupportedFormat.mol,
+        { silent: true },
+      );
+      if (!(res instanceof Error)) return;
+      // The default format cannot hold this structure (for example an
+      // unresolved or ambiguous monomer). Open on KET, so that the error does
+      // not stand between the user and the other formats.
+      const { formState } = this.props;
+      this.props.onResetForm({
+        ...formState,
+        result: { ...formState.result, format: SupportedFormat.ket },
+      });
+      const ketRes = await this.changeType(SupportedFormat.ket);
+      if (ketRes instanceof Error) this.setState({ disableControls: true });
+    })();
   }
 
   isImageFormat = (format: string): format is OutputFormatType => {
@@ -317,8 +329,9 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
     return format !== SupportedFormat.mol && Object.keys(errors).length > 0;
   };
 
-  changeType = (
+  changeType = async (
     type: SupportedFormat | OutputFormatType,
+    { silent = false }: { silent?: boolean } = {},
   ): Promise<Error | void> => {
     const { struct, server, options, formState, ignoreChiralFlag } = this.props;
 
@@ -328,7 +341,7 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
         tabIndex: 0,
         isLoading: false,
       });
-      return Promise.resolve();
+      return;
     }
 
     const errorHandler = this.context.errorHandler;
@@ -346,42 +359,29 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
 
       serverOptions.outputFormat = type;
 
-      return server
-        .generateImageAsBase64(structStr, serverOptions as GenerateImageOptions)
-        .then((base64) => {
-          this.setState({
-            disableControls: false,
-            tabIndex: 0,
-            imageSrc: base64,
-            isLoading: false,
-          });
-        })
-        .catch((error) => {
-          KetcherLogger.error('Save.jsx::SaveDialog::changeType', error);
-          errorHandler(error);
-          this.props.onResetForm(formState);
-          return error;
+      try {
+        const base64 = await server.generateImageAsBase64(
+          structStr,
+          serverOptions as GenerateImageOptions,
+        );
+        this.setState({
+          disableControls: false,
+          tabIndex: 0,
+          imageSrc: base64,
+          isLoading: false,
         });
+      } catch (e) {
+        KetcherLogger.error('Save.jsx::SaveDialog::changeType', e);
+        errorHandler(e as string);
+        this.props.onResetForm(formState);
+        return e as Error;
+      }
     } else {
       this.setState({ disableControls: true, isLoading: true });
       const factory = new FormatterFactory(server);
-      // temporary check if query properties are used
-      const hasQueryProperties = !!(
-        type === SupportedFormat.mol &&
-        [...struct.atoms].some(
-          ([_, atom]) =>
-            atom.queryProperties.aromaticity ||
-            atom.queryProperties.connectivity ||
-            atom.queryProperties.ringMembership ||
-            atom.queryProperties.ringSize ||
-            atom.queryProperties.customQuery ||
-            atom.implicitHCount,
-        )
-      );
       const service = factory.create(
         type,
         { ...options, ignoreChiralFlag },
-        hasQueryProperties,
         struct,
       );
       const getStructFromStringByType = () => {
@@ -400,27 +400,27 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
         }
         return service.getStringFromStructureAsync(struct);
       };
-      return getStructFromStringByType()
-        .then(
-          (structStr) => {
-            this.setState({
-              tabIndex: 0,
-              structStr,
-            });
-          },
-          (error) => {
-            errorHandler(error.message);
-            this.props.onResetForm(formState);
-            return error;
-          },
-        )
-        .finally(() => {
-          this.setState({
-            disableControls: false,
-            tabIndex: 0,
-            isLoading: false,
-          });
+      let result: Error | void = undefined;
+      try {
+        const structStr = await getStructFromStringByType();
+        this.setState({
+          tabIndex: 0,
+          structStr,
         });
+      } catch (e) {
+        if (!silent) {
+          errorHandler((e as Error).message);
+          this.props.onResetForm(formState);
+        }
+        result = e as Error;
+      } finally {
+        this.setState({
+          disableControls: false,
+          tabIndex: 0,
+          isLoading: false,
+        });
+      }
+      return result;
     }
   };
 
@@ -448,14 +448,10 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
     if (moleculeErrors) {
       const filteredMoleculeErrors = Object.values(moleculeErrors).filter(
         (error) => {
-          if (
-            format === SupportedFormat.smarts ||
+          return format === SupportedFormat.smarts ||
             format === SupportedFormat.ket
-          ) {
-            return !error.includes('Structure contains query features');
-          } else {
-            return true;
-          }
+            ? !error.includes('Structure contains query features')
+            : true;
         },
       );
       warnings.push(...filteredMoleculeErrors);
@@ -549,7 +545,7 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
       return;
     }
 
-    navigator.clipboard.writeText(structStr || '').catch((error) => {
+    void navigator.clipboard.writeText(structStr || '').catch((error) => {
       KetcherLogger.error('copyAs.js::copyAs', error);
       this.props.editor.errorHandler(
         i18n.t('common:errors.featureNotAvailableInBrowser'),
@@ -597,7 +593,7 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
 
     const warnings = this.getWarnings(format);
 
-    return warnings.length ? (
+    return warnings.length > 0 ? (
       <div className={classes.warnings}>
         {warnings.map((warning) => (
           <div className={classes.warningsContainer} key={warning}>
@@ -626,7 +622,7 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
         : structStr;
 
     const isMoleculeContain =
-      this.props.struct.atoms.size && this.props.struct.bonds.size;
+      this.props.struct.atoms.size > 0 && this.props.struct.bonds.size > 0;
     const buttons = [
       <button
         key="save-tmpl"

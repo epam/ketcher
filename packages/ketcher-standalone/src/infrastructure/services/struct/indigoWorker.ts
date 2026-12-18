@@ -55,25 +55,28 @@ type HandlerType = (
   indigoOptions: IndigoOptions,
 ) => string;
 
-const module = indigoModuleFn();
+const indigoModulePromise = indigoModuleFn();
 
 function handle(
   handler: HandlerType,
   options?: CommandOptions,
   messageType?: Command,
   inputData?: string,
+  requestId?: number,
 ) {
-  module.then((indigo: IndigoModule) => {
+  void (async () => {
+    const indigo = await indigoModulePromise;
     const indigoOptions = new indigo.MapStringString();
-    setOptions(indigoOptions, options ?? {});
     let msg: OutputMessage<string>;
     try {
+      setOptions(indigoOptions, options ?? {});
       const payload = handler(indigo, indigoOptions);
       msg = {
         type: messageType,
         payload,
         hasError: false,
         inputData,
+        requestId,
       };
     } catch (error) {
       const errorMessage = normalizeError(error).message;
@@ -82,11 +85,14 @@ function handle(
         hasError: true,
         error: errorMessage,
         inputData,
+        requestId,
       };
+    } finally {
+      indigoOptions.delete();
     }
 
     globalThis.postMessage(msg);
-  });
+  })();
 }
 
 function setOptions(indigoOptions: IndigoOptions, options: CommandOptions) {
@@ -179,10 +185,14 @@ globalThis.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
       handle(
         (indigo, indigoOptions) => {
           const selectedAtoms = new indigo.VectorInt();
-          data.selectedAtoms.forEach((atomId) =>
-            selectedAtoms.push_back(atomId),
-          );
-          return indigo.calculate(data.struct, indigoOptions, selectedAtoms);
+          try {
+            data.selectedAtoms.forEach((atomId) =>
+              selectedAtoms.push_back(atomId),
+            );
+            return indigo.calculate(data.struct, indigoOptions, selectedAtoms);
+          } finally {
+            selectedAtoms.delete();
+          }
         },
         data.options,
         Command.Calculate,
@@ -217,15 +227,19 @@ globalThis.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
       handle(
         (indigo, indigoOptions) => {
           const selectedAtoms = new indigo.VectorInt();
-          data.selectedAtoms.forEach((atomId) =>
-            selectedAtoms.push_back(atomId),
-          );
-          return indigo.clean2d(
-            data.struct,
-            data.format,
-            indigoOptions,
-            selectedAtoms,
-          );
+          try {
+            data.selectedAtoms.forEach((atomId) =>
+              selectedAtoms.push_back(atomId),
+            );
+            return indigo.clean2d(
+              data.struct,
+              data.format,
+              indigoOptions,
+              selectedAtoms,
+            );
+          } finally {
+            selectedAtoms.delete();
+          }
         },
         data.options,
         Command.Clean,
@@ -241,6 +255,7 @@ globalThis.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
         data.options,
         Command.Convert,
         data.struct,
+        message.requestId,
       );
       break;
     }
@@ -291,7 +306,8 @@ globalThis.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
       break;
     }
 
-    default:
+    default: {
       throw new Error('Unsupported enum type');
+    }
   }
 };

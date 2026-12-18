@@ -6,7 +6,7 @@ import type {
 import {
   type Action,
   CoordinateTransformation,
-  MultitailArrowRefName,
+  MultitailArrowReferenceName,
   fromMultitailArrowHeadTailMove,
   fromMultitailArrowHeadTailsResize,
   fromMultitailArrowMove,
@@ -36,22 +36,20 @@ export class MultitailArrowMoveTool
     const current = CoordinateTransformation.pageToModel(event, this.render);
     const offset = current.sub(originalPosition);
     const ref = closestItem.ref;
-    if (ref && ref.name !== MultitailArrowRefName.SPINE) {
-      if (ref.isLine) {
-        return fromMultitailArrowHeadTailMove(
-          this.reStruct,
-          closestItem.id,
-          ref,
-          offset.y,
-        );
-      } else {
-        return fromMultitailArrowHeadTailsResize(
-          this.reStruct,
-          dragContext.closestItem.id,
-          ref,
-          offset.x,
-        );
-      }
+    if (ref && ref.name !== MultitailArrowReferenceName.SPINE) {
+      return ref.isLine
+        ? fromMultitailArrowHeadTailMove(
+            this.reStruct,
+            closestItem.id,
+            ref,
+            offset.y,
+          )
+        : fromMultitailArrowHeadTailsResize(
+            this.reStruct,
+            dragContext.closestItem.id,
+            ref,
+            offset.x,
+          );
     } else {
       return fromMultitailArrowMove(this.reStruct, closestItem.id, offset);
     }

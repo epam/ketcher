@@ -10,6 +10,7 @@ export interface ToolbarState {
   freqAtoms: string[];
   currentAtom: number;
   opened: string | null | undefined;
+  openedVersion: number;
   visibleTools: VisibleTools;
 }
 
@@ -36,21 +37,26 @@ export type OpenedAction = {
   };
 };
 
+export type UpdateAction = {
+  type: 'UPDATE';
+  openedVersion?: number;
+};
+
 export type ToolbarAction =
   | ToolbarActionAction
   | AddAtomsAction
   | ClearVisibleAction
   | OpenedAction
-  | { type: 'UPDATE' }
+  | UpdateAction
   | { type: 'MODAL_OPEN' };
 
 export interface ToolbarResizeState {
-  editor: {
+  editor?: {
     render: {
       update: () => void;
     };
   } | null;
   actionState?: {
     activeTool: ActiveTool;
-  };
+  } | null;
 }

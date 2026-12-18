@@ -440,7 +440,7 @@ const HtmlReplaceVitePlugin = () => {
           '@@version',
           JSON.parse(ketcherReactValues['import.meta.env.HELP_LINK']).split(
             '-',
-          )[0] + ' (Vite)',
+          )[0],
         );
     },
   };

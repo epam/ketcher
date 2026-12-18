@@ -84,8 +84,11 @@ abstract class SelectBase implements BaseTool {
   private readonly canvasResizeObserver?: ResizeObserver;
   private firstMonomerPositionBeforeMove: Vec2 | undefined;
   public mode:
-    'moving' | 'selecting' | 'standby' | 'rotating' | 'rotating-center' =
-    'standby';
+    | 'moving'
+    | 'selecting'
+    | 'standby'
+    | 'rotating'
+    | 'rotating-center' = 'standby';
   /**
   Controls whether auto-scroll is active during a selection drag.
   Override to `false` in subclasses that should not auto-scroll
@@ -305,13 +308,7 @@ abstract class SelectBase implements BaseTool {
     const modelChanges = new Command();
     const drawingEntitiesToSelect: DrawingEntity[] = [];
     if (renderer instanceof BaseSequenceItemRenderer) {
-      const twoStrandedNode = renderer.twoStrandedNode;
-      if (twoStrandedNode.senseNode) {
-        drawingEntitiesToSelect.push(twoStrandedNode.senseNode.monomer);
-      }
-      if (twoStrandedNode.antisenseNode) {
-        drawingEntitiesToSelect.push(twoStrandedNode.antisenseNode.monomer);
-      }
+      drawingEntitiesToSelect.push(...renderer.twoStrandedMonomers);
     } else {
       drawingEntitiesToSelect.push(renderer.drawingEntity);
     }
@@ -1499,7 +1496,8 @@ abstract class SelectBase implements BaseTool {
     this.rotationCenterUnsubscribe?.();
     this.editor.events.selectEntities.remove(this.selectEntitiesHandler);
 
-    if (this.editor.selectedTool?.name === 'eraser-tool') {
+    const nextTool = this.editor.selectedTool;
+    if (nextTool?.name === 'eraser-tool' || this.editor.isHandToolSelected) {
       return;
     }
 

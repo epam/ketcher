@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 /*
 Tests below moved here from macro-micro-switcher since they are designed to be executed in isolated environment 
 and can't be executed in "clear canvas way"
@@ -225,8 +226,7 @@ test.describe('Macro-Micro-Switcher2', () => {
       'KET/one-attachment-point-with-oxygen.ket',
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'O' }).click({ force: true });
+    await erase(page, getAtomLocator(page, { atomLabel: 'O' }));
     await takeEditorScreenshot(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,

@@ -21,10 +21,16 @@ export const LINKED_ISSUE_ROLE = 'linked-issue';
 /** Prompt file of the duplicates role, in PROMPT_DIR. */
 export const DUPLICATES_ROLE = 'duplicates';
 
-/** Labels that start a review. The hub removes the one that started the run. */
+/**
+ * Labels of the review. `standard` and `opus` start a round, and the hub
+ * removes the one that started the run. `reviewed` stays: the hub adds it
+ * when a round posted its brief, so the pull request list shows and filters
+ * the pull requests the hub reviewed.
+ */
 export const LABELS = {
   standard: 'Run Claude Review',
   opus: 'Claude Review: Opus',
+  reviewed: 'Reviewed by agent',
 };
 
 /**

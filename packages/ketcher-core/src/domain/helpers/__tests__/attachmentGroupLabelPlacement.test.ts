@@ -217,4 +217,49 @@ describe('selectUnoccupiedAttachmentGroupQuadrant', () => {
       ),
     ).toBe('bottom');
   });
+
+  it('keeps top when a ring AG leaves the center probe free under rotation', () => {
+    // Hexagon large enough that member bonds stay outside 1.5× marker radius
+    // (LABEL_OFFSET 0.25 → probe ≈ 0.78). Rotation must not change the side.
+    function createRing(angleOffset: number) {
+      const struct = new Struct();
+      const radius = 2;
+      const atomIds = [0, 1, 2, 3, 4, 5].map((index) => {
+        const angle = angleOffset + (index * Math.PI) / 3;
+        return struct.atoms.add(
+          new Atom({
+            label: 'C',
+            pp: new Vec2(radius * Math.cos(angle), radius * Math.sin(angle)),
+          }),
+        );
+      });
+      for (let index = 0; index < 6; index += 1) {
+        struct.bonds.add(
+          new Bond({
+            type:
+              index % 2 === 0
+                ? Bond.PATTERN.TYPE.SINGLE
+                : Bond.PATTERN.TYPE.DOUBLE,
+            begin: atomIds[index],
+            end: atomIds[(index + 1) % 6],
+          }),
+        );
+      }
+      const attachmentGroup = new AttachmentGroup({ atomIds });
+      attachmentGroup.recalculatePosition(struct.atoms);
+      const attachmentGroupId = struct.addAttachmentGroup(attachmentGroup);
+      return { struct, attachmentGroupId };
+    }
+
+    for (const angle of [0, Math.PI / 12, Math.PI / 6, Math.PI / 4]) {
+      const { struct, attachmentGroupId } = createRing(angle);
+      expect(
+        selectUnoccupiedAttachmentGroupQuadrant(
+          struct,
+          attachmentGroupId,
+          LABEL_OFFSET,
+        ),
+      ).toBe('top');
+    }
+  });
 });

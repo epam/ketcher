@@ -55,7 +55,7 @@ With the haptic bond directed from the group center toward the other endpoint as
 
 ### Requirement: Unoccupied attachment-group bond-clearance placement
 
-When an attachment group has no haptic bond, the system SHALL place non-zero charge and radical labels in the axis-aligned quadrant (top, bottom, left, right) whose label anchors have the greatest clearance from member-bond centerlines. For a bent group that forms a V, that is typically the open side of the V, not toward the apex or along a bond-occupied arm.
+When an attachment group has no haptic bond, the system SHALL place non-zero charge and radical labels as follows. If a circular probe centered on the group (radius 1.5× the marker outer radius, covering the marker and the top label anchors) is free of member bonds and non-member atoms, labels SHALL use the top quadrant. Otherwise the system SHALL choose the axis-aligned quadrant (top, bottom, left, right) whose label anchors have the greatest clearance from member-bond centerlines. For a bent group that forms a V with bonds near the center, that is typically the open side of the V, not toward the apex or along a bond-occupied arm.
 
 #### Scenario: Unoccupied bent AG opens upward
 
@@ -104,7 +104,7 @@ The unoccupied attachment-group center marking SHALL keep the unoccupied icon in
 
 - **Load / save** — opening or pasting KET that carries attachment-group charge or radical shows those labels; saving writes non-zero values back.
 - **Occupied groups** — labels sit beside the first haptic bond of the group, snapped to a screen quadrant, radical left and charge right of the outward side.
-- **Unoccupied groups** — labels sit in the clearest of the four quadrants around the center marking.
+- **Unoccupied groups** — labels stay on top when the center probe is free; otherwise they sit in the clearest of the four quadrants.
 - **Hover / haptic tool** — plain hover does not cover labels; haptic targeting keeps the unoccupied icon and uses the editor hover accent.
 
 ## Guarantees

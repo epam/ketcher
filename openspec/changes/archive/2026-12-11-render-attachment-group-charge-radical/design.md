@@ -43,16 +43,17 @@ Font: `fontszsubInPx * AG_CHARGE_FONT_SCALE` with `AG_CHARGE_FONT_SCALE = 0.6`. 
 **Alternative:** continuous bond-relative rotation — deferred; quadrant snap is enough for typical haptic ligands and matches unoccupied’s four-way layout.
 **Alternative:** ticket discrete tilt 0/−90/180/90 without deriving from the bond — rejected; orientation still comes from the first haptic bond.
 
-### Decision 3 — Unoccupied: max bond-clearance quadrant (member centerlines)
+### Decision 3 — Unoccupied: free center probe → top; else max bond-clearance
 
-Bent unoccupied AGs form a V. A half-box “free” probe often treats the empty wedge between the arms as free, but charge/radical there overlap the bonds. Pointing labels toward the closest member (apex) is also wrong: the AG sits inside the V, so “toward apex” puts labels next to the bond junction.
+Bent unoccupied AGs form a V. Pointing labels toward the closest member (apex) is wrong: the AG sits inside the V, so “toward apex” puts labels next to the bond junction.
 
-Unoccupied placement instead scores each axis-aligned quadrant by the minimum distance from the charge and radical anchors to member-bond centerlines. The quadrant with the largest clearance wins; ties keep screen-top priority.
+Unoccupied placement first tests a circular probe at the AG center with radius `AG_CENTER_PROBE_RADIUS_FACTOR` (1.5) × marker outer radius — large enough for the marker, the top label anchors, and bond stroke width. If no member bond and no non-member atom enters that probe, labels use **top**. Otherwise each axis-aligned quadrant is scored by the minimum distance from the charge and radical anchors to member-bond centerlines; the largest clearance wins (ties: screen-top priority).
 
+**Alternative:** always run clearance (no free-probe short-circuit) — rejected: labels jump between quadrants when the probe stays free under rotation.
+**Alternative:** free probe = marker radius only — rejected: too small for bond strokes / top anchors.
 **Alternative:** extra parallel segment for double/triple inner strokes — rejected.
-**Alternative:** binary free quadrant + priority — rejected: false-free V interior overlaps the arms.
 **Alternative:** toward closest member (apex) — rejected after visual check on propene rotations: labels sit on the bond junction.
-**Alternative:** continuous least-overlap without snapping — deferred; four-quadrant clearance is enough for typical haptic ligands.
+**Alternative:** continuous least-overlap without snapping — deferred; four-quadrant clearance is enough when the probe is blocked.
 
 ### Decision 4 — Draw labels from `ReAttachmentGroup.show`, not by piggybacking `ReAtom`
 

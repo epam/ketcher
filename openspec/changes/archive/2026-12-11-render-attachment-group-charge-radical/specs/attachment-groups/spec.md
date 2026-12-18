@@ -61,7 +61,7 @@ With the haptic bond directed from the group center toward the other endpoint as
 
 ### Requirement: Unoccupied attachment-group bond-clearance placement
 
-When an attachment group has no haptic bond, the system SHALL place non-zero charge and radical labels in the axis-aligned quadrant (top, bottom, left, right) whose label anchors have the greatest clearance from member-bond centerlines. For a bent group that forms a V, that is typically the open side of the V, not toward the apex or along a bond-occupied arm.
+When an attachment group has no haptic bond, the system SHALL place non-zero charge and radical labels as follows. If a circular probe centered on the group (radius 1.5× the marker outer radius, covering the marker and the top label anchors) is free of member bonds and non-member atoms, labels SHALL use the top quadrant. Otherwise the system SHALL choose the axis-aligned quadrant (top, bottom, left, right) whose label anchors have the greatest clearance from member-bond centerlines. For a bent group that forms a V with bonds near the center, that is typically the open side of the V, not toward the apex or along a bond-occupied arm.
 
 #### Scenario: Unoccupied bent AG opens upward
 

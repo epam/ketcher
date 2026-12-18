@@ -25,6 +25,11 @@ export const AG_CHARGE_FONT_SCALE = 0.6;
 export const AG_RADICAL_SCALE = 0.6;
 export const AG_MARKER_VIEWBOX_SIZE = 41;
 export const AG_MARKER_OUTER_RADIUS_UNITS = 20.5;
+/**
+ * Unoccupied free-probe radius as a multiple of the marker outer radius.
+ * Covers the marker plus top label anchors, with margin for bond stroke width.
+ */
+export const AG_CENTER_PROBE_RADIUS_FACTOR = 1.5;
 
 /** Screen-top / priority order for unoccupied quadrant selection. */
 export const AG_QUADRANT_PRIORITY = ['top', 'bottom', 'left', 'right'] as const;
@@ -167,6 +172,69 @@ function distancePointToSegment(point: Vec2, begin: Vec2, end: Vec2): number {
   return Vec2.dist(point, begin.add(span.scaled(t)));
 }
 
+/** Marker outer radius implied by a label offset (`offset = factor × radius`). */
+function getMarkerOuterRadiusFromLabelOffset(labelOffset: number): number {
+  return labelOffset / AG_LABEL_OFFSET_FACTOR;
+}
+
+function getAttachmentGroupCenterProbeRadius(labelOffset: number): number {
+  return (
+    AG_CENTER_PROBE_RADIUS_FACTOR *
+    getMarkerOuterRadiusFromLabelOffset(labelOffset)
+  );
+}
+
+/**
+ * True when the center probe (1.5× marker radius) is free of member bonds and
+ * non-member atoms. Member atoms are ignored — they define the ligand, not
+ * obstacles inside the mark. Covers marker + top label anchors.
+ */
+function isAttachmentGroupCenterProbeFree(
+  struct: Struct,
+  attachmentGroupCenter: Vec2,
+  memberAtomIds: ReadonlySet<number>,
+  probeRadius: number,
+): boolean {
+  let blocked = false;
+
+  struct.bonds.forEach((bond) => {
+    if (blocked) {
+      return;
+    }
+    if (
+      !memberAtomIds.has(bond.begin) ||
+      !memberAtomIds.has(bond.end) ||
+      bond.type === Bond.PATTERN.TYPE.HAPTIC
+    ) {
+      return;
+    }
+    const begin = struct.getBondEndpoint(bond.begin)?.pp;
+    const end = struct.getBondEndpoint(bond.end)?.pp;
+    if (!begin || !end) {
+      return;
+    }
+    if (
+      distancePointToSegment(attachmentGroupCenter, begin, end) < probeRadius
+    ) {
+      blocked = true;
+    }
+  });
+  if (blocked) {
+    return false;
+  }
+
+  struct.atoms.forEach((atom, atomId) => {
+    if (blocked || memberAtomIds.has(atomId)) {
+      return;
+    }
+    if (Vec2.dist(atom.pp, attachmentGroupCenter) < probeRadius) {
+      blocked = true;
+    }
+  });
+
+  return !blocked;
+}
+
 /** Member-bond centerlines used for unoccupied label clearance. */
 function getAttachmentGroupBondClearanceSegments(
   struct: Struct,
@@ -218,9 +286,10 @@ function getQuadrantLabelClearance(
 }
 
 /**
- * Pick the quadrant whose charge/radical anchors sit farthest from member
- * bond centerlines. Tie-break with screen-top priority. For a bent V that is
- * typically the open side, not the apex or the arms.
+ * Prefer screen-top when the center probe is free (bonds stay outside
+ * 1.5× marker radius). Otherwise pick the quadrant whose charge/radical
+ * anchors sit farthest from member-bond centerlines (tie-break: screen-top
+ * priority).
  */
 export function selectUnoccupiedAttachmentGroupQuadrant(
   struct: Struct,
@@ -232,9 +301,22 @@ export function selectUnoccupiedAttachmentGroupQuadrant(
     return 'top';
   }
 
+  const memberAtomIds = new Set(attachmentGroup.atomIds);
+  const probeRadius = getAttachmentGroupCenterProbeRadius(offset);
+  if (
+    isAttachmentGroupCenterProbeFree(
+      struct,
+      attachmentGroup.pp,
+      memberAtomIds,
+      probeRadius,
+    )
+  ) {
+    return 'top';
+  }
+
   const segments = getAttachmentGroupBondClearanceSegments(
     struct,
-    new Set(attachmentGroup.atomIds),
+    memberAtomIds,
   );
   if (segments.length === 0) {
     return 'top';

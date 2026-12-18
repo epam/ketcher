@@ -23,7 +23,7 @@ Indigo already stores charge and radical on an attachment group (AG) as properti
 
 ## Impact
 
-- **`ketcher-core`** — `AttachmentGroup` attributes; KET `KetAttachmentGroup` + fromKet/toKet; `ReAttachmentGroup` / `attachmentGroupRender` for labels and marker colors; helpers for free-quadrant selection and bond-relative offsets.
+- **`ketcher-core`** — `AttachmentGroup` attributes; KET `KetAttachmentGroup` + fromKet/toKet; `ReAttachmentGroup` / `attachmentGroupRender` for labels and marker colors; helpers for bond-clearance quadrant selection and bond-relative offsets.
 - **Formats** — KET attachment-group object gains optional `charge` / `radical` (aligned with Indigo).
 - **Tests** — unit tests for serialize/deserialize and placement helpers; `verify-ketcher` for visible rendering.
 - **Memory bank (at archive)** — new feature file; likely `domain.md`, `glossary.md`, and a KET formats note.

@@ -15,7 +15,6 @@
  ***************************************************************************/
 
 import { Bond } from 'domain/entities/bond';
-import { Box2Abs } from 'domain/entities/box2Abs';
 import type { Struct } from 'domain/entities/struct';
 import { Vec2 } from 'domain/entities/vec2';
 
@@ -27,7 +26,7 @@ export const AG_RADICAL_SCALE = 0.6;
 export const AG_MARKER_VIEWBOX_SIZE = 41;
 export const AG_MARKER_OUTER_RADIUS_UNITS = 20.5;
 
-/** Screen-top / priority order for unoccupied free-quadrant selection. */
+/** Screen-top / priority order for unoccupied quadrant selection. */
 export const AG_QUADRANT_PRIORITY = ['top', 'bottom', 'left', 'right'] as const;
 
 export type AttachmentGroupQuadrant = (typeof AG_QUADRANT_PRIORITY)[number];
@@ -154,130 +153,6 @@ export function getOccupiedLabelOffsets(
   // Prototype: snap to one of four quadrants instead of continuous rotation.
   const snapped = getQuadrantOutwardDirection(snapDirectionToQuadrant(along));
   return getLabelOffsetsAlongDirection(snapped, offset);
-}
-
-function getQuadrantProbeBox(
-  center: Vec2,
-  quadrant: AttachmentGroupQuadrant,
-  probeRadius: number,
-): Box2Abs {
-  switch (quadrant) {
-    case 'top':
-      return new Box2Abs(
-        center.x - probeRadius,
-        center.y - probeRadius,
-        center.x + probeRadius,
-        center.y,
-      );
-    case 'bottom':
-      return new Box2Abs(
-        center.x - probeRadius,
-        center.y,
-        center.x + probeRadius,
-        center.y + probeRadius,
-      );
-    case 'left':
-      return new Box2Abs(
-        center.x - probeRadius,
-        center.y - probeRadius,
-        center.x,
-        center.y + probeRadius,
-      );
-    case 'right':
-      return new Box2Abs(
-        center.x,
-        center.y - probeRadius,
-        center.x + probeRadius,
-        center.y + probeRadius,
-      );
-  }
-}
-
-function bondIntersectsQuadrant(
-  struct: Struct,
-  bond: { begin: number; end: number },
-  probe: Box2Abs,
-): boolean {
-  const begin = struct.getBondEndpoint(bond.begin)?.pp;
-  const end = struct.getBondEndpoint(bond.end)?.pp;
-  if (!begin || !end) {
-    return false;
-  }
-  if (probe.contains(begin) || probe.contains(end)) {
-    return true;
-  }
-
-  const topLeft = probe.p0;
-  const topRight = new Vec2(probe.p1.x, probe.p0.y);
-  const bottomRight = probe.p1;
-  const bottomLeft = new Vec2(probe.p0.x, probe.p1.y);
-
-  return (
-    Box2Abs.segmentIntersection(begin, end, topLeft, topRight) ||
-    Box2Abs.segmentIntersection(begin, end, topRight, bottomRight) ||
-    Box2Abs.segmentIntersection(begin, end, bottomRight, bottomLeft) ||
-    Box2Abs.segmentIntersection(begin, end, bottomLeft, topLeft)
-  );
-}
-
-export function isAttachmentGroupQuadrantFree(
-  struct: Struct,
-  attachmentGroupId: number,
-  quadrant: AttachmentGroupQuadrant,
-  probeRadius: number,
-): boolean {
-  const attachmentGroup = struct.attachmentGroups.get(attachmentGroupId);
-  if (!attachmentGroup) {
-    return false;
-  }
-
-  const probe = getQuadrantProbeBox(attachmentGroup.pp, quadrant, probeRadius);
-  const memberAtomIds = new Set(attachmentGroup.atomIds);
-
-  let atomBlocks = false;
-  struct.atoms.forEach((atom, atomId) => {
-    if (atomBlocks || memberAtomIds.has(atomId)) {
-      return;
-    }
-    if (probe.contains(atom.pp)) {
-      atomBlocks = true;
-    }
-  });
-  if (atomBlocks) {
-    return false;
-  }
-
-  return !struct.bonds.some((bond) => {
-    // Skip haptic bonds that terminate on this AG — they are not present when unoccupied,
-    // and when occupied we do not use this helper.
-    if (
-      bond.type === Bond.PATTERN.TYPE.HAPTIC &&
-      (bond.begin === attachmentGroupId || bond.end === attachmentGroupId)
-    ) {
-      return false;
-    }
-    return bondIntersectsQuadrant(struct, bond, probe);
-  });
-}
-
-export function selectFreeAttachmentGroupQuadrant(
-  struct: Struct,
-  attachmentGroupId: number,
-  probeRadius: number,
-): AttachmentGroupQuadrant {
-  for (const quadrant of AG_QUADRANT_PRIORITY) {
-    if (
-      isAttachmentGroupQuadrantFree(
-        struct,
-        attachmentGroupId,
-        quadrant,
-        probeRadius,
-      )
-    ) {
-      return quadrant;
-    }
-  }
-  return 'top';
 }
 
 /** Half-gap used when scoring clearance against a double/triple bond’s inner stroke. */
@@ -408,7 +283,6 @@ export function getUnoccupiedLabelOffsets(
   struct: Struct,
   attachmentGroupId: number,
   offset: number,
-  _probeRadius: number,
 ): AttachmentGroupLabelOffsets {
   const quadrant = selectUnoccupiedAttachmentGroupQuadrant(
     struct,

@@ -408,16 +408,10 @@ export function drawAttachmentGroupChargeAndRadical(
   );
   const offsetCanvas = getAttachmentGroupLabelOffset(markerOuterRadius);
   const offsetModel = offsetCanvas / render.options.microModeScale;
-  const probeRadiusModel = markerOuterRadius / render.options.microModeScale;
 
   const offsets = isOccupied
     ? getOccupiedLabelOffsets(struct, attachmentGroupId, offsetModel)
-    : getUnoccupiedLabelOffsets(
-        struct,
-        attachmentGroupId,
-        offsetModel,
-        probeRadiusModel,
-      );
+    : getUnoccupiedLabelOffsets(struct, attachmentGroupId, offsetModel);
 
   if (!offsets) {
     return;

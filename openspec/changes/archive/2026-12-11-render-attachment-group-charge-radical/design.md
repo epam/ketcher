@@ -11,7 +11,7 @@ Ticket #12534’s discrete tilt quadrants for occupied AGs are superseded by con
 **Goals:**
 
 - Domain + KET persistence for AG `charge` / `radical`.
-- Placement helpers and rendering for occupied (bond-relative) and unoccupied (free quadrant) cases.
+- Placement helpers and rendering for occupied (bond-relative) and unoccupied (bond-clearance quadrant) cases.
 - Marker default color and hover semi-transparent fill.
 
 **Non-Goals:**
@@ -46,7 +46,7 @@ Font: `fontszsubInPx * AG_CHARGE_FONT_SCALE` with `AG_CHARGE_FONT_SCALE = 0.6`. 
 
 Bent unoccupied AGs form a V. A half-box “free” probe often treats the empty wedge between the arms as free, but charge/radical there overlap the bonds — especially the inner stroke of a double bond. Pointing labels toward the closest member (apex) is also wrong: the AG sits inside the V, so “toward apex” puts labels next to the bond junction.
 
-Unoccupied placement instead scores each axis-aligned quadrant by the minimum distance from the charge and radical anchors to member-bond segments. Double and triple bonds contribute an extra parallel segment offset toward the AG center (`AG_DOUBLE_BOND_CLEARANCE`) so the inner stroke counts. The quadrant with the largest clearance wins; ties keep screen-top priority. Half-box free-quadrant helpers remain for geometry tests only.
+Unoccupied placement instead scores each axis-aligned quadrant by the minimum distance from the charge and radical anchors to member-bond segments. Double and triple bonds contribute an extra parallel segment offset toward the AG center (`AG_DOUBLE_BOND_CLEARANCE`) so the inner stroke counts. The quadrant with the largest clearance wins; ties keep screen-top priority.
 
 **Alternative:** binary free quadrant + priority — rejected: false-free V interior overlaps double bonds.
 **Alternative:** toward closest member (apex) — rejected after visual check on propene rotations: labels sit on the bond junction.

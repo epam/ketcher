@@ -700,3 +700,39 @@ describe('AtomRenderer subscript/superscript font size (fontszsub)', () => {
     expect(textElement.select('tspan').attr('font-size')).toBe('30px');
   });
 });
+
+describe('AtomRenderer.redrawLabel', () => {
+  function callRedrawLabel(context: Record<string, unknown>) {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AtomRenderer.prototype,
+      'redrawLabel',
+    );
+    if (!descriptor?.value) {
+      throw new Error('No method found for redrawLabel');
+    }
+    descriptor.value.call(context);
+  }
+
+  it('re-appends the stereo and CIP labels it removes, after the other atom properties', () => {
+    const calls: string[] = [];
+    const stub = (name: string) => () => calls.push(name);
+    const context = {
+      removeLabel: stub('removeLabel'),
+      appendLabel: stub('appendLabel'),
+      updateSelectionContour: stub('updateSelectionContour'),
+      appendHover: stub('appendHover'),
+      appendAtomProperties: stub('appendAtomProperties'),
+      appendBadValenceWarning: stub('appendBadValenceWarning'),
+      appendStereoLabel: stub('appendStereoLabel'),
+      appendCIPLabel: stub('appendCIPLabel'),
+    };
+
+    callRedrawLabel(context);
+
+    expect(calls).toContain('appendStereoLabel');
+    expect(calls).toContain('appendCIPLabel');
+    expect(calls.indexOf('appendStereoLabel')).toBeLessThan(
+      calls.indexOf('appendCIPLabel'),
+    );
+  });
+});

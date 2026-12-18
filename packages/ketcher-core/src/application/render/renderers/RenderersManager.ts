@@ -853,6 +853,24 @@ export class RenderersManager {
     this.renderAromaticCircles();
   }
 
+  /**
+  Redraws every rendered stereo flag (ABS/AND/OR/Mixed box) in place, without
+  touching the model. Called after a settings change, since stereo flag
+  visibility and label text (`showStereoFlags`/`ignoreChiralFlag`/
+  `absFlagLabel`/`andFlagLabel`/`orFlagLabel`/`mixedFlagLabel`) are read live
+  at render time (see `StereoFlagRenderer`) and otherwise only refresh on the
+  next Command-driven redraw. There is no stable `Map` of stereo flags on
+  this class (unlike atoms/bonds), so read them from the editor's
+  `drawingEntitiesManager` instead.
+  */
+  public redrawStereoFlags() {
+    const editor = provideEditorInstance();
+
+    editor.drawingEntitiesManager.stereoFlags.forEach((stereoFlag) => {
+      stereoFlag.renderer?.move();
+    });
+  }
+
   public rerenderSideConnectionPolymerBonds() {
     this.polymerBonds.forEach((polymerBondRenderer) => {
       if (

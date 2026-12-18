@@ -463,8 +463,8 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
   {
     id: 'validation',
     titleKey: 'dialogs:meta.settings.validationTab',
-    // valence-mode is not tracked by the macromolecules settings form; omitted.
-    // aromatize-skip-superatoms and dearomatize-on-load are API-only now.
+    // aromatize-skip-superatoms is not tracked by the macromolecules settings
+    // form; omitted (still forwarded to property calculation via its default).
     fields: [
       {
         name: 'showValenceWarnings',
@@ -482,6 +482,30 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         name: 'mass-skip-error-on-pseudoatoms',
         labelKey: 'settings:fields.mass-skip-error-on-pseudoatoms.title',
         control: 'checkbox',
+      },
+      {
+        name: 'dearomatize-on-load',
+        labelKey: 'settings:fields.dearomatize-on-load.title',
+        control: 'checkbox',
+      },
+      {
+        name: 'valence-mode',
+        labelKey: 'settings:fields.valence-mode.title',
+        control: 'select',
+        options: [
+          {
+            value: 'biovia-2009',
+            labelKey: 'settings:fields.valence-mode.enumBiovia2009',
+          },
+          {
+            value: 'biovia-2017',
+            labelKey: 'settings:fields.valence-mode.enumBiovia2017',
+          },
+          {
+            value: 'default',
+            labelKey: 'settings:fields.valence-mode.enumDefault',
+          },
+        ],
       },
     ],
   },

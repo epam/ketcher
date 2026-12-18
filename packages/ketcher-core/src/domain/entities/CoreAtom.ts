@@ -3,7 +3,12 @@ import type { Vec2 } from 'domain/entities/vec2';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import { type Bond, BondType } from 'domain/entities/CoreBond';
 import type { BaseRenderer } from 'application/render';
-import { AtomLabel, type CoreAtomLabel, Elements } from 'domain/constants';
+import {
+  AtomLabel,
+  type CoreAtomLabel,
+  Elements,
+  isMetalElementType,
+} from 'domain/constants';
 import type { AtomRenderer } from 'application/render/renderers/AtomRenderer';
 import { isNumber } from 'lodash';
 import { MonomerToAtomBond } from './MonomerToAtomBond';
@@ -11,6 +16,7 @@ import type { AtomCIP } from './types';
 import type { AtomList } from 'domain/entities/atomList';
 import { isGenericAtom } from 'domain/helpers/isGenericAtom';
 import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
+import { SettingsManager } from 'utilities';
 
 export enum AtomRadical {
   None,
@@ -274,6 +280,23 @@ export class Atom extends DrawingEntity {
       return {
         valence,
         hydrogenAmount,
+      };
+    }
+
+    // Per the 2017 BIOVIA Chemical Representation specification, metal
+    // atoms (alkali, alkaline-earth, transition, post-transition,
+    // lanthanide, actinide) are absent from the main-group valence table
+    // and therefore default to zero valence beyond their existing bonds,
+    // with zero implicit hydrogens, the same as molecules mode's
+    // `Atom.calcValence`. Explicit valence (checked above) still overrides
+    // this default.
+    if (
+      SettingsManager.valenceMode === 'biovia-2017' &&
+      isMetalElementType(element?.type)
+    ) {
+      return {
+        valence: connectionAmount,
+        hydrogenAmount: 0,
       };
     }
 

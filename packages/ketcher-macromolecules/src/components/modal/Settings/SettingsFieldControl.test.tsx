@@ -52,6 +52,8 @@ describe('settingsFields: enabled macro-relevant fields are not disabled', () =>
     'fontsz',
     'bondThickness',
     'rotationStep',
+    'dearomatize-on-load',
+    'valence-mode',
   ] as SettingFieldName[])('%s has no disabled flag', (name) => {
     expect(getField(name).disabled).toBeFalsy();
   });

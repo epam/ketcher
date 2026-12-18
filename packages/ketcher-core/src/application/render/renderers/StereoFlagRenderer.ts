@@ -220,10 +220,9 @@ export class StereoFlagRenderer extends BaseRenderer {
   }
 
   public move() {
-    if (!this.rootElement) {
-      return;
-    }
-
+    // No `rootElement` guard: `shouldDisplayStereoFlag()` can flip in either
+    // direction between calls (e.g. the `showStereoFlags` setting toggling),
+    // so a previously hidden flag must be able to show() here too.
     this.remove();
     this.show();
   }

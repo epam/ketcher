@@ -650,6 +650,9 @@ export class AtomRenderer extends BaseRenderer {
     this.hoverElement = this.appendHover();
     this.appendAtomProperties();
     this.appendBadValenceWarning();
+    // Must come before appendCIPLabel: CIP positioning depends on the stereo bbox.
+    this.appendStereoLabel();
+    this.appendCIPLabel();
   }
 
   public appendSelection() {

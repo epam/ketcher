@@ -21,7 +21,7 @@ One setting has no macro-mode concept to attach to today and is explicitly out o
 **Non-Goals:**
 - No new settings, no changes to `Settings` schema/types, no changes to the Settings window's layout (that is `redesign-settings-window`, an unrelated in-progress change).
 - No push-based settings propagation (subscribing renderers to `SettingsService.subscribe` and re-rendering automatically). Every renderer already redraws on its own Command-driven update cycle (see `.memory-bank/modules/rendering.md`); reading the live setting value at that point is enough, and building a push mechanism is unnecessary extra surface for this change.
-- No change to how `colorStereogenicCenters`'s `BondsOnly`/`LabelsAndBonds` modes color stereo *bonds* in micro mode; macro gets label coloring in this change, with bond-level coloring in macro scoped as a follow-up if `BondRenderer` doesn't already have a natural hook for it (see Open Questions).
+- No change to how `colorStereogenicCenters`'s `BondsOnly`/`LabelsAndBonds` modes color stereo *bonds* in micro mode.
 
 ## Decisions
 
@@ -43,5 +43,9 @@ One setting has no macro-mode concept to attach to today and is explicitly out o
 
 ## Open Questions
 
-- Does `BondRenderer` have a natural place to apply `colorStereogenicCenters`'s `BondsOnly`/`LabelsAndBonds` bond-coloring behavior, or does it need a new seam parallel to `AtomRenderer`'s? Left to be resolved during the bonds-group implementation task; it doesn't change the spec (label coloring is the committed behavior either way) or the overall approach.
 - Does macro mode's own auto-arrange/layout call for reaction components on the macro canvas already accept a `StructServiceOptions`-shaped bag, or does it need one added? Left to be resolved during that task; whichever is true, the externally observable behavior (the spec's scenario) is the same.
+
+## Resolved Questions
+
+- `BondRenderer` had no natural place to apply `colorStereogenicCenters`'s `BondsOnly`/`LabelsAndBonds` bond-coloring behavior (bonds were colored `'black'`/selection-color only). Added `BondRenderer.getStereoBondColor()`, a seam parallel to `AtomRenderer.getStereoLabelColor()`: it mirrors micro mode's `getStereoBondColor` (`rebond.ts`), picking up the stereo-center color from whichever end atom carries a `stereoLabel`, gated on `colorStereogenicCenters` excluding `'Off'`/`'LabelsOnly'`. Wired into `createBondHoverablePath()` in place of the hardcoded `'black'` stroke/fill.
+- `reactionComponentMarginSize` (and, it turned out, every other setting forwarded to a micro structService call) stopped reaching micromolecules mode's own `layout`/`clean`/`aromatize`/`dearomatize`/`automap`/`analyse`/`check` calls once it was last changed through macro's `SettingsPanelAdapter` rather than micro's own Settings dialog. `ketcher-react`'s `initOptionsState.getServerSettings()` built its options bag from the module-level `initOptionsState.settings` singleton, which only `saveSettings()` (micro's Settings-dialog thunk) kept fresh via a side-channel localStorage re-read; `syncSettingsFromCore` (the `SettingsService` subscription that both modes' UIs otherwise rely on for live values, wired in `App.tsx`) only ever updated the Redux store's `state.options.settings`, never that singleton. Fixed by having `getServerSettings()` read `this.settings` (the live state it's invoked on) instead, so it is no longer coupled to which UI path last wrote the setting. See tasks.md task 17.

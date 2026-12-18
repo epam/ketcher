@@ -20,16 +20,6 @@ import { BROWSER_BUILD_TARGET } from '../build-config/browser-target.mjs';
 // the packages' own builds resolve these values.
 const isProduction = process.env.NODE_ENV === mode.PRODUCTION;
 
-// Formerly computed in the now-removed example/config/webpack.config.js
-// (a CRA/webpack config kept alive only to expose these three values).
-// Reproduced verbatim here: MODE and API_PATH come from the shell env at
-// process start, KETCHER_ENABLE_REDUX_LOGGER is always the string "false".
-const exampleEnv = {
-  MODE: process.env.MODE || 'standalone',
-  API_PATH: process.env.REACT_APP_API_PATH,
-  KETCHER_ENABLE_REDUX_LOGGER: JSON.stringify(false),
-};
-
 const ketcherReactValues = createReplaceValues({
   version: ketcherReactPkg.version,
   isProduction,
@@ -41,12 +31,24 @@ const polymerEditorValues = createReplaceValues({
 });
 
 const dotEnv = loadEnv(process.env.NODE_ENV || 'development', __dirname, '');
+
+// Formerly computed in the now-removed example/config/webpack.config.js
+// (a CRA/webpack config kept alive only to expose these three values).
+// Reproduced verbatim here: MODE and API_PATH come from the shell env at
+// process start, KETCHER_ENABLE_REDUX_LOGGER is always the string "false".
+// API_PATH is now the exception: it uses the loaded REACT_APP_API_PATH so the
+// shell takes precedence and .env can supply the default.
+const exampleEnv = {
+  MODE: process.env.MODE || 'standalone',
+  API_PATH: dotEnv.REACT_APP_API_PATH ?? '',
+  KETCHER_ENABLE_REDUX_LOGGER: JSON.stringify(false),
+};
+
 Object.assign(process.env, dotEnv, exampleEnv, {
   MODE: process.env.MODE || exampleEnv.MODE || 'standalone',
   NODE_ENV: process.env.NODE_ENV || 'development',
   PUBLIC_URL: process.env.PUBLIC_URL || '',
-  REACT_APP_API_PATH:
-    process.env.REACT_APP_API_PATH || exampleEnv.API_PATH || '',
+  REACT_APP_API_PATH: exampleEnv.API_PATH,
 });
 
 const PACKAGE_DIRECTORIES = {

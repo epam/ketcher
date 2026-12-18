@@ -1,6 +1,5 @@
 import {
   BaseMonomer,
-  BaseSequenceItemRenderer,
   CoreAtom,
   type CoreEditor,
   HydrogenBond,
@@ -114,30 +113,19 @@ export const getMonomerCreationMenuState = (
   };
 };
 
-export const highlightMonomers = (monomers: BaseMonomer[]) => {
-  const previouslyHovered = new Map(
-    monomers.map((monomer) => [monomer, monomer.hovered]),
-  );
-  monomers.forEach((monomer) => {
-    monomer.turnOnHover();
-    const renderer = monomer.renderer;
-    if (renderer instanceof BaseSequenceItemRenderer) {
-      renderer.drawBackgroundElementHover();
-    } else {
-      renderer?.redrawHover();
-    }
+// Marks the monomers "Edit all" will change, in their own transient view
+// drawn with the Modify amino acids styles (#12191)
+export const highlightMonomers = (
+  editor: CoreEditor,
+  monomers: BaseMonomer[],
+) => {
+  editor.transientDrawingView.showEditAllMonomersView({
+    monomersToEdit: monomers,
   });
+  editor.transientDrawingView.update();
 
   return () => {
-    monomers.forEach((monomer) => {
-      if (previouslyHovered.get(monomer)) return;
-      monomer.turnOffHover();
-      const renderer = monomer.renderer;
-      if (renderer instanceof BaseSequenceItemRenderer) {
-        renderer.removeBackgroundElementHover();
-      } else {
-        renderer?.redrawHover();
-      }
-    });
+    editor.transientDrawingView.hideEditAllMonomersView();
+    editor.transientDrawingView.update();
   };
 };

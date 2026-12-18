@@ -1,7 +1,6 @@
 import {
   AtomLabel,
   BaseMonomer,
-  BaseSequenceItemRenderer,
   CoreAtom,
   type CoreEditor,
   HydrogenBond,
@@ -170,31 +169,38 @@ describe('macromolecule monomer creation menu', () => {
     ).toBe(true);
   });
 
-  it('restores hover state without changing the selection', () => {
+  it('marks the monomers in the Edit all view (#12191)', () => {
     const monomer = createMonomer();
-    const redrawHover = vi.fn();
-    monomer.renderer = { redrawHover } as unknown as BaseMonomer['renderer'];
-    const clear = highlightMonomers([monomer]);
-    expect(monomer.hovered).toBe(true);
-    expect(monomer.selected).toBe(true);
-    expect(redrawHover).toHaveBeenCalledTimes(1);
-    clear();
-    expect(monomer.hovered).toBe(false);
-    expect(monomer.selected).toBe(true);
-    expect(redrawHover).toHaveBeenCalledTimes(2);
-  });
+    const transientDrawingView = {
+      showEditAllMonomersView: vi.fn(),
+      hideEditAllMonomersView: vi.fn(),
+      showModifyAminoAcidsView: vi.fn(),
+      hideModifyAminoAcidsView: vi.fn(),
+      update: vi.fn(),
+    };
+    const editor: CoreEditor = Object.assign(Object.create(null), {
+      transientDrawingView,
+    });
 
-  it('highlights sequence symbols using their background renderer', () => {
-    const monomer = createMonomer();
-    const drawBackgroundElementHover = vi.fn();
-    const removeBackgroundElementHover = vi.fn();
-    monomer.renderer = Object.assign(
-      Object.create(BaseSequenceItemRenderer.prototype),
-      { drawBackgroundElementHover, removeBackgroundElementHover },
-    );
-    const clear = highlightMonomers([monomer]);
-    expect(drawBackgroundElementHover).toHaveBeenCalledTimes(1);
+    const clear = highlightMonomers(editor, [monomer]);
+    expect(transientDrawingView.showEditAllMonomersView).toHaveBeenCalledWith({
+      monomersToEdit: [monomer],
+    });
+    expect(transientDrawingView.update).toHaveBeenCalledTimes(1);
+    expect(monomer.hovered).toBe(false);
+
     clear();
-    expect(removeBackgroundElementHover).toHaveBeenCalledTimes(1);
+    expect(transientDrawingView.hideEditAllMonomersView).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(transientDrawingView.update).toHaveBeenCalledTimes(2);
+    expect(monomer.selected).toBe(true);
+    // Modify amino acids keeps its own view
+    expect(
+      transientDrawingView.showModifyAminoAcidsView,
+    ).not.toHaveBeenCalled();
+    expect(
+      transientDrawingView.hideModifyAminoAcidsView,
+    ).not.toHaveBeenCalled();
   });
 });

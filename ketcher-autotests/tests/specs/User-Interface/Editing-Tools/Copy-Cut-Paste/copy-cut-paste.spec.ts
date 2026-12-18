@@ -157,6 +157,7 @@ test.describe('Copy/Cut/Paste Actions', () => {
     await getAtomLocator(page, { atomLabel: 'C', atomId: 67 }).click({
       force: true,
     });
+    await moveMouseAway(page);
     await takeEditorScreenshot(page);
   });
 

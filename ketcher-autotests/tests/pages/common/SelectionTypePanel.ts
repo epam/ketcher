@@ -17,6 +17,7 @@ export const SelectionTypePanel = (page: Page) => {
   const toolbarGroup = page
     .getByTestId('select-drop-down-button')
     .filter({ visible: true });
+
   const dropdown = page
     .getByTestId('multi-tool-dropdown')
     .filter({ visible: true })

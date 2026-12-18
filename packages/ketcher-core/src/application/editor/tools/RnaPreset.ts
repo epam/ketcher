@@ -19,6 +19,7 @@ import { type BaseMonomer, Vec2 } from 'domain/entities';
 
 import type { CoreEditor } from 'application/editor/Editor';
 import { EditorHistory } from 'application/editor/internal';
+import { shouldResetToSelect } from 'application/liveSettings';
 import type { BaseMonomerRenderer } from 'application/render/renderers';
 import type { MonomerItemType } from 'domain/types';
 import { monomerFactory } from '../operations/monomer/monomerFactory';
@@ -122,6 +123,10 @@ class RnaPresetTool implements Tool {
       (monomers.find((monomer) => monomer instanceof Phosphate) ||
         monomers.find((monomer) => monomer instanceof Sugar)) as BaseMonomer,
     );
+
+    if (shouldResetToSelect(() => this.editor.ketcherId)) {
+      this.editor.events.selectSelectionTool.dispatch();
+    }
   }
 
   mousemove() {

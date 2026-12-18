@@ -17,6 +17,7 @@ import type { BaseTool } from 'application/editor/tools/Tool';
 import { type BaseMonomer, AmbiguousMonomer, Vec2 } from 'domain/entities';
 import type { CoreEditor } from 'application/editor/Editor';
 import { EditorHistory } from 'application/editor/internal';
+import { shouldResetToSelect } from 'application/liveSettings';
 import {
   type BaseMonomerRenderer,
   AmbiguousMonomerRenderer,
@@ -76,6 +77,10 @@ class MonomerTool implements BaseTool {
     this.editor.calculateAndStoreNextAutochainPosition(
       modelChanges.operations[0].monomer as BaseMonomer,
     );
+
+    if (shouldResetToSelect(() => this.editor.ketcherId)) {
+      this.editor.events.selectSelectionTool.dispatch();
+    }
   }
 
   mousemove() {

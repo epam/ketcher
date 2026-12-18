@@ -1,0 +1,34 @@
+# Proposal
+
+## Why
+
+[Issue #12608](https://github.com/epam/ketcher/issues/12608): since release 3.22 the Settings window is visible and editable in macromolecules mode, but nearly every option in it has no effect there — `SettingsService` already holds the live value, and a couple of renderers already read it (stereo flags, chiral-center labels), but most settings are either read by code that only runs in micro mode, or are read nowhere at all in macro's D3 renderer pipeline. Users who change a setting while working in macro mode see no change, with no indication that the control is a no-op. A second, smaller set of settings (3D Viewer, debug ID overlays) has no macro meaning at all and should be visibly disabled there instead of silently doing nothing.
+
+## What Changes
+
+- Wire the already-correct integration seam (`ketcherProvider.getKetcher(ketcherId).settingsService?.getSettings()`, already used by `StereoFlagRenderer` and part of `AtomRenderer`) into the macro renderers that currently hardcode behavior settings already drive in micro mode:
+  - **Atoms** (`AtomRenderer`): `carbonExplicitly`, `showCharge`, `showValence`, `showHydrogenLabels`, `atomColoring` — currently decided purely from chemistry state, with no settings read.
+  - **Stereochemistry** (`AtomRenderer`, `StereoFlagRenderer`): replace the hardcoded ABS/AND/OR colors and flag-label strings with `colorOfAbsoluteCenters`/`colorOfAndCenters`/`colorOfOrCenters`/`colorStereogenicCenters`/`absFlagLabel`/`andFlagLabel`/`orFlagLabel`/`mixedFlagLabel`; add `autoFadeOfStereoLabels`, which has no logic anywhere yet. (`showStereoFlags`, `stereoLabelStyle`, `ignoreChiralFlag` already work correctly in macro today and are covered by regression scenarios, not new wiring.)
+  - **Bonds** (`BondRenderer`, aromatic-circle drawing): replace hardcoded geometry constants with `bondSpacing`, `bondThickness`, `stereoBondWidth`, `hashSpacing`; gate the convex aromatic-circle path behind `aromaticCircle` so turning it off falls back to the existing non-circle bond rendering. `bondLength` applies only to real atom-to-atom bonds rendered inside macro content (e.g. CHEM/atomistic monomers, pasted small-molecule fragments) — monomer-to-monomer spacing has no equivalent concept in macro's layout and is unaffected.
+  - **Font** (`font`, `fontsz`, `fontszsub`): applies to atom-label text only (the only text macro renders through the shared atom-rendering code); monomer symbol labels are unaffected. The Settings UI gets a tooltip on these fields in macro mode noting the atom-only scope, per the issue's own suggestion.
+  - **General**: fix `smart-layout`, which the macro auto-layout call already reads but currently hardcodes to `false` regardless of the user's setting. Add `resetToSelect` to macro's own tool-switch dispatch (`ketcher-macromolecules`'s `editorSlice`), which has no such logic today — macro keeps a separate Redux slice from micro's.
+  - **Validation & calculation**: forward `ignore-stereochemistry-errors`, `mass-skip-error-on-pseudoatoms`, `gross-formula-add-rsites`, `gross-formula-add-isotopes`, `valence-mode`, `aromatize-skip-superatoms` from `SettingsService` into the options bag already sent with macro's own property-calculation call (`calculateMacromoleculeProperties`, currently sends only `{ upc, nac }`), mirroring how micro merges `editor.serverSettings` into its own structService calls. `showValenceWarnings` requires new valence-warning rendering in macro's `AtomRenderer`, since no such overlay exists there yet. `dearomatize-on-load` needs its behavior confirmed against macro's own structure-load path (`parseAndAddMacromoleculesOnCanvas`) and wired there if missing.
+  - **Reactions & Components**: `reactionComponentMarginSize` is a structService layout option today (forwarded by micro, consumed by Indigo) with no client-side renderer code; make sure it is included in whatever options macro's own layout/auto-arrange call sends to structService, where reaction components appear on the macro canvas.
+- Wire `rotationStep` into macro mode's selection rotation-handle drag (`SelectBase.handleRotationMove()`), which already snaps rotation to a hardcoded 15° increment; read the snap angle from `SettingsService` instead, matching how micromolecules mode's rotate tool snaps to the same setting. (This was initially assumed out of scope on the belief that macro mode had no free-rotation feature at all; it does, and the hardcoded snap angle was simply not wired to the setting.)
+- Explicitly defer `imageResolution` out of scope: macro mode has no image-export feature at all, so there is nothing for the setting to drive today. Disable its Settings control in macro mode with a tooltip explaining why, rather than leaving it as a silent no-op, and leave it to be picked up once the underlying macro feature lands.
+- Disable, in the macro Settings panel, the settings the issue identifies as having no macro meaning: 3D Viewer (`miewMode`, `miewTheme`, `miewAtomLabel` — Miew is micro-only, never imported into macro) and the debug ID overlays (`showAtomIds`, `showBondIds`, `showHalfBondIds`, `showLoopIds` — specific to micro's half-bond/loop data structures, which macro's model doesn't have).
+
+## Capabilities
+
+### Modified Capabilities
+
+- `macromolecules`: macro mode's rendering and editing behavior gains requirements for each settings group above (atom display, bond geometry, stereo display and coloring, valence warnings, smart-layout, reset-to-select, mass-calculation options) and for disabling the settings that have no macro meaning.
+
+## Impact
+
+- **`ketcher-core`** — `application/render/renderers/AtomRenderer.ts`, `BondRenderer.ts`, `StereoFlagRenderer.ts` (and the aromatic-circle drawing code in `RenderersManager`/`BondPathRenderer`): read `SettingsService` at the points identified above instead of hardcoded constants or no settings at all.
+- **`ketcher-core`** — macro's auto-layout call (`Ketcher.circularLayoutMonomers()` and any other structService call it makes) and `ketcher-macromolecules`'s `useRecalculateMacromoleculeProperties` hook: forward the validation/calculation settings instead of a hardcoded or partial options bag.
+- **`ketcher-core`** — `application/editor/tools/select/SelectBase.ts`: read `rotationStep` from `SettingsService` for the rotation-handle snap angle instead of the hardcoded 15° constant.
+- **`ketcher-macromolecules`** — `state/common/editorSlice.ts` (or the tool-dispatch path that uses it): add reset-to-select-tool behavior reading `SettingsService`.
+- **`ketcher-macromolecules`** — `components/modal/Settings/settingsFields.ts`: mark the 3D Viewer, debug-ID, and image-resolution fields disabled in macro mode, with explanatory tooltips; `rotationStep` is enabled.
+- **E2E** — `ketcher-autotests` macro-mode specs need new coverage per settings group, plus confirmation that the disabled fields render disabled and do nothing.

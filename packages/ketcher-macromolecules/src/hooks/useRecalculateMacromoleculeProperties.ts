@@ -3,6 +3,7 @@ import {
   ChainsCollection,
   Chain,
   getAllConnectedMonomersRecursively,
+  ketcherProvider,
   KetcherLogger,
   KetSerializer,
   notifyRequestCompleted,
@@ -89,6 +90,10 @@ export const useRecalculateMacromoleculeProperties = () => {
         false,
         true,
       );
+      const settings = ketcherProvider
+        .getKetcher(editor.ketcherId)
+        .settingsService?.getSettings();
+
       const calculateMacromoleculePropertiesResponse =
         await indigo.calculateMacromoleculeProperties(
           {
@@ -101,6 +106,16 @@ export const useRecalculateMacromoleculeProperties = () => {
             nac:
               oligonucleotidesValue /
               molarMeasurementUnitToNumber[oligonucleotidesMeasurementUnit],
+            'ignore-stereochemistry-errors':
+              settings?.['ignore-stereochemistry-errors'],
+            'mass-skip-error-on-pseudoatoms':
+              settings?.['mass-skip-error-on-pseudoatoms'],
+            'gross-formula-add-rsites': settings?.['gross-formula-add-rsites'],
+            'gross-formula-add-isotopes':
+              settings?.['gross-formula-add-isotopes'],
+            'valence-mode': settings?.['valence-mode'],
+            'aromatize-skip-superatoms':
+              settings?.['aromatize-skip-superatoms'],
           },
         );
 

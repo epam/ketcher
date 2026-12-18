@@ -38,10 +38,12 @@ export type SettingsFieldControlType =
 export interface SettingsFieldDescriptor {
   name: SettingFieldName;
   /**
-   * Keys resolve against the `settings` and `dialogs` namespaces of ketcher-react,
-   * so both modes always render the same label and the same hint for a field.
-   * Values that are not translation keys (font family names, unit abbreviations
-   * are handled through `settings:units.*`) are passed through unchanged.
+   * Keys resolve against the `settings`/`dialogs` namespaces of ketcher-react
+   * (shared label/hint text with micro mode) or this package's own
+   * `macromoleculesDialogs` namespace (macro-only hints, e.g. why a field is
+   * disabled). Values that are not translation keys (font family names, unit
+   * abbreviations are handled through `settings:units.*`) are passed through
+   * unchanged.
    */
   labelKey: string;
   control: SettingsFieldControlType;
@@ -56,6 +58,12 @@ export interface SettingsFieldDescriptor {
   hintAlign?: 'left' | 'right';
   /** Override the default layout derived from `control`; e.g. 'measure-stacked' */
   layout?: SettingsFieldLayout;
+  /**
+   * Set on fields with no effect in macro mode (3D Viewer, debug ID overlays,
+   * imageResolution). This panel only renders while macro mode is active, so
+   * there is no separate "is macro mode" condition to check.
+   */
+  disabled?: boolean;
 }
 
 export interface SettingsFieldGroupDescriptor {
@@ -131,7 +139,6 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         min: 1,
         max: 90,
         step: 1,
-        hintKey: 'dialogs:meta.settings.rotationStepTooltip',
         layout: 'measure-stacked',
       },
       {
@@ -139,6 +146,7 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         labelKey: 'settings:fields.font.title',
         control: 'select',
         options: FONT_OPTIONS,
+        hintKey: 'macromoleculesDialogs:settings.atomLabelsOnlyTooltip',
       },
       {
         name: 'fontsz',
@@ -149,6 +157,7 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         max: 96,
         step: 1,
         layout: 'measure-stacked',
+        hintKey: 'macromoleculesDialogs:settings.atomLabelsOnlyTooltip',
       },
       {
         name: 'fontszsub',
@@ -159,12 +168,14 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         max: 96,
         step: 1,
         layout: 'measure-stacked',
+        hintKey: 'macromoleculesDialogs:settings.atomLabelsOnlyTooltip',
       },
       {
         name: 'imageResolution',
         labelKey: 'settings:fields.imageResolution.title',
         control: 'select',
-        hintKey: 'dialogs:meta.settings.imageResolutionTooltip',
+        hintKey: 'macromoleculesDialogs:settings.noMacroFeatureYetTooltip',
+        disabled: true,
         options: [
           { value: '72', labelKey: 'settings:fields.imageResolution.enumLow' },
           {
@@ -173,11 +184,14 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
           },
         ],
       },
-      // The 3D Viewer group is gone; its three fields close out this group.
+      // The 3D Viewer group has no macro meaning (Miew is micro-only); its
+      // three fields close out this group, disabled.
       {
         name: 'miewMode',
         labelKey: 'settings:fields.miewMode.title',
         control: 'select',
+        hintKey: 'macromoleculesDialogs:settings.noMacroEffectTooltip',
+        disabled: true,
         options: [
           { value: 'LN', labelKey: 'settings:fields.miewMode.enumLines' },
           {
@@ -191,6 +205,8 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         name: 'miewTheme',
         labelKey: 'settings:fields.miewTheme.title',
         control: 'select',
+        hintKey: 'macromoleculesDialogs:settings.noMacroEffectTooltip',
+        disabled: true,
         options: [
           { value: 'light', labelKey: 'settings:fields.miewTheme.enumLight' },
           { value: 'dark', labelKey: 'settings:fields.miewTheme.enumDark' },
@@ -200,6 +216,8 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         name: 'miewAtomLabel',
         labelKey: 'settings:fields.miewAtomLabel.title',
         control: 'select',
+        hintKey: 'macromoleculesDialogs:settings.noMacroEffectTooltip',
+        disabled: true,
         options: [
           { value: 'no', labelKey: 'settings:fields.miewAtomLabel.enumNo' },
           {
@@ -445,8 +463,8 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
   {
     id: 'validation',
     titleKey: 'dialogs:meta.settings.validationTab',
-    // valence-mode is not tracked by the macromolecules settings form; omitted.
-    // aromatize-skip-superatoms and dearomatize-on-load are API-only now.
+    // aromatize-skip-superatoms is not tracked by the macromolecules settings
+    // form; omitted (still forwarded to property calculation via its default).
     fields: [
       {
         name: 'showValenceWarnings',
@@ -465,6 +483,30 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         labelKey: 'settings:fields.mass-skip-error-on-pseudoatoms.title',
         control: 'checkbox',
       },
+      {
+        name: 'dearomatize-on-load',
+        labelKey: 'settings:fields.dearomatize-on-load.title',
+        control: 'checkbox',
+      },
+      {
+        name: 'valence-mode',
+        labelKey: 'settings:fields.valence-mode.title',
+        control: 'select',
+        options: [
+          {
+            value: 'biovia-2009',
+            labelKey: 'settings:fields.valence-mode.enumBiovia2009',
+          },
+          {
+            value: 'biovia-2017',
+            labelKey: 'settings:fields.valence-mode.enumBiovia2017',
+          },
+          {
+            value: 'default',
+            labelKey: 'settings:fields.valence-mode.enumDefault',
+          },
+        ],
+      },
     ],
   },
   {
@@ -481,25 +523,29 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         name: 'showAtomIds',
         labelKey: 'settings:fields.showAtomIds.title',
         control: 'checkbox',
-        hintKey: 'dialogs:meta.settings.showAtomIdsTooltip',
+        hintKey: 'macromoleculesDialogs:settings.noMacroEffectTooltip',
+        disabled: true,
       },
       {
         name: 'showBondIds',
         labelKey: 'settings:fields.showBondIds.title',
         control: 'checkbox',
-        hintKey: 'dialogs:meta.settings.showBondIdsTooltip',
+        hintKey: 'macromoleculesDialogs:settings.noMacroEffectTooltip',
+        disabled: true,
       },
       {
         name: 'showHalfBondIds',
         labelKey: 'settings:fields.showHalfBondIds.title',
         control: 'checkbox',
-        hintKey: 'dialogs:meta.settings.showHalfBondIdsTooltip',
+        hintKey: 'macromoleculesDialogs:settings.noMacroEffectTooltip',
+        disabled: true,
       },
       {
         name: 'showLoopIds',
         labelKey: 'settings:fields.showLoopIds.title',
         control: 'checkbox',
-        hintKey: 'dialogs:meta.settings.showLoopIdsTooltip',
+        hintKey: 'macromoleculesDialogs:settings.noMacroEffectTooltip',
+        disabled: true,
       },
     ],
   },

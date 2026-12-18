@@ -1,4 +1,5 @@
 import { provideEditorInstance } from 'application/editor/editorSingleton';
+import { getLiveSettings } from 'application/liveSettings';
 import { monomerFactory } from './monomerFactory';
 import { notifyRenderComplete } from 'application/render/internal';
 import type { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
@@ -701,6 +702,8 @@ export class RenderersManager {
       return;
     }
 
+    const aromaticCircle = getLiveSettings()?.aromaticCircle ?? true;
+
     // Remove existing aromatic circles
     canvas.selectAll('.aromatic-circle').remove();
 
@@ -710,7 +713,7 @@ export class RenderersManager {
         return;
       }
 
-      if (loop.isConvex) {
+      if (loop.isConvex && aromaticCircle) {
         // For convex loops, draw a circle
         const { center, radius } = this.calculateLoopCenterAndRadius(loop);
 
@@ -825,6 +828,47 @@ export class RenderersManager {
       this.recalculateMonomersEnumeration();
     }
     this.renderAromaticCircles();
+  }
+
+  /**
+  Redraws every rendered atom's label (text, color, font) in place, without
+  touching the model. Called after a settings change, since atom labels read
+  settings live at render time (see `AtomRenderer`) and otherwise only
+  refresh on the next Command-driven redraw.
+  */
+  public redrawAtomLabels() {
+    this.atoms.forEach((atomRenderer) => atomRenderer.redrawLabel());
+  }
+
+  /**
+  Redraws every rendered bond (geometry, stereo wedges/hashes, aromatic
+  circles) in place, without touching the model. Called after a settings
+  change, since bond geometry (`bondSpacing`/`bondThickness`/
+  `stereoBondWidth`/`hashSpacing`/`aromaticCircle`) is read live at render
+  time (see `BondRenderer`) and otherwise only refreshes on the next
+  Command-driven redraw.
+  */
+  public redrawBonds() {
+    this.bonds.forEach((bondRenderer) => bondRenderer.move());
+    this.renderAromaticCircles();
+  }
+
+  /**
+  Redraws every rendered stereo flag (ABS/AND/OR/Mixed box) in place, without
+  touching the model. Called after a settings change, since stereo flag
+  visibility and label text (`showStereoFlags`/`ignoreChiralFlag`/
+  `absFlagLabel`/`andFlagLabel`/`orFlagLabel`/`mixedFlagLabel`) are read live
+  at render time (see `StereoFlagRenderer`) and otherwise only refresh on the
+  next Command-driven redraw. There is no stable `Map` of stereo flags on
+  this class (unlike atoms/bonds), so read them from the editor's
+  `drawingEntitiesManager` instead.
+  */
+  public redrawStereoFlags() {
+    const editor = provideEditorInstance();
+
+    editor.drawingEntitiesManager.stereoFlags.forEach((stereoFlag) => {
+      stereoFlag.renderer?.move();
+    });
   }
 
   public rerenderSideConnectionPolymerBonds() {

@@ -1,4 +1,5 @@
 import { provideEditorInstance } from 'application/editor/editorSingleton';
+import { getLiveSettings } from 'application/liveSettings';
 import type { Struct } from 'domain/entities';
 import {
   FormatterFactory,
@@ -65,11 +66,16 @@ export async function parseAndAddMacromoleculesOnCanvas(
   const format = identifyStructFormat(struct, true);
   let ketStruct = struct;
   if (format !== SupportedFormat.ket) {
+    const dearomatizeOnLoad = getLiveSettings()?.['dearomatize-on-load'];
+
     ketStruct = (
-      await structService.convert({
-        struct,
-        output_format: ChemicalMimeType.KET,
-      })
+      await structService.convert(
+        {
+          struct,
+          output_format: ChemicalMimeType.KET,
+        },
+        { 'dearomatize-on-load': dearomatizeOnLoad },
+      )
     ).struct;
   }
 

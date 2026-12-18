@@ -413,7 +413,19 @@ export abstract class BaseSequenceItemRenderer extends BaseSequenceRenderer {
   }
 
   private needDisplayCounter(editingNodeIndexOverall?: number) {
+    // In sync edit mode a number greater than 9 would overlap the caret,
+    // so it is hidden whenever the caret is on or right after its symbol,
+    // even if the number is shown for another reason (e.g. last in subchain)
+    const isHiddenByCaret =
+      this.isSequenceEditModeTurnedOn &&
+      this.isSyncEditMode &&
+      this.hasAntisenseInChain &&
+      this.counterNumber > 9 &&
+      (this.isNextSymbolEditing(editingNodeIndexOverall) ||
+        this.isEditingSymbol(editingNodeIndexOverall));
+
     return (
+      !isHiddenByCaret &&
       !this.inIgnoreList(this.node) &&
       // don't display counters for first node in chain even if it is last node
       // for example, chain:
@@ -426,14 +438,8 @@ export abstract class BaseSequenceItemRenderer extends BaseSequenceRenderer {
       (this.isBeginningOfSubChain ||
         this.isLastInSubChain ||
         this.currentNodeNearBreakingNode ||
-        ((!this.isSyncEditMode ||
-          !this.hasAntisenseInChain ||
-          !(
-            this.counterNumber > 9 &&
-            (this.isNextSymbolEditing(editingNodeIndexOverall) ||
-              this.isEditingSymbol(editingNodeIndexOverall))
-          )) &&
-          (this.isNthNodeInChain || this.isLastMonomerInChain)))
+        this.isNthNodeInChain ||
+        this.isLastMonomerInChain)
     );
   }
 

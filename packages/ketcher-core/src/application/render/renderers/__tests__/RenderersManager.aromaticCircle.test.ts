@@ -4,7 +4,6 @@ import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { ketcherProvider } from 'application/ketcherProvider';
 import ZoomTool from 'application/editor/tools/Zoom';
 import { Vec2 } from 'domain/entities/vec2';
-import type { Loop } from 'application/render/view-model/Loop';
 
 vi.mock('application/editor/editorSingleton', () => ({
   provideEditorInstance: vi.fn(),
@@ -15,24 +14,6 @@ vi.mock('application/ketcherProvider', () => ({
 vi.mock('application/editor/tools/Zoom', () => ({
   default: { instance: undefined },
 }));
-
-function makeTriangleLoop(): Loop {
-  const atomA = { position: new Vec2(0, 0) };
-  const atomB = { position: new Vec2(10, 0) };
-  const atomC = { position: new Vec2(5, 8.66) };
-
-  return {
-    aromatic: true,
-    isConvex: true,
-    halfEdges: [
-      { firstAtom: atomA, secondAtom: atomC, direction: new Vec2(0.5, 0.86) },
-      { firstAtom: atomC, secondAtom: atomB, direction: new Vec2(0.5, -0.86) },
-      { firstAtom: atomB, secondAtom: atomA, direction: new Vec2(-1, 0) },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ] as any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } as any;
-}
 
 function createFakeCanvas() {
   const appendedTags: string[] = [];
@@ -49,6 +30,39 @@ function createFakeCanvas() {
   };
 }
 
+type FakeCanvas = ReturnType<typeof createFakeCanvas>;
+
+/**
+`ZoomTool.instance` is a read-only accessor on the real class; the module
+mock above replaces the whole default export with a plain, writable object,
+so this interface describes that mock's shape instead of casting to `any`.
+*/
+interface MockableZoomTool {
+  instance: { canvas: FakeCanvas } | undefined;
+}
+
+function makeTriangleLoop() {
+  const atomA = { position: new Vec2(0, 0) };
+  const atomB = { position: new Vec2(10, 0) };
+  const atomC = { position: new Vec2(5, 8.66) };
+
+  return {
+    aromatic: true,
+    isConvex: true,
+    // `direction` is only read by the non-convex (dashed polygon) branch,
+    // exercised by the aromaticCircle-disabled case below.
+    halfEdges: [
+      { firstAtom: atomA, secondAtom: atomC, direction: new Vec2(0.5, 0.86) },
+      {
+        firstAtom: atomC,
+        secondAtom: atomB,
+        direction: new Vec2(0.5, -0.86),
+      },
+      { firstAtom: atomB, secondAtom: atomA, direction: new Vec2(-1, 0) },
+    ],
+  };
+}
+
 function setUp(aromaticCircleSetting: boolean | undefined) {
   const loop = makeTriangleLoop();
   const canvas = createFakeCanvas();
@@ -62,23 +76,14 @@ function setUp(aromaticCircleSetting: boolean | undefined) {
       getSettings: () => ({ aromaticCircle: aromaticCircleSetting }),
     },
   });
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (ZoomTool as any).instance = { canvas };
+  (ZoomTool as unknown as MockableZoomTool).instance = { canvas };
 
   return canvas;
 }
 
 function callRenderAromaticCircles() {
-  const descriptor = Object.getOwnPropertyDescriptor(
-    RenderersManager.prototype,
-    'renderAromaticCircles',
-  );
-  if (!descriptor?.value) {
-    throw new Error('No method found for renderAromaticCircles');
-  }
-  descriptor.value.call(
-    Object.create(RenderersManager.prototype) as RenderersManager,
-  );
+  const manager = Object.create(RenderersManager.prototype) as RenderersManager;
+  manager.runPostRenderMethods();
 }
 
 describe('RenderersManager.renderAromaticCircles', () => {

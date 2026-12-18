@@ -17,7 +17,6 @@ export type BondVectors = {
 export const BondWidth = 2;
 export const StereoBondWidth = 6;
 export const BondSpace = 6;
-export const LinesOffset = BondSpace / 2;
 export const HashSpacing = 1.2 * BondWidth;
 
 /**

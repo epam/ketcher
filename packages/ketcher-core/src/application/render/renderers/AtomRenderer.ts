@@ -4,7 +4,7 @@ import { type Atom, AtomRadical } from 'domain/entities/CoreAtom';
 import { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { editorEvents } from 'application/editor/editorEvents';
-import { ketcherProvider } from 'application/ketcherProvider';
+import { getLiveSettings } from 'application/liveSettings';
 import { AtomLabel, ElementColor, Elements } from 'domain/constants';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { VALENCE_MAP } from 'application/render/restruct/constants';
@@ -71,21 +71,8 @@ export class AtomRenderer extends BaseRenderer {
     return Coordinates.modelToCanvas(this.atom.position);
   }
 
-  /**
-  Live settings read, mirroring the seam `shouldDisplayStereoLabel` already
-  used before this renderer had any other settings-aware logic. Falls back
-  to `undefined` when no ketcher instance/settings service is registered
-  (e.g. in unit tests), so callers must supply their own defaults.
-  */
   private get settings(): Settings | undefined {
-    try {
-      const editor = provideEditorInstance();
-      return ketcherProvider
-        .getKetcher(editor.ketcherId)
-        .settingsService?.getSettings();
-    } catch {
-      return undefined;
-    }
+    return getLiveSettings();
   }
 
   get center() {

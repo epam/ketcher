@@ -1,5 +1,5 @@
 import { provideEditorInstance } from 'application/editor/editorSingleton';
-import { ketcherProvider } from 'application/ketcherProvider';
+import { getLiveSettings } from 'application/liveSettings';
 import { monomerFactory } from './monomerFactory';
 import { notifyRenderComplete } from 'application/render/internal';
 import type { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
@@ -702,15 +702,7 @@ export class RenderersManager {
       return;
     }
 
-    let aromaticCircle = true;
-    try {
-      aromaticCircle =
-        ketcherProvider
-          .getKetcher(editor.ketcherId)
-          .settingsService?.getSettings().aromaticCircle ?? true;
-    } catch {
-      aromaticCircle = true;
-    }
+    const aromaticCircle = getLiveSettings()?.aromaticCircle ?? true;
 
     // Remove existing aromatic circles
     canvas.selectAll('.aromatic-circle').remove();

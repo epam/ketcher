@@ -55,17 +55,17 @@ With the haptic bond directed from the group center toward the other endpoint as
 
 ### Requirement: Unoccupied attachment-group bond-clearance placement
 
-When an attachment group has no haptic bond, the system SHALL place non-zero charge and radical labels in the axis-aligned quadrant (top, bottom, left, right) whose label anchors have the greatest clearance from member-bond geometry, counting a double or triple bond’s inner stroke offset toward the group center. Labels SHALL NOT sit in the V interior next to a double bond when another quadrant is clearer.
+When an attachment group has no haptic bond, the system SHALL place non-zero charge and radical labels in the axis-aligned quadrant (top, bottom, left, right) whose label anchors have the greatest clearance from member-bond centerlines. For a bent group that forms a V, that is typically the open side of the V, not toward the apex or along a bond-occupied arm.
 
 #### Scenario: Unoccupied bent AG opens upward
 
 - **WHEN** an unoccupied bent attachment group opens upward (terminals above the center, vertex below) and has charge and/or radical
-- **THEN** charge and radical are not placed in the top or right quadrant next to the double bond
+- **THEN** charge and radical are placed in the top quadrant (open side)
 
 #### Scenario: Unoccupied propene after KET Y-flip (apex above center)
 
 - **WHEN** an unoccupied bent attachment group has its apex above the center (as after KET import of a propene-like ligand) and has charge and/or radical
-- **THEN** charge and radical are placed in the bottom quadrant (open side), not toward the apex onto the double bond
+- **THEN** charge and radical are placed in the bottom quadrant (open side), not toward the apex onto the member bonds
 
 #### Scenario: Unoccupied bent AG rotated
 

@@ -126,9 +126,9 @@ describe('selectUnoccupiedAttachmentGroupQuadrant', () => {
     return { struct, attachmentGroupId };
   }
 
-  it('avoids the double-bond side of an upward-opening V', () => {
-    // Propene-like: terminals up, vertex below. Top sits in the V interior
-    // next to the double bond’s inner stroke; clearance prefers left/bottom.
+  it('places labels on the open side of an upward-opening V', () => {
+    // Propene-like: terminals up, vertex below. Open wedge is top; member
+    // centerline clearance prefers that side over the bond arms.
     const { struct, attachmentGroupId } = createBentStruct([
       new Vec2(-0.8, -0.5),
       new Vec2(0, 0.2),
@@ -140,19 +140,12 @@ describe('selectUnoccupiedAttachmentGroupQuadrant', () => {
         attachmentGroupId,
         LABEL_OFFSET,
       ),
-    ).not.toBe('top');
-    expect(
-      selectUnoccupiedAttachmentGroupQuadrant(
-        struct,
-        attachmentGroupId,
-        LABEL_OFFSET,
-      ),
-    ).not.toBe('right');
+    ).toBe('top');
   });
 
   it('places labels on the open side for Y-flipped propene (apex up)', () => {
     // KET import flips Y: apex above the AG. Toward-apex would pick top and
-    // overlap the double bond; clearance picks the open bottom.
+    // overlap the member bonds; clearance picks the open bottom.
     const { struct, attachmentGroupId } = createBentStruct([
       new Vec2(0, 0.707107),
       new Vec2(0.707107, 0),

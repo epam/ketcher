@@ -8,7 +8,7 @@
 ## 2. Placement helpers
 
 - [x] 2.1 Implement occupied label offset from the first haptic bond on the AG (snap to quadrant, then `along` / `perp`, `AG_LABEL_OFFSET_FACTOR`); verify unit tests for left/right under several bond directions and multi-bond “first found”
-- [x] 2.2 Implement unoccupied bond-clearance placement (max clearance quadrant, double-bond inner stroke) and outward-mapped radical/charge offsets; verify unit tests for bent V / Y-flip / rotation cases
+- [x] 2.2 Implement unoccupied bond-clearance placement (max clearance quadrant from member centerlines) and outward-mapped radical/charge offsets; verify unit tests for bent V / Y-flip / rotation cases
 
 ## 3. Rendering and marker appearance
 

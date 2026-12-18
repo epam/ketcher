@@ -154,9 +154,6 @@ export function getOccupiedLabelOffsets(
   return getLabelOffsetsAlongDirection(snapped, offset);
 }
 
-/** Half-gap used when scoring clearance against a double/triple bond’s inner stroke. */
-export const AG_DOUBLE_BOND_CLEARANCE = 0.2;
-
 function distancePointToSegment(point: Vec2, begin: Vec2, end: Vec2): number {
   const span = Vec2.diff(end, begin);
   const lengthSq = span.length() * span.length();
@@ -170,13 +167,9 @@ function distancePointToSegment(point: Vec2, begin: Vec2, end: Vec2): number {
   return Vec2.dist(point, begin.add(span.scaled(t)));
 }
 
-/**
- * Member-bond centerlines plus, for multiple bonds, a parallel segment offset
- * toward the AG center (where the inner stroke sits in the V interior).
- */
+/** Member-bond centerlines used for unoccupied label clearance. */
 function getAttachmentGroupBondClearanceSegments(
   struct: Struct,
-  attachmentGroupCenter: Vec2,
   memberAtomIds: ReadonlySet<number>,
 ): Array<{ begin: Vec2; end: Vec2 }> {
   const segments: Array<{ begin: Vec2; end: Vec2 }> = [];
@@ -196,25 +189,6 @@ function getAttachmentGroupBondClearanceSegments(
       return;
     }
     segments.push({ begin, end });
-
-    if (
-      bond.type !== Bond.PATTERN.TYPE.DOUBLE &&
-      bond.type !== Bond.PATTERN.TYPE.TRIPLE
-    ) {
-      return;
-    }
-
-    const span = Vec2.diff(end, begin);
-    if (span.length() < 1e-8) {
-      return;
-    }
-    let normal = new Vec2(-span.y, span.x).normalized();
-    const mid = Vec2.centre(begin, end);
-    if (Vec2.dot(Vec2.diff(attachmentGroupCenter, mid), normal) < 0) {
-      normal = normal.negated();
-    }
-    const shift = normal.scaled(AG_DOUBLE_BOND_CLEARANCE);
-    segments.push({ begin: begin.add(shift), end: end.add(shift) });
   });
 
   return segments;
@@ -245,8 +219,8 @@ function getQuadrantLabelClearance(
 
 /**
  * Pick the quadrant whose charge/radical anchors sit farthest from member
- * bonds (counting a double bond’s inner stroke). Tie-break with screen-top
- * priority. Avoids the V-interior / apex side that overlaps double bonds.
+ * bond centerlines. Tie-break with screen-top priority. For a bent V that is
+ * typically the open side, not the apex or the arms.
  */
 export function selectUnoccupiedAttachmentGroupQuadrant(
   struct: Struct,
@@ -260,7 +234,6 @@ export function selectUnoccupiedAttachmentGroupQuadrant(
 
   const segments = getAttachmentGroupBondClearanceSegments(
     struct,
-    attachmentGroup.pp,
     new Set(attachmentGroup.atomIds),
   );
   if (segments.length === 0) {

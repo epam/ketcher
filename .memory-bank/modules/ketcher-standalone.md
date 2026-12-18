@@ -93,9 +93,9 @@ Each of these has a regression behind it. The `build-variants.mjs` and `vite.con
 ### Package Entry Points (`package.json` `exports`)
 
 - `.` → `dist/main.js` (ESM) / `dist/cjs/main.js` (CJS) — the default base64 build.
-- `./dist/binaryWasm` → `dist/binaryWasm/main.js` (ESM only).
+- `./dist/binaryWasm` → `dist/binaryWasm/main.js` (ESM only), through `import` and through `default`, so a bundler's `require()` reaches the same ESM file.
 - `./dist/jsNoRender` → `dist/jsNoRender/main.js` (ESM) / `dist/cjs/jsNoRender/main.js` (CJS).
-- `./dist/binaryWasmNoRender` → `dist/binaryWasmNoRender/main.js` (ESM only).
+- `./dist/binaryWasmNoRender` → `dist/binaryWasmNoRender/main.js` (ESM only), through `import` and through `default`, as for `./dist/binaryWasm`.
 
 ### Dev Workflow
 

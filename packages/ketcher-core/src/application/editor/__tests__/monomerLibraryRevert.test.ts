@@ -83,15 +83,17 @@ const createBareEditor = (
 };
 
 describe('Editor monomer library revert-to-default', () => {
-  beforeEach(() => {
+  let CoreEditor: typeof CoreEditorType;
+  let editor: CoreEditorType;
+
+  beforeEach(async () => {
     localStorage.clear();
+    CoreEditor = await importFreshCoreEditor();
+    editor = createBareEditor(CoreEditor);
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   it('marks a default monomer as edited once superseded via editedMonomerRef, and clears it on revert', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
     const originalMonomer = editor.monomersLibrary.find(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
     ) as MonomerItemType;
@@ -143,10 +145,6 @@ describe('Editor monomer library revert-to-default', () => {
   });
 
   it('deletes the stored edit (no revert marker is written) so a fresh load never sees it again', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
     const originalMonomer = editor.monomersLibrary.find(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
     ) as MonomerItemType;
@@ -201,10 +199,6 @@ describe('Editor monomer library revert-to-default', () => {
   });
 
   it('keeps other stored edits and creations when reverting one monomer', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
     const [firstMonomer, secondMonomer] = editor.monomersLibrary.filter(
       (item): item is MonomerItemType => !isAmbiguousMonomerLibraryItem(item),
     );
@@ -253,10 +247,6 @@ describe('Editor monomer library revert-to-default', () => {
   });
 
   it('does not mark a user-made monomer (no default counterpart) as edited when re-edited', async () => {
-    const CoreEditor = await importFreshCoreEditor();
-    const editor = createBareEditor(CoreEditor);
-    await editor.ensureDefaultMonomersLibraryLoaded();
-
     // `getMonomerTemplateReferenceFromMonomerItem` (and thus the ref that
     // `updateMonomersLibrary` actually upserts under) is derived from the
     // parsed item's `props.id`, not from whatever key wraps it in the

@@ -70,7 +70,7 @@ The S-Group Properties dialog SHALL offer the type `Mixture` directly after `Sup
 #### Scenario: Mixture is listed after Superatom
 
 - **WHEN** the user opens the type list of the S-Group Properties dialog
-- **THEN** the list shows Data, Multiple group, SRU polymer, Copolymer, Superatom, Mixture, Query component, Nucleotide Component, in this order
+- **THEN** the list shows Data, Multiple group (#), SRU polymer (n), Copolymer (co), Superatom, Mixture, Query component, Nucleotide Component, in this order
 
 #### Scenario: Subtype is mandatory
 
@@ -136,6 +136,27 @@ Ketcher SHALL load the Molfile S-group types `MIX` (unordered mixture) and `FOR`
 
 Blocked by #12862: until that fix is merged, a file with the inner mixture listed first loads with duplicated atoms.
 
+### Requirement: Showing standard S-group labels
+
+The system SHALL show the standard label of an S-group type next to its name in the S-Group Properties dialog, and SHALL draw the standard Copolymer label at the lower-right corner of the Copolymer bracket.
+
+#### Scenario: Type and subtype names in the dialog
+
+- **WHEN** the user opens the Type dropdown of the S-Group Properties dialog
+- **THEN** the options read _Multiple group (#)_, _SRU polymer (n)_ and _Copolymer (co)_, and the other types are unchanged
+- **AND** for a Copolymer the Subtype dropdown offers _<Blank>_, _Random (ran)_, _Block (blk)_ and _Alternating (alt)_
+
+#### Scenario: Label at the Copolymer bracket
+
+- **WHEN** a Copolymer S-group is on the canvas
+- **THEN** its bracket shows `co` when it has no subtype, and `ran`, `blk` or `alt` for the Random, Block and Alternating subtypes
+- **AND** a Multiple group still shows its repeat count, an SRU polymer its polymer label, and Data, Superatom, Query component and Nucleotide component S-groups are unchanged
+
+#### Scenario: Saved values stay standard
+
+- **WHEN** a Copolymer is saved to KET or a molfile and opened again
+- **THEN** its subtype is still written as `RAN`, `BLO` or `ALT`, and after reopening the bracket and the dialog show the same subtype
+
 ## User interaction
 
 - **Templates** — the _Templates_ toolbar and the _Structure Library_ (`Shift+t`) provide rings and predefined structures. Click canvas to place, click an atom for a fused structure, or click/drag on a bond for bond-to-bond fusion. Users can save custom templates (name + default attachment atom/bond) into _User Templates_.
@@ -158,6 +179,7 @@ Blocked by #12862: until that fix is merged, a file with the inner mixture liste
 - A Mixture S-Group is not limited to whole structures: it covers exactly the selected atoms, like other bracketed S-Groups.
 - Brackets and abbreviations of nested S-Groups that share an edge are drawn on top of each other.
 - Molfile V2000 and V3000 and the other Indigo-backed formats keep a Mixture S-Group only as far as the connected Indigo version supports it.
+- The Block copolymer subtype is stored and saved as `blo` / `BLO` (the MDL and Indigo value); the dialog and the bracket label show the standard abbreviation `blk`.
 - This is a **molecules-mode** feature.
 
 ## Related

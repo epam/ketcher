@@ -194,4 +194,34 @@ describe('selectUnoccupiedAttachmentGroupQuadrant', () => {
       ),
     ).toBe('bottom');
   });
+
+  it('ignores bonds outside the attachment group', () => {
+    const { struct, attachmentGroupId } = createBentStruct([
+      new Vec2(0, 0.707107),
+      new Vec2(0.707107, 0),
+      new Vec2(1.573132, 0.5),
+    ]);
+    // Nearby foreign bond above the AG must not flip the open-side choice.
+    const foreignA = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(0.7, -0.5) }),
+    );
+    const foreignB = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(0.7, -1.5) }),
+    );
+    struct.bonds.add(
+      new Bond({
+        type: Bond.PATTERN.TYPE.DOUBLE,
+        begin: foreignA,
+        end: foreignB,
+      }),
+    );
+
+    expect(
+      selectUnoccupiedAttachmentGroupQuadrant(
+        struct,
+        attachmentGroupId,
+        LABEL_OFFSET,
+      ),
+    ).toBe('bottom');
+  });
 });

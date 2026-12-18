@@ -172,18 +172,23 @@ function distancePointToSegment(point: Vec2, begin: Vec2, end: Vec2): number {
 }
 
 /**
- * Bond centerlines plus, for multiple bonds, a parallel segment offset toward
- * the AG center (where the inner stroke sits in the V interior).
+ * Member-bond centerlines plus, for multiple bonds, a parallel segment offset
+ * toward the AG center (where the inner stroke sits in the V interior).
  */
 function getAttachmentGroupBondClearanceSegments(
   struct: Struct,
   attachmentGroupCenter: Vec2,
+  memberAtomIds: ReadonlySet<number>,
 ): Array<{ begin: Vec2; end: Vec2 }> {
   const segments: Array<{ begin: Vec2; end: Vec2 }> = [];
 
   struct.bonds.forEach((bond) => {
-    // Haptic AG bonds are not geometry blockers for unoccupied label placement.
-    if (bond.type === Bond.PATTERN.TYPE.HAPTIC) {
+    // Only this AG’s member bonds shape the V; other fragments are ignored.
+    if (
+      !memberAtomIds.has(bond.begin) ||
+      !memberAtomIds.has(bond.end) ||
+      bond.type === Bond.PATTERN.TYPE.HAPTIC
+    ) {
       return;
     }
     const begin = struct.getBondEndpoint(bond.begin)?.pp;
@@ -257,6 +262,7 @@ export function selectUnoccupiedAttachmentGroupQuadrant(
   const segments = getAttachmentGroupBondClearanceSegments(
     struct,
     attachmentGroup.pp,
+    new Set(attachmentGroup.atomIds),
   );
   if (segments.length === 0) {
     return 'top';

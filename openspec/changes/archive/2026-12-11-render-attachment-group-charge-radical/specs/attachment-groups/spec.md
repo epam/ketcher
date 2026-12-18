@@ -93,34 +93,19 @@ Within the chosen unoccupied quadrant, radical SHALL sit to the left and charge 
 
 ### Requirement: Attachment-group marker default and hover appearance
 
-The unoccupied attachment-group center marking SHALL keep the unoccupied icon (gapped cross + circle) in every unoccupied state. It SHALL use a black glyph stroke in default, plain hover, and selected states, not gray. Plain hovering an unoccupied marker SHALL NOT re-draw the marker over charge/radical labels. When the haptic bond tool targets an unoccupied AG (mousedown on it, or drag endpoint over it), the marker SHALL use the teal accent and outline (`#0097A8`) without changing the icon. In every non-selected marker state, including hover and haptic targeting for occupied and unoccupied AGs, the marker fill SHALL stay white at 95% opacity (never teal fill). Charge and radical labels SHALL remain visible above marker overlays. The marker view box SHALL be 41×41 units. Occupied attachment groups SHALL keep the existing editor hover accent stroke.
-
-#### Scenario: Unoccupied default stays black
-
-- **WHEN** an unoccupied attachment group is shown and is not haptic-targeted
-- **THEN** the center marking glyph stroke is black
+The unoccupied attachment-group center marking SHALL keep the unoccupied icon in every unoccupied state. Plain hovering an unoccupied marker SHALL NOT cover charge or radical labels. When the haptic bond tool targets an unoccupied attachment group, the marker SHALL keep that icon and use the editor hover accent. Charge and radical labels SHALL remain visible above marker overlays, including when the group is highlighted for haptic connection or targeting. Occupied attachment groups SHALL keep the existing editor hover accent.
 
 #### Scenario: Plain hover does not cover charge and radical
 
 - **WHEN** the user hovers an unoccupied attachment group that has charge and radical
 - **THEN** the charge and radical labels remain visible
 
-#### Scenario: Haptic targeting keeps icon and uses teal stroke with white fill
+#### Scenario: Haptic targeting keeps the unoccupied icon
 
 - **WHEN** the haptic bond tool is active and the user presses or targets an unoccupied attachment group
-- **THEN** the center marking keeps the unoccupied icon, uses the teal accent and outline, and keeps a white fill
+- **THEN** the center marking keeps the unoccupied icon and uses the editor hover accent
 
-#### Scenario: Highlight tints charge and radical teal
+#### Scenario: Highlight keeps charge and radical visible
 
-- **WHEN** an attachment group is highlighted (`connectedHovered` or `hapticTargeted`) and shows charge and radical
-- **THEN** the charge and radical labels use the teal highlight color
-
-#### Scenario: Marker background stays white at 95%
-
-- **WHEN** an attachment group marker uses the paper/white background in default or hover
-- **THEN** that background fill is white with 95% opacity
-
-#### Scenario: Occupied hover keeps teal stroke and white fill
-
-- **WHEN** the user hovers an occupied attachment group
-- **THEN** the center marking uses the existing hover accent stroke and a white fill
+- **WHEN** an attachment group is highlighted for haptic connection or targeting and shows charge and radical
+- **THEN** the charge and radical labels remain visible above the marker

@@ -3,6 +3,7 @@ import styles from './MonomerCreationWizard.module.less';
 import selectStyles from '../../../component/form/Select/Select.module.less';
 import { Dialog, Icon } from 'components';
 import {
+  type AssignedAttachmentPoints,
   type AtomLabel,
   type AttachmentPointClickData,
   type ComponentStructureUpdateData,
@@ -13,8 +14,6 @@ import {
   type Struct,
   AttachmentPointName,
   CREATE_MONOMER_TOOL_NAME,
-  getAttachmentPointLabel,
-  getAttachmentPointNumberFromLabel,
   isValidBilnAlias,
   isValidHelmAlias,
   KetcherLogger,
@@ -47,6 +46,15 @@ import { editorMonomerCreationStateSelector } from '../../../state/editor/select
 import { onAction } from '../../../state/shared';
 import AttributeField from './components/AttributeField/AttributeField';
 import Notification from './components/Notification/Notification';
+import {
+  getAttachmentPointNamesWithExternalBonds,
+  hasAttachmentPointWithName,
+  toAttachmentPointsByName,
+} from './AttachmentPointsByName';
+import {
+  validateAttachmentPoints,
+  validateAttachmentPointsUniqueness,
+} from './AttachmentPointsValidation';
 import AttachmentPointEditPopup from '../AttachmentPointEditPopup/AttachmentPointEditPopup';
 import type {
   AssignedAttachmentPointsByMonomerType,
@@ -774,57 +782,24 @@ const validateInputs = (
   return { errors, notifications };
 };
 
-const validateAttachmentPoints = (attachmentPoints: AttachmentPointName[]) => {
-  const notifications = new Map<WizardNotificationId, WizardNotification>();
-  const problematicAttachmentPoints = new Set<AttachmentPointName>();
+const collectDuplicateAttachmentPoints = (
+  assignedAttachmentPoints: AssignedAttachmentPoints,
+  problematicAttachmentPoints: Set<number>,
+) => {
+  const { notifications, problematicAttachmentPoints: duplicates } =
+    validateAttachmentPointsUniqueness(assignedAttachmentPoints);
+  duplicates.forEach((id) => problematicAttachmentPoints.add(id));
 
-  if (attachmentPoints.length === 0) {
-    notifications.set('noAttachmentPoints', {
-      type: 'error',
-      message: NotificationMessages.noAttachmentPoints,
-    });
+  return notifications;
+};
 
-    return { notifications, problematicAttachmentPoints };
-  }
-
-  const sideAttachmentPoints = attachmentPoints.filter(
-    (attachmentPointName) => {
-      const pointNumber =
-        getAttachmentPointNumberFromLabel(attachmentPointName);
-      return pointNumber > 2;
-    },
-  );
-
-  if (sideAttachmentPoints.length === 0) {
-    return { notifications, problematicAttachmentPoints };
-  }
-
-  const expectedSequence: number[] = [];
-  for (let i = 3; i < 3 + sideAttachmentPoints.length; i++) {
-    expectedSequence.push(i);
-  }
-
-  const actualNumbers = sideAttachmentPoints
-    .map(getAttachmentPointNumberFromLabel)
-    .sort((a, b) => a - b);
-
-  actualNumbers.forEach((actualNumber) => {
-    if (expectedSequence.includes(actualNumber)) {
-      return;
-    }
-
-    const problematicPointName = getAttachmentPointLabel(actualNumber);
-    problematicAttachmentPoints.add(problematicPointName);
-  });
-
+const highlightProblematicAttachmentPoints = (
+  editor: Editor,
+  problematicAttachmentPoints: Set<number>,
+) => {
   if (problematicAttachmentPoints.size > 0) {
-    notifications.set('incorrectAttachmentPointsOrder', {
-      type: 'error',
-      message: NotificationMessages.incorrectAttachmentPointsOrder,
-    });
+    editor.setProblematicAttachmentPoints(problematicAttachmentPoints);
   }
-
-  return { notifications, problematicAttachmentPoints };
 };
 
 const validateStructure = (structure: Struct, editor: Editor) => {
@@ -1090,10 +1065,10 @@ const MonomerCreationWizardInternal = ({
   useEffect(() => {
     const attachmentPointClickHandler = (event: Event) => {
       const clickData = (event as CustomEvent<AttachmentPointClickData>).detail;
-      const { attachmentPointName, position } = clickData;
+      const { attachmentPointId, position } = clickData;
 
       setAttachmentPointEditPopupData({
-        attachmentPointName,
+        attachmentPointId,
         position,
       });
     };
@@ -1255,17 +1230,17 @@ const MonomerCreationWizardInternal = ({
   const selectRectangleAction = tools['select-rectangle'].action;
 
   const handleAttachmentPointNameChange = (
-    currentName: AttachmentPointName,
+    id: number,
     newName: AttachmentPointName,
   ) => {
-    editor.reassignAttachmentPoint(currentName, newName);
+    editor.reassignAttachmentPoint(id, newName);
   };
 
   const handleLeavingAtomChange = (
-    apName: AttachmentPointName,
+    id: number,
     newLeavingAtomLabel: AtomLabel,
   ) => {
-    editor.changeLeavingAtomLabel(apName, newLeavingAtomLabel);
+    editor.changeLeavingAtomLabel(id, newLeavingAtomLabel);
   };
 
   const handleAttachmentPointEditPopupClose = () => {
@@ -1320,25 +1295,24 @@ const MonomerCreationWizardInternal = ({
   // Capture the attachment-point-in-use data once at mount so the effect below
   // can read it without adding it as a reactive dep (the notification is only
   // relevant when the wizard opens, not on subsequent state changes).
-  const attachmentAtomIdsAtOpenRef = useRef(
-    monomerCreationState?.attachmentAtomIdsWithExternalBonds,
+  const attachmentPointNamesAtOpenRef = useRef(
+    monomerCreationState
+      ? getAttachmentPointNamesWithExternalBonds(
+          monomerCreationState.assignedAttachmentPoints,
+          monomerCreationState.attachmentAtomIdsWithExternalBonds,
+        )
+      : [],
   );
 
   // Show a dismissible info notification when the wizard is opened for an
   // existing monomer whose attachment points are currently in use by canvas bonds.
   useEffect(() => {
-    const attachmentAtomIdsWithExternalBonds =
-      attachmentAtomIdsAtOpenRef.current;
-    if (
-      !attachmentAtomIdsWithExternalBonds ||
-      attachmentAtomIdsWithExternalBonds.size === 0
-    ) {
+    const attachmentPointNames = attachmentPointNamesAtOpenRef.current;
+    if (attachmentPointNames.length === 0) {
       return;
     }
 
-    const attachmentPointsList = [
-      ...attachmentAtomIdsWithExternalBonds.keys(),
-    ].join(' and ');
+    const attachmentPointsList = attachmentPointNames.join(' and ');
     const message = t(
       'components:monomerCreationWizard.notifications.usedAttachmentPointsWarning',
       { points: attachmentPointsList },
@@ -1365,40 +1339,26 @@ const MonomerCreationWizardInternal = ({
       return;
     }
 
-    const sugarAttachmentPoints = new Map<
-      AttachmentPointName,
-      [number, number]
-    >();
-    const phosphateAttachmentPoints = new Map<
-      AttachmentPointName,
-      [number, number]
-    >();
+    const sugarAttachmentPoints: AssignedAttachmentPoints = new Map();
+    const phosphateAttachmentPoints: AssignedAttachmentPoints = new Map();
 
-    assignedAttachmentPoints.forEach(
-      ([attachmentAtomId, leavingGroupAtomId], attachmentPointName) => {
-        if (
-          rnaPresetWizardState.sugar.structure?.atoms?.includes(
-            attachmentAtomId,
-          )
-        ) {
-          sugarAttachmentPoints.set(attachmentPointName, [
-            attachmentAtomId,
-            leavingGroupAtomId,
-          ]);
-        }
+    assignedAttachmentPoints.forEach((attachmentPoint, attachmentPointId) => {
+      const { attachmentAtomId } = attachmentPoint;
 
-        if (
-          rnaPresetWizardState.phosphate.structure?.atoms?.includes(
-            attachmentAtomId,
-          )
-        ) {
-          phosphateAttachmentPoints.set(attachmentPointName, [
-            attachmentAtomId,
-            leavingGroupAtomId,
-          ]);
-        }
-      },
-    );
+      if (
+        rnaPresetWizardState.sugar.structure?.atoms?.includes(attachmentAtomId)
+      ) {
+        sugarAttachmentPoints.set(attachmentPointId, attachmentPoint);
+      }
+
+      if (
+        rnaPresetWizardState.phosphate.structure?.atoms?.includes(
+          attachmentAtomId,
+        )
+      ) {
+        phosphateAttachmentPoints.set(attachmentPointId, attachmentPoint);
+      }
+    });
 
     return inferPhosphatePosition(
       sugarAttachmentPoints,
@@ -1448,7 +1408,10 @@ const MonomerCreationWizardInternal = ({
       const missingRequiredAttachmentPoints =
         presetRequirements.attachmentPoints.filter(
           (attachmentPoint) =>
-            !monomerAssignedAttachmentPoints.has(attachmentPoint),
+            !hasAttachmentPointWithName(
+              monomerAssignedAttachmentPoints,
+              attachmentPoint,
+            ),
         );
 
       if (
@@ -1505,7 +1468,7 @@ const MonomerCreationWizardInternal = ({
     const {
       notifications: attachmentPointsNotifications,
       problematicAttachmentPoints,
-    } = validateAttachmentPoints([...monomerAssignedAttachmentPoints.keys()]);
+    } = validateAttachmentPoints(monomerAssignedAttachmentPoints);
     if (attachmentPointsNotifications.size > 0) {
       wizardStateDispatch({
         type: 'SetNotifications',
@@ -1659,10 +1622,14 @@ const MonomerCreationWizardInternal = ({
 
     if (
       bondBetweenSugarAndBase &&
-      (sugarAttachmentPoints?.get(AttachmentPointName.R3) ||
-        assignedAttachmentPointsByMonomer
-          .get(rnaPresetWizardState.base)
-          ?.get(AttachmentPointName.R1))
+      (hasAttachmentPointWithName(
+        sugarAttachmentPoints,
+        AttachmentPointName.R3,
+      ) ||
+        hasAttachmentPointWithName(
+          assignedAttachmentPointsByMonomer.get(rnaPresetWizardState.base),
+          AttachmentPointName.R1,
+        ))
     ) {
       canSaveMonomers = false;
       presetNotifications.set(
@@ -1796,6 +1763,8 @@ const MonomerCreationWizardInternal = ({
       });
     }
 
+    const problematicAttachmentPoints = new Set<number>();
+
     componentsToValidate.forEach((componentToValidate) => {
       // Next validation is copy pasted from validateMonomerWizard and extended
       // Need to move same part in separate method
@@ -1846,19 +1815,31 @@ const MonomerCreationWizardInternal = ({
         return;
       }
 
-      const structureNotifications = validateStructure(structure, editor);
-      if (structureNotifications.size === 0) {
+      // Names must be unique inside one component only: sugar R1 and base R1
+      // are different monomers
+      const attachmentPointsNotifications = collectDuplicateAttachmentPoints(
+        monomerAssignedAttachmentPoints,
+        problematicAttachmentPoints,
+      );
+
+      const componentNotifications = new Map([
+        ...attachmentPointsNotifications,
+        ...validateStructure(structure, editor),
+      ]);
+      if (componentNotifications.size === 0) {
         return;
       }
 
       canSaveMonomers = false;
       rnaPresetWizardStateDispatch({
         type: 'SetNotifications',
-        notifications: structureNotifications,
+        notifications: componentNotifications,
         rnaComponentKey,
         editor,
       });
     });
+
+    highlightProblematicAttachmentPoints(editor, problematicAttachmentPoints);
 
     return canSaveMonomers;
   };
@@ -2119,12 +2100,17 @@ const MonomerCreationWizardInternal = ({
       const monomerAssignedAttachmentPoints =
         assignedAttachmentPointsByMonomer.get(monomerToSave);
 
+      // Names are unique here: duplicates were rejected by the validation
       const remappedAttachmentPoints = new Map<
         AttachmentPointName,
         [number, number]
       >();
       monomerAssignedAttachmentPoints?.forEach(
-        ([attachmentAtomId, leavingGroupAtomId], attachmentPointKey) => {
+        ({
+          name: attachmentPointKey,
+          attachmentAtomId,
+          leavingAtomId: leavingGroupAtomId,
+        }) => {
           const mappedAttachmentAtomId = atomIdMap.get(attachmentAtomId);
           const mappedLeavingGroupAtomId = atomIdMap.get(leavingGroupAtomId);
 
@@ -2397,7 +2383,9 @@ const MonomerCreationWizardInternal = ({
                         : undefined,
                     aliasHELM,
                     aliasBILN,
-                    attachmentPoints: assignedAttachmentPoints,
+                    attachmentPoints: toAttachmentPointsByName(
+                      assignedAttachmentPoints,
+                    ),
                     structure,
                   });
 

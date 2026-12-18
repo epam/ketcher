@@ -1,4 +1,8 @@
-import { AttachmentPointName } from 'ketcher-core';
+import {
+  type AssignedAttachmentPoints,
+  AttachmentPointName,
+} from 'ketcher-core';
+import { getAttachmentPointNames } from './AttachmentPointsByName';
 
 type PhosphatePosition = '3' | '5';
 
@@ -29,14 +33,14 @@ const inferPhosphatePositionFromPhosphate = (
 };
 
 export const inferPhosphatePosition = (
-  sugarAttachmentPoints: Map<AttachmentPointName, [number, number]>,
-  phosphateAttachmentPoints: Map<AttachmentPointName, [number, number]>,
+  sugarAttachmentPoints: AssignedAttachmentPoints,
+  phosphateAttachmentPoints: AssignedAttachmentPoints,
 ): PhosphatePosition => {
   const positionFromSugar = inferPhosphatePositionFromSugar([
-    ...sugarAttachmentPoints.keys(),
+    ...getAttachmentPointNames(sugarAttachmentPoints),
   ]);
   const positionFromPhosphate = inferPhosphatePositionFromPhosphate([
-    ...phosphateAttachmentPoints.keys(),
+    ...getAttachmentPointNames(phosphateAttachmentPoints),
   ]);
 
   if (positionFromSugar && positionFromPhosphate) {

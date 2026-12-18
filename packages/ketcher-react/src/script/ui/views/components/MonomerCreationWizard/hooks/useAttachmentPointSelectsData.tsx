@@ -94,7 +94,7 @@ export const createReadonlyAttachmentPointSelectData = (
 
 export const useAttachmentPointSelectsData = (
   editor: Editor,
-  attachmentPointName: AttachmentPointName,
+  attachmentPointId: number,
 ): AttachmentPointSelectData | null => {
   if (!editor.monomerCreationState) {
     return null;
@@ -102,12 +102,16 @@ export const useAttachmentPointSelectsData = (
 
   const { assignedAttachmentPoints } = editor.monomerCreationState;
 
-  const atomPair = assignedAttachmentPoints.get(attachmentPointName);
-  if (!atomPair) {
+  const attachmentPoint = assignedAttachmentPoints.get(attachmentPointId);
+  if (!attachmentPoint) {
     return null;
   }
 
-  const [attachmentAtomId, leavingAtomId] = atomPair;
+  const {
+    name: attachmentPointName,
+    attachmentAtomId,
+    leavingAtomId,
+  } = attachmentPoint;
   const attachmentAtom = editor.struct().atoms.get(attachmentAtomId);
   if (!attachmentAtom) {
     return null;
@@ -118,7 +122,7 @@ export const useAttachmentPointSelectsData = (
     return null;
   }
 
-  const usedNumbers = [...assignedAttachmentPoints.keys()].map((name) =>
+  const usedNumbers = [...assignedAttachmentPoints.values()].map(({ name }) =>
     getAttachmentPointNumberFromLabel(name),
   );
   const maxUsedNumber = Math.max(...usedNumbers);
@@ -127,9 +131,9 @@ export const useAttachmentPointSelectsData = (
     maxUsedNumber <= 3 ? 3 : Math.min(maxUsedNumber, 8);
 
   const usedNames = new Set(
-    [...assignedAttachmentPoints.keys()].filter(
-      (name) => name !== attachmentPointName,
-    ),
+    [...assignedAttachmentPoints.entries()]
+      .filter(([id]) => id !== attachmentPointId)
+      .map(([, { name }]) => name),
   );
 
   const nameOptions: Option[] = Array.from({

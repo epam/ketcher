@@ -2466,12 +2466,14 @@ function countExtensionOverlaps(
   let count = 0;
   for (const extension of extensions) {
     const ab = extension.translate(atomPos);
-    if (!(
-      box.p1.x <= ab.p0.x ||
-      box.p0.x >= ab.p1.x ||
-      box.p1.y <= ab.p0.y ||
-      box.p0.y >= ab.p1.y
-    )) {
+    if (
+      !(
+        box.p1.x <= ab.p0.x ||
+        box.p0.x >= ab.p1.x ||
+        box.p1.y <= ab.p0.y ||
+        box.p0.y >= ab.p1.y
+      )
+    ) {
       count++;
     }
   }

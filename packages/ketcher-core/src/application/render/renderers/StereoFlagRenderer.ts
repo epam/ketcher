@@ -19,8 +19,7 @@ import { SELECTION_COLOR } from 'application/render/renderers/constants';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { editorEvents } from 'application/editor/editorEvents';
-import { provideEditorInstance } from 'application/editor/editorSingleton';
-import { ketcherProvider } from 'application/ketcherProvider';
+import { getLiveSettings } from 'application/liveSettings';
 import type { CoreStereoFlag } from 'domain/entities/CoreStereoFlag';
 import { StereoFlag as StereoFlagEnum } from 'domain/entities/fragment';
 import { Vec2 } from 'domain/entities';
@@ -40,20 +39,8 @@ export class StereoFlagRenderer extends BaseRenderer {
     return Coordinates.modelToCanvas(this.stereoFlag.position);
   }
 
-  /**
-  Live settings read, same seam as `AtomRenderer`'s equivalent getter.
-  Falls back to `undefined` when no ketcher instance/settings service is
-  registered (e.g. in unit tests), so callers must supply their own defaults.
-  */
   private get settings() {
-    try {
-      const editor = provideEditorInstance();
-      return ketcherProvider
-        .getKetcher(editor.ketcherId)
-        .settingsService?.getSettings();
-    } catch {
-      return undefined;
-    }
+    return getLiveSettings();
   }
 
   private get flagLabel(): string {

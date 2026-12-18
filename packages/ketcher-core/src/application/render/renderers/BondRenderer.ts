@@ -12,14 +12,18 @@ import type { HalfEdge } from 'application/render/view-model/HalfEdge';
 import type { ViewModel } from 'application/render/view-model/ViewModel';
 import { KetcherLogger } from 'utilities';
 import type { D3SvgElementSelection } from 'application/render/types';
-import type {
-  SVGPathAttributes,
-  BondVectors,
-  BondGeometry,
+import {
+  BondSpace,
+  StereoBondWidth,
+  type SVGPathAttributes,
+  type BondVectors,
+  type BondGeometry,
 } from 'application/render/renderers/BondPathRenderer/constants';
-import { ketcherProvider } from 'application/ketcherProvider';
-import { getOptionsWithConvertedUnits } from 'application/render/options';
-import type { RenderOptions } from 'application/render/render.types';
+import { getLiveSettings } from 'application/liveSettings';
+import {
+  CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT,
+  getOptionsWithConvertedUnits,
+} from 'application/render/options';
 import {
   DoubleBondPathRenderer,
   DoubleCisTransBondPathRenderer,
@@ -60,20 +64,8 @@ export class BondRenderer extends BaseRenderer {
     bond.setRenderer(this);
   }
 
-  /**
-  Live settings read, same seam as `AtomRenderer`/`StereoFlagRenderer`.
-  Falls back to `undefined` when no ketcher instance/settings service is
-  registered (e.g. in unit tests), so callers must supply their own defaults.
-  */
   private get settings() {
-    try {
-      const editor = provideEditorInstance();
-      return ketcherProvider
-        .getKetcher(editor.ketcherId)
-        .settingsService?.getSettings();
-    } catch {
-      return undefined;
-    }
+    return getLiveSettings();
   }
 
   /**
@@ -91,9 +83,21 @@ export class BondRenderer extends BaseRenderer {
       return {};
     }
 
-    const converted = getOptionsWithConvertedUnits(
-      settings as unknown as Partial<RenderOptions>,
-    );
+    const converted = getOptionsWithConvertedUnits({
+      bondSpacing: settings.bondSpacing,
+      bondLength: settings.bondLength,
+      bondLengthUnit:
+        CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT[settings.bondLengthUnit],
+      bondThickness: settings.bondThickness,
+      bondThicknessUnit:
+        CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT[settings.bondThicknessUnit],
+      stereoBondWidth: settings.stereoBondWidth,
+      stereoBondWidthUnit:
+        CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT[settings.stereoBondWidthUnit],
+      hashSpacing: settings.hashSpacing,
+      hashSpacingUnit:
+        CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT[settings.hashSpacingUnit],
+    });
 
     return {
       bondWidth: converted.bondThicknessInPx,
@@ -404,8 +408,8 @@ export class BondRenderer extends BaseRenderer {
     const secondHalfEdge = halfEdges?.[1];
     const bond: Bond = this.bond;
     const geometry = this.bondGeometry;
-    const bondSpacingInPx = geometry.bondSpace ?? 6;
-    const stereoBondWidth = geometry.stereoBondWidth ?? 6;
+    const bondSpacingInPx = geometry.bondSpace ?? BondSpace;
+    const stereoBondWidth = geometry.stereoBondWidth ?? StereoBondWidth;
     const regularSelectionThikness = bondSpacingInPx + BOND_WIDTH;
 
     if (!firstHalfEdge || !secondHalfEdge) {

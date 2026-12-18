@@ -60,10 +60,10 @@ function resolveMarkerAccentColor(state: AttachmentGroupMarkerState): string {
     : ATTACHMENT_GROUP_MARKER_COLOR;
 }
 
-function resolveMarkerBackgroundAttrs(
-  _state: AttachmentGroupMarkerState,
-  backgroundColor: string,
-): { fill: string; 'fill-opacity'?: number } {
+function resolveMarkerBackgroundAttrs(backgroundColor: string): {
+  fill: string;
+  'fill-opacity'?: number;
+} {
   // Marker fill stays white (95%) in every hover/default state; only selection
   // may substitute its own fill color.
   const normalized = backgroundColor.toLowerCase();
@@ -235,7 +235,7 @@ export function drawAttachmentGroupMarker(
   backgroundColor = '#FFFFFF',
 ): RaphaelSet {
   const center = Scale.modelToCanvas(position, render.options);
-  const backgroundAttrs = resolveMarkerBackgroundAttrs(state, backgroundColor);
+  const backgroundAttrs = resolveMarkerBackgroundAttrs(backgroundColor);
   let marker: RaphaelSet;
   if (state === 'connectedSelected' || state === 'connectedHovered') {
     marker = drawConnectedMarker(

@@ -3,7 +3,6 @@ import { RenderersManager } from '../RenderersManager';
 import type { BondRenderer } from '../BondRenderer';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { ketcherProvider } from 'application/ketcherProvider';
-import ZoomTool from 'application/editor/tools/Zoom';
 
 vi.mock('application/editor/editorSingleton', () => ({
   provideEditorInstance: vi.fn(),
@@ -11,17 +10,25 @@ vi.mock('application/editor/editorSingleton', () => ({
 vi.mock('application/ketcherProvider', () => ({
   ketcherProvider: { getKetcher: vi.fn() },
 }));
-vi.mock('application/editor/tools/Zoom', () => ({
-  default: { instance: undefined },
+
+const { zoomToolMock } = vi.hoisted(() => ({
+  zoomToolMock: { instance: undefined as { canvas: unknown } | undefined },
 }));
+vi.mock('application/editor/tools/Zoom', () => ({ default: zoomToolMock }));
 
 /**
-`ZoomTool.instance` is a read-only accessor on the real class; the module
-mock above replaces the whole default export with a plain, writable object,
-so this interface describes that mock's shape instead of casting to `any`.
+`redrawBonds()` only calls `.move()` on each rendered bond and re-runs the
+aromatic-circle pass (which exits early here, since no canvas is
+registered), so this interface declares exactly that surface instead of
+claiming the test double is a full `RenderersManager`/`BondRenderer`.
 */
-interface MockableZoomTool {
-  instance: undefined;
+interface BondsOnlyRenderersManager {
+  bonds: Map<number, Pick<BondRenderer, 'move'>>;
+  redrawBonds(): void;
+}
+
+function createManager(): BondsOnlyRenderersManager {
+  return Object.create(RenderersManager.prototype) as BondsOnlyRenderersManager;
 }
 
 describe('RenderersManager.redrawBonds', () => {
@@ -34,19 +41,17 @@ describe('RenderersManager.redrawBonds', () => {
     });
     // No canvas registered, so the aromatic-circle redraw this also
     // triggers returns early without needing a full D3 canvas mock.
-    (ZoomTool as unknown as MockableZoomTool).instance = undefined;
+    zoomToolMock.instance = undefined;
   });
 
   it('moves every rendered bond so it picks up live bond-geometry settings', () => {
-    const manager = Object.create(
-      RenderersManager.prototype,
-    ) as RenderersManager;
+    const manager = createManager();
     const moveBondA = vi.fn();
     const moveBondB = vi.fn();
-    manager.bonds = new Map<number, Pick<BondRenderer, 'move'>>([
+    manager.bonds = new Map([
       [1, { move: moveBondA }],
       [2, { move: moveBondB }],
-    ]) as Map<number, BondRenderer>;
+    ]);
 
     manager.redrawBonds();
 
@@ -55,9 +60,7 @@ describe('RenderersManager.redrawBonds', () => {
   });
 
   it('does not throw with no bonds rendered', () => {
-    const manager = Object.create(
-      RenderersManager.prototype,
-    ) as RenderersManager;
+    const manager = createManager();
     manager.bonds = new Map();
 
     expect(() => manager.redrawBonds()).not.toThrow();

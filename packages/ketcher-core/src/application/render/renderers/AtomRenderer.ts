@@ -14,6 +14,7 @@ import { StereoLabel } from 'domain/entities/atom';
 import { StereoLabelStyleType } from 'application/render/restruct/generalEnumTypes';
 import { StereoFlag } from 'domain/entities/fragment';
 import type { Settings } from 'application/settings';
+import { getStereoCenterColor } from 'application/render/renderers/stereoCenterColor';
 import utility from '../util';
 import { assert } from 'utilities';
 import {
@@ -990,20 +991,9 @@ export class AtomRenderer extends BaseRenderer {
 
     const stereoLabelType = stereoLabel.match(/\D+/g)?.[0];
 
-    switch (stereoLabelType) {
-      case StereoLabel.And: {
-        return settings?.colorOfAndCenters ?? '#0000cd'; // Default AND Centers color
-      }
-      case StereoLabel.Or: {
-        return settings?.colorOfOrCenters ?? '#228b22'; // Default OR Centers color
-      }
-      case StereoLabel.Abs: {
-        return settings?.colorOfAbsoluteCenters ?? '#ff0000'; // Default Absolute Center color
-      }
-      default: {
-        return MONOCHROME_LABEL_COLOR;
-      }
-    }
+    return (
+      getStereoCenterColor(stereoLabelType, settings) ?? MONOCHROME_LABEL_COLOR
+    );
   }
 
   /**

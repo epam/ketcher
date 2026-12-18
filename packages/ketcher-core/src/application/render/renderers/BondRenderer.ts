@@ -4,7 +4,6 @@ import type { Atom } from 'domain/entities/CoreAtom';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { type Bond, BondStereo, BondType } from 'domain/entities/CoreBond';
 import { Bond as StructBond } from 'domain/entities/bond';
-import { StereoLabel } from 'domain/entities/atom';
 import { SGroup } from 'domain/entities/sgroup';
 import { Scale } from 'domain/helpers';
 import { Box2Abs } from 'domain/entities/box2Abs';
@@ -21,6 +20,7 @@ import {
   type BondGeometry,
 } from 'application/render/renderers/BondPathRenderer/constants';
 import { getLiveSettings } from 'application/liveSettings';
+import { getStereoCenterColor } from 'application/render/renderers/stereoCenterColor';
 import {
   CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT,
   getOptionsWithConvertedUnits,
@@ -613,20 +613,9 @@ export class BondRenderer extends BaseRenderer {
 
     const stereoLabelType = stereoLabel.match(/\D+/g)?.[0];
 
-    switch (stereoLabelType) {
-      case StereoLabel.And: {
-        return settings?.colorOfAndCenters ?? '#0000cd';
-      }
-      case StereoLabel.Or: {
-        return settings?.colorOfOrCenters ?? '#228b22';
-      }
-      case StereoLabel.Abs: {
-        return settings?.colorOfAbsoluteCenters ?? '#ff0000';
-      }
-      default: {
-        return DEFAULT_BOND_COLOR;
-      }
-    }
+    return (
+      getStereoCenterColor(stereoLabelType, settings) ?? DEFAULT_BOND_COLOR
+    );
   }
 
   private createBondHoverablePath(paths: SVGPathAttributes[]): void {

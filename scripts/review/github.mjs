@@ -198,6 +198,22 @@ export function createGitHub({
     },
 
     /**
+     * Adds a label. A label the pull request already has is not an error:
+     * GitHub answers with its labels as they are. An error, such as a label
+     * the token may not create, is thrown for the caller to log.
+     * @param {number} number
+     * @param {string} label
+     */
+    async addLabel(number, label) {
+      await octokit.rest.issues.addLabels({
+        owner,
+        repo,
+        issue_number: number,
+        labels: [label],
+      });
+    },
+
+    /**
      * Removes a label. A label that is already gone is not an error.
      * @param {number} number
      * @param {string} label

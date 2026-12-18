@@ -29,6 +29,7 @@ function fakeOctokit(answers = {}) {
         listComments: 'issues.listComments',
         createComment: method('createComment'),
         removeLabel: method('removeLabel'),
+        addLabels: method('addLabels'),
       },
     },
     async paginate(endpoint, params) {
@@ -175,6 +176,22 @@ test('the brief is posted as a top-level comment', async () => {
       body: '## Brief',
     },
   });
+});
+
+test('a label is added to the labels the pull request has', async () => {
+  const { gh, calls } = github({ addLabels: [] });
+  await gh.addLabel(7, 'Reviewed by agent');
+  assert.deepEqual(calls, [
+    {
+      name: 'addLabels',
+      params: {
+        owner: 'epam',
+        repo: 'ketcher',
+        issue_number: 7,
+        labels: ['Reviewed by agent'],
+      },
+    },
+  ]);
 });
 
 test('a label that is already gone is not an error, other errors are', async () => {

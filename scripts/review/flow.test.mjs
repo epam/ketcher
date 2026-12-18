@@ -1,9 +1,10 @@
 // Test of a whole review round with a fake GitHub and a fake model runner.
 // It covers what the unit tests cannot see and what costs money or touches
 // someone else's pull request when it breaks: the round limit, the dry run,
-// label removal on failure, a review GitHub refuses, no repeat in a later
-// round, and a round whose model runs failed, which must not read as a clean
-// review. The prompts, rules and documents are the real ones of this checkout.
+// label removal on failure, the reviewed label only after a posted brief, a
+// review GitHub refuses, no repeat in a later round, and a round whose model
+// runs failed, which must not read as a clean review. The prompts, rules and
+// documents are the real ones of this checkout.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -114,6 +115,8 @@ const earlierBrief = (state) => ({
  * @param {object[]} [options.comments] earlier comments on the pull request
  * @param {Error} [options.failLinkedIssues] thrown by linkedIssues
  * @param {Error} [options.failPostReview] thrown by postReview
+ * @param {Error} [options.failPostComment] thrown by postComment
+ * @param {Error} [options.failAddLabel] thrown by addLabel
  * @param {(comment: object) => boolean} [options.refuseComment] refused alone
  * @param {string} [options.previousBase] merge base of the previous head
  * @param {string | ((from: string, to: string) => string)} [options.diffText]
@@ -124,6 +127,8 @@ function fakeGitHub({
   comments = [],
   failLinkedIssues,
   failPostReview,
+  failPostComment,
+  failAddLabel,
   refuseComment,
   previousBase,
   diffText,
@@ -157,8 +162,15 @@ function fakeGitHub({
       }
       writes.push(['reviewComment', comment]);
     },
-    postComment: async (number, body) => writes.push(['comment', body]),
+    postComment: async (number, body) => {
+      if (failPostComment) throw failPostComment;
+      writes.push(['comment', body]);
+    },
     removeLabel: async (number, label) => writes.push(['label', label]),
+    addLabel: async (number, label) => {
+      if (failAddLabel) throw failAddLabel;
+      writes.push(['addLabel', label]);
+    },
   };
   return { github, writes, diffs };
 }
@@ -180,9 +192,10 @@ const roundOptions = ({
   print,
   warn = () => {},
   env = {},
+  labels = pullRequest.labels,
 }) => ({
   prNumber: 7,
-  pr: pullRequest,
+  pr: { ...pullRequest, labels },
   github,
   baseDir: repoRoot,
   prDir: '/pr',
@@ -216,6 +229,30 @@ test('after the last round only the limit comment is posted, and no model runs',
   assert.match(limit, /round limit reached/);
   assert.equal(readMarker(limit), undefined);
   assert.deepEqual(writesOf(writes, 'label'), [LABELS.standard]);
+  // Only a brief of the hub leads here, so the pull request was reviewed.
+  assert.deepEqual(writesOf(writes, 'addLabel'), [LABELS.reviewed]);
+});
+
+test('a round that posts its brief adds the reviewed label, also when it is already on', async () => {
+  const { github, writes } = fakeGitHub();
+  const { run } = fakeRunner();
+  await review({ github, run, labels: [LABELS.standard, LABELS.reviewed] });
+
+  assert.equal(writesOf(writes, 'comment').length, 1);
+  assert.deepEqual(writesOf(writes, 'label'), [LABELS.standard]);
+  assert.deepEqual(writesOf(writes, 'addLabel'), [LABELS.reviewed]);
+});
+
+test('a reviewed label GitHub refuses goes to the log and does not fail the round', async () => {
+  const { github, writes } = fakeGitHub({
+    failAddLabel: httpError(403, 'Resource not accessible by integration'),
+  });
+  const { run } = fakeRunner();
+  const log = await review({ github, run });
+
+  assert.equal(writesOf(writes, 'comment').length, 1);
+  assert.deepEqual(writesOf(writes, 'label'), [LABELS.standard]);
+  assert.match(String(log.labelErrors), /Resource not accessible/);
 });
 
 test('a refused review is sent comment by comment, and only what stays out goes in the brief', async () => {
@@ -252,7 +289,7 @@ test('a review GitHub refuses still gets a brief that carries the findings', asy
   assert.deepEqual(writesOf(writes, 'label'), [LABELS.standard]);
 });
 
-test('a round that fails still removes the label, and the error goes on', async () => {
+test('a round that fails still removes the label, adds no reviewed label, and the error goes on', async () => {
   const { github, writes } = fakeGitHub({
     failLinkedIssues: new Error('GitHub is down'),
   });
@@ -261,6 +298,18 @@ test('a round that fails still removes the label, and the error goes on', async 
 
   assert.deepEqual(writesOf(writes, 'label'), [LABELS.standard]);
   assert.deepEqual(writesOf(writes, 'comment'), []);
+  assert.deepEqual(writesOf(writes, 'addLabel'), []);
+});
+
+test('a brief GitHub refuses adds no reviewed label', async () => {
+  const { github, writes } = fakeGitHub({
+    failPostComment: new Error('GitHub is down'),
+  });
+  const { run } = fakeRunner();
+  await assert.rejects(review({ github, run }), /GitHub is down/);
+
+  assert.deepEqual(writesOf(writes, 'label'), [LABELS.standard]);
+  assert.deepEqual(writesOf(writes, 'addLabel'), []);
 });
 
 test('a later round reviews the new commits and does not repeat a posted finding', async () => {
@@ -322,7 +371,7 @@ test('a source file whose name git quotes gets the lenses of a source change', a
   assert.deepEqual(lenses.toSorted(), ['code-quality', 'correctness', 'reuse']);
 });
 
-test('a dry run prints the round and writes nothing to GitHub', async () => {
+test('a dry run prints the round and writes nothing to GitHub, no label either', async () => {
   const { github, writes } = fakeGitHub();
   const { run } = fakeRunner({ correctness: [FINDING] });
   const printed = [];

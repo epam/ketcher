@@ -8,22 +8,16 @@ type IndigoFunctionsPanelLocators = {
 };
 
 const AROMATIZE_BUTTON_TEST_ID = 'Aromatize button';
-// The Copy dropdown on the top toolbar uses the same test ids for its
-// triangle and its list, so they are only ever looked up inside `group`.
+// Shared with the Copy dropdown, so only looked up inside `group.`
 const DROPDOWN_TRIANGLE_TEST_ID = 'copy-button-dropdown-triangle';
 const DROPDOWN_LIST_TEST_ID = 'selection-toolbar';
 
 /**
- * Indigo functions group on the Molecules top toolbar (Aromatize, Layout,
- * Clean Up, ...). When the toolbar is too narrow (for example in popup mode)
- * every Indigo button except Aromatize moves into a dropdown that opens with
- * the triangle next to Aromatize.
+ * Indigo functions group on the top toolbar. When the toolbar is narrow
+ * (e.g. in popup mode) all button except Aromatize moves into a dropdown.
  */
 export const IndigoFunctionsPanel = (page: Page) => {
-  // The collapsed group is the only element that has both the Aromatize button
-  // and the dropdown triangle as direct children. When the toolbar is wide
-  // enough, the Aromatize button's parent is the toolbar itself, which does not
-  // hold a triangle directly, so `group` matches nothing.
+  // Matches only the collapsed group; on a wide toolbar it finds nothing.
   const group = page
     .locator(
       `div:has(> [data-testid="${AROMATIZE_BUTTON_TEST_ID}"]):has(> [data-testid="${DROPDOWN_TRIANGLE_TEST_ID}"])`,
@@ -41,19 +35,11 @@ export const IndigoFunctionsPanel = (page: Page) => {
   return {
     ...locators,
 
-    /**
-     * True when the Indigo buttons (except Aromatize) are folded into the
-     * dropdown, whether it is open or not.
-     */
     async isCollapsed(): Promise<boolean> {
       return locators.group.isVisible();
     },
 
-    /**
-     * Opens the dropdown with the Indigo buttons. Does nothing when the toolbar
-     * is not collapsed or the dropdown is already open. The dropdown closes
-     * after a click on any of its buttons, so call it before each of them.
-     */
+    // No-op if the toolbar is not collapsed or the dropdown is already open.
     async expand() {
       if (!(await this.isCollapsed())) {
         return;

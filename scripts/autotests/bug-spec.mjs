@@ -67,8 +67,9 @@ function skipString(text, start) {
  * @returns {number} -1 when it does not end.
  */
 function skipTemplate(text, start) {
-  for (let i = start + 1, next; i < text.length; i = next) {
-    next = i + 1;
+  let i = start + 1;
+  while (i < text.length) {
+    let next = i + 1;
     if (text[i] === '\\') {
       next = i + 2;
     } else if (text[i] === '`') {
@@ -80,6 +81,7 @@ function skipTemplate(text, start) {
       }
       next = end + 1;
     }
+    i = next;
   }
   return -1;
 }
@@ -99,9 +101,10 @@ function skipTemplate(text, start) {
 function scanCode(text, start, closer) {
   const opener = CLOSERS[closer];
   let depth = 0;
-  for (let i = start, next; i < text.length; i = next) {
+  let i = start;
+  while (i < text.length) {
     const char = text[i];
-    next = i + 1;
+    let next = i + 1;
     if (char === '/' && text[i + 1] === '/') {
       const end = text.indexOf('\n', i);
       if (end < 0) {
@@ -134,6 +137,7 @@ function scanCode(text, start, closer) {
       }
       depth--;
     }
+    i = next;
   }
   return -1;
 }
@@ -208,8 +212,8 @@ function codeAroundTests(specText) {
   }
   rest += specText.slice(from);
   return rest
-    .replace(/^import\s[\s\S]*?\sfrom\s+['"][^'"]+['"];?/gm, '')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/^import\s[\s\S]*?\sfrom\s+['"][^'"]+['"];?/gm, '')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 }
 

@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Chem } from '@tests/pages/constants/monomers/Chem';
 import { Nucleotide } from '@tests/pages/constants/monomers/Nucleotides';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
@@ -878,8 +879,7 @@ test.describe('Import-Saving .idt Files', () => {
       throw new Error('Bond line is not present, likely due to a known bug.');
     }
 
-    await CommonLeftToolbar(page).erase();
-    await bondLine.click({ force: true });
+    await erase(page, bondLine);
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
@@ -910,8 +910,7 @@ test.describe('Import-Saving .idt Files', () => {
       AttachmentPoint.R3,
       AttachmentPoint.R4,
     );
-    await CommonLeftToolbar(page).erase();
-    await getBondLocator(page, {}).first().click({ force: true });
+    await erase(page, getBondLocator(page, {}).first());
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
@@ -1128,8 +1127,7 @@ test.describe('Import-Saving .idt Files', () => {
       `/iMe-dC2/`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
-    await getMonomerLocator(page, Chem.iMe_dC2).click();
+    await erase(page, getMonomerLocator(page, Chem.iMe_dC2));
     await takeEditorScreenshot(page);
   });
 });

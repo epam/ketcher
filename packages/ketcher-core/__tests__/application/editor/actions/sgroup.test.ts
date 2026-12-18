@@ -38,22 +38,15 @@ import { getAttachmentPointStereoBond } from 'domain/helpers/getAttachmentPointS
 import { peptideMonomerItem } from '../../../mock-data';
 import { SGroupCreate } from 'application/editor/operations/sgroup';
 
+import {
+  addAttachmentPoint,
+  createChiralPhosphateBetweenMonomers,
+  createMonomerSGroup,
+} from '../../../helpers/chiralPhosphate';
+
 vi.mock('domain/helpers/getAttachmentPointStereoBond', () => ({
   getAttachmentPointStereoBond: vi.fn(),
 }));
-
-const createMonomerSGroup = (struct: Struct, atomId: number) => {
-  const monomer = new Peptide(peptideMonomerItem);
-  monomer.monomerItem.expanded = true;
-  const sgroup = new MonomerMicromolecule(SGroup.TYPES.SUP, monomer);
-  const sgroupId = struct.sgroups.add(sgroup);
-  sgroup.id = sgroupId;
-  sgroup.data.expanded = true;
-  const atom = struct.atoms.get(atomId);
-  sgroup.pp = atom ? new Vec2(atom.pp) : new Vec2();
-  struct.atomAddToSGroup(sgroupId, atomId);
-  return sgroupId;
-};
 
 const createRestruct = (struct: Struct) => {
   const options = {
@@ -96,26 +89,6 @@ const createZigZagChain = (struct: Struct, atomsCount: number) => {
   }
 
   return atomIds;
-};
-
-const addAttachmentPoint = (
-  struct: Struct,
-  sgroupId: number,
-  atomId: number,
-  attachmentPointNumber: number,
-) => {
-  const sgroup = struct.sgroups.get(sgroupId);
-  if (!sgroup) {
-    return;
-  }
-  sgroup.addAttachmentPoint(
-    new SGroupAttachmentPoint(
-      atomId,
-      undefined,
-      undefined,
-      attachmentPointNumber,
-    ),
-  );
 };
 
 describe('setExpandMonomerSGroup', () => {
@@ -231,6 +204,47 @@ describe('setExpandMonomerSGroup', () => {
     setExpandMonomerSGroup(restruct, firstMonomerSGroupId, { expanded: false });
 
     expect(struct.bonds.get(bondId)?.stereo).toBe(Bond.PATTERN.STEREO.DOWN);
+  });
+
+  it('draws the opposite stereo bond on the second attachment point when expanding a chiral phosphate', () => {
+    const {
+      struct,
+      phosphorusId,
+      phosphateSGroupId,
+      leftNeighborId,
+      rightNeighborId,
+      getBondToPhosphorus,
+    } = createChiralPhosphateBetweenMonomers();
+
+    const phosphateSGroup = struct.sgroups.get(phosphateSGroupId);
+    const stereoBondMock = getAttachmentPointStereoBond as Mock;
+    stereoBondMock.mockImplementation((sgroup, attachmentPoint) =>
+      sgroup === phosphateSGroup && attachmentPoint.attachmentPointNumber === 1
+        ? Bond.PATTERN.STEREO.UP
+        : null,
+    );
+    if (phosphateSGroup instanceof MonomerMicromolecule) {
+      phosphateSGroup.data.expanded = false;
+      phosphateSGroup.setExpanded(false);
+    }
+
+    const options = {
+      scale: 40,
+      width: 100,
+      height: 100,
+    } as unknown as RenderOptions;
+    const render = new Render(document as unknown as HTMLElement, options);
+    const restruct = new ReStruct(struct, render);
+
+    setExpandMonomerSGroup(restruct, phosphateSGroupId, { expanded: true });
+
+    const firstAttachmentPointBond = getBondToPhosphorus(leftNeighborId);
+    const secondAttachmentPointBond = getBondToPhosphorus(rightNeighborId);
+
+    expect(firstAttachmentPointBond?.stereo).toBe(Bond.PATTERN.STEREO.UP);
+    expect(firstAttachmentPointBond?.begin).toBe(phosphorusId);
+    expect(secondAttachmentPointBond?.stereo).toBe(Bond.PATTERN.STEREO.DOWN);
+    expect(secondAttachmentPointBond?.begin).toBe(phosphorusId);
   });
 
   describe('repositioning of the neighbour structures', () => {

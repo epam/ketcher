@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { expect, Page, test } from '@fixtures';
 import {
   openFileAndAddToCanvas,
@@ -382,8 +383,7 @@ test.describe('Templates - Functional Group Tools2', () => {
     );
     await clickInTheMiddleOfTheCanvas(page);
 
-    await CommonLeftToolbar(page).erase({ timeOut: 0 });
-    await getAbbreviationLocator(page, { name: 'Boc' }).first().click();
+    await erase(page, getAbbreviationLocator(page, { name: 'Boc' }).first());
 
     await CommonLeftToolbar(page).areaSelectionTool();
     await takeEditorScreenshot(page);

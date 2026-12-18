@@ -30,6 +30,7 @@ import { Library } from '@tests/pages/macromolecules/Library';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 
@@ -61,12 +62,10 @@ test(`Verify that undo/redo functionality restores deleted bonds correctly in ma
    * 4. Undo every deletion and take screenshot after each undo
    * 5. Redo every deletion and take screenshot after each redo
    */
-  test.slow();
   await openFileAndAddToCanvasAsNewProject(
     page,
     'KET/Micro-Macro-Switcher/Deleting a bonds in macromolecules mode test.ket',
   );
-  await CommonLeftToolbar(page).erase();
 
   const bondsToDelete = [
     { bondType: BondType.Single, bondStereo: BondStereo.None, bondId: 138 },
@@ -87,7 +86,7 @@ test(`Verify that undo/redo functionality restores deleted bonds correctly in ma
 
   for (const bond of bondsToDelete) {
     const bondLocator = getBondLocator(page, bond);
-    await bondLocator.first().click({ force: true });
+    await erase(page, bondLocator.first());
   }
 
   for (let i = bondsToDelete.length - 1; i >= 0; i--) {
@@ -184,12 +183,11 @@ test(`Verify that deleting a bond in macro mode removes the bond while maintaini
   );
   await takeEditorScreenshot(page);
 
-  await CommonLeftToolbar(page).erase({ timeOut: 0 });
   // 108 115 122 123
-  await getBondLocator(page, { bondId: 108 }).first().click({ force: true });
-  await getBondLocator(page, { bondId: 115 }).first().click({ force: true });
-  await getBondLocator(page, { bondId: 122 }).first().click({ force: true });
-  await getBondLocator(page, { bondId: 123 }).first().click({ force: true });
+  await erase(page, getBondLocator(page, { bondId: 108 }).first());
+  await erase(page, getBondLocator(page, { bondId: 115 }).first());
+  await erase(page, getBondLocator(page, { bondId: 122 }).first());
+  await erase(page, getBondLocator(page, { bondId: 123 }).first());
 
   await takeEditorScreenshot(page);
 });
@@ -243,6 +241,11 @@ test(`Verify that small molecules with any bond type retain their representation
 test(`Verify that a thick foreground bond flanked by wedges renders identically in molecules and macromolecules modes`, async ({
   MoleculesCanvas: _,
 }) => {
+  // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+  test.fail(
+    true,
+    'Fails because of https://github.com/epam/ketcher/issues/13088',
+  );
   /*
    * Test task: https://github.com/epam/ketcher/issues/6234
    * Description: A Single Up bond whose both atoms are the wide end of a
@@ -503,7 +506,6 @@ test(`Verify that deleting a bond in macromolecules mode removes only the select
     page,
     'KET/Micro-Macro-Switcher/Deleting a bonds in macromolecules mode test.ket',
   );
-  await CommonLeftToolbar(page).erase({ timeOut: 0 });
 
   const bondsToDelete = [
     { bondType: BondType.Single, bondStereo: BondStereo.None },
@@ -524,7 +526,7 @@ test(`Verify that deleting a bond in macromolecules mode removes only the select
 
   for (const bond of bondsToDelete) {
     const bondLocator = getBondLocator(page, bond);
-    await bondLocator.first().click({ force: true });
+    await erase(page, bondLocator.first());
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
     });

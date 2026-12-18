@@ -2,6 +2,7 @@ import {
   AttachmentGroup,
   Atom,
   Bond,
+  Box2Abs,
   Render,
   ReStruct,
   Scale,
@@ -132,5 +133,90 @@ describe('closest.item', () => {
     expect(
       closest.item(restruct, attachmentGroup.pp, null, null, options),
     ).toMatchObject({ map: 'attachmentGroups', id: attachmentGroupId });
+  });
+});
+
+function setLabelBox(
+  item: { cip?: unknown } | undefined,
+  x0: number,
+  y0: number,
+) {
+  if (!item) throw new Error('Expected a render item');
+  item.cip = { box: new Box2Abs(x0, y0, x0 + 0.5, y0 + 0.3) };
+}
+
+// Real ReStruct; the drawn label boxes are set by hand (jsdom can't lay
+// out text), in model units as the renderer records them.
+function buildWithLabels() {
+  const struct = new Struct();
+  const a1 = struct.atoms.add(
+    new Atom({
+      label: 'C',
+      pp: new Vec2(0, 0),
+      cip: 'R' as unknown as Atom['cip'],
+    }),
+  );
+  const a2 = struct.atoms.add(new Atom({ label: 'C', pp: new Vec2(2, 0) }));
+  const bid = struct.bonds.add(
+    new Bond({ type: Bond.PATTERN.TYPE.DOUBLE, begin: a1, end: a2 }),
+  );
+  const bond = struct.bonds.get(bid);
+  if (bond) bond.cip = 'E' as unknown as Bond['cip'];
+  const restruct = new ReStruct(
+    struct,
+    new Render(document as unknown as HTMLElement, {
+      microModeScale: 20,
+      width: 100,
+      height: 100,
+    }),
+  );
+  setLabelBox(restruct.atoms.get(a1), 0.2, 0.2);
+  setLabelBox(restruct.bonds.get(bid), 1, -0.5);
+  return { restruct, a1, a2, bid };
+}
+
+describe('closest.stereoLabel', () => {
+  it('finds an atom CIP label under the pointer', () => {
+    const { restruct, a1 } = buildWithLabels();
+
+    expect(closest.stereoLabel(restruct, new Vec2(0.3, 0.3))).toEqual({
+      owner: 'atoms',
+      id: a1,
+      kind: 'cip',
+    });
+  });
+
+  it('finds a bond CIP label under the pointer', () => {
+    const { restruct, bid } = buildWithLabels();
+
+    expect(closest.stereoLabel(restruct, new Vec2(1.2, -0.4))).toEqual({
+      owner: 'bonds',
+      id: bid,
+      kind: 'cip',
+    });
+  });
+
+  it('finds nothing outside the label boxes, even on the atom', () => {
+    const { restruct } = buildWithLabels();
+
+    expect(closest.stereoLabel(restruct, new Vec2(0, 0))).toBeNull();
+  });
+
+  it('skips a box left over after the CIP value was removed', () => {
+    const { restruct, a1 } = buildWithLabels();
+    const atom = restruct.molecule.atoms.get(a1);
+    if (atom) atom.cip = null;
+
+    expect(closest.stereoLabel(restruct, new Vec2(0.3, 0.3))).toBeNull();
+  });
+
+  it('is not one of the maps other tools search', () => {
+    const { restruct } = buildWithLabels();
+
+    const item = closest.item(restruct, new Vec2(0.3, 0.3), null, null, {
+      microModeScale: 20,
+    } as RenderOptions);
+
+    expect(item?.map).not.toBe('stereoLabels');
   });
 });

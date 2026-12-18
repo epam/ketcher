@@ -179,11 +179,6 @@ describe('ReAttachmentGroup marker states', () => {
     // Plain hover does not re-draw the marker (avoids covering labels).
     expect(
       container.querySelectorAll(
-        '[data-attachment-group-marker-state="hovered"]',
-      ),
-    ).toHaveLength(0);
-    expect(
-      container.querySelectorAll(
         '[data-attachment-group-marker-state="default"]',
       ),
     ).toHaveLength(3);
@@ -258,12 +253,12 @@ describe('ReAttachmentGroup marker states', () => {
 
     attachmentGroup.setHover(true, render);
 
-    // Plain hover while selected does not re-draw a marker overlay.
+    // Selected hover may re-draw the selected marker; there is no plain-hover state.
     expect(
       container.querySelectorAll(
-        '[data-attachment-group-marker-state="hovered"]',
-      ),
-    ).toHaveLength(0);
+        '[data-attachment-group-marker-state="selected"]',
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it('keeps charge and radical visible while hovering an unoccupied attachment group', () => {

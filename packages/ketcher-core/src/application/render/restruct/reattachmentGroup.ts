@@ -45,19 +45,23 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
 
   drawHover(render: Render, shouldDrawOutline = true) {
     const isUnoccupied = this.shouldShowMarker(render);
-    const markerState = isUnoccupied
-      ? this.hapticTargeted
-        ? 'hapticTargeted'
-        : this.selected
-          ? 'selected'
-          : 'hovered'
-      : 'connectedHovered';
+    // Plain unoccupied hover does not re-draw the marker; selected /
+    // haptic-targeted / occupied still overlay one.
+    const shouldShowMarker =
+      !isUnoccupied || this.hapticTargeted || this.selected;
+    const markerState = !shouldShowMarker
+      ? undefined
+      : isUnoccupied
+        ? this.hapticTargeted
+          ? 'hapticTargeted'
+          : 'selected'
+        : 'connectedHovered';
 
     const hoverPath = drawAttachmentGroupHover(
       this,
       render,
       shouldDrawOutline,
-      true,
+      shouldShowMarker,
       markerState,
       this.getMarkerBackgroundColor(render),
     );

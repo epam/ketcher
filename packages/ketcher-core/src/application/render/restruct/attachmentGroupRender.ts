@@ -35,10 +35,15 @@ export interface AttachmentGroupHoverHost {
 export type AttachmentGroupMarkerState =
   | 'default'
   | 'selected'
-  | 'hovered'
   | 'hapticTargeted'
   | 'connectedSelected'
   | 'connectedHovered';
+
+/** Marker states that `drawAttachmentGroupHover` may overlay. */
+export type AttachmentGroupHoverMarkerState = Extract<
+  AttachmentGroupMarkerState,
+  'connectedHovered' | 'selected' | 'hapticTargeted'
+>;
 
 function getMarkerScale(render: Render, viewBoxSize: number) {
   return (render.options.atomSelectionPlateRadius * 2) / viewBoxSize;
@@ -49,7 +54,7 @@ function isConnectedMarkerState(state: AttachmentGroupMarkerState) {
 }
 
 function resolveMarkerAccentColor(state: AttachmentGroupMarkerState): string {
-  // Occupied and haptic-target use teal; unoccupied default/hover/selected stay black.
+  // Occupied and haptic-target use teal; unoccupied default/selected stay black.
   return isConnectedMarkerState(state) || state === 'hapticTargeted'
     ? ATTACHMENT_GROUP_MARKER_HOVER_COLOR
     : ATTACHMENT_GROUP_MARKER_COLOR;
@@ -239,16 +244,12 @@ export function drawAttachmentGroupMarker(
       backgroundAttrs,
       state === 'connectedHovered',
     );
-  } else if (
-    state === 'selected' ||
-    state === 'hovered' ||
-    state === 'hapticTargeted'
-  ) {
+  } else if (state === 'selected' || state === 'hapticTargeted') {
     marker = drawHighlightedMarker(
       render,
       center,
       backgroundAttrs,
-      // Haptic targeting adds the teal outline; plain hover/selected do not.
+      // Haptic targeting adds the teal outline; selected does not.
       state === 'hapticTargeted',
       resolveMarkerAccentColor(state),
     );
@@ -311,16 +312,13 @@ export function drawAttachmentGroupHover(
   render: Render,
   shouldDrawOutline: boolean,
   shouldShowMarker: boolean,
-  markerState: Extract<
-    AttachmentGroupMarkerState,
-    'hovered' | 'connectedHovered' | 'selected' | 'hapticTargeted'
-  > = 'hovered',
+  markerState?: AttachmentGroupHoverMarkerState,
   markerBackgroundColor = '#FFFFFF',
 ) {
   const groupAtomsHover = drawGroupAtomsHover(host, render, shouldDrawOutline);
   // Plain unoccupied hover keeps the existing default marker so charge/radical
   // labels are not covered by a re-drawn white background circle.
-  if (!shouldShowMarker || markerState === 'hovered') {
+  if (!shouldShowMarker || !markerState) {
     return groupAtomsHover;
   }
 

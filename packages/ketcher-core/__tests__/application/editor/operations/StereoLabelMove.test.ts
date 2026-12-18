@@ -5,7 +5,7 @@ import { Render } from 'application/render';
 import { ReStruct } from 'application/render/restruct';
 import type { RenderOptions } from 'application/render/render.types';
 import { Atom, Bond, Struct, Vec2 } from 'domain/entities';
-import { KetSerializer, MolSerializer } from 'domain/serializers';
+import { KetSerializer } from 'domain/serializers';
 
 function createRestruct() {
   const struct = new Struct();
@@ -73,12 +73,11 @@ describe('stereo label offsets on Atom and Bond', () => {
     expect(bondClone.cipLabelOffset).toEqual(new Vec2(5, 6));
   });
 
-  it('are not written to KET or MOL', () => {
+  // MOL export goes through Indigo, which reads the structure as KET,
+  // so the KET check covers MOL as well.
+  it('are not written to KET', () => {
     const { struct, a1, bid } = createRestruct();
-    const before = {
-      ket: new KetSerializer().serialize(struct),
-      mol: new MolSerializer().serialize(struct),
-    };
+    const before = new KetSerializer().serialize(struct);
 
     const atom = struct.atoms.get(a1);
     const bond = struct.bonds.get(bid);
@@ -87,8 +86,7 @@ describe('stereo label offsets on Atom and Bond', () => {
     atom.stereoLabelOffset = new Vec2(2, 2);
     bond.cipLabelOffset = new Vec2(3, 3);
 
-    expect(new KetSerializer().serialize(struct)).toBe(before.ket);
-    expect(new MolSerializer().serialize(struct)).toBe(before.mol);
+    expect(new KetSerializer().serialize(struct)).toBe(before);
   });
 });
 

@@ -29,12 +29,12 @@ The system SHALL store optional integer `charge` and `radical` on each attachmen
 
 ### Requirement: Occupied attachment-group labels follow the haptic bond
 
-When an attachment group has at least one haptic bond, the system SHALL place its non-zero charge and radical labels relative to that bond under continuous rotation. The driving bond SHALL be the first haptic bond found on that group in the structure.
+When an attachment group has at least one haptic bond, the system SHALL place its non-zero charge and radical labels relative to that bond, snapped to the nearest axis-aligned quadrant (top, bottom, left, right). The driving bond SHALL be the first haptic bond found on that group in the structure.
 
-#### Scenario: Labels follow the haptic bond
+#### Scenario: Labels follow the haptic bond quadrant
 
-- **WHEN** an occupied attachment group has a non-zero charge and/or radical and the haptic bond direction changes
-- **THEN** the charge and radical labels keep their relative placement about the bond and rotate with it
+- **WHEN** an occupied attachment group has a non-zero charge and/or radical and the haptic bond direction changes across quadrants
+- **THEN** the charge and radical labels snap to the matching quadrant about the bond
 
 #### Scenario: Multiple haptic bonds
 

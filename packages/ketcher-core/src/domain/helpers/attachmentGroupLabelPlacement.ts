@@ -150,7 +150,6 @@ export function getOccupiedLabelOffsets(
   if (!along) {
     return null;
   }
-  // Prototype: snap to one of four quadrants instead of continuous rotation.
   const snapped = getQuadrantOutwardDirection(snapDirectionToQuadrant(along));
   return getLabelOffsetsAlongDirection(snapped, offset);
 }

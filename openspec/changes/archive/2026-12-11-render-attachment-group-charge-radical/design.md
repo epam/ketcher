@@ -4,7 +4,7 @@
 
 See proposal.md for motivation. Today `AttachmentGroup` only holds `atomIds` / geometry; `KetAttachmentGroup` is `{ id, atoms }`; fromKet/toKet ignore charge/radical. Occupied vs unoccupied is already known via `isAttachmentGroupWithHapticBond`. AG rendering lives in `ReAttachmentGroup` + `attachmentGroupRender.ts` (center marker only). Atom charge/radical drawing in `reatom.ts` (`showCharge` / `showRadical`) is the glyph reference, not the placement model.
 
-Ticket #12534’s discrete tilt quadrants for occupied AGs are superseded by continuous bond-relative rotation (product clarification). Product follow-up: unoccupied AG markers are always black (default and hover), sized 41×41, with 95% background opacity; occupied hover stays `#0097A8`.
+Occupied labels take the first haptic bond direction and snap to the nearest axis-aligned quadrant (top / bottom / left / right). Continuous bond-relative rotation was considered and deferred. Product follow-up: unoccupied AG markers are always black (default and hover), sized 41×41, with 95% background opacity; occupied hover stays `#0097A8`.
 
 ## Goals / Non-Goals
 
@@ -29,9 +29,9 @@ Add `charge: number` (default 0) and `radical: number` (default 0, range 0–3) 
 
 **Alternative:** keep charge/radical only on a render-side cache — rejected; paste/clone/undo need the model fields, and Indigo already owns them on the group.
 
-### Decision 2 — Occupied placement: continuous angle from the first haptic bond
+### Decision 2 — Occupied placement: snap haptic bond direction to a quadrant
 
-`along = normalize(otherEndpoint.pp - ag.pp)`; `perp = (-along.y, along.x)`. Base offsets (canvas space, after model→canvas):
+`along = normalize(otherEndpoint.pp - ag.pp)`, then snap to the nearest of four screen-outward quadrants (`top` / `bottom` / `left` / `right`). Offsets use that snapped outward as `along`, with `perp = (-along.y, along.x)`:
 
 - `AG_LABEL_OFFSET_FACTOR = 0.48` × marker outer radius (`20.5 * (atomSelectionPlateRadius * 2 / 41)`, same scale as the marker).
 - Charge at `+perp * offset + along * offset`; radical at `-perp * offset + along * offset`.
@@ -40,7 +40,8 @@ Multiple haptic bonds: first bond in `struct.bonds` iteration where type is hapt
 
 Font: `fontszsubInPx * AG_CHARGE_FONT_SCALE` with `AG_CHARGE_FONT_SCALE = 0.6`. Radical glyphs reuse `draw.radicalBullet` / `draw.radicalCap` with `lineWidth * AG_RADICAL_SCALE` (`0.6`).
 
-**Alternative:** discrete tilt 0/−90/180/90 from ticket — rejected per product; continuous rotation matches “labels stick to the bond”.
+**Alternative:** continuous bond-relative rotation — deferred; quadrant snap is enough for typical haptic ligands and matches unoccupied’s four-way layout.
+**Alternative:** ticket discrete tilt 0/−90/180/90 without deriving from the bond — rejected; orientation still comes from the first haptic bond.
 
 ### Decision 3 — Unoccupied: max bond-clearance quadrant (with double-bond inner stroke)
 

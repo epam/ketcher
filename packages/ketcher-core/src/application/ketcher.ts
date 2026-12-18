@@ -156,8 +156,9 @@ export class Ketcher {
   Macro mode's renderers already read `SettingsService` live at render time
   (see `AtomRenderer`/`BondRenderer`/`StereoFlagRenderer`), but that only
   picks up the new value on the next Command-driven redraw - already-rendered
-  atom labels (text, color, font) and bonds (geometry, stereo wedges/hashes,
-  aromatic circles) never get touched by a settings change alone. Force that
+  atom labels (text, color, font), bonds (geometry, stereo wedges/hashes,
+  aromatic circles), and stereo flags (ABS/AND/OR/Mixed box visibility and
+  label text) never get touched by a settings change alone. Force that
   redraw here for the macro editor registered for this ketcher instance, if
   any.
   */
@@ -169,6 +170,7 @@ export class Ketcher {
       if (macroEditor.ketcherId === this._id) {
         macroEditor.renderersContainer.redrawAtomLabels();
         macroEditor.renderersContainer.redrawBonds();
+        macroEditor.renderersContainer.redrawStereoFlags();
       }
     } catch {
       // No macro editor instance registered (e.g. micro-only usage).

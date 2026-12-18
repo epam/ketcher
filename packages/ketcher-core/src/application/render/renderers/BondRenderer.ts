@@ -4,6 +4,7 @@ import type { Atom } from 'domain/entities/CoreAtom';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { type Bond, BondStereo, BondType } from 'domain/entities/CoreBond';
 import { Bond as StructBond } from 'domain/entities/bond';
+import { StereoLabel } from 'domain/entities/atom';
 import { SGroup } from 'domain/entities/sgroup';
 import { Scale } from 'domain/helpers';
 import { Box2Abs } from 'domain/entities/box2Abs';
@@ -42,6 +43,7 @@ import {
   SELECTION_HOVERED_COLOR,
 } from 'application/render/renderers/constants';
 
+const DEFAULT_BOND_COLOR = '#000';
 const BOND_WIDTH = 2;
 // Use same scale factor as Molecules mode (microModeScale = 40)
 const SCALE_FACTOR = 40;
@@ -574,16 +576,71 @@ export class BondRenderer extends BaseRenderer {
     this.move();
   }
 
+  /**
+  Mirrors micro mode's `getStereoBondColor` (rebond.ts): a stereo (wedge/hash)
+  bond takes the color of whichever end atom carries a stereo label, per
+  `colorStereogenicCenters`. Label coloring excludes `BondsOnly`; bond
+  coloring excludes `LabelsOnly` (the opposite exclusion), matching
+  `AtomRenderer.getStereoLabelColor`.
+  */
+  private getStereoBondColor(): string {
+    if (this.bond.stereo === BondStereo.None) {
+      return DEFAULT_BOND_COLOR;
+    }
+
+    const settings = this.settings;
+    if (
+      settings?.colorStereogenicCenters === 'Off' ||
+      settings?.colorStereogenicCenters === 'LabelsOnly'
+    ) {
+      return DEFAULT_BOND_COLOR;
+    }
+
+    const beginStereoLabel = this.bond.firstAtom.properties.stereoLabel;
+    const endStereoLabel = this.bond.secondAtom.properties.stereoLabel;
+
+    let stereoLabel: string | null | undefined;
+    if (beginStereoLabel && !endStereoLabel) {
+      stereoLabel = beginStereoLabel;
+    } else if (!beginStereoLabel && endStereoLabel) {
+      stereoLabel = endStereoLabel;
+    }
+
+    if (!stereoLabel) {
+      return DEFAULT_BOND_COLOR;
+    }
+
+    const stereoLabelType = stereoLabel.match(/\D+/g)?.[0];
+
+    switch (stereoLabelType) {
+      case StereoLabel.And: {
+        return settings?.colorOfAndCenters ?? '#0000cd';
+      }
+      case StereoLabel.Or: {
+        return settings?.colorOfOrCenters ?? '#228b22';
+      }
+      case StereoLabel.Abs: {
+        return settings?.colorOfAbsoluteCenters ?? '#ff0000';
+      }
+      default: {
+        return DEFAULT_BOND_COLOR;
+      }
+    }
+  }
+
   private createBondHoverablePath(paths: SVGPathAttributes[]): void {
     if (!this.rootElement) {
       return;
     }
 
+    const stereoBondColor = this.getStereoBondColor();
+
     paths.forEach(({ d, attrs }) => {
       const path = this.rootElement
         ?.append('path')
         .attr('d', d)
-        .attr('stroke', 'black')
+        .attr('stroke', stereoBondColor)
+        .attr('fill', stereoBondColor)
         .attr('stroke-linecap', 'round')
         .attr('stroke-linejoin', 'round');
 

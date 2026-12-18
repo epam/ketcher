@@ -50,40 +50,43 @@ describe('Ketcher settings-change handling', () => {
   function mockMacroEditor(ketcherId: string) {
     const redrawAtomLabels = vi.fn();
     const redrawBonds = vi.fn();
+    const redrawStereoFlags = vi.fn();
     const editor = {
       ketcherId,
-      renderersContainer: { redrawAtomLabels, redrawBonds },
+      renderersContainer: { redrawAtomLabels, redrawBonds, redrawStereoFlags },
     } as unknown as CoreEditor;
     setEditorInstance(editor);
-    return { redrawAtomLabels, redrawBonds };
+    return { redrawAtomLabels, redrawBonds, redrawStereoFlags };
   }
 
-  it('redraws macro atom labels and bonds for the macro editor registered to this ketcher instance', () => {
+  it('redraws macro atom labels, bonds, and stereo flags for the macro editor registered to this ketcher instance', () => {
     const { settingsService, emit } = createSettingsService();
     const ketcher = new Ketcher(
       {} as StructService,
       {} as FormatterFactory,
       settingsService,
     );
-    const { redrawAtomLabels, redrawBonds } = mockMacroEditor(ketcher.id);
+    const { redrawAtomLabels, redrawBonds, redrawStereoFlags } =
+      mockMacroEditor(ketcher.id);
 
     emit({} as Settings);
 
     expect(redrawAtomLabels).toHaveBeenCalledTimes(1);
     expect(redrawBonds).toHaveBeenCalledTimes(1);
+    expect(redrawStereoFlags).toHaveBeenCalledTimes(1);
   });
 
   it('does not redraw when the registered macro editor belongs to a different ketcher instance', () => {
     const { settingsService, emit } = createSettingsService();
     new Ketcher({} as StructService, {} as FormatterFactory, settingsService);
-    const { redrawAtomLabels, redrawBonds } = mockMacroEditor(
-      'some-other-ketcher-id',
-    );
+    const { redrawAtomLabels, redrawBonds, redrawStereoFlags } =
+      mockMacroEditor('some-other-ketcher-id');
 
     emit({} as Settings);
 
     expect(redrawAtomLabels).not.toHaveBeenCalled();
     expect(redrawBonds).not.toHaveBeenCalled();
+    expect(redrawStereoFlags).not.toHaveBeenCalled();
   });
 
   it('does not throw when no macro editor is registered', () => {

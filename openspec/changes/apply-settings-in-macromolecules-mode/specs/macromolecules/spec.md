@@ -49,6 +49,11 @@ The system SHALL use the `colorOfAbsoluteCenters`, `colorOfAndCenters`, `colorOf
 - **WHEN** `andFlagLabel` is set to a custom string and an AND stereo flag is rendered in macro mode
 - **THEN** the flag is drawn with the custom text instead of the default "AND Enantiomer"
 
+#### Scenario: Stereo bond color follows colorStereogenicCenters in macro mode
+
+- **WHEN** `colorStereogenicCenters` is set to `BondsOnly` or `LabelsAndBonds` and a wedge or hash stereo bond at a chiral center is rendered in macro mode
+- **THEN** that bond is drawn using the corresponding stereo-center color instead of the default black, matching micromolecules mode with the same setting
+
 ### Requirement: AND/OR stereo labels auto-fade in macromolecules mode
 
 When `autoFadeOfStereoLabels` is enabled, the system SHALL fade AND/OR stereo center labels rendered in macro mode the same way micromolecules mode does.
@@ -125,21 +130,31 @@ When `showValenceWarnings` is enabled, the system SHALL render a valence warning
 
 ### Requirement: Validation and calculation settings apply to macro property calculation
 
-The system's macro property-calculation request SHALL include the user's `ignore-stereochemistry-errors`, `mass-skip-error-on-pseudoatoms`, `gross-formula-add-rsites`, `gross-formula-add-isotopes`, `valence-mode`, and `aromatize-skip-superatoms` settings, the same way micromolecules mode forwards them to structure-service calls.
+The system's macro property-calculation request SHALL include the user's `ignore-stereochemistry-errors`, `mass-skip-error-on-pseudoatoms`, `gross-formula-add-rsites`, `gross-formula-add-isotopes`, `valence-mode`, and `aromatize-skip-superatoms` settings, the same way micromolecules mode forwards them to structure-service calls. The macro Settings panel SHALL present `valence-mode` as an enabled control, since it has a real effect on macro mode's property calculation.
 
 #### Scenario: Mass-calculation options forwarded from macro mode
 
 - **WHEN** `gross-formula-add-rsites` is enabled and the user requests macromolecule property calculation
 - **THEN** the calculation request includes `gross-formula-add-rsites: true`
 
+#### Scenario: Valence mode control is enabled in the macro Settings panel
+
+- **WHEN** the Settings window is open while macro mode is active
+- **THEN** the `valence-mode` control is enabled and lets the user choose between its BIOVIA 2009, BIOVIA 2017, and Default options
+
 ### Requirement: Dearomatize-on-load applies to macro structure loading
 
-When `dearomatize-on-load` is enabled, structures loaded into macro mode SHALL be dearomatized on load, the same way micromolecules mode dearomatizes on load.
+When `dearomatize-on-load` is enabled, structures loaded into macro mode SHALL be dearomatized on load, the same way micromolecules mode dearomatizes on load. The macro Settings panel SHALL present this setting as an enabled control.
 
 #### Scenario: Structure dearomatized on load into macro mode
 
 - **WHEN** `dearomatize-on-load` is enabled and a structure containing aromatic rings is loaded into macro mode
 - **THEN** the loaded structure is dearomatized, matching micromolecules mode with the same setting
+
+#### Scenario: Dearomatize-on-load control is enabled in the macro Settings panel
+
+- **WHEN** the Settings window is open while macro mode is active
+- **THEN** the `dearomatize-on-load` control is enabled, letting the user toggle it the same way micromolecules mode does
 
 ### Requirement: Reaction component margin size applies on the macro canvas
 
@@ -149,6 +164,15 @@ The system SHALL forward the `reactionComponentMarginSize` setting to layout req
 
 - **WHEN** `reactionComponentMarginSize` is changed and the user triggers layout of a reaction placed on the macro canvas
 - **THEN** the layout request sent by macro mode includes the updated margin value
+
+### Requirement: Settings changes reach micromolecules mode's structure-service calls regardless of where they were made
+
+Micromolecules mode's structure-service calls (`layout`, `clean`, `aromatize`, `dearomatize`, `automap`, `analyse`, `check`) SHALL use the current value of every forwarded setting, including a setting last changed through the macro Settings panel, not only one changed through micromolecules mode's own Settings dialog.
+
+#### Scenario: Reaction component margin set in macro mode applies to micro mode's own layout
+
+- **WHEN** `reactionComponentMarginSize` is changed while macro mode is active and the user then switches to micromolecules mode and triggers layout
+- **THEN** the layout request sent by micromolecules mode includes the updated margin value
 
 ### Requirement: Rotation step applies to macro mode's rotation handle
 
@@ -182,3 +206,27 @@ The Settings window SHALL disable, when macro mode is active, every control for 
 
 - **WHEN** the Settings window is open while macro mode is active
 - **THEN** `imageResolution` is disabled and shows a tooltip explaining the underlying macro feature does not exist yet
+
+### Requirement: Settings changes immediately redraw already-rendered macro atoms, bonds, and stereo flags
+
+Macro renderers read `SettingsService` live at render time, but an already-rendered atom, bond, or stereo flag does not redraw on its own just because a setting changed — redrawing happens only on the next model-driven (Command) update. The system SHALL force a redraw of every already-rendered atom label, bond, and stereo flag immediately when a setting changes while macro mode is active, without requiring an unrelated model change first. For atoms, this redraw SHALL include the stereo-center label and CIP label, not just the base element label.
+
+#### Scenario: Atom display and font settings redraw existing atom labels immediately
+
+- **WHEN** `font`, `fontsz`, `fontszsub`, `carbonExplicitly`, `showCharge`, `showValence`, `showHydrogenLabels`, or `atomColoring` is changed while macro mode is active
+- **THEN** every already-rendered atom label on the macro canvas reflects the new setting immediately, without needing an unrelated model change first
+
+#### Scenario: Stereo-center and CIP labels survive an atom label redraw
+
+- **WHEN** any atom-label setting is changed while macro mode is active and an atom has a rendered stereo-center label or CIP label
+- **THEN** that stereo-center label and CIP label are still present after the redraw, not removed and left unrendered
+
+#### Scenario: Bond geometry settings redraw existing bonds immediately
+
+- **WHEN** `bondSpacing`, `bondThickness`, `stereoBondWidth`, `hashSpacing`, or `aromaticCircle` is changed while macro mode is active
+- **THEN** every already-rendered bond on the macro canvas reflects the new setting immediately, without needing an unrelated model change first
+
+#### Scenario: Stereo flag settings redraw existing stereo flags immediately
+
+- **WHEN** `showStereoFlags`, `ignoreChiralFlag`, `absFlagLabel`, `andFlagLabel`, `orFlagLabel`, or `mixedFlagLabel` is changed while macro mode is active
+- **THEN** every already-rendered stereo flag (ABS/AND/OR/Mixed box) on the macro canvas appears, disappears, or updates its label text immediately to match the new setting, without needing an unrelated model change first

@@ -36,6 +36,8 @@ export interface BondAttributes {
   end: number;
   begin: number;
   cip?: BondCIP | null;
+  /** Editor-only shift of the CIP label from its default place (not serialized). */
+  cipLabelOffset?: Vec2;
   isPreview?: boolean;
   initiallySelected?: initiallySelectedType;
   beginSuperatomAttachmentPointNumber?: number;
@@ -348,6 +350,7 @@ export class Bond extends BaseMicromoleculeEntity {
   sb: number;
   sa: number;
   cip?: BondCIP | null;
+  cipLabelOffset?: Vec2;
   hb1?: number;
   hb2?: number;
   angle: number;
@@ -369,6 +372,10 @@ export class Bond extends BaseMicromoleculeEntity {
     this.customQuery = null;
     this.reactingCenterStatus = 0;
     this.cip = attributes.cip ?? null;
+    // Copied here so clone() and undo of a deletion (BondAdd) keep a moved label.
+    if (attributes.cipLabelOffset) {
+      this.cipLabelOffset = new Vec2(attributes.cipLabelOffset);
+    }
     this.len = 0;
     this.sb = 0;
     this.sa = 0;

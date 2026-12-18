@@ -19,23 +19,29 @@ describe('atom annotation DOM traversal', () => {
     const aid = molecule.atoms.add(atom);
     const reatom = new ReAtom(atom);
     const nodes: SVGElement[] = [];
+    const getBBox = () => ({ x: 0, y: 0, width: 10, height: 10 });
+    const createTspan = () =>
+      Object.assign(
+        document.createElementNS('http://www.w3.org/2000/svg', 'tspan'),
+        { getBBox },
+      );
     const text = vi.fn(() => {
       const node = document.createElementNS(
         'http://www.w3.org/2000/svg',
         'text',
       );
-      node.append(
-        document.createElementNS('http://www.w3.org/2000/svg', 'tspan'),
-        document.createElementNS('http://www.w3.org/2000/svg', 'tspan'),
-      );
+      node.append(createTspan(), createTspan());
       nodes.push(node);
       return {
         node,
         attr: vi.fn().mockReturnThis(),
-        getBBox: () => ({ x: 0, y: 0, width: 10, height: 10 }),
+        getBBox,
         translateAbs: vi.fn(),
       };
     });
+    // The stereo label's hover rectangle.
+    const rect = () => ({ attr: vi.fn().mockReturnThis(), getBBox });
+    const set = () => ({ push: vi.fn() });
     const options = {
       microModeScale: 1,
       zoom: 1,
@@ -49,7 +55,7 @@ describe('atom annotation DOM traversal', () => {
     } as RenderOptions;
     const restruct = {
       molecule,
-      render: { paper: { text }, options },
+      render: { paper: { text, rect, set }, options },
       addReObjectPath: vi.fn(),
     } as unknown as ReStruct;
     vi.spyOn(reatom, 'setHover').mockImplementation(() => undefined);

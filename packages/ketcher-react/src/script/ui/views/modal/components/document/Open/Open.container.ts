@@ -45,16 +45,15 @@ export const mapDispatchToProps = (dispatch): DispatchProps => ({
   onOk: (result: OpenResult | null) => {
     if (!result) return;
     if (result.fragment) canExecuteClipboardCommand('copy');
-    // Show the loader and let it paint before `load` starts: KET (and MOL
-    // V2000) is parsed and rendered synchronously on the main thread, which
-    // would otherwise freeze the dialog before the loader reaches the screen.
+    // Show the loader and let it paint before `load` starts: KET is parsed and
+    // the structure is rendered synchronously on the main thread, which would
+    // otherwise freeze the dialog before the loader reaches the screen.
     dispatch(setAnalyzingFile(true));
     void (async () => {
       try {
         await waitForPaint();
         await dispatch(
           load(result.structStr, {
-            badHeaderRecover: true,
             fragment: result.fragment,
             'input-format': result['input-format'],
           }),

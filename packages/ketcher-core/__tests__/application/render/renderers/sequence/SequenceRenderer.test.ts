@@ -7,6 +7,7 @@ import {
 import { ClearTool } from 'application/editor/tools/Clear';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
+import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
 import { getSvgFromDrawnStructures } from '../../../../../src/utilities/getSvgFromDrawnStructures';
 import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
 import { Vec2 } from 'domain/entities';
@@ -112,6 +113,7 @@ describe('SequenceRenderer', () => {
   afterEach(() => {
     SequenceRenderer.clear();
     document.body.innerHTML = '';
+    notifyRenderComplete.cancel();
     vi.clearAllMocks();
   });
 

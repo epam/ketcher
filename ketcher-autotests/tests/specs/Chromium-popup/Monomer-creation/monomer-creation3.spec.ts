@@ -16,7 +16,6 @@ import {
   AtomsSetting,
   OptionsForDebuggingSetting,
 } from '@tests/pages/constants/settingsDialog/Constants';
-import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { ConnectionPointOption } from '@tests/pages/constants/contextMenu/Constants';
 import { ContextMenu } from '@tests/pages/common/ContextMenu';
@@ -44,6 +43,7 @@ import { Base } from '@tests/pages/constants/monomers/Bases';
 import { Phosphate } from '@tests/pages/constants/monomers/Phosphates';
 import { Sugar } from '@tests/pages/constants/monomers/Sugars';
 import { Nucleotide } from '@tests/pages/constants/monomers/Nucleotides';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 test.beforeAll(async ({ initMoleculesCanvas }) => {
@@ -1019,8 +1019,7 @@ test(`23. Check that if the user clicks on Cancel all monomer information is rem
     newName: AttachmentPointOption.R3,
   });
 
-  await CommonLeftToolbar(page).erase();
-  await getAtomLocator(page, { atomId: 0 }).click();
+  await erase(page, getAtomLocator(page, { atomId: 0 }));
 
   await CreateMonomerDialog(page).discard();
   await takeEditorScreenshot(page);

@@ -62,7 +62,6 @@ describe('Open dialog onOk', () => {
       await vi.runAllTimersAsync();
       expect(load).toHaveBeenCalledTimes(1);
       expect(load).toHaveBeenCalledWith('{"root":{"nodes":[]}}', {
-        badHeaderRecover: true,
         fragment,
         'input-format': undefined,
       });

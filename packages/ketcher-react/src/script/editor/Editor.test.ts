@@ -362,11 +362,11 @@ describe('Editor.hover', () => {
       }
       expect(onRenderComplete).not.toHaveBeenCalled();
 
-      vi.advanceTimersByTime(250);
+      vi.advanceTimersByTime(50);
       expect(onRenderComplete).toHaveBeenCalledTimes(1);
 
       editor.hover({ map, id: 1 });
-      vi.advanceTimersByTime(250);
+      vi.advanceTimersByTime(50);
       expect(onRenderComplete).toHaveBeenCalledTimes(1);
     });
 

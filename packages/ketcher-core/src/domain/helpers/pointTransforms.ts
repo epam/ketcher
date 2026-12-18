@@ -31,16 +31,10 @@ export const flipPointByCenter = (
 ) => {
   const d = new Vec2();
   if (flipDirection === 'horizontal') {
-    d.x =
-      center.x > pointToFlip.x
-        ? 2 * (center.x - pointToFlip.x)
-        : -2 * (pointToFlip.x - center.x);
+    d.x = 2 * (center.x - pointToFlip.x);
   } else {
     // 'vertical'
-    d.y =
-      center.y > pointToFlip.y
-        ? 2 * (center.y - pointToFlip.y)
-        : -2 * (pointToFlip.y - center.y);
+    d.y = 2 * (center.y - pointToFlip.y);
   }
   return d;
 };

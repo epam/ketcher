@@ -7,10 +7,13 @@ import {
   buildArgs,
   familyAlias,
   isolationFlag,
+  NO_TOKENS,
   parseResult,
   READ_ONLY_TOOLS,
   runEnv,
   runModel,
+  sumTokens,
+  tokenUsage,
 } from './runner.mjs';
 
 const fixture = (name) =>
@@ -91,7 +94,7 @@ test('a run does not get tokens that can write to GitHub', () => {
   assert.deepEqual(env, { PATH: '/bin', CLAUDE_CODE_OAUTH_TOKEN: 'oauth' });
 });
 
-test('a successful run gives the structured output, cost and model', () => {
+test('a successful run gives the structured output, cost, model and tokens', () => {
   const result = parseResult({
     exitCode: 0,
     stdout: fixture('run-success.json'),
@@ -104,6 +107,7 @@ test('a successful run gives the structured output, cost and model', () => {
     costUsd: 0.0017,
     durationMs: 1479,
     models: ['claude-sonnet-5-5'],
+    tokens: { input: 6, output: 57, cacheRead: 4200, cacheWrite: 900 },
   });
 });
 
@@ -117,6 +121,62 @@ test('a run that hit its turn limit is a failed pass, with its cost', () => {
   assert.equal(result.ok, false);
   assert.equal(result.error, 'run ended with error_max_turns');
   assert.equal(result.costUsd, 1.2);
+  // The fixture has no cache counts: a count the output lacks is 0.
+  assert.deepEqual(result.tokens, {
+    input: 900,
+    output: 4000,
+    cacheRead: 0,
+    cacheWrite: 0,
+  });
+});
+
+test('a run stopped by its budget is a failed pass that keeps its tokens', () => {
+  const result = parseResult({
+    exitCode: 1,
+    stdout: fixture('run-max-budget.json'),
+    stderr: '',
+    durationMs: 5,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.error, 'run ended with error_max_budget_usd');
+  assert.equal(result.costUsd, 0.5206);
+  assert.deepEqual(result.models, ['claude-sonnet-5-5', 'claude-haiku-5-5']);
+  // Summed over both models.
+  assert.deepEqual(result.tokens, {
+    input: 362,
+    output: 2140,
+    cacheRead: 98000,
+    cacheWrite: 141000,
+  });
+});
+
+test('tokens are summed over the models of modelUsage, missing counts are 0', () => {
+  assert.deepEqual(tokenUsage(undefined), NO_TOKENS);
+  assert.deepEqual(tokenUsage({}), NO_TOKENS);
+  assert.deepEqual(
+    tokenUsage({
+      'claude-opus-5-5': {
+        inputTokens: 10,
+        outputTokens: 20,
+        cacheReadInputTokens: 30,
+        cacheCreationInputTokens: 40,
+        costUSD: 1,
+      },
+      'claude-sonnet-5-5': { inputTokens: 1 },
+    }),
+    { input: 11, output: 20, cacheRead: 30, cacheWrite: 40 },
+  );
+});
+
+test('sumTokens adds each count on its own', () => {
+  assert.deepEqual(sumTokens([]), NO_TOKENS);
+  assert.deepEqual(
+    sumTokens([
+      { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 },
+      { input: 10, output: 20, cacheRead: 30, cacheWrite: 40 },
+    ]),
+    { input: 11, output: 22, cacheRead: 33, cacheWrite: 44 },
+  );
 });
 
 test('a run that cannot log in is a failed pass with the API message', () => {
@@ -131,6 +191,8 @@ test('a run that cannot log in is a failed pass with the API message', () => {
     result.error,
     'run failed (HTTP 401): Not logged in · Please run /login',
   );
+  assert.deepEqual(result.models, []);
+  assert.deepEqual(result.tokens, NO_TOKENS);
 });
 
 test('output that is not JSON, or has no structured output, is a failed pass', () => {
@@ -143,6 +205,7 @@ test('output that is not JSON, or has no structured output, is a failed pass', (
   assert.equal(broken.ok, false);
   assert.equal(broken.error, 'no JSON output: auth failed');
   assert.equal(broken.durationMs, 5);
+  assert.deepEqual(broken.tokens, NO_TOKENS);
 
   const success = JSON.parse(fixture('run-success.json'));
   delete success.structured_output;
@@ -198,6 +261,7 @@ test('a run that times out, is stopped or cannot start is a failed pass', async 
     });
     assert.equal(result.ok, false);
     assert.equal(result.error, error);
+    assert.deepEqual(result.tokens, NO_TOKENS);
   }
 });
 

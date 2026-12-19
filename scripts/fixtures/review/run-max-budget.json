@@ -1,0 +1,24 @@
+{
+  "type": "result",
+  "subtype": "error_max_budget_usd",
+  "is_error": true,
+  "duration_ms": 61240,
+  "num_turns": 4,
+  "total_cost_usd": 0.5206,
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2100,
+      "cacheReadInputTokens": 98000,
+      "cacheCreationInputTokens": 141000,
+      "costUSD": 0.52
+    },
+    "claude-haiku-5-5": {
+      "inputTokens": 350,
+      "outputTokens": 40,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "costUSD": 0.0006
+    }
+  }
+}

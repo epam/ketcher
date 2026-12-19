@@ -20,7 +20,7 @@ Create the run directory, slug `bug-<issue number>` or `bug-<topic>`, and the ta
 
 ## Phase 2: Report
 
-Write the report to `<run dir>/report.md`. It is the spec for the run, and `ketcher-pr` builds the PR body from it: **Why** and **What** feed Summary, **Acceptance** and the repro feed Evidence. The tracker hears of the run only through the PR: `Closes #N` links an issue, and a bug that came as prose gets no new issue.
+Write the report to `<run dir>/report.md`. It is the spec for the run, and `write-pr-description` builds the PR body from it: **Why** and **What** feed Summary, **Acceptance** and the repro feed Evidence. The tracker hears of the run only through the PR: `Closes #N` links an issue, and a bug that came as prose gets no new issue.
 
 Propose the fix per _Fixes_ in [QUALITY.md](../shared/QUALITY.md), which starts with the specs and ADRs.
 

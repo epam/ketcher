@@ -43,7 +43,11 @@ type KetMoleculeItem = KetItem & {
 };
 
 export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
-  const struct = mergeFragmentsToStruct(ketItem, new Struct());
+  const struct = new Struct();
+  // An S-group of a fragment numbers its atoms inside the fragment.
+  mergeFragmentsToStruct(ketItem, struct, (fragment, atomsOffset) =>
+    addSGroupsToStruct(struct, fragment.sgroups, atomsOffset),
+  );
 
   if (ketItem.atoms) {
     ketItem.atoms.forEach((atom) => {
@@ -69,23 +73,7 @@ export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
     ketItem.bonds.forEach((bond) => struct.bonds.add(bondToStruct(bond)));
   }
 
-  if (ketItem.sgroups) {
-    ketItem.sgroups.forEach((sgroupData) => {
-      const sgroup = sgroupToStruct(sgroupData);
-      // Drop dangling atom references (atom ids absent from the struct). A malformed
-      // file can reference a non-existent atom; without this the whole S-group is later
-      // silently discarded when the struct is reconstructed/cloned (Struct.clone).
-      // Mirrors the MOL parser (SGroup.filter + empty-group removal in mol/v2000.ts).
-      const hasOriginalAtoms = sgroup.atoms.length > 0;
-      sgroup.atoms = sgroup.atoms.filter((atomId) => struct.atoms.has(atomId));
-      if (hasOriginalAtoms && sgroup.atoms.length === 0) {
-        return; // all references were invalid — skip this malformed S-group
-      }
-      setDataSGroupLabelPosition(struct, sgroup, sgroupData);
-      const id = struct.sgroups.add(sgroup);
-      sgroup.id = id;
-    });
-  }
+  addSGroupsToStruct(struct, ketItem.sgroups);
 
   struct.initHalfBonds();
   struct.initNeighbors();
@@ -93,6 +81,49 @@ export function moleculeToStruct(ketItem: KetMoleculeItem): Struct {
   struct.bindSGroupsToFunctionalGroups();
 
   return struct;
+}
+
+function addSGroupsToStruct(
+  struct: Struct,
+  sgroups: KetSGroupNode[] | undefined,
+  atomsOffset = 0,
+) {
+  sgroups?.forEach((sgroupData) => {
+    const sgroup = sgroupToStruct(shiftSGroupAtoms(sgroupData, atomsOffset));
+    // Drop dangling atom references (atom ids absent from the struct). A malformed
+    // file can reference a non-existent atom; without this the whole S-group is later
+    // silently discarded when the struct is reconstructed/cloned (Struct.clone).
+    // Mirrors the MOL parser (SGroup.filter + empty-group removal in mol/v2000.ts).
+    const hasOriginalAtoms = sgroup.atoms.length > 0;
+    sgroup.atoms = sgroup.atoms.filter((atomId) => struct.atoms.has(atomId));
+    if (hasOriginalAtoms && sgroup.atoms.length === 0) {
+      return; // all references were invalid — skip this malformed S-group
+    }
+    setDataSGroupLabelPosition(struct, sgroup, sgroupData);
+    const id = struct.sgroups.add(sgroup);
+    sgroup.id = id;
+  });
+}
+
+function shiftSGroupAtoms(
+  source: KetSGroupNode,
+  atomsOffset: number,
+): KetSGroupNode {
+  if (atomsOffset === 0) {
+    return source;
+  }
+  const shift = (atomId: number | undefined) =>
+    typeof atomId === 'number' ? atomId + atomsOffset : atomId;
+
+  return {
+    ...source,
+    atoms: source.atoms?.map((atomId) => atomId + atomsOffset),
+    attachmentPoints: source.attachmentPoints?.map((attachmentPoint) => ({
+      ...attachmentPoint,
+      attachmentAtom: shift(attachmentPoint.attachmentAtom),
+      leavingAtom: shift(attachmentPoint.leavingAtom),
+    })),
+  };
 }
 
 // A data S-group keeps the label position the KET gives. A relative position

@@ -62,7 +62,8 @@ export type CreateInsertionBondsViaModalPayload = {
 };
 
 export type SelectLayoutModePayload =
-  LayoutMode | { mode: LayoutMode; mergeWithLatestHistoryCommand: boolean };
+  | LayoutMode
+  | { mode: LayoutMode; mergeWithLatestHistoryCommand: boolean };
 
 export type EditMonomerVariant = 'single' | 'identical' | 'non-identical';
 
@@ -105,6 +106,7 @@ export interface RotateController {
 }
 
 export interface Editor {
+  centerViewportAccordingToStruct(): unknown;
   isDitrty: () => boolean;
   setOrigin: () => void;
   struct: (

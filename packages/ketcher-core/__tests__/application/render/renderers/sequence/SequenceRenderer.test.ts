@@ -7,6 +7,7 @@ import {
 import { ClearTool } from 'application/editor/tools/Clear';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
+import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
 import { getSvgFromDrawnStructures } from '../../../../../src/utilities/getSvgFromDrawnStructures';
 import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
 import { Vec2 } from 'domain/entities';
@@ -21,7 +22,7 @@ import {
   createRenderersManager,
 } from '../../../../helpers/dom';
 
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
@@ -112,6 +113,7 @@ describe('SequenceRenderer', () => {
   afterEach(() => {
     SequenceRenderer.clear();
     document.body.innerHTML = '';
+    notifyRenderComplete.cancel();
     vi.clearAllMocks();
   });
 
@@ -159,5 +161,17 @@ describe('SequenceRenderer', () => {
 
     expect(svg).not.toContain('blinking');
     expect(svg).not.toContain('sequence-start-arrow');
+  });
+
+  it('returns the next chain position when no chains are rendered (#12975)', () => {
+    SequenceRenderer.show(ChainsCollection.fromMonomers([]));
+
+    expect(SequenceRenderer.chainsCollection.chains).toHaveLength(0);
+
+    let nextChainPosition: Vec2 | undefined;
+    expect(() => {
+      nextChainPosition = SequenceRenderer.getNextChainPosition();
+    }).not.toThrow();
+    expect(nextChainPosition).toEqual(SequenceRenderer.lastChainStartPosition);
   });
 });

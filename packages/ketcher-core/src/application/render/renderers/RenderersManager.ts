@@ -57,7 +57,8 @@ import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupA
 import { RGroupAttachmentPointRenderer } from 'application/render/renderers/RGroupAttachmentPointRenderer';
 
 type FlexModeOrSnakeModePolymerBondRenderer =
-  FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
+  | FlexModePolymerBondRenderer
+  | SnakeModePolymerBondRenderer;
 
 type ThemeType = DeepPartial<{ ketcher: EditorTheme }>;
 

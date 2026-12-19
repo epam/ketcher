@@ -66,7 +66,11 @@ export default function initEditor(
   getState: () => EditorInitState,
   ketcherId: string,
 ) {
-  const updateAction = debounce(100, () => dispatch({ type: 'UPDATE' }));
+  const updateAction = debounce(100, (openedVersion: number) =>
+    dispatch({ type: 'UPDATE', openedVersion }),
+  );
+  const scheduleUpdateAction = () =>
+    queueMicrotask(() => updateAction(getState().toolbar.openedVersion));
   const sleep = (time: number): Promise<void> =>
     new Promise((resolve) => setTimeout(resolve, time));
 
@@ -104,7 +108,7 @@ export default function initEditor(
       )
         // example: 'paste'
         dispatch({ type: 'ACTION', action: acts[selectMode].action });
-      else updateAction();
+      else scheduleUpdateAction();
     };
 
   return {
@@ -131,7 +135,7 @@ export default function initEditor(
         })();
     },
     onSelectionChange: () => {
-      updateAction();
+      scheduleUpdateAction();
     },
     onElementEdit: async (selem: Atom | Atom[] | TextEditPayload) => {
       if (isTextEditPayload(selem)) {
@@ -303,7 +307,7 @@ export default function initEditor(
       }
     },
     onMouseDown: () => {
-      updateAction();
+      scheduleUpdateAction();
     },
     onConfirm: (payload?: Record<string, unknown>) =>
       openDialog(dispatch, 'confirm', payload),
@@ -322,9 +326,9 @@ export default function initEditor(
       dispatch(updateFloatingTools(payload));
     }),
 
-    onZoomIn: updateAction,
-    onZoomOut: updateAction,
-    onZoomChanged: updateAction,
+    onZoomIn: scheduleUpdateAction,
+    onZoomOut: scheduleUpdateAction,
+    onZoomChanged: scheduleUpdateAction,
 
     onShowMacromoleculesErrorMessage: (payload: string) =>
       dispatch(openInfoModalWithCustomMessage(payload)),

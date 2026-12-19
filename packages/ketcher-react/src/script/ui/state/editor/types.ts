@@ -27,6 +27,7 @@ export interface EditorInitState {
     activeTool?: UiActionAction | null;
   };
   toolbar: {
+    openedVersion: number;
     visibleTools: {
       select: ToolVariant;
     };

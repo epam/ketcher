@@ -2,6 +2,8 @@
 
 ## Claude review: round 2 of 3
 
+A pull request gets at most 3 review rounds. The next round runs only when someone adds the `Run Claude Review` label again.
+
 **Linked issue:** #123: the diff fixes it in part. Undo is not fixed.
 **PR type:** Bug fix.
 **Reviewed:** the commits after `bbbbbbb`.

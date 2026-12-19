@@ -21,6 +21,7 @@
  * tests in scripts/invariant-rules.test.mjs assert that every allowlist entry
  * still suppresses at least one real violation, so the lists cannot go stale.
  */
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /** Modules that pull React or UI frameworks in. Used by A4 and A5. */
@@ -271,7 +272,7 @@ const resolvesIntoApplication = (specifier, filepath) => {
   if (!specifier.startsWith('.')) {
     return false;
   }
-  const dir = path.posix.dirname(filepath.replace(/\\/g, '/'));
+  const dir = path.posix.dirname(filepath.replaceAll('\\', '/'));
   const resolved = path.posix.normalize(path.posix.join(dir, specifier));
   return /(^|\/)application(\/|$)/.test(resolved);
 };
@@ -313,7 +314,7 @@ const isTypeOnlyStatement = (node) => {
 const isAllowed = (allow, filename, specifier) =>
   allow.some(
     (entry) =>
-      filename.replace(/\\/g, '/').endsWith(entry.file) &&
+      filename.replaceAll('\\', '/').endsWith(entry.file) &&
       (entry.imports || []).includes(specifier),
   );
 
@@ -367,6 +368,25 @@ const isImportSourceNode = (node) => {
     default:
       return null;
   }
+};
+
+let coreDependencies;
+
+/**
+ * The dependencies ketcher-core declares, read once from its package.json.
+ * `ui-deps-in-core` checks them when the config passes no `forbiddenDeps`, so
+ * a config file needs no copy of the list.
+ */
+const getCoreDependencies = () => {
+  coreDependencies ??= Object.keys(
+    JSON.parse(
+      readFileSync(
+        new URL('../packages/ketcher-core/package.json', import.meta.url),
+        'utf8',
+      ),
+    ).dependencies ?? {},
+  );
+  return coreDependencies;
 };
 
 export const rules = {
@@ -466,9 +486,9 @@ export const rules = {
       ],
     },
     create(context) {
-      const forbidden = (context.options?.[0]?.forbiddenDeps ?? []).filter(
-        (dep) => FRAMEWORK_DEPENDENCY_PATTERN.test(dep),
-      );
+      const forbidden = (
+        context.options?.[0]?.forbiddenDeps ?? getCoreDependencies()
+      ).filter((dep) => FRAMEWORK_DEPENDENCY_PATTERN.test(dep));
       if (forbidden.length === 0) {
         return {};
       }
@@ -516,7 +536,7 @@ export const rules = {
       const allowedForFile = (patternKey) =>
         allowedFiles.some(
           (entry) =>
-            context.filename.replace(/\\/g, '/').endsWith(entry.file) &&
+            context.filename.replaceAll('\\', '/').endsWith(entry.file) &&
             entry.patterns.includes(patternKey),
         );
 
@@ -575,7 +595,7 @@ export const rules = {
     create(context) {
       const allowedFiles =
         context.options?.[0]?.allowedFiles ?? ALLOWED_HTML_SINKS;
-      const filename = context.filename.replace(/\\/g, '/');
+      const filename = context.filename.replaceAll('\\', '/');
       if (allowedFiles.some((file) => filename.endsWith(file))) {
         return {};
       }

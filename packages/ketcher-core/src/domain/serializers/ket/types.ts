@@ -84,6 +84,7 @@ export interface KetSGroupNode {
   type?: string;
   atoms?: number[];
   mul?: number;
+  componentOrder?: number;
   subscript?: string;
   connectivity?: string;
   subtype?: string | null;

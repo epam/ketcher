@@ -24,11 +24,18 @@ import {
   SELECTION_HOVERED_COLOR,
 } from 'application/render/renderers/constants';
 import { getRGroupAtomLabel, isGenericAtom } from 'domain/helpers';
+import { getAtomQueryLabelText } from 'application/render/restruct/atomQueryText';
 
 // Extra clearance in canvas units that keeps labels away from the atom bbox.
 const LABEL_CLEARANCE_OFFSET = 5;
 const STEREO_CIP_GAP = 2;
 const MAX_LABEL_LENGTH = 8;
+
+function truncateLabel(text: string): string {
+  return text.length > MAX_LABEL_LENGTH
+    ? `${text.substring(0, MAX_LABEL_LENGTH)}...`
+    : text;
+}
 
 export type AtomHoverContour =
   | {
@@ -53,12 +60,15 @@ export class AtomRenderer extends BaseRenderer {
   private radicalElement?: D3SvgElementSelection<SVGGElement, void>;
   private cipLabelElement?: D3SvgElementSelection<SVGGElement, void>;
   private stereoLabelElement?: D3SvgElementSelection<SVGGElement, void>;
+  private queryLabelElement?: D3SvgElementSelection<SVGGElement, void>;
   private badValenceElement?: D3SvgElementSelection<SVGLineElement, void>;
 
   private cipLabelElementBBox?: SVGRect;
   private cipTextElementBBox?: SVGRect;
   private stereoLabelElementBBox?: SVGRect;
   private stereoTextElementBBox?: SVGRect;
+  private queryLabelElementBBox?: SVGRect;
+  private cipLabelDistance = 0;
 
   constructor(public atom: Atom) {
     super(atom);
@@ -77,6 +87,8 @@ export class AtomRenderer extends BaseRenderer {
     const editor = provideEditorInstance();
     const { hydrogenAmount } = this.atom.calculateValence();
     const atomId = this.atom.atomIdInMicroMode ?? this.atom.id;
+    const { properties } = this.atom;
+    const queryProperties = properties.queryProperties ?? {};
 
     const rootElement = this.canvas
       .insert('g', ':first-child')
@@ -92,19 +104,19 @@ export class AtomRenderer extends BaseRenderer {
       .attr('data-atomIsotopeAtomicMass', this.atom.properties.isotope ?? '')
       .attr('data-atomValence', this.atom.properties.explicitValence ?? '')
       .attr('data-atomRadical', this.atom.properties.radical ?? '')
-      .attr('data-atomRingBondCount', '')
+      .attr('data-atomRingBondCount', properties.ringBondCount ?? '')
       .attr('data-atomHCount', hydrogenAmount ?? '')
-      .attr('data-atomSubstitutionCount', '')
-      .attr('data-atomUnsaturated', '')
-      .attr('data-atomAromaticity', '')
-      .attr('data-atomImplicitHCount', '')
-      .attr('data-atomRingMembership', '')
-      .attr('data-atomRingSize', '')
-      .attr('data-atomConnectivity', '')
-      .attr('data-atomChirality', '')
+      .attr('data-atomSubstitutionCount', properties.substitutionCount ?? '')
+      .attr('data-atomUnsaturated', properties.unsaturatedAtom ?? '')
+      .attr('data-atomAromaticity', queryProperties.aromaticity ?? '')
+      .attr('data-atomImplicitHCount', properties.implicitHCount ?? '')
+      .attr('data-atomRingMembership', queryProperties.ringMembership ?? '')
+      .attr('data-atomRingSize', queryProperties.ringSize ?? '')
+      .attr('data-atomConnectivity', queryProperties.connectivity ?? '')
+      .attr('data-atomChirality', queryProperties.chirality ?? '')
       .attr('data-atomInversion', '')
       .attr('data-atomExactChange', '')
-      .attr('data-atomCustomQuery', '')
+      .attr('data-atomCustomQuery', queryProperties.customQuery ?? '')
       .attr(
         'transform',
         `translate(${this.scaledPosition.x}, ${this.scaledPosition.y})`,
@@ -345,10 +357,7 @@ export class AtomRenderer extends BaseRenderer {
   The label text shown on canvas — truncated to MAX_LABEL_LENGTH if necessary.
   */
   public get displayLabelText() {
-    const text = this.labelText;
-    return text.length > MAX_LABEL_LENGTH
-      ? `${text.substring(0, MAX_LABEL_LENGTH)}...`
-      : text;
+    return truncateLabel(this.labelText);
   }
 
   /**
@@ -356,7 +365,16 @@ export class AtomRenderer extends BaseRenderer {
   */
   public get labelTooltipText(): string | null {
     const text = this.labelText;
-    return text.length > MAX_LABEL_LENGTH ? text : null;
+    if (text.length > MAX_LABEL_LENGTH) {
+      return text;
+    }
+
+    const queryText = this.queryLabelText;
+    return queryText.length > MAX_LABEL_LENGTH ? queryText : null;
+  }
+
+  public get queryLabelText() {
+    return getAtomQueryLabelText(this.atom.properties);
   }
 
   private get isAtomTerminal() {
@@ -587,6 +605,9 @@ export class AtomRenderer extends BaseRenderer {
     this.stereoLabelElement = undefined;
     this.stereoLabelElementBBox = undefined;
     this.stereoTextElementBBox = undefined;
+    this.queryLabelElement?.remove();
+    this.queryLabelElement = undefined;
+    this.queryLabelElementBBox = undefined;
     this.badValenceElement?.remove();
     this.badValenceElement = undefined;
     this.updateSelectionContour();
@@ -594,6 +615,7 @@ export class AtomRenderer extends BaseRenderer {
     this.hoverElement = this.appendHover();
     this.appendAtomProperties();
     this.appendBadValenceWarning();
+    this.appendQueryLabel();
   }
 
   public appendSelection() {
@@ -798,6 +820,7 @@ export class AtomRenderer extends BaseRenderer {
     // Must come before appendCIPLabel: CIP positioning depends on the stereo bbox.
     this.appendStereoLabel();
     this.appendCIPLabel();
+    this.appendQueryLabel();
     this.hoverElement = this.appendHover();
     this.drawSelection();
   }
@@ -846,37 +869,21 @@ export class AtomRenderer extends BaseRenderer {
     }
 
     const direction = this.bisectLargestSector();
-    let projectedDistance = this.getProjectedLabelDistance(
-      this.cipTextElementBBox.width,
-      this.cipTextElementBBox.height,
+    const stereoBBox = this.stereoTextElementBBox;
+    const projectedDistance = this.getLabelDistanceAfter(
+      this.cipTextElementBBox,
       direction,
+      stereoBBox,
+      stereoBBox
+        ? this.getProjectedLabelDistance(
+            stereoBBox.width,
+            stereoBBox.height,
+            direction,
+          )
+        : 0,
     );
 
-    if (this.stereoTextElementBBox) {
-      const stereoProjectedDistance = this.getProjectedLabelDistance(
-        this.stereoTextElementBBox.width,
-        this.stereoTextElementBBox.height,
-        direction,
-      );
-      const stereoProjectionRadius = this.getLabelProjectionRadius(
-        this.stereoTextElementBBox.width,
-        this.stereoTextElementBBox.height,
-        direction,
-      );
-      const cipProjectionRadius = this.getLabelProjectionRadius(
-        this.cipTextElementBBox.width,
-        this.cipTextElementBBox.height,
-        direction,
-      );
-
-      projectedDistance = Math.max(
-        projectedDistance,
-        stereoProjectedDistance +
-          stereoProjectionRadius +
-          cipProjectionRadius +
-          STEREO_CIP_GAP,
-      );
-    }
+    this.cipLabelDistance = projectedDistance;
 
     const shiftVector = direction.scaled(projectedDistance);
 
@@ -1019,6 +1026,109 @@ export class AtomRenderer extends BaseRenderer {
     );
   }
 
+  private appendQueryLabel() {
+    const queryText = this.queryLabelText;
+
+    if (!queryText) {
+      return;
+    }
+
+    this.queryLabelElement = this.canvas
+      ?.append('g')
+      ?.attr('id', `query-atom-${this.atom.id}`);
+
+    this.queryLabelElement
+      ?.append('text')
+      .text(truncateLabel(queryText))
+      .attr('data-testid', 'atom-query-label')
+      .attr('font-family', 'Arial')
+      .attr('font-size', '13px')
+      .attr('fill', ElementColor[this.atom.label] ?? '#000')
+      .attr('pointer-events', 'none');
+
+    this.queryLabelElementBBox = this.queryLabelElement?.node()?.getBBox();
+
+    this.positionQueryLabel();
+  }
+
+  private positionQueryLabel() {
+    if (!this.queryLabelElementBBox) {
+      return;
+    }
+
+    const { x, y, width, height } = this.queryLabelElementBBox;
+    const direction = this.bisectLargestSector();
+    // stereo and CIP labels are placed in the same direction, the query label goes after them
+    let previousLabelBBox = this.stereoTextElementBBox;
+    let previousLabelDistance = 0;
+
+    if (this.cipLabelElement && this.cipTextElementBBox) {
+      previousLabelBBox = this.cipTextElementBBox;
+      previousLabelDistance = this.cipLabelDistance;
+    } else if (previousLabelBBox) {
+      previousLabelDistance = this.getProjectedLabelDistance(
+        previousLabelBBox.width,
+        previousLabelBBox.height,
+        direction,
+      );
+    }
+
+    const projectedDistance = this.getLabelDistanceAfter(
+      this.queryLabelElementBBox,
+      direction,
+      previousLabelBBox,
+      previousLabelDistance,
+    );
+
+    const shiftVector = direction.scaled(projectedDistance);
+    const queryPosition = this.scaledPosition.add(
+      new Vec2(
+        shiftVector.x - (x + width / 2),
+        shiftVector.y - (y + height / 2),
+      ),
+    );
+
+    this.queryLabelElement?.attr(
+      'transform',
+      `translate(${queryPosition.x}, ${queryPosition.y})`,
+    );
+  }
+
+  // The distance from the atom at which a label is clear of the atom and of
+  // the label placed before it in the same direction, if there is one.
+  private getLabelDistanceAfter(
+    labelBBox: { width: number; height: number },
+    direction: Vec2,
+    previousLabelBBox: { width: number; height: number } | undefined,
+    previousLabelDistance: number,
+  ): number {
+    const ownDistance = this.getProjectedLabelDistance(
+      labelBBox.width,
+      labelBBox.height,
+      direction,
+    );
+
+    if (!previousLabelBBox) {
+      return ownDistance;
+    }
+
+    return Math.max(
+      ownDistance,
+      previousLabelDistance +
+        this.getLabelProjectionRadius(
+          previousLabelBBox.width,
+          previousLabelBBox.height,
+          direction,
+        ) +
+        this.getLabelProjectionRadius(
+          labelBBox.width,
+          labelBBox.height,
+          direction,
+        ) +
+        STEREO_CIP_GAP,
+    );
+  }
+
   private getProjectedLabelDistance(
     width: number,
     height: number,
@@ -1076,12 +1186,14 @@ export class AtomRenderer extends BaseRenderer {
 
     this.positionCIPLabel();
     this.positionStereoLabel();
+    this.positionQueryLabel();
   }
 
   public remove() {
     this.removeSelection();
     this.cipLabelElement?.remove();
     this.stereoLabelElement?.remove();
+    this.queryLabelElement?.remove();
     // Clear stale ref so show() recreates the hover contour in the new root (#10856).
     this.hoverElement = undefined;
     super.remove();
@@ -1095,6 +1207,7 @@ export class AtomRenderer extends BaseRenderer {
     this.selectionElement?.style('display', display);
     this.cipLabelElement?.style('display', display);
     this.stereoLabelElement?.style('display', display);
+    this.queryLabelElement?.style('display', display);
   }
 
   protected appendHoverAreaElement(): void {

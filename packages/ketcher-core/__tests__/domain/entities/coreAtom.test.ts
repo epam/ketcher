@@ -3,7 +3,7 @@ import { Bond } from 'domain/entities/CoreBond';
 import { AtomList } from 'domain/entities/atomList';
 import { Vec2 } from 'domain/entities/vec2';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
-import type { CoreAtomLabel } from 'domain/constants';
+import { AtomLabel, type CoreAtomLabel } from 'domain/constants';
 
 const monomer = {} as BaseMonomer;
 
@@ -60,5 +60,25 @@ describe('Atom valence of query atoms', () => {
     const atom = createMiddleAtom('C', { explicitValence: 1 });
 
     expect(atom.hasBadValence).toBe(true);
+  });
+});
+
+describe('Atom implicit hydrogens', () => {
+  it('has no implicit hydrogens if it has query properties', () => {
+    const atom = new Atom(new Vec2(0, 0), monomer, 0, AtomLabel.N);
+    const queryAtom = new Atom(new Vec2(0, 0), monomer, 1, AtomLabel.N, {
+      substitutionCount: 1,
+    });
+
+    expect(atom.calculateValence().hydrogenAmount).toBe(3);
+    expect(queryAtom.calculateValence().hydrogenAmount).toBe(0);
+  });
+
+  it('uses implicit H count if it is the only query property', () => {
+    const atom = new Atom(new Vec2(0, 0), monomer, 0, AtomLabel.N, {
+      implicitHCount: 2,
+    });
+
+    expect(atom.calculateValence().hydrogenAmount).toBe(2);
   });
 });

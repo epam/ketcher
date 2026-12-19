@@ -113,6 +113,7 @@ export class ImageTool implements Tool {
             this.dragCtx.closestItem.id,
             click,
             this.dragCtx.closestItem.ref,
+            event.shiftKey,
           )
         : fromImageMove(
             render.ctab,

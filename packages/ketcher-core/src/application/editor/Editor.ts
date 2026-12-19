@@ -134,6 +134,7 @@ import {
 import { SnakeLayoutCellWidth } from 'domain/constants';
 import { blurActiveElement } from '../../utilities/dom';
 import { provideEditorSettings } from 'application/editor/editorSettings';
+import { createManagerDeps } from 'application/editor/editorPort';
 import { debounce, isEqual } from 'lodash';
 import type { D3SvgElementSelection } from 'application/render/types';
 import type { EditorTheme } from 'domain/types/theme';
@@ -315,6 +316,9 @@ export class CoreEditor {
     this.resetKetcherRootElementOffset();
   };
 
+  private disposed = false;
+  // A field, so it exists before the constructor body creates the first manager.
+  private readonly managerDeps = createManagerDeps(this, () => this.disposed);
   public events: IEditorEvents;
   public ketcherId?: string;
 
@@ -391,7 +395,7 @@ export class CoreEditor {
     });
     this.subscribeEvents();
     this.renderersContainer = renderersContainer;
-    this.drawingEntitiesManager = new DrawingEntitiesManager();
+    this.drawingEntitiesManager = new DrawingEntitiesManager(this.managerDeps);
     this.viewModel = new ViewModel();
     const editor = this;
     this.dragDropHandler = new LibraryItemDragDropHandler({
@@ -2870,7 +2874,7 @@ export class CoreEditor {
       if (isCanvasSaved) {
         const struct = this.micromoleculesEditor.struct();
         this.rescaleStructForModeTransition(struct, 'microToMacro');
-        const manager = new DrawingEntitiesManager();
+        const manager = new DrawingEntitiesManager(this.managerDeps);
         const { modelChanges } =
           MacromoleculesConverter.convertStructToDrawingEntities(
             struct,
@@ -3055,7 +3059,7 @@ export class CoreEditor {
     this.micromoleculesEditor.render.setMolecule(struct);
 
     this._type = EditorType.Micromolecules;
-    this.drawingEntitiesManager = new DrawingEntitiesManager();
+    this.drawingEntitiesManager = new DrawingEntitiesManager(this.managerDeps);
     this.zoomTool.drawingEntitiesManager = this.drawingEntitiesManager;
     this.micromoleculesEditor.selection(null);
     this.micromoleculesEditor.addHistoryAction(
@@ -3095,7 +3099,7 @@ export class CoreEditor {
     }
     this.micromoleculesEditor?.selection(null);
     const restorePreviousMode = this.captureModeState();
-    this.drawingEntitiesManager = new DrawingEntitiesManager();
+    this.drawingEntitiesManager = new DrawingEntitiesManager(this.managerDeps);
     this.zoomTool.drawingEntitiesManager = this.drawingEntitiesManager;
     this.resetModeIfNeeded();
     this.clearTransientViews();
@@ -3276,5 +3280,6 @@ export class CoreEditor {
     this.unsubscribeEvents();
     resetEditorInstance();
     AmbiguousMonomer.setMonomersLibrarySource(undefined);
+    this.disposed = true;
   }
 }

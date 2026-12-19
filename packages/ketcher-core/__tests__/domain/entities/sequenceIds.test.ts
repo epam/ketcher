@@ -66,9 +66,14 @@ describe('imported sequence IDs', () => {
     );
     const loaded = serializer.deserializeToDrawingEntities(content);
     if (!loaded) throw new Error('Unable to load fixture');
-    editor.drawingEntitiesManager = loaded.drawingEntitiesManager;
-    EditorHistory.getInstance(editor).update(loaded.modelChanges);
-    editor.renderersContainer.update(loaded.modelChanges);
+    // The editor's manager reads the editor through its port, and a
+    // deserialized manager has none, so load the way the app does: merge into
+    // a sibling of the editor's manager.
+    const target = editor.drawingEntitiesManager.createEmptySibling();
+    const { command } = loaded.drawingEntitiesManager.mergeInto(target);
+    editor.drawingEntitiesManager = target;
+    EditorHistory.getInstance(editor).update(command);
+    editor.renderersContainer.update(command);
     return [...editor.drawingEntitiesManager.monomers.values()];
   };
 
@@ -159,7 +164,7 @@ describe('imported sequence IDs', () => {
       editor.drawingEntitiesManager,
       struct,
     );
-    const manager = new DrawingEntitiesManager();
+    const manager = editor.drawingEntitiesManager.createEmptySibling();
     MacromoleculesConverter.convertStructToDrawingEntities(struct, manager);
     editor.drawingEntitiesManager = manager;
     expect(exportSequenceIds()).toEqual([7, 12]);
@@ -254,7 +259,7 @@ describe('imported sequence IDs', () => {
       editor.drawingEntitiesManager,
       struct,
     );
-    const manager = new DrawingEntitiesManager();
+    const manager = editor.drawingEntitiesManager.createEmptySibling();
     MacromoleculesConverter.convertStructToDrawingEntities(struct, manager);
     editor.drawingEntitiesManager = manager;
     expect(exportSequenceIds()).toEqual([undefined, undefined, undefined]);

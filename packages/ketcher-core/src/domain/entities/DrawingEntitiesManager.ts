@@ -241,6 +241,7 @@ export class DrawingEntitiesManager {
   public rxnPluses: Map<number, RxnPlus> = new Map();
   public stereoFlags: Map<number, CoreStereoFlag> = new Map();
   public sgroups: Map<number, SGroupDrawingEntity> = new Map();
+  private readonly selectableSgroups: Map<number, DrawingEntity> = new Map();
   public rgroups: Map<number, RGroupDrawingEntity> = new Map();
   public rgroupAttachmentPoints: Map<
     number,
@@ -371,6 +372,7 @@ export class DrawingEntitiesManager {
       ...(this.multitailArrows as Map<number, DrawingEntity>),
       ...(this.rxnPluses as Map<number, DrawingEntity>),
       ...(this.stereoFlags as Map<number, DrawingEntity>),
+      ...this.selectableSgroups,
     ];
   }
 
@@ -701,6 +703,7 @@ export class DrawingEntitiesManager {
       ...this.multitailArrows.values(),
       ...this.rxnPluses.values(),
       ...this.stereoFlags.values(),
+      ...this.selectableSgroups.values(),
     ].forEach((drawingEntity) => {
       if (
         drawingEntity instanceof BaseMonomer &&
@@ -711,11 +714,23 @@ export class DrawingEntitiesManager {
       }
 
       if (drawingEntity.selected) {
+        const movementOffset = this.getIndependentMovementOffset(
+          drawingEntity,
+          partOfMovementOffset,
+          () => partOfMovementOffset,
+        );
+        const fullOffset = fullMovementOffset
+          ? this.getIndependentMovementOffset(
+              drawingEntity,
+              fullMovementOffset,
+              () => fullMovementOffset,
+            )
+          : undefined;
         command.merge(
           this.createDrawingEntityMovingCommand(
             drawingEntity,
-            partOfMovementOffset,
-            fullMovementOffset,
+            movementOffset,
+            fullOffset,
           ),
         );
       }
@@ -778,31 +793,17 @@ export class DrawingEntitiesManager {
     isPartialRotation = true,
   ) {
     const command = new Command();
+    const getPositionDelta = (drawingEntity: DrawingEntity) =>
+      drawingEntity.position
+        .rotateAroundOrigin(angleInDegrees, center)
+        .sub(drawingEntity.position);
 
-    [
-      ...this.atoms.values(),
-      ...this.monomers.values(),
-      ...this.rxnArrows.values(),
-      ...this.multitailArrows.values(),
-      ...this.rxnPluses.values(),
-    ].forEach((drawingEntity) => {
-      if (
-        drawingEntity instanceof BaseMonomer &&
-        drawingEntity.monomerItem.props.isMicromoleculeFragment &&
-        !isMonomerSgroupWithAttachmentPoints(drawingEntity)
-      ) {
-        return;
-      }
-
-      if (!drawingEntity.selected) {
-        return;
-      }
-
-      const newPosition = drawingEntity.position.rotateAroundOrigin(
-        angleInDegrees,
-        center,
+    this.getSelectedTransformableDrawingEntities().forEach((drawingEntity) => {
+      const positionDelta = this.getIndependentMovementOffset(
+        drawingEntity,
+        getPositionDelta(drawingEntity),
+        getPositionDelta,
       );
-      const positionDelta = newPosition.sub(drawingEntity.position);
 
       command.merge(
         isPartialRotation
@@ -869,37 +870,21 @@ export class DrawingEntitiesManager {
       return command;
     }
 
-    [
-      ...this.atoms.values(),
-      ...this.monomers.values(),
-      ...this.rxnArrows.values(),
-      ...this.multitailArrows.values(),
-      ...this.rxnPluses.values(),
-    ].forEach((drawingEntity) => {
-      if (
-        drawingEntity instanceof BaseMonomer &&
-        drawingEntity.monomerItem.props.isMicromoleculeFragment &&
-        !isMonomerSgroupWithAttachmentPoints(drawingEntity)
-      ) {
-        return;
-      }
-
-      if (!drawingEntity.selected) {
-        return;
-      }
-
+    const getPositionDelta = (drawingEntity: DrawingEntity) => {
+      const position = drawingEntity.position;
       const newPosition =
         flipDirection === 'horizontal'
-          ? new Vec2(
-              center.x - (drawingEntity.position.x - center.x),
-              drawingEntity.position.y,
-            )
-          : new Vec2(
-              drawingEntity.position.x,
-              center.y - (drawingEntity.position.y - center.y),
-            );
+          ? new Vec2(center.x - (position.x - center.x), position.y)
+          : new Vec2(position.x, center.y - (position.y - center.y));
+      return newPosition.sub(position);
+    };
 
-      const positionDelta = newPosition.sub(drawingEntity.position);
+    this.getSelectedTransformableDrawingEntities().forEach((drawingEntity) => {
+      const positionDelta = this.getIndependentMovementOffset(
+        drawingEntity,
+        getPositionDelta(drawingEntity),
+        getPositionDelta,
+      );
       command.merge(
         this.createDrawingEntityMovingCommand(
           drawingEntity,
@@ -972,6 +957,41 @@ export class DrawingEntitiesManager {
     return bbox
       ? new Vec2(bbox.left + bbox.width / 2, bbox.top + bbox.height / 2)
       : null;
+  }
+
+  private getSelectedTransformableDrawingEntities(): DrawingEntity[] {
+    return [
+      ...this.atoms.values(),
+      ...this.monomers.values(),
+      ...this.rxnArrows.values(),
+      ...this.multitailArrows.values(),
+      ...this.rxnPluses.values(),
+      ...this.selectableSgroups.values(),
+    ].filter(
+      (drawingEntity) =>
+        drawingEntity.selected &&
+        !(
+          drawingEntity instanceof BaseMonomer &&
+          drawingEntity.monomerItem.props.isMicromoleculeFragment &&
+          !isMonomerSgroupWithAttachmentPoints(drawingEntity)
+        ),
+    );
+  }
+
+  private getIndependentMovementOffset(
+    drawingEntity: DrawingEntity,
+    offset: Vec2,
+    getParentOffset: (parent: BaseMonomer) => Vec2,
+  ): Vec2 {
+    if (
+      drawingEntity instanceof SGroupDrawingEntity &&
+      drawingEntity.monomer.selected &&
+      isMonomerSgroupWithAttachmentPoints(drawingEntity.monomer)
+    ) {
+      // Moving a selected CHEM structure also moves its data labels. Subtracting that movement to avoid moving the label twice.
+      return offset.sub(getParentOffset(drawingEntity.monomer));
+    }
+    return offset;
   }
 
   public createDrawingEntityMovingCommand(
@@ -2592,7 +2612,7 @@ export class DrawingEntitiesManager {
       }
 
       command.merge(sgroupAddCommand);
-      mergedDrawingEntities.sgroups.set(addedSGroup.id, addedSGroup);
+      mergedDrawingEntities.registerSGroupDrawingEntity(addedSGroup);
     });
 
     this.rxnArrows.forEach((rxnArrow) => {
@@ -3093,6 +3113,12 @@ export class DrawingEntitiesManager {
       drawingEntities.push(drawingEntity);
       command.addOperation(new DrawingEntitySelectOperation(drawingEntity));
     };
+
+    if (sgroupDrawingEntity.isSelectableDataSGroup) {
+      addDrawingEntity(sgroupDrawingEntity);
+
+      return { command, drawingEntities };
+    }
 
     this.atoms.forEach((atom) => {
       if (
@@ -3638,10 +3664,7 @@ export class DrawingEntitiesManager {
     existingSGroupDrawingEntity?: SGroupDrawingEntity,
   ) {
     if (existingSGroupDrawingEntity) {
-      this.sgroups.set(
-        existingSGroupDrawingEntity.id,
-        existingSGroupDrawingEntity,
-      );
+      this.registerSGroupDrawingEntity(existingSGroupDrawingEntity);
 
       return existingSGroupDrawingEntity;
     }
@@ -3652,9 +3675,21 @@ export class DrawingEntitiesManager {
       sgroupIdInMicroMode,
     );
 
-    this.sgroups.set(sgroupDrawingEntity.id, sgroupDrawingEntity);
+    this.registerSGroupDrawingEntity(sgroupDrawingEntity);
 
     return sgroupDrawingEntity;
+  }
+
+  private registerSGroupDrawingEntity(
+    sgroupDrawingEntity: SGroupDrawingEntity,
+  ): void {
+    this.sgroups.set(sgroupDrawingEntity.id, sgroupDrawingEntity);
+
+    if (sgroupDrawingEntity.isSelectableDataSGroup) {
+      this.selectableSgroups.set(sgroupDrawingEntity.id, sgroupDrawingEntity);
+    } else {
+      this.selectableSgroups.delete(sgroupDrawingEntity.id);
+    }
   }
 
   public addSGroup(
@@ -3922,6 +3957,7 @@ export class DrawingEntitiesManager {
 
   private deleteSGroupChangeModel(sgroupDrawingEntity: SGroupDrawingEntity) {
     this.sgroups.delete(sgroupDrawingEntity.id);
+    this.selectableSgroups.delete(sgroupDrawingEntity.id);
 
     return sgroupDrawingEntity;
   }
@@ -4943,6 +4979,12 @@ export class DrawingEntitiesManager {
   ): Command {
     const command = new Command();
     const zeroOffset = new Vec2(0, 0);
+    const getPositionDelta = (drawingEntity: DrawingEntity) => {
+      const initialPosition = initialPositions.get(drawingEntity.id);
+      return initialPosition
+        ? drawingEntity.position.sub(initialPosition)
+        : zeroOffset;
+    };
 
     [
       ...this.atoms.values(),
@@ -4950,6 +4992,7 @@ export class DrawingEntitiesManager {
       ...this.rxnArrows.values(),
       ...this.multitailArrows.values(),
       ...this.rxnPluses.values(),
+      ...this.selectableSgroups.values(),
     ].forEach((drawingEntity) => {
       if (
         drawingEntity instanceof BaseMonomer &&
@@ -4968,7 +5011,11 @@ export class DrawingEntitiesManager {
         return;
       }
 
-      const delta = drawingEntity.position.sub(initialPosition);
+      const delta = this.getIndependentMovementOffset(
+        drawingEntity,
+        getPositionDelta(drawingEntity),
+        getPositionDelta,
+      );
       if (delta.length() === 0) {
         return;
       }

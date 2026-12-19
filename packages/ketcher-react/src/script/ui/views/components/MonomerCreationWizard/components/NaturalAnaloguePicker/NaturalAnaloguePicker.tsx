@@ -10,7 +10,7 @@ import { KetMonomerClass } from 'ketcher-core';
 import { useTranslation } from 'react-i18next';
 import { isNaturalAnalogueRequired } from '../../MonomerCreationWizardFields.utils';
 
-export { isNaturalAnalogueRequired };
+export { isNaturalAnalogueRequired } from '../../MonomerCreationWizardFields.utils';
 
 interface ChipGridSelectProps {
   monomerType: KetMonomerClass | 'rnaPreset' | undefined;

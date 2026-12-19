@@ -921,11 +921,13 @@ export class SequenceMode extends BaseMode {
       nextNodeInChain instanceof Nucleoside ||
       nextNodeInChain?.monomer instanceof Chem
         ? Nucleotide.createOnCanvas(
+            editor,
             enteredSymbol,
             newNodePosition,
             getSugarBySequenceType(editor.sequenceTypeEnterMode),
           )
         : Nucleoside.createOnCanvas(
+            editor,
             enteredSymbol,
             newNodePosition,
             getSugarBySequenceType(editor.sequenceTypeEnterMode),

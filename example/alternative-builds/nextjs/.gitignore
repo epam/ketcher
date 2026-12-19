@@ -1,0 +1,2 @@
+# Next.js build intermediates. The static export goes to ../dist/nextjs.
+.next/

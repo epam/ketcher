@@ -14,6 +14,11 @@ import {
 } from './MicromoleculesEditor';
 import { ModeControl } from './script/ui/views/toolbars/ModeControl';
 import { LoadingCircles } from './script/ui/views/components';
+import {
+  ErrorFallback,
+  KetcherErrorBoundary,
+} from './components/ErrorBoundary';
+import { toErrorHandler } from './contexts';
 import styles from './Editor.module.less';
 import i18n from './i18n/i18n';
 import {
@@ -105,6 +110,12 @@ export const Editor = (props: Props) => {
   const ketcherRef = useRef<Ketcher | undefined>(undefined);
   const moleculesEditorRef = useRef<MoleculesEditor | undefined>(undefined);
   const macromoleculesEditorRef = useRef<CoreEditor | undefined>(undefined);
+  // Crash state of the macromolecules editor, changed only by
+  // onMacromoleculesCaught (sets it) and togglePolymerEditor (retries). The
+  // ref is read synchronously by notifyInitIfReady; the attempt counter is
+  // the boundary's resetKey, so bumping it renders the editor again.
+  const macromoleculesFailedRef = useRef(false);
+  const [macromoleculesAttempt, setMacromoleculesAttempt] = useState(0);
 
   const [isMonomerWizardOpen, setIsMonomerWizardOpen] = useState(false);
   const pendingWizard = useRef<MonomerCreationWizardRequest | undefined>(
@@ -116,6 +127,12 @@ export const Editor = (props: Props) => {
   const togglePolymerEditor = useCallback(
     (isPolymerEditorVisible: boolean) => {
       const nextValue = isMacromoleculesEditorEnabled && isPolymerEditorVisible;
+      // Every switch to macromolecules mode after a crash retries the
+      // editor: the toggler, the wizard finishing, and any later caller.
+      if (nextValue && macromoleculesFailedRef.current) {
+        macromoleculesFailedRef.current = false;
+        setMacromoleculesAttempt((attempt) => attempt + 1);
+      }
       setShowPolymerEditor(nextValue);
       globalThis.isPolymerEditorTurnedOn = nextValue;
     },
@@ -283,6 +300,13 @@ export const Editor = (props: Props) => {
       return;
     }
 
+    // A crash destroys the macromolecules editor and clears the ref in the
+    // same commit, before the state catches up. Never call into that
+    // destroyed instance: it would empty the canvas or throw.
+    if (macromoleculesEditorRef.current !== macromoleculesEditor) {
+      return;
+    }
+
     const previous = previousModeState.current;
     const sameEditors =
       previous?.moleculesEditor === moleculesEditor &&
@@ -353,7 +377,11 @@ export const Editor = (props: Props) => {
     let cancelled = false;
 
     macromoleculesEditor.ensureDefaultMonomersLibraryLoaded().then(() => {
-      if (cancelled) {
+      // The editor may have crashed while the library loaded.
+      if (
+        cancelled ||
+        macromoleculesEditorRef.current !== macromoleculesEditor
+      ) {
         return;
       }
 
@@ -375,13 +403,17 @@ export const Editor = (props: Props) => {
 
   // Called from both init callbacks. The editors initialize asynchronously in
   // no guaranteed order, so onInit fires on whichever call finds both ready
-  // (or only the molecules editor, if macromolecules is disabled).
+  // (or only the molecules editor, if macromolecules is disabled or crashed).
   const notifyInitIfReady = () => {
     const ketcher = ketcherRef.current;
     if (
       !ketcher ||
       !moleculesEditorRef.current ||
-      !(disableMacromoleculesEditor || macromoleculesEditorRef.current)
+      !(
+        disableMacromoleculesEditor ||
+        macromoleculesEditorRef.current ||
+        macromoleculesFailedRef.current
+      )
     ) {
       return;
     }
@@ -415,6 +447,19 @@ export const Editor = (props: Props) => {
     notifyInitIfReady();
   };
 
+  // Runs after the boundary has told the host. Unmounting the crashed
+  // subtree destroys the macromolecules editor, so drop every reference to
+  // it: the mode switch must not call into a destroyed instance, and the
+  // retry must start from a fresh one.
+  const onMacromoleculesCaught = () => {
+    macromoleculesFailedRef.current = true;
+    macromoleculesEditorRef.current = undefined;
+    setMacromoleculesEditor(undefined);
+    // The macromolecules editor will not call its onInit now, so a working
+    // molecules editor must not keep the host's onInit waiting for it.
+    notifyInitIfReady();
+  };
+
   return (
     <I18nextProvider i18n={i18n}>
       <div dir={i18n.dir()} className={styles.root}>
@@ -426,24 +471,47 @@ export const Editor = (props: Props) => {
             display: isMacromoleculesEditorTurnedOn ? undefined : 'none',
           }}
         >
-          <Suspense
+          {/* Keeps a macromolecules render error, or a failed chunk load, out
+              of the host application's tree. */}
+          <KetcherErrorBoundary
+            scope="macromolecules-editor"
+            onError={toErrorHandler(restProps.errorHandler)}
+            onCaught={onMacromoleculesCaught}
+            resetKeys={[macromoleculesAttempt]}
             fallback={
-              <div className={styles.switchingLoader}>
-                <LoadingCircles />
+              // The mode toggler normally lives inside the macromolecules
+              // editor; keep it so the user can get back to molecules mode.
+              <div className={styles.macromoleculesFallback}>
+                {togglerComponent && (
+                  <div className={styles.fallbackToggler}>
+                    {togglerComponent}
+                  </div>
+                )}
+                <ErrorFallback area="macromolecules" />
               </div>
             }
           >
-            {ketcherId && isMacromoleculesEditorEnabled && (
-              <MacromoleculesEditorComponent
-                togglerComponent={togglerComponent}
-                ketcherId={ketcherId}
-                isMacromoleculesEditorTurnedOn={isMacromoleculesEditorTurnedOn}
-                monomersLibraryUpdate={monomersLibraryUpdate}
-                monomersLibraryReplace={monomersLibraryReplace}
-                onInit={onInitMacromoleculesEditor}
-              />
-            )}
-          </Suspense>
+            <Suspense
+              fallback={
+                <div className={styles.switchingLoader}>
+                  <LoadingCircles />
+                </div>
+              }
+            >
+              {ketcherId && isMacromoleculesEditorEnabled && (
+                <MacromoleculesEditorComponent
+                  togglerComponent={togglerComponent}
+                  ketcherId={ketcherId}
+                  isMacromoleculesEditorTurnedOn={
+                    isMacromoleculesEditorTurnedOn
+                  }
+                  monomersLibraryUpdate={monomersLibraryUpdate}
+                  monomersLibraryReplace={monomersLibraryReplace}
+                  onInit={onInitMacromoleculesEditor}
+                />
+              )}
+            </Suspense>
+          </KetcherErrorBoundary>
         </div>
         <div
           data-ketcher-editor

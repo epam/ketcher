@@ -16,7 +16,7 @@
 
 export { default as AppContext } from './appContext';
 export type { IAppContext } from './appContext';
-export { default as ErrorsContext } from './errorsContext';
+export { default as ErrorsContext, toErrorHandler } from './errorsContext';
 export type { IErrorsContext } from './errorsContext';
 export { default as SettingsContext } from './settingsContext';
 export type { ISettingsContext } from './settingsContext';

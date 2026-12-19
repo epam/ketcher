@@ -141,5 +141,11 @@
     "removeAttachmentGroup": "Remove attachment group",
     "createAttachmentGroup": "Create attachment group",
     "createAttachmentGroupDisabled": "Selection must contain only continuous atoms without extra elements or bonds"
+  },
+  "errorBoundary": {
+    "title": "编辑器已停止工作",
+    "message": "发生意外错误。请重新加载页面以继续。未保存的更改可能会丢失。",
+    "macromoleculesTitle": "大分子模式已停止工作",
+    "macromoleculesMessage": "发生意外错误。请切换到分子模式以继续。仅存在于大分子画布上的内容可能会丢失。"
   }
 }

@@ -24,51 +24,20 @@ import ReObject from './reobject';
 import type ReStruct from './restruct';
 import { removeFirstLineVerticalShift } from './retext.utils';
 import { Scale } from 'domain/helpers';
+import {
+  BOLD_FLAG,
+  ITALIC_FLAG,
+  SUBSCRIPT_FLAG,
+  SUPERSCRIPT_FLAG,
+  type SerializedEditorState,
+  type SerializedParagraphNode,
+  type SerializedTextNode,
+} from 'domain/entities/textContent';
 import type { Element, RaphaelBaseElement, RaphaelPaper } from 'raphael';
 import type { Render } from '../raphaelRender';
 import type { RenderOptionStyles, RenderOptions } from '../render.types';
 
-export interface SerializedTextNode {
-  detail?: number;
-  format: number;
-  mode?: string;
-  style: string;
-  text: string;
-  type: string;
-  version?: number;
-  font?: string;
-}
-
-export interface SerializedParagraphNode {
-  children: Array<SerializedTextNode | { type: string }>;
-  direction?: string;
-  format?: string | number;
-  indent?: number;
-  type: string;
-  version?: number;
-  textFormat?: number;
-  textStyle?: string;
-}
-
-export interface SerializedRootNode {
-  children: Array<SerializedParagraphNode>;
-  direction?: string;
-  format?: string | number;
-  indent?: number;
-  type: string;
-  version?: number;
-}
-
-export interface SerializedEditorState {
-  root: SerializedRootNode;
-}
-
 type TextStyles = RenderOptionStyles & { shiftY?: number };
-
-const BOLD_FLAG = 1;
-const ITALIC_FLAG = 2;
-const SUBSCRIPT_FLAG = 32;
-const SUPERSCRIPT_FLAG = 64;
 
 const SCALE = 40; // from ketcher-core
 

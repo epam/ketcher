@@ -1,16 +1,15 @@
 // Conversion helpers for Draft.js to Lexical format
 // Copyright 2021 EPAM Systems
 
-import type {
-  SerializedEditorState,
-  SerializedParagraphNode,
-  SerializedTextNode,
-} from 'application/render/restruct/retext';
-
-const BOLD_FLAG = 1;
-const ITALIC_FLAG = 2;
-const SUBSCRIPT_FLAG = 32;
-const SUPERSCRIPT_FLAG = 64;
+import {
+  BOLD_FLAG,
+  ITALIC_FLAG,
+  SUBSCRIPT_FLAG,
+  SUPERSCRIPT_FLAG,
+  type SerializedEditorState,
+  type SerializedParagraphNode,
+  type SerializedTextNode,
+} from 'domain/entities/textContent';
 
 export interface DraftInlineStyleRange {
   offset: number;

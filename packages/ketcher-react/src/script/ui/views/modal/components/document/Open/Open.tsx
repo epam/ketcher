@@ -174,11 +174,7 @@ const Open: FC<Props> = (props) => {
   };
 
   const openHandler = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      onOk({ structStr, fragment: false });
-      setIsLoading(false);
-    }, 0);
+    onOk({ structStr, fragment: false });
   };
 
   const hasFooterContent =

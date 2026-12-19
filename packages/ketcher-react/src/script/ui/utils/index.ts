@@ -149,3 +149,4 @@ export function memoizedDebounce<TArgs extends unknown[]>(
 }
 
 export { fileOpener } from './fileOpener';
+export { waitForPaint } from './waitForPaint';

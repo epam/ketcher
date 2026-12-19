@@ -45,11 +45,11 @@ test('the Opus label sets both roles to the strong model, also an overridden one
   });
 });
 
-test('only the review labels are removed', () => {
-  assert.deepEqual(reviewLabels(['bug', LABELS.standard, LABELS.opus]), [
-    LABELS.standard,
-    LABELS.opus,
-  ]);
+test('only the review labels are removed, not the reviewed label', () => {
+  assert.deepEqual(
+    reviewLabels(['bug', LABELS.standard, LABELS.opus, LABELS.reviewed]),
+    [LABELS.standard, LABELS.opus],
+  );
 });
 
 test('a model that is not configured is marked as a fallback', () => {

@@ -622,6 +622,10 @@ export function sGroupAttributeAction(id, attributes) {
   return action;
 }
 
+function isHydrogenBondType(bondType?: number) {
+  return bondType === Bond.PATTERN.TYPE.HYDROGEN;
+}
+
 export function fromSgroupDeletion(
   restruct: Restruct,
   id,
@@ -633,13 +637,35 @@ export function fromSgroupDeletion(
   const sG = restruct.sgroups.get(id)?.item;
   const atoms = SGroup.getAtoms(struct, sG);
   const atomsSet = new Set(atoms);
+  // Hydrogen bonds between monomers are hidden while the grouping exists, so
+  // they go away with it. In any other S-group a hydrogen bond is a visible
+  // bond drawn by the user and must be kept.
+  const isMonomerGrouping = sG instanceof MonomerMicromolecule;
   const outsideConnections: Array<readonly [number, number]> = [];
   atoms.forEach((atomId) => {
-    (struct.atomGetNeighbors(atomId) ?? []).forEach(({ aid }) => {
-      if (!atomsSet.has(aid)) {
+    (struct.atomGetNeighbors(atomId) ?? []).forEach(({ aid, bid }) => {
+      if (atomsSet.has(aid)) {
+        return;
+      }
+      const bondType = struct.bonds.get(bid)?.type;
+      if (!isMonomerGrouping || !isHydrogenBondType(bondType)) {
         outsideConnections.push([atomId, aid] as const);
       }
     });
+  });
+
+  const hydrogenBondsToDelete: number[] = [];
+  struct.bonds.forEach((bond, bondId) => {
+    if (
+      isMonomerGrouping &&
+      isHydrogenBondType(bond.type) &&
+      (atomsSet.has(bond.begin) || atomsSet.has(bond.end))
+    ) {
+      hydrogenBondsToDelete.push(bondId);
+    }
+  });
+  hydrogenBondsToDelete.forEach((bondId) => {
+    action.addOp(new BondDelete(bondId));
   });
 
   // A collapsed monomer shows only its label, so its neighbors sit next to the
@@ -718,13 +744,19 @@ export function fromSgroupDeletion(
         return;
       }
       const apNumber = attachmentPoint.attachmentPointNumber;
+      // Check whether a real (non-hydrogen) bond occupies this
+      // attachment point.  Hydrogen bonds are visual-only indicators
+      // and must not count as "occupied" — otherwise the leaving atom
+      // would be incorrectly deleted.
       const isOccupied = [...struct.bonds.values()].some(
         ({
+          type: bondType,
           begin: bondBegin,
           end: bondEnd,
           beginSuperatomAttachmentPointNumber,
           endSuperatomAttachmentPointNumber,
         }: BondAttributes) => {
+          if (isHydrogenBondType(bondType)) return false;
           const isAttached =
             bondBegin === attachmentAtomId || bondEnd === attachmentAtomId;
           if (!isAttached) return false;

@@ -1,1 +1,2 @@
-npx lint-staged --config lint-staged.pre-push.mjs --diff="origin/master...HEAD"
+export VITEST_MAX_WORKERS="${VITEST_MAX_WORKERS:-2}"
+npx lint-staged --concurrent false --config lint-staged.pre-push.mjs --diff="origin/master...HEAD"

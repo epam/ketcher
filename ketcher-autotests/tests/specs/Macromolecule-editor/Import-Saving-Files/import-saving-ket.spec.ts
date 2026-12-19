@@ -227,7 +227,9 @@ test.describe('Import-Saving .ket Files', () => {
     */
     await CommonTopLeftToolbar(page).openFile();
     await openFile(page, 'KET/corrupted-file.ket');
-    await PasteFromClipboardDialog(page).addToCanvas();
+    await PasteFromClipboardDialog(page).addToCanvas({
+      errorMessageExpected: true,
+    });
     const errorMessage = await ErrorMessageDialog(page).getErrorMessage();
     expect(errorMessage).toContain('Convert error! Error during file parsing.');
     await ErrorMessageDialog(page).close();

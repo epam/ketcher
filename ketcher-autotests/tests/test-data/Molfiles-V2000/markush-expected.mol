@@ -1,8 +1,8 @@
-$MDL  REV  1
+$MDL  REV  1 1209261524
 $MOL
 $HDR
 
-
+  -INDIGO-12092615242D
 
 $END HDR
 $CTAB
@@ -32,11 +32,11 @@ $CTAB
   4 11  1  0  0  0  0
   2 12  1  0  0  0  0
 M  RGP  6   7   1   8   1   9   1  10   1  11   1  12   1
-M  LOG  1   1   0   0   1
+M  LOG  1   1   0   0    1
 M  END
 $END CTAB
 $RGP
-  1
+   1
 $CTAB
   1  0  0  0  0  0  0  0  0  0999 V2000
    12.1217  -10.7019    0.0000 Br  0  0  0  0  0  0  0  0  0  0  0  0

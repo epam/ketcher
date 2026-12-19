@@ -92,7 +92,5 @@ export async function cancelDrag(page: Page) {
     libraryBB.y + libraryBB.height / 2,
     { steps: DRAG_MOVE_STEPS },
   );
-  await waitForRender(page, async () => {
-    await page.mouse.up();
-  });
+  await page.mouse.up();
 }

@@ -171,6 +171,8 @@ export function addAttachmentGroupsToStruct(
         const attachmentGroupEntity = new AttachmentGroup({
           atomIds: resolvedAtomIds,
           fragment,
+          charge: attachmentGroup.charge ?? 0,
+          radical: attachmentGroup.radical ?? 0,
         });
         attachmentGroupEntity.recalculatePosition(struct.atoms);
         const attachmentGroupEntityId = struct.addAttachmentGroup(

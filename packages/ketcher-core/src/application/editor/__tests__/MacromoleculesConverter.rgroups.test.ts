@@ -1,6 +1,6 @@
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
 import { rgroups } from 'domain/serializers/ket/__tests__/fixtures/rgroups';
-import { MacromoleculesConverter } from '../MacromoleculesConverter';
+import { MacromoleculesConverter } from 'domain/helpers/MacromoleculesConverter';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import { Struct } from 'domain/entities/struct';
 

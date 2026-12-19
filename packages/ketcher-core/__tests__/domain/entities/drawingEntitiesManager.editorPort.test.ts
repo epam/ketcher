@@ -19,6 +19,8 @@ import { Nucleotide } from 'domain/entities/Nucleotide';
 import { AttachmentPointName } from 'domain/types';
 import { Subscription } from 'subscription';
 import { SettingsManager } from 'utilities';
+import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
+import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
 import { peptideMonomerItem } from '../../mock-data';
 import { createRenderersManager } from '../../helpers/dom';
 import {
@@ -51,6 +53,7 @@ const createFakePort = (overrides: Partial<EditorPort> = {}): EditorPort => ({
   viewModel: { initialize: vi.fn() },
   renderersContainer: createRenderersManager(),
   monomersLibrary: [],
+  sequenceRenderer: { show: vi.fn(), clear: vi.fn() },
   ...overrides,
 });
 
@@ -206,6 +209,26 @@ describe('DrawingEntitiesManager takes its editor as a port', () => {
       // (width - one 60 px cell) / 60 px, rounded down.
       expect(lineLengthFor(600)).toBe(9);
       expect(lineLengthFor(300)).toBe(4);
+    });
+
+    it('shows and clears the sequence view through the renderer of the port', () => {
+      const staticShow = vi.spyOn(SequenceRenderer, 'show');
+      const staticClear = vi.spyOn(SequenceRenderer, 'clear');
+      const port = createFakePort();
+      const dem = new DrawingEntitiesManager({ editor: port });
+      addPeptideAt(dem, 0, 0);
+
+      const chains = dem.applyMonomersSequenceLayout();
+      dem.clearCanvas();
+
+      expect(chains).toBeInstanceOf(ChainsCollection);
+      expect(port.sequenceRenderer.show).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(port.sequenceRenderer.show).mock.calls[0][0]).toBe(
+        chains,
+      );
+      expect(port.sequenceRenderer.clear).toHaveBeenCalledTimes(1);
+      expect(staticShow).not.toHaveBeenCalled();
+      expect(staticClear).not.toHaveBeenCalled();
     });
   });
 

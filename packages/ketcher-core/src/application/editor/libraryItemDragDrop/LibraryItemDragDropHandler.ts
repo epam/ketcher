@@ -41,7 +41,7 @@ import {
   getPresetPhosphateFromSugar,
   getPresetSugarForMonomer,
   type PresetComponentRole,
-} from './replacementHelpers';
+} from 'domain/helpers/replacementHelpers';
 import { KetcherLogger } from 'utilities';
 import { Sugar } from 'domain/entities/Sugar';
 import { Phosphate } from 'domain/entities/Phosphate';

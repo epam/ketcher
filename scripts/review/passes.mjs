@@ -1,5 +1,5 @@
 // Runs the finder passes: one model run per lens on the panel, a few at a
-// time. Builds each run's role prompt from the code-review skill and its
+// time. Builds each run's role prompt from the review-lenses skill and its
 // input from the diff and the review documents, and collects the findings.
 
 import { readFileSync } from 'node:fs';
@@ -40,7 +40,7 @@ const DISPATCHER_HEADING = '\n## For the dispatcher';
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
 
 /**
- * The part of the code-review SKILL.md that every lens and role shares:
+ * The part of the review-lenses SKILL.md that every lens and role shares:
  * without the frontmatter and without the section for the dispatcher.
  * Throws when the dispatcher heading is missing: a renamed heading would
  * otherwise send the dispatcher's instructions to every model run.
@@ -51,7 +51,7 @@ export function sharedPrompt(skillText) {
   const end = body.indexOf(DISPATCHER_HEADING);
   if (end === -1) {
     throw new Error(
-      `The code-review SKILL.md has no "${DISPATCHER_HEADING.trim()}" heading, so the hub cannot cut the shared prompt from it.`,
+      `The review-lenses SKILL.md has no "${DISPATCHER_HEADING.trim()}" heading, so the hub cannot cut the shared prompt from it.`,
     );
   }
   return body.slice(0, end).trim();

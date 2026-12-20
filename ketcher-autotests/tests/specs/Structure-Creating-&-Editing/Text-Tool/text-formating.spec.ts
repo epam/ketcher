@@ -10,6 +10,7 @@ import {
   copyFromCanvasToClipboardByKeyboard,
   pasteFromClipboardToCanvasByKeyboard,
   cutFromCanvasToClipboardByKeyboard,
+  deleteByKeyboardOnCanvas,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import {
@@ -140,7 +141,7 @@ test.describe('Text tools test cases', () => {
     await takeEditorScreenshot(page);
     await getTextLabelLocator(page, { text: 'TEST321' }).dblclick();
     await TextEditorDialog(page).clickTextEditor();
-    await selectAllStructuresOnCanvas(page);
+    await page.keyboard.press(`ControlOrMeta+KeyA`);
     await TextEditorDialog(page).setOptions({
       isItalic: true,
     });
@@ -182,12 +183,12 @@ test.describe('Text tools test cases', () => {
     // Verify if its possible to select a text objects of any size by clicking on green frame
     await openFileAndAddToCanvas(page, 'KET/text-object.ket');
     await getTextLabelLocator(page, { text: 'TEXT' }).dblclick();
-    await selectAllStructuresOnCanvas(page);
+    await page.keyboard.press(`ControlOrMeta+KeyA`);
     await TextEditorDialog(page).setText('PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP');
     await TextEditorDialog(page).apply();
     await takeEditorScreenshot(page);
     await selectAllStructuresOnCanvas(page);
-    await page.keyboard.press('Delete');
+    await deleteByKeyboardOnCanvas(page);
     const content = await readFileContent('Txt/longtext_test.txt');
     await addTextBoxToCanvas(page);
     await TextEditorDialog(page).setOptions({ content });

@@ -2,7 +2,7 @@ import { Page, Locator } from '@playwright/test';
 import { clickOnCanvas } from '@utils/clicks';
 import { waitForRender, waitForSpinnerFinishedWork } from '@utils/common';
 
-type TopLeftToolbarLocators = {
+type CommonTopLeftToolbarLocators = {
   clearCanvasButton: Locator;
   openButton: Locator;
   saveButton: Locator;
@@ -11,7 +11,7 @@ type TopLeftToolbarLocators = {
 };
 
 export const CommonTopLeftToolbar = (page: Page) => {
-  const locators: TopLeftToolbarLocators = {
+  const locators: CommonTopLeftToolbarLocators = {
     clearCanvasButton: page
       .getByTestId('clear-canvas')
       .filter({ has: page.locator(':visible') }),

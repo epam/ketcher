@@ -37,7 +37,7 @@ import {
 import { provideEditorInstance } from './editor/editorSingleton';
 import { Indigo } from 'application/indigo';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
-import type { MolfileFormat } from 'domain/serializers/mol/mol.types';
+import type { MolfileFormat } from 'domain/serializers/serializers.types';
 import { SGroup } from 'domain/entities/sgroup';
 import { Struct } from 'domain/entities/struct';
 import { EventEmitter } from 'events';
@@ -347,21 +347,29 @@ export class Ketcher {
   }
 
   async getKet(): Promise<string> {
-    await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    const coreEditor = provideEditorInstance();
+    await coreEditor?.ensureDefaultMonomersLibraryLoaded();
+
+    const isMoleculesMode =
+      (coreEditor?._type ?? EditorType.Micromolecules) ===
+      EditorType.Micromolecules;
 
     return getStructure(
       this.id,
       this.#formatterFactory,
-      (provideEditorInstance()?._type ?? EditorType.Micromolecules) ===
-        EditorType.Micromolecules
+      isMoleculesMode
         ? this.editor.struct()
-        : provideEditorInstance()?.drawingEntitiesManager.micromoleculesHiddenEntities?.clone(),
+        : coreEditor?.drawingEntitiesManager.micromoleculesHiddenEntities?.clone(),
       SupportedFormat.ket,
-      (provideEditorInstance()?._type ?? EditorType.Micromolecules) ===
-        EditorType.Micromolecules
-        ? undefined
-        : provideEditorInstance()?.drawingEntitiesManager,
-      this.editor.selection() as EditorSelection,
+      isMoleculesMode ? undefined : coreEditor?.drawingEntitiesManager,
+      // The editor selection describes atoms, so it's only meaningful for the
+      // Micromolecules struct above. In Macromolecules mode it describes
+      // monomers/bonds instead; passing it through would skip KetSerializer's
+      // reset of initiallySelected flags on micromolecules fragments, which
+      // throws if the structure was loaded via setMolecule()/addFragment().
+      isMoleculesMode
+        ? (this.editor.selection() as EditorSelection)
+        : undefined,
     );
   }
 

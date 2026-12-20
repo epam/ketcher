@@ -108,15 +108,15 @@ function scopeSlug(sortedGlobs) {
     sortedGlobs
       .join(',')
       .toLowerCase()
-      .replace(/\*/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'all'
+      .replaceAll('*', '')
+      .replaceAll(/[^a-z0-9]+/g, '-')
+      .replaceAll(/^-+|-+$/g, '') || 'all'
   );
 }
 
 function renderFile({ globs, rules }, rulesPath) {
-  // Single quotes and the blank line after the front matter are what Prettier
-  // writes under this repo's config, so generated files pass `prettier --check`.
+  // Single quotes and the blank line after the front matter are what Oxfmt
+  // writes under this repo's config, so generated files pass `oxfmt --check`.
   const out = [
     '---',
     `applyTo: '${globs.join(',')}'`,
@@ -303,7 +303,7 @@ function toRule(block, file, findings) {
         'rule-bad-value',
         at('Enforced by'),
         `${id} Enforced by "${value}" is not a known enforcer`,
-        'write `lint(<eslint-rule-id>)`, `tsc`, `test`, `AI`, or `human`',
+        'write `lint(<rule-id>)`, `tsc`, `test`, `AI`, or `human`',
       );
   }
 

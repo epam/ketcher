@@ -30,7 +30,8 @@ export interface MenuItem {
       }: {
         props?: {
           polymerBondRenderer?:
-            FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
+            | FlexModePolymerBondRenderer
+            | SnakeModePolymerBondRenderer;
           sequenceItemRenderer?: BaseSequenceItemRenderer;
           selectedMonomers?: BaseMonomer[];
         };
@@ -42,7 +43,8 @@ export interface MenuItem {
       }: {
         props?: {
           polymerBondRenderer?:
-            FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
+            | FlexModePolymerBondRenderer
+            | SnakeModePolymerBondRenderer;
           sequenceItemRenderer?: BaseSequenceItemRenderer;
           selectedMonomers?: BaseMonomer[];
         };

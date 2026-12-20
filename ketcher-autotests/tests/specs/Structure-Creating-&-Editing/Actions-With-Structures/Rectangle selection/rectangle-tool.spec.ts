@@ -40,7 +40,7 @@ async function clickCanvas(page: Page) {
 
 async function selectReactionLeftPart(page: Page) {
   const shift = 5;
-  const emptySpace = { x: 100, y: 100 };
+  const emptySpace = { x: 110, y: 110 };
   const mostRightAtom = await getAtomLocator(page, { atomLabel: 'Br' })
     .first()
     .boundingBox();

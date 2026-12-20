@@ -30,6 +30,24 @@
  * same way when the package lists them in `dependencies`, as ketcher-core and
  * ketcher-standalone do. Nothing else is needed for them.
  */
+
+/**
+ * Dependencies whose JavaScript is bundled into the output even though they
+ * are listed in `dependencies`. Their deep imports (stylesheets) stay external.
+ *
+ * clsx 1.x has a `module` field and no `exports`, so webpack and rspack hand
+ * every `require('clsx')` the ES module namespace instead of the function.
+ * Apps that load Ketcher's CommonJS builds through `require()` then throw
+ * "is not a function" in the context menu (#13132):
+ * - `react-contexify`'s CommonJS build calls `require('clsx')` directly.
+ * - Bundled from its ES build, `react-contexify` still reaches clsx through
+ *   `require('clsx')` in our CommonJS output, with Node's interop, which takes
+ *   the namespace as the default export.
+ * Bundling both leaves no `require('clsx')` in the output. `react-contexify`
+ * stays in `dependencies` for its types and `react-contexify/ReactContexify.css`.
+ */
+const BUNDLED_DEPENDENCIES = new Set(['react-contexify', 'clsx']);
+
 export const createExternalPredicate = ({ pkg }) => {
   const allExternals = [
     ...Object.keys(pkg.dependencies || {}),
@@ -37,6 +55,7 @@ export const createExternalPredicate = ({ pkg }) => {
   ];
 
   const external = (id) =>
+    !BUNDLED_DEPENDENCIES.has(id) &&
     allExternals.some((dep) => id === dep || id.startsWith(`${dep}/`));
 
   return { external };

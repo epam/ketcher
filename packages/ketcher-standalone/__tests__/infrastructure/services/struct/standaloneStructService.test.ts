@@ -1,6 +1,11 @@
 import { ChemicalMimeType } from 'ketcher-core';
 import { vi } from 'vitest';
 import StandaloneStructService from '../../../../src/infrastructure/services/struct/standaloneStructService';
+import {
+  Command,
+  ConvertCommandData,
+  InputMessage,
+} from '../../../../src/infrastructure/services/struct/indigoWorker.types';
 
 // Lets any microtask chain that does NOT depend on a still-pending promise
 // run to completion, without depending on - or deadlocking behind - that
@@ -10,6 +15,29 @@ import StandaloneStructService from '../../../../src/infrastructure/services/str
 // `flushMicrotasks` (ketcherMonomersLibraryOrdering.test.ts).
 const flushMicrotasks = () =>
   new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+function mockConvertWorker() {
+  const messages: InputMessage<ConvertCommandData>[] = [];
+  let reply: (message: MessageEvent) => void = () => {
+    throw new Error('Worker was not initialized');
+  };
+  vi.stubGlobal(
+    'Worker',
+    class {
+      set onmessage(handler: (message: MessageEvent) => void) {
+        reply = handler;
+      }
+      postMessage(message: InputMessage<ConvertCommandData>) {
+        messages.push(message);
+      }
+      terminate = vi.fn();
+    },
+  );
+  return {
+    messages,
+    reply: (message: MessageEvent) => reply(message),
+  };
+}
 
 const { fakeEditor, order } = vi.hoisted(() => {
   const order: string[] = [];
@@ -66,6 +94,7 @@ describe('StandaloneStructService (IndigoService) convert()', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('awaits the default monomers library before reading it into the convert command', async () => {
@@ -143,5 +172,79 @@ describe('StandaloneStructService (IndigoService) convert()', () => {
 
     expect(fakeEditor.ensureDefaultMonomersLibraryLoaded).toHaveBeenCalled();
     expect(message.data.options.monomerLibrary).toBe('{}');
+  });
+
+  it.each([
+    { secondStruct: 'second', replyOrder: [0, 1] },
+    { secondStruct: 'first', replyOrder: [1, 0] },
+  ])(
+    'resolves overlapping conversions with their own worker replies: $secondStruct, $replyOrder',
+    async ({ secondStruct, replyOrder }) => {
+      vi.useFakeTimers();
+      const { messages, reply } = mockConvertWorker();
+
+      const service = new StandaloneStructService({});
+      service.addKetcherId('ketcher-id');
+      const convert = (struct: string, output_format: ChemicalMimeType) =>
+        service.convert(
+          { struct, input_format: ChemicalMimeType.KET, output_format },
+          { 'request-timeout': 100 },
+        );
+      const first = convert('first', ChemicalMimeType.Mol);
+      const second = convert(secondStruct, ChemicalMimeType.SDF);
+      const outcome = vi.fn();
+      void Promise.all([first, second]).then(outcome, outcome);
+
+      for (const index of replyOrder) {
+        reply({
+          data: {
+            type: Command.Convert,
+            inputData: messages[index].data.struct,
+            requestId: messages[index].requestId,
+            payload: index === 0 ? 'first result' : 'second result',
+          },
+        } as MessageEvent);
+      }
+
+      await vi.advanceTimersByTimeAsync(200);
+      service.destroy();
+      expect(outcome).toHaveBeenCalledWith([
+        { struct: 'first result', format: ChemicalMimeType.Mol },
+        { struct: 'second result', format: ChemicalMimeType.SDF },
+      ]);
+    },
+  );
+
+  it('keeps an overlapping conversion timeout after another conversion fails', async () => {
+    vi.useFakeTimers();
+    const { messages, reply } = mockConvertWorker();
+    const service = new StandaloneStructService({});
+    service.addKetcherId('ketcher-id');
+    const convert = (struct: string) =>
+      service.convert(
+        {
+          struct,
+          input_format: ChemicalMimeType.KET,
+          output_format: ChemicalMimeType.SDF,
+        },
+        { 'request-timeout': 100 },
+      );
+    const first = expect(convert('first')).rejects.toThrow('conversion failed');
+    const second = expect(convert('second')).rejects.toThrow(
+      'convert operation timeout after 100ms',
+    );
+
+    reply({
+      data: {
+        type: Command.Convert,
+        requestId: messages[0].requestId,
+        hasError: true,
+        error: 'conversion failed',
+      },
+    } as MessageEvent);
+    await vi.advanceTimersByTimeAsync(100);
+
+    await Promise.all([first, second]);
+    service.destroy();
   });
 });

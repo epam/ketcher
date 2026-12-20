@@ -46,15 +46,15 @@ describe('SGroupRenderer hover', () => {
     expect(canvas.querySelector('[stroke="#0097A8"]')).not.toBeNull();
     expect(onRenderComplete).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(250);
+    vi.advanceTimersByTime(50);
     expect(onRenderComplete).toHaveBeenCalledTimes(1);
 
     area?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-    vi.advanceTimersByTime(250);
+    vi.advanceTimersByTime(50);
     expect(onRenderComplete).toHaveBeenCalledTimes(1);
 
     area?.dispatchEvent(new MouseEvent('mouseleave'));
-    vi.advanceTimersByTime(250);
+    vi.advanceTimersByTime(50);
     expect(onRenderComplete).toHaveBeenCalledTimes(1);
   });
 });

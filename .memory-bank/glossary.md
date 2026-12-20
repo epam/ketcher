@@ -151,11 +151,11 @@
 
 **Serialization formats**
 
-| Category          | Formats                                                  |
-| ----------------- | -------------------------------------------------------- |
-| Local (no Indigo) | KET (JSON), Molfile V2000/V3000                          |
-| Via Indigo        | SMILES, SMARTS, InChI/InChIKey, CDX/CDXML, CML, RXN, SDF |
-| Macromolecules    | FASTA, HELM, IDT, Sequence                               |
+| Category          | Formats                                                                        |
+| ----------------- | ------------------------------------------------------------------------------ |
+| Local (no Indigo) | KET (JSON)                                                                     |
+| Via Indigo        | Molfile V2000/V3000, SMILES, SMARTS, InChI/InChIKey, CDX/CDXML, CML, RXN, SDF |
+| Macromolecules    | FASTA, HELM, IDT, Sequence                                                     |
 
 **Clean Architecture layers**
 

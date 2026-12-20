@@ -21,6 +21,7 @@
  * tests in scripts/invariant-rules.test.mjs assert that every allowlist entry
  * still suppresses at least one real violation, so the lists cannot go stale.
  */
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /** Modules that pull React or UI frameworks in. Used by A4 and A5. */
@@ -68,26 +69,11 @@ export const ALLOWED_UI_IMPORTS = [
  */
 export const ALLOWED_DOMAIN_IMPORTS = [
   {
-    file: 'packages/ketcher-core/src/domain/AttachmentPoint.ts',
-    imports: [
-      'application/editor/editorEvents',
-      'application/editor/editorSingleton',
-    ],
-  },
-  {
-    file: 'packages/ketcher-core/src/domain/PreviewAttachmentPoint.ts',
-    imports: ['application/render/util'],
-  },
-  {
     file: 'packages/ketcher-core/src/domain/entities/AmbiguousMonomer.ts',
     imports: [
       'application/editor/editorSingleton',
       'application/editor/operations/monomer/resolveMonomerClass',
     ],
-  },
-  {
-    file: 'packages/ketcher-core/src/domain/entities/DrawingEntitiesManager.replaceMonomer.ts',
-    imports: ['application/editor/tools/types'],
   },
   {
     file: 'packages/ketcher-core/src/domain/entities/DrawingEntitiesManager.ts',
@@ -110,33 +96,8 @@ export const ALLOWED_DOMAIN_IMPORTS = [
       'application/editor/operations/stereoFlag',
       'application/editor/shared/coordinates',
       'application/editor/tools/rnaPresetConnections',
-      'application/editor/tools/types',
       'application/render/renderers/sequence/SequenceRenderer',
     ],
-  },
-  {
-    file: 'packages/ketcher-core/src/domain/entities/DrawingEntity.ts',
-    imports: ['application/editor/shared/coordinates'],
-  },
-  {
-    file: 'packages/ketcher-core/src/domain/entities/Nucleoside.ts',
-    imports: [
-      'application/editor/editorSingleton',
-      'application/editor/shared/coordinates',
-      'application/render/renderers/monomerSizeState',
-    ],
-  },
-  {
-    file: 'packages/ketcher-core/src/domain/entities/Nucleotide.ts',
-    imports: [
-      'application/editor/editorSingleton',
-      'application/editor/shared/coordinates',
-      'application/render/renderers/monomerSizeState',
-    ],
-  },
-  {
-    file: 'packages/ketcher-core/src/domain/entities/sgroup.ts',
-    imports: ['application/editor/shared/constants'],
   },
   {
     file: 'packages/ketcher-core/src/domain/entities/snake-layout-model/SnakeLayoutModel.ts',
@@ -146,30 +107,14 @@ export const ALLOWED_DOMAIN_IMPORTS = [
     ],
   },
   {
-    file: 'packages/ketcher-core/src/domain/entities/struct.ts',
-    imports: [
-      'application/editor/actions/helpers',
-      'application/editor/shared/utils',
-    ],
-  },
-  {
-    file: 'packages/ketcher-core/src/domain/helpers/attachmentPointCalculations.ts',
-    imports: ['application/editor/shared/coordinates'],
-  },
-  {
     file: 'packages/ketcher-core/src/domain/serializers/ket/fromKet/polymerBondToDrawingEntity.ts',
     imports: ['application/editor/editorSingleton'],
-  },
-  {
-    file: 'packages/ketcher-core/src/domain/serializers/ket/fromKet/textToStruct.ts',
-    imports: ['application/render/restruct/draftToLexical'],
   },
   {
     file: 'packages/ketcher-core/src/domain/serializers/ket/ketSerializer.ts',
     imports: [
       'application/editor/MacromoleculesConverter',
       'application/editor/editorSingleton',
-      'application/editor/tools/types',
     ],
   },
 ];
@@ -271,7 +216,7 @@ const resolvesIntoApplication = (specifier, filepath) => {
   if (!specifier.startsWith('.')) {
     return false;
   }
-  const dir = path.posix.dirname(filepath.replace(/\\/g, '/'));
+  const dir = path.posix.dirname(filepath.replaceAll('\\', '/'));
   const resolved = path.posix.normalize(path.posix.join(dir, specifier));
   return /(^|\/)application(\/|$)/.test(resolved);
 };
@@ -313,7 +258,7 @@ const isTypeOnlyStatement = (node) => {
 const isAllowed = (allow, filename, specifier) =>
   allow.some(
     (entry) =>
-      filename.replace(/\\/g, '/').endsWith(entry.file) &&
+      filename.replaceAll('\\', '/').endsWith(entry.file) &&
       (entry.imports || []).includes(specifier),
   );
 
@@ -367,6 +312,25 @@ const isImportSourceNode = (node) => {
     default:
       return null;
   }
+};
+
+let coreDependencies;
+
+/**
+ * The dependencies ketcher-core declares, read once from its package.json.
+ * `ui-deps-in-core` checks them when the config passes no `forbiddenDeps`, so
+ * a config file needs no copy of the list.
+ */
+const getCoreDependencies = () => {
+  coreDependencies ??= Object.keys(
+    JSON.parse(
+      readFileSync(
+        new URL('../packages/ketcher-core/package.json', import.meta.url),
+        'utf8',
+      ),
+    ).dependencies ?? {},
+  );
+  return coreDependencies;
 };
 
 export const rules = {
@@ -466,9 +430,9 @@ export const rules = {
       ],
     },
     create(context) {
-      const forbidden = (context.options?.[0]?.forbiddenDeps ?? []).filter(
-        (dep) => FRAMEWORK_DEPENDENCY_PATTERN.test(dep),
-      );
+      const forbidden = (
+        context.options?.[0]?.forbiddenDeps ?? getCoreDependencies()
+      ).filter((dep) => FRAMEWORK_DEPENDENCY_PATTERN.test(dep));
       if (forbidden.length === 0) {
         return {};
       }
@@ -516,7 +480,7 @@ export const rules = {
       const allowedForFile = (patternKey) =>
         allowedFiles.some(
           (entry) =>
-            context.filename.replace(/\\/g, '/').endsWith(entry.file) &&
+            context.filename.replaceAll('\\', '/').endsWith(entry.file) &&
             entry.patterns.includes(patternKey),
         );
 
@@ -575,7 +539,7 @@ export const rules = {
     create(context) {
       const allowedFiles =
         context.options?.[0]?.allowedFiles ?? ALLOWED_HTML_SINKS;
-      const filename = context.filename.replace(/\\/g, '/');
+      const filename = context.filename.replaceAll('\\', '/');
       if (allowedFiles.some((file) => filename.endsWith(file))) {
         return {};
       }

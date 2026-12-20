@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { test, Page } from '@fixtures';
 import {
   takeEditorScreenshot,
@@ -73,11 +74,7 @@ test.describe('Undo/Redo Actions', () => {
     */
     await BottomToolbar(page).clickRing(RingButton.Benzene);
     await clickInTheMiddleOfTheCanvas(page);
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 6 }).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 6 }));
 
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page, {

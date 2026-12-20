@@ -1,7 +1,13 @@
 import { vi } from 'vitest';
 import type { ReStruct } from 'application/render/restruct';
 import { restruct } from '../../mock-data';
-import { Bond, SGroup } from 'domain/entities';
+import {
+  Bond,
+  MonomerMicromolecule,
+  SGroup,
+  SGroupAttachmentPoint,
+} from 'domain/entities';
+import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import type { Render } from 'src';
 import { Atom } from 'domain/entities/atom';
 import { Box2Abs } from 'domain/entities/box2Abs';
@@ -27,6 +33,98 @@ describe('sgroup should calculate S-Group bounding box correctly', () => {
     );
     SGroup.bracketPos(sGroup, restruct.molecule, undefined, render);
     expect(attachmentsSpy).toHaveBeenCalled();
+  });
+
+  it('excludes hidden leaving-group atoms from expanded monomer bracketBox', () => {
+    const struct = new Struct();
+    const visibleAtomId = struct.atoms.add(
+      new Atom({ label: 'N', pp: new Vec2(10, 0), fragment: 0 }),
+    );
+    const hiddenLeavingAtomId = struct.atoms.add(
+      new Atom({ label: 'H', pp: new Vec2(0, -10), fragment: 0 }),
+    );
+    const neighborAtomId = struct.atoms.add(
+      new Atom({ label: 'C', pp: new Vec2(5, 0), fragment: 1 }),
+    );
+
+    const sGroup = new MonomerMicromolecule(SGroup.TYPES.SUP, {
+      monomerItem: { expanded: true },
+    } as BaseMonomer);
+    sGroup.data.expanded = true;
+    sGroup.atoms = [visibleAtomId, hiddenLeavingAtomId];
+    sGroup.addAttachmentPoints(
+      [new SGroupAttachmentPoint(visibleAtomId, hiddenLeavingAtomId, 'R1', 1)],
+      false,
+    );
+    const sGroupId = struct.sgroups.add(sGroup);
+    sGroup.id = sGroupId;
+    struct.atoms.get(visibleAtomId)?.sgs.add(sGroupId);
+    struct.atoms.get(hiddenLeavingAtomId)?.sgs.add(sGroupId);
+
+    // Connect R1 to a neighbor atom in another fragment so hiddenLeavingAtomId is hidden.
+    struct.bonds.add(
+      new Bond({
+        type: Bond.PATTERN.TYPE.SINGLE,
+        begin: visibleAtomId,
+        end: neighborAtomId,
+        beginSuperatomAttachmentPointNumber: 1,
+      }),
+    );
+
+    const render = {
+      ctab: {
+        getRGroupAttachmentPointsVBoxByAtomIds: vi.fn(() => null),
+      },
+    } as unknown as Render;
+
+    SGroup.bracketPos(sGroup, struct, undefined, render);
+
+    expect(sGroup.bracketBox).not.toBeNull();
+    // Should wrap only visibleAtomId at (10, 0), not hiddenLeavingAtomId at (0, -10).
+    expect(sGroup.bracketBox?.p0.x).toBeGreaterThan(9);
+    expect(sGroup.bracketBox?.p0.y).toBeGreaterThan(-1);
+    expect(sGroup.bracketBox?.p1.x).toBeLessThan(11);
+    expect(sGroup.bracketBox?.p1.y).toBeLessThan(1);
+    expect(
+      render.ctab.getRGroupAttachmentPointsVBoxByAtomIds,
+    ).toHaveBeenCalledWith([visibleAtomId]);
+  });
+
+  it('keeps visible (unconnected) leaving-group atoms in expanded monomer bracketBox', () => {
+    const struct = new Struct();
+    const visibleAtomId = struct.atoms.add(
+      new Atom({ label: 'N', pp: new Vec2(10, 0), fragment: 0 }),
+    );
+    const visibleLeavingAtomId = struct.atoms.add(
+      new Atom({ label: 'H', pp: new Vec2(9, 0), fragment: 0 }),
+    );
+
+    const sGroup = new MonomerMicromolecule(SGroup.TYPES.SUP, {
+      monomerItem: { expanded: true },
+    } as BaseMonomer);
+    sGroup.data.expanded = true;
+    sGroup.atoms = [visibleAtomId, visibleLeavingAtomId];
+    sGroup.addAttachmentPoints(
+      [new SGroupAttachmentPoint(visibleAtomId, visibleLeavingAtomId, 'R1', 1)],
+      false,
+    );
+    const sGroupId = struct.sgroups.add(sGroup);
+    sGroup.id = sGroupId;
+    struct.atoms.get(visibleAtomId)?.sgs.add(sGroupId);
+    struct.atoms.get(visibleLeavingAtomId)?.sgs.add(sGroupId);
+
+    const render = {
+      ctab: {
+        getRGroupAttachmentPointsVBoxByAtomIds: vi.fn(() => null),
+      },
+    } as unknown as Render;
+
+    SGroup.bracketPos(sGroup, struct, undefined, render);
+
+    expect(sGroup.bracketBox).not.toBeNull();
+    // Should include visibleLeavingAtomId at (9, 0) as well as visibleAtomId at (10, 0).
+    expect(sGroup.bracketBox?.p0.x).toBeLessThan(9);
+    expect(sGroup.bracketBox?.p1.x).toBeGreaterThan(10);
   });
 });
 

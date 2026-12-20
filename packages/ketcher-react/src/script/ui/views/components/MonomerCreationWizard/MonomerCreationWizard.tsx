@@ -89,7 +89,10 @@ import type {
 } from '../../../../editor/Editor';
 import { isNumber } from 'lodash';
 import { showSnackbarNotification } from '../../../state/notifications';
-import { buildAssignedAttachmentPointsMap } from './MonomerCreationWizard.utils';
+import {
+  buildAssignedAttachmentPointsMap,
+  getNormalizedLeavingAtomPosition,
+} from './MonomerCreationWizard.utils';
 import { useTranslation } from 'react-i18next';
 import i18n from 'src/i18n/i18n';
 import {
@@ -2041,7 +2044,10 @@ const MonomerCreationWizardInternal = ({
             KetMonomerClass.Base,
             AttachmentPointName.R1,
           ),
-          sugarR3AttachmentAtom?.pp,
+          getNormalizedLeavingAtomPosition(
+            baseR1AttachmentAtom?.pp,
+            sugarR3AttachmentAtom?.pp,
+          ),
         );
         editor.assignConnectionPointAtom(
           sugarR3AttachmentPointAtomId,
@@ -2053,7 +2059,10 @@ const MonomerCreationWizardInternal = ({
             KetMonomerClass.Sugar,
             AttachmentPointName.R3,
           ),
-          baseR1AttachmentAtom?.pp,
+          getNormalizedLeavingAtomPosition(
+            sugarR3AttachmentAtom?.pp,
+            baseR1AttachmentAtom?.pp,
+          ),
         );
       }
 
@@ -2091,7 +2100,10 @@ const MonomerCreationWizardInternal = ({
             KetMonomerClass.Sugar,
             sugarPhosphateAttachmentPointName,
           ),
-          phosphateSugarAttachmentAtom?.pp,
+          getNormalizedLeavingAtomPosition(
+            sugarPhosphateAttachmentAtom?.pp,
+            phosphateSugarAttachmentAtom?.pp,
+          ),
         );
         editor.assignConnectionPointAtom(
           phosphateSugarAttachmentPointAtomId,
@@ -2103,7 +2115,10 @@ const MonomerCreationWizardInternal = ({
             KetMonomerClass.Phosphate,
             phosphateSugarAttachmentPointName,
           ),
-          sugarPhosphateAttachmentAtom?.pp,
+          getNormalizedLeavingAtomPosition(
+            phosphateSugarAttachmentAtom?.pp,
+            sugarPhosphateAttachmentAtom?.pp,
+          ),
         );
       }
     }

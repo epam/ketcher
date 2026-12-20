@@ -590,6 +590,55 @@ export class SGroup {
       ? new Vec2(1.2, 1.2)
       : new Vec2(0.2, 0.4);
     const atoms = sGroup.atoms;
+    const isFullStruct = (value: StructAtomsAccess): value is Struct =>
+      'sgroups' in value &&
+      'bonds' in value &&
+      'functionalGroups' in value &&
+      'getGroupFromAtomId' in value;
+    const isHiddenLeavingGroupAtom = (struct: Struct, aid: number): boolean => {
+      if (
+        (!sGroup.isMonomer && !sGroup.isSuperatomWithoutLabel) ||
+        !sGroup.isExpanded()
+      ) {
+        return false;
+      }
+
+      const attachmentPoint = sGroup.attachmentPoints.find(
+        (ap) => ap.leaveAtomId === aid,
+      );
+      if (!attachmentPoint) {
+        return false;
+      }
+
+      const atom = struct.atoms.get(aid);
+      return (
+        struct.bonds.find((_, bond) => {
+          const isMatchingAttachmentBond =
+            (bond.begin === attachmentPoint.atomId &&
+              bond.end !== aid &&
+              bond.beginSuperatomAttachmentPointNumber ===
+                attachmentPoint.attachmentPointNumber) ||
+            (bond.end === attachmentPoint.atomId &&
+              bond.begin !== aid &&
+              bond.endSuperatomAttachmentPointNumber ===
+                attachmentPoint.attachmentPointNumber);
+          if (!isMatchingAttachmentBond) {
+            return false;
+          }
+
+          const beginAtom = struct.atoms.get(bond.begin);
+          const endAtom = struct.atoms.get(bond.end);
+          return (
+            bond.isExternalBondBetweenMonomers(struct) ||
+            beginAtom?.fragment !== atom?.fragment ||
+            endAtom?.fragment !== atom?.fragment
+          );
+        }) !== null
+      );
+    };
+    const visibleAtoms = isFullStruct(mol)
+      ? atoms.filter((aid) => !isHiddenLeavingGroupAtom(mol, aid))
+      : atoms;
     let braketBox: Box2Abs | null = null;
     const contentBoxes: Box2Abs[] = [];
     const getAtom = (aid: number): RenderableSGroupAtom | undefined => {
@@ -598,7 +647,7 @@ export class SGroup {
 
     sGroup.bracketDirection = new Vec2(1, 0);
 
-    atoms.forEach((aid) => {
+    visibleAtoms.forEach((aid) => {
       const atom = getAtom(aid);
       if (!atom) return;
 
@@ -620,7 +669,7 @@ export class SGroup {
     const currentRender = render ?? globalThis.ketcher?.editor?.render;
     assert(currentRender, 'SGroup.bracketPos: render instance is required');
     let attachmentPointsVBox =
-      currentRender?.ctab.getRGroupAttachmentPointsVBoxByAtomIds(atoms);
+      currentRender?.ctab.getRGroupAttachmentPointsVBoxByAtomIds(visibleAtoms);
     attachmentPointsVBox = attachmentPointsVBox
       ? attachmentPointsVBox.extend(BORDER_EXT, BORDER_EXT)
       : attachmentPointsVBox;

@@ -8,7 +8,7 @@ import {
 } from 'application/render/renderers/constants';
 import { Scale } from 'domain/helpers';
 import { Box2Abs } from 'domain/entities/box2Abs';
-import { SGroup, Vec2 } from 'domain/entities';
+import { Atom, SGroup, Vec2 } from 'domain/entities';
 import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import { SgContexts } from 'domain/constants/sgroup';
 import type { AtomRenderer } from 'application/render/renderers/AtomRenderer';
@@ -263,7 +263,7 @@ export class SGroupRenderer extends BaseRenderer {
     SGroup.getAtoms(this.struct, this.sgroup).forEach((atomId) => {
       const atom = this.struct.atoms.get(atomId);
 
-      if (!atom) {
+      if (!atom || Atom.isHiddenLeavingGroupAtom(this.struct, atomId)) {
         return;
       }
 

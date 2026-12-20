@@ -3,11 +3,13 @@ import {
   getEditAllInstancesInitialValues,
   getEditInstanceInitialValues,
   getLibraryEditInitialValues,
+  getNormalizedLeavingAtomPosition,
 } from './MonomerCreationWizard.utils';
 import {
   AttachmentPointName,
   type BaseMonomer,
   KetMonomerClass,
+  Vec2,
 } from 'ketcher-core';
 import { WizardState } from './MonomerCreationWizard.types';
 
@@ -373,5 +375,44 @@ describe('buildAssignedAttachmentPointsMap', () => {
     expect(map.get(sugarState)?.get(AttachmentPointName.R1)).toEqual([1, 10]);
     expect(map.get(baseState)?.size).toBe(1);
     expect(map.get(baseState)?.get(AttachmentPointName.R2)).toEqual([2, 20]);
+  });
+});
+
+describe('getNormalizedLeavingAtomPosition', () => {
+  it('normalizes a stretched inter-component bond vector to standard bond length (1)', () => {
+    const pos = getNormalizedLeavingAtomPosition(
+      new Vec2(10, 0),
+      new Vec2(13, 4),
+    );
+
+    expect(pos).toBeDefined();
+    expect(pos?.x).toBeCloseTo(10.6);
+    expect(pos?.y).toBeCloseTo(0.8);
+  });
+
+  it('clamps a shorter-than-standard bond vector to neighborAtomPos without overshooting', () => {
+    const pos = getNormalizedLeavingAtomPosition(
+      new Vec2(2, 2),
+      new Vec2(2.5, 2),
+    );
+
+    expect(pos).toBeDefined();
+    expect(pos?.x).toBeCloseTo(2.5);
+    expect(pos?.y).toBeCloseTo(2);
+  });
+
+  it('returns undefined when attachment and neighbor atoms coincide', () => {
+    expect(
+      getNormalizedLeavingAtomPosition(new Vec2(1, 2), new Vec2(1, 2)),
+    ).toBeUndefined();
+  });
+
+  it('returns undefined when attachmentAtomPos is missing', () => {
+    expect(
+      getNormalizedLeavingAtomPosition(undefined, new Vec2(5, 6)),
+    ).toBeUndefined();
+    expect(
+      getNormalizedLeavingAtomPosition(new Vec2(1, 2), undefined),
+    ).toBeUndefined();
   });
 });

@@ -41,19 +41,37 @@ export class StereoFlagRenderer extends BaseRenderer {
     return Coordinates.modelToCanvas(this.stereoFlag.position);
   }
 
+  /**
+  Live settings read, same seam as `AtomRenderer`'s equivalent getter.
+  Falls back to `undefined` when no ketcher instance/settings service is
+  registered (e.g. in unit tests), so callers must supply their own defaults.
+  */
+  private get settings() {
+    try {
+      const editor = provideEditorInstance();
+      return ketcherProvider
+        .getKetcher(editor.ketcherId)
+        .settingsService?.getSettings();
+    } catch {
+      return undefined;
+    }
+  }
+
   private get flagLabel(): string {
+    const settings = this.settings;
+
     switch (this.stereoFlag.flagType) {
       case StereoFlagEnum.Abs: {
-        return 'ABS';
+        return settings?.absFlagLabel ?? 'ABS';
       }
       case StereoFlagEnum.And: {
-        return 'AND Enantiomer';
+        return settings?.andFlagLabel ?? 'AND Enantiomer';
       }
       case StereoFlagEnum.Or: {
-        return 'OR Enantiomer';
+        return settings?.orFlagLabel ?? 'OR Enantiomer';
       }
       case StereoFlagEnum.Mixed: {
-        return 'Mixed';
+        return settings?.mixedFlagLabel ?? 'Mixed';
       }
       default: {
         return '';
@@ -62,10 +80,7 @@ export class StereoFlagRenderer extends BaseRenderer {
   }
 
   private shouldDisplayStereoFlag(): boolean {
-    const editor = provideEditorInstance();
-    const settings = ketcherProvider
-      .getKetcher(editor.ketcherId)
-      .settingsService?.getSettings();
+    const settings = this.settings;
 
     return (settings?.showStereoFlags ?? true) && !settings?.ignoreChiralFlag;
   }

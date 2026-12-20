@@ -19,6 +19,7 @@ import { type BaseMonomer, Vec2 } from 'domain/entities';
 
 import type { CoreEditor } from 'application/editor/Editor';
 import { EditorHistory } from 'application/editor/internal';
+import { ketcherProvider } from 'application/ketcherProvider';
 import type { BaseMonomerRenderer } from 'application/render/renderers';
 import type { MonomerItemType } from 'domain/types';
 import { monomerFactory } from '../operations/monomer/monomerFactory';
@@ -122,6 +123,26 @@ class RnaPresetTool implements Tool {
       (monomers.find((monomer) => monomer instanceof Phosphate) ||
         monomers.find((monomer) => monomer instanceof Sugar)) as BaseMonomer,
     );
+
+    if (this.shouldResetToSelect()) {
+      this.editor.events.selectSelectionTool.dispatch();
+    }
+  }
+
+  /**
+  Mirrors `MonomerTool`'s reset-to-select check: only the `true` setting
+  resets after placing a preset, matching micro mode's `resetToSelect` rules.
+  */
+  private shouldResetToSelect(): boolean {
+    try {
+      return (
+        ketcherProvider
+          .getKetcher(this.editor.ketcherId)
+          .settingsService?.getSettings().resetToSelect === true
+      );
+    } catch {
+      return false;
+    }
   }
 
   mousemove() {

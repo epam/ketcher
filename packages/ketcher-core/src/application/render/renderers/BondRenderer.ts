@@ -15,7 +15,11 @@ import type { D3SvgElementSelection } from 'application/render/types';
 import type {
   SVGPathAttributes,
   BondVectors,
+  BondGeometry,
 } from 'application/render/renderers/BondPathRenderer/constants';
+import { ketcherProvider } from 'application/ketcherProvider';
+import { getOptionsWithConvertedUnits } from 'application/render/options';
+import type { RenderOptions } from 'application/render/render.types';
 import {
   DoubleBondPathRenderer,
   DoubleCisTransBondPathRenderer,
@@ -55,6 +59,49 @@ export class BondRenderer extends BaseRenderer {
   constructor(public bond: Bond) {
     super(bond);
     bond.setRenderer(this);
+  }
+
+  /**
+  Live settings read, same seam as `AtomRenderer`/`StereoFlagRenderer`.
+  Falls back to `undefined` when no ketcher instance/settings service is
+  registered (e.g. in unit tests), so callers must supply their own defaults.
+  */
+  private get settings() {
+    try {
+      const editor = provideEditorInstance();
+      return ketcherProvider
+        .getKetcher(editor.ketcherId)
+        .settingsService?.getSettings();
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+  Resolves bond geometry settings once per render, threaded into the
+  path-renderer helpers instead of each reading `SettingsService` itself.
+  `bondSpacing` is stored as a percentage of `bondLength` (and the other
+  fields carry their own CSS length unit), so this runs the settings
+  through the same unit-conversion molecules mode uses (`options.ts`)
+  instead of treating the raw values as pixels.
+  */
+  private get bondGeometry(): BondGeometry {
+    const settings = this.settings;
+
+    if (!settings) {
+      return {};
+    }
+
+    const converted = getOptionsWithConvertedUnits(
+      settings as unknown as Partial<RenderOptions>,
+    );
+
+    return {
+      bondWidth: converted.bondThicknessInPx,
+      stereoBondWidth: converted.stereoBondWidthInPx,
+      bondSpace: converted.bondSpacingInPx,
+      hashSpacing: converted.hashSpacingInPx,
+    };
   }
 
   public get labelTooltipText(): string | null {
@@ -357,8 +404,9 @@ export class BondRenderer extends BaseRenderer {
     const firstHalfEdge = halfEdges?.[0];
     const secondHalfEdge = halfEdges?.[1];
     const bond: Bond = this.bond;
-    const bondSpacingInPx = 6;
-    const stereoBondWidth = 6;
+    const geometry = this.bondGeometry;
+    const bondSpacingInPx = geometry.bondSpace ?? 6;
+    const stereoBondWidth = geometry.stereoBondWidth ?? 6;
     const regularSelectionThikness = bondSpacingInPx + BOND_WIDTH;
 
     if (!firstHalfEdge || !secondHalfEdge) {
@@ -614,6 +662,8 @@ export class BondRenderer extends BaseRenderer {
   show() {
     const editor = provideEditorInstance();
     const viewModel = editor.viewModel;
+    const geometry = this.bondGeometry;
+    const aromaticCircle = this.settings?.aromaticCircle ?? true;
 
     this.rootElement = this.rootElement || this.appendRootElement();
 
@@ -630,13 +680,24 @@ export class BondRenderer extends BaseRenderer {
           bondSVGPaths = SingleUpBondPathRenderer.preparePaths(
             bondVectors,
             viewModel,
+            geometry,
           );
         } else if (this.bond.stereo === BondStereo.Down) {
-          bondSVGPaths = SingleDownBondPathRenderer.preparePaths(bondVectors);
+          bondSVGPaths = SingleDownBondPathRenderer.preparePaths(
+            bondVectors,
+            geometry,
+          );
         } else if (this.bond.stereo === BondStereo.Either) {
-          bondSVGPaths = SingleUpDownBondPathRenderer.preparePaths(bondVectors);
+          bondSVGPaths = SingleUpDownBondPathRenderer.preparePaths(
+            bondVectors,
+            geometry,
+          );
         } else {
-          bondSVGPaths = SingleBondPathRenderer.preparePaths(bondVectors);
+          bondSVGPaths = SingleBondPathRenderer.preparePaths(
+            bondVectors,
+            undefined,
+            geometry,
+          );
         }
         break;
       }
@@ -644,7 +705,7 @@ export class BondRenderer extends BaseRenderer {
       case BondType.Double: {
         bondSVGPaths =
           this.bond.stereo === BondStereo.CisTrans
-            ? DoubleCisTransBondPathRenderer.preparePaths(bondVectors)
+            ? DoubleCisTransBondPathRenderer.preparePaths(bondVectors, geometry)
             : DoubleBondPathRenderer.preparePaths(
                 bondVectors,
                 this.getDoubleBondShift(
@@ -652,12 +713,17 @@ export class BondRenderer extends BaseRenderer {
                   bondVectors.firstHalfEdge,
                   bondVectors.secondHalfEdge,
                 ),
+                undefined,
+                geometry,
               );
         break;
       }
 
       case BondType.Triple: {
-        bondSVGPaths = TripleBondPathRenderer.preparePaths(bondVectors);
+        bondSVGPaths = TripleBondPathRenderer.preparePaths(
+          bondVectors,
+          geometry,
+        );
         break;
       }
 
@@ -676,13 +742,18 @@ export class BondRenderer extends BaseRenderer {
             ? viewModel.loops.get(secondHalfEdge.loopId)
             : undefined;
         const isInConvexAromaticLoop =
-          (firstLoop?.aromatic && firstLoop?.isConvex) ||
-          (secondLoop?.aromatic && secondLoop?.isConvex);
+          aromaticCircle &&
+          ((firstLoop?.aromatic && firstLoop?.isConvex) ||
+            (secondLoop?.aromatic && secondLoop?.isConvex));
 
         // If in a convex aromatic loop, render as a single bond (the aromatic circle will be drawn separately)
         // Otherwise, render as a dashed double bond
         bondSVGPaths = isInConvexAromaticLoop
-          ? SingleBondPathRenderer.preparePaths(bondVectors)
+          ? SingleBondPathRenderer.preparePaths(
+              bondVectors,
+              undefined,
+              geometry,
+            )
           : DoubleBondPathRenderer.preparePaths(
               bondVectors,
               this.getDoubleBondShift(
@@ -691,12 +762,16 @@ export class BondRenderer extends BaseRenderer {
                 bondVectors.secondHalfEdge,
               ),
               this.bond.type,
+              geometry,
             );
         break;
       }
 
       case BondType.SingleDouble: {
-        bondSVGPaths = SingleDoubleBondPathRenderer.preparePaths(bondVectors);
+        bondSVGPaths = SingleDoubleBondPathRenderer.preparePaths(
+          bondVectors,
+          geometry,
+        );
         break;
       }
 
@@ -706,6 +781,7 @@ export class BondRenderer extends BaseRenderer {
         bondSVGPaths = SingleBondPathRenderer.preparePaths(
           bondVectors,
           this.bond.type,
+          geometry,
         );
         break;
       }

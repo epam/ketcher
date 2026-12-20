@@ -17,6 +17,7 @@ import type { BaseTool } from 'application/editor/tools/Tool';
 import { type BaseMonomer, AmbiguousMonomer, Vec2 } from 'domain/entities';
 import type { CoreEditor } from 'application/editor/Editor';
 import { EditorHistory } from 'application/editor/internal';
+import { ketcherProvider } from 'application/ketcherProvider';
 import {
   type BaseMonomerRenderer,
   AmbiguousMonomerRenderer,
@@ -76,6 +77,28 @@ class MonomerTool implements BaseTool {
     this.editor.calculateAndStoreNextAutochainPosition(
       modelChanges.operations[0].monomer as BaseMonomer,
     );
+
+    if (this.shouldResetToSelect()) {
+      this.editor.events.selectSelectionTool.dispatch();
+    }
+  }
+
+  /**
+  Mirrors micro mode's `resetToSelect` behavior (see `shouldResetToSelect` in
+  ketcher-react) for macro's own tool-switch path: `true` always resets after
+  placing a monomer; `'paste'` only resets a paste action, which monomer
+  placement is not, so it behaves like `false` here.
+  */
+  private shouldResetToSelect(): boolean {
+    try {
+      return (
+        ketcherProvider
+          .getKetcher(this.editor.ketcherId)
+          .settingsService?.getSettings().resetToSelect === true
+      );
+    } catch {
+      return false;
+    }
   }
 
   mousemove() {

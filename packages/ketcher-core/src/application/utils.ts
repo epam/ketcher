@@ -1,4 +1,5 @@
 import { provideEditorInstance } from 'application/editor/editorSingleton';
+import { ketcherProvider } from 'application/ketcherProvider';
 import type { Struct } from 'domain/entities';
 import {
   FormatterFactory,
@@ -65,11 +66,23 @@ export async function parseAndAddMacromoleculesOnCanvas(
   const format = identifyStructFormat(struct, true);
   let ketStruct = struct;
   if (format !== SupportedFormat.ket) {
+    let dearomatizeOnLoad: boolean | undefined;
+    try {
+      dearomatizeOnLoad = ketcherProvider
+        .getKetcher(editor.ketcherId)
+        .settingsService?.getSettings()['dearomatize-on-load'];
+    } catch {
+      dearomatizeOnLoad = undefined;
+    }
+
     ketStruct = (
-      await structService.convert({
-        struct,
-        output_format: ChemicalMimeType.KET,
-      })
+      await structService.convert(
+        {
+          struct,
+          output_format: ChemicalMimeType.KET,
+        },
+        { 'dearomatize-on-load': dearomatizeOnLoad },
+      )
     ).struct;
   }
 

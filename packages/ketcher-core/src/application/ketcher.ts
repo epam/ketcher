@@ -152,14 +152,27 @@ export class Ketcher {
   }
 
   /**
-  Handle settings changes from settings service
-  Updates editor and triggers re-render if needed
+  Handle settings changes from settings service.
+  Macro mode's renderers already read `SettingsService` live at render time
+  (see `AtomRenderer`/`BondRenderer`/`StereoFlagRenderer`), but that only
+  picks up the new value on the next Command-driven redraw - already-rendered
+  atom labels (text, color, font) and bonds (geometry, stereo wedges/hashes,
+  aromatic circles) never get touched by a settings change alone. Force that
+  redraw here for the macro editor registered for this ketcher instance, if
+  any.
   */
   #onSettingsChanged(settings: Settings): void {
-    // This will be called when settings change
-    // The editor will need to be updated with new settings
-    // For now, this is a placeholder for Phase 2 integration
     KetcherLogger.info('Settings changed', settings);
+
+    try {
+      const macroEditor = provideEditorInstance();
+      if (macroEditor.ketcherId === this._id) {
+        macroEditor.renderersContainer.redrawAtomLabels();
+        macroEditor.renderersContainer.redrawBonds();
+      }
+    } catch {
+      // No macro editor instance registered (e.g. micro-only usage).
+    }
   }
 
   get editor(): Editor {
@@ -716,13 +729,19 @@ export class Ketcher {
         true,
       );
 
+      const settings = this.settingsService?.getSettings();
+
       const result = await this.structService.layout(
         {
           struct: serializedKet,
           output_format: ChemicalMimeType.KET,
         },
         {
-          'smart-layout': false,
+          'smart-layout': settings?.['smart-layout'] ?? false,
+          'reaction-component-margin-size':
+            settings?.reactionComponentMarginSize,
+          'reaction-component-margin-size-unit':
+            settings?.reactionComponentMarginSizeUnit,
         },
       );
 

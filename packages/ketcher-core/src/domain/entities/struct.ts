@@ -1687,6 +1687,10 @@ export class Struct {
     return this.sgroups?.get(sgroupId as number);
   }
 
+  public isHiddenLeavingGroupAtom(atomId: number): boolean {
+    return Atom.isHiddenLeavingGroupAtom(this, atomId);
+  }
+
   // TODO: simplify if bonds ids ever appear in sgroup
   // ! deprecate
   getGroupIdFromBondId(bondId: number): number | null {

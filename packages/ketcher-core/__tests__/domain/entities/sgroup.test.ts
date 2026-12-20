@@ -31,7 +31,7 @@ describe('sgroup should calculate S-Group bounding box correctly', () => {
       render.ctab,
       'getRGroupAttachmentPointsVBoxByAtomIds',
     );
-    SGroup.bracketPos(sGroup, restruct.molecule, undefined, render);
+    SGroup.bracketPos(sGroup, new Struct(), undefined, render);
     expect(attachmentsSpy).toHaveBeenCalled();
   });
 

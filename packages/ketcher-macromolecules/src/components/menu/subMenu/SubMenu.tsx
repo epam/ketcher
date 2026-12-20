@@ -100,7 +100,7 @@ const SubMenu = ({
 
   const handleDropDownClick = () => {
     if (disabled) return;
-    setOpen((prev) => !prev);
+    setOpen((previous) => !previous);
   };
 
   const hideCollapse = () => {

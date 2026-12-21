@@ -16,7 +16,7 @@
 
 import styled from '@emotion/styled';
 
-import { useAppContext, useResizeObserver } from 'src/hooks';
+import { useAppContext } from 'src/hooks';
 import { FileControls } from './FileControls';
 import { ClipboardControls } from './ClipboardControls';
 import { UndoRedo } from './UndoRedo';
@@ -27,7 +27,7 @@ import { ExternalFuncControls } from './ExternalFuncControls';
 import { Divider } from './Divider';
 import { TopToolbarIconButton } from './TopToolbarIconButton';
 import { CustomButtons } from './CustomButtons';
-import { getExpandedToolbarWidth } from './getExpandedToolbarWidth';
+import { useToolbarCollapse } from './useToolbarCollapse';
 import { ketcherProvider } from 'ketcher-core';
 import { cloneElement, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -73,10 +73,6 @@ export interface PanelProps {
   isModeSwitcherDisabled: boolean;
   customButtons: Array<CustomButton>;
 }
-
-// The app container, whose width the CSS container queries are resolved
-// against, is the panel plus the margin App.module.less gives the top toolbar.
-const APP_TOP_TOOLBAR_HORIZONTAL_MARGIN = 12;
 
 const ControlsPanel = styled('div')`
   display: flex;
@@ -145,7 +141,6 @@ export const TopToolbar = ({
   isModeSwitcherDisabled,
   customButtons,
 }: PanelProps) => {
-  const { ref: resizeRef, width = 50 } = useResizeObserver<HTMLDivElement>();
   const { t } = useTranslation('toolbar');
   const { ketcherId } = useAppContext();
   const ketcher = useMemo(
@@ -158,14 +153,10 @@ export const TopToolbar = ({
     [ketcher],
   );
 
-  const isCollapsed =
-    width <
-    getExpandedToolbarWidth({
-      containerWidth: width + 2 * APP_TOP_TOOLBAR_HORIZONTAL_MARGIN,
-      hiddenButtons,
-      customButtonsCount: customButtons.length,
-      hasModeSwitcher: Boolean(togglerComponent),
-    });
+  const { panelRef, leftGroupRef, rightGroupRef, isCollapsed } =
+    useToolbarCollapse(
+      [...hiddenButtons, ...customButtons.map(({ id }) => id)].join(),
+    );
   const renderedTogglerComponent = togglerComponent
     ? cloneElement(togglerComponent, {
         disabled: isModeSwitcherDisabled,
@@ -175,10 +166,10 @@ export const TopToolbar = ({
   return (
     <ControlsPanel
       className={className}
-      ref={resizeRef}
+      ref={panelRef}
       data-testid="top-toolbar"
     >
-      <BtnsWpapper>
+      <BtnsWpapper ref={leftGroupRef}>
         <TopToolbarIconButton
           title={t('menu.clear')}
           onClick={onClear}
@@ -236,7 +227,7 @@ export const TopToolbar = ({
           onCustomAction={onCustomAction}
         />
       </BtnsWpapper>
-      <BtnsWpapper>
+      <BtnsWpapper ref={rightGroupRef}>
         {renderedTogglerComponent}
         {renderedTogglerComponent && <Divider />}
 

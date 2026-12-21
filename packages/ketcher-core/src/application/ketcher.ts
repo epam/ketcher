@@ -342,19 +342,27 @@ export class Ketcher {
   }
 
   getKet(): Promise<string> {
+    const coreEditor = provideEditorInstance();
+    const isMoleculesMode =
+      (coreEditor?._type ?? EditorType.Micromolecules) ===
+      EditorType.Micromolecules;
+
     return getStructure(
       this.id,
       this.#formatterFactory,
-      (provideEditorInstance()?._type ?? EditorType.Micromolecules) ===
-        EditorType.Micromolecules
+      isMoleculesMode
         ? this.editor.struct()
-        : provideEditorInstance()?.drawingEntitiesManager.micromoleculesHiddenEntities?.clone(),
+        : coreEditor?.drawingEntitiesManager.micromoleculesHiddenEntities?.clone(),
       SupportedFormat.ket,
-      (provideEditorInstance()?._type ?? EditorType.Micromolecules) ===
-        EditorType.Micromolecules
-        ? undefined
-        : provideEditorInstance()?.drawingEntitiesManager,
-      this.editor.selection() as EditorSelection,
+      isMoleculesMode ? undefined : coreEditor?.drawingEntitiesManager,
+      // The editor selection describes atoms, so it's only meaningful for the
+      // Micromolecules struct above. In Macromolecules mode it describes
+      // monomers/bonds instead; passing it through would skip KetSerializer's
+      // reset of initiallySelected flags on micromolecules fragments, which
+      // throws if the structure was loaded via setMolecule()/addFragment().
+      isMoleculesMode
+        ? (this.editor.selection() as EditorSelection)
+        : undefined,
     );
   }
 

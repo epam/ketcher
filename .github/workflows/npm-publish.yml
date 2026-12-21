@@ -87,13 +87,13 @@ jobs:
         run: node scripts/check-standalone-consumer.mjs
 
       - name: Publish ketcher-core
-        run: npm publish -w ketcher-core --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
+        run: npm stage publish -w ketcher-core --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
 
       - name: Publish ketcher-standalone
-        run: npm publish -w ketcher-standalone --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
+        run: npm stage publish -w ketcher-standalone --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
 
       - name: Publish ketcher-macromolecules
-        run: npm publish -w ketcher-macromolecules --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
+        run: npm stage publish -w ketcher-macromolecules --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
 
       - name: Publish ketcher-react
-        run: npm publish -w ketcher-react --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
+        run: npm stage publish -w ketcher-react --tag "${{ steps.dist-tag.outputs.tag }}" --provenance

@@ -7,11 +7,18 @@ import {
   bondToStruct,
   rglabelToStruct,
 } from './atomBondToStruct';
-import type { KetItem } from './types';
+import type { KetFragment, KetItem } from './types';
 
+/**
+ * Adds the atoms and bonds of every fragment to the struct. Atom numbers of a
+ * fragment start at 0 inside it, so `onFragmentAdded` gets the number of
+ * atoms added before that fragment, for anything else that refers to its
+ * atoms.
+ */
 export function mergeFragmentsToStruct(
   ketItem: KetItem,
   struct: Struct,
+  onFragmentAdded?: (fragment: KetFragment, atomsOffset: number) => void,
 ): Struct {
   let atomsOffset = 0;
   if (ketItem.fragments) {
@@ -30,6 +37,7 @@ export function mergeFragmentsToStruct(
       fragment.bonds?.forEach((bond) =>
         struct.bonds.add(bondToStruct(bond, atomsOffset)),
       );
+      onFragmentAdded?.(fragment, atomsOffset);
       atomsOffset += fragment.atoms?.length ?? 0;
     });
   }

@@ -40,6 +40,7 @@ import type {
 } from '../store.types';
 import type { CheckOption, ServerSettings } from '../options/types';
 import type Editor from 'src/script/editor';
+import type { Selection } from 'src/script/editor/Editor';
 import type { Api } from 'src/script/api';
 
 export function checkServer() {
@@ -236,9 +237,8 @@ function resetStereoFlagsPosition(struct: Struct): void {
   });
 }
 
-export const hasOnlyBondsSelected = (
-  selection?: { atoms?: number[]; bonds?: number[] } | null,
-) => Boolean(selection?.bonds?.length) && !selection?.atoms?.length;
+export const hasOnlyBondsSelected = (selection?: Selection | null) =>
+  Boolean(selection?.bonds?.length) && !selection?.atoms?.length;
 
 // TODO: serverCall function should not be exported
 export async function serverCall<T>(

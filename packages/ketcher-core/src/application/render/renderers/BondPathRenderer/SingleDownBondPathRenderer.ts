@@ -20,7 +20,13 @@ class SingleDownBondPathRenderer {
     const direction = endPosition.sub(startPosition);
     const bondLength = direction.length() + 0.2;
     const normalizedDirection = direction.normalized();
-    const offsetBetweenLines = geometry?.hashSpacing ?? HashSpacing;
+    // geometry.hashSpacing is the settings-derived multiplier (same unit as
+    // molecules mode's hashSpacing setting), not an absolute pixel gap - see
+    // HashSpacingMultiplier.
+    const offsetBetweenLines =
+      geometry?.hashSpacing !== undefined
+        ? geometry.hashSpacing * bondWidth
+        : HashSpacing;
     const numberOfLines =
       Math.max(
         Math.floor((bondLength - bondWidth) / (bondWidth + offsetBetweenLines)),

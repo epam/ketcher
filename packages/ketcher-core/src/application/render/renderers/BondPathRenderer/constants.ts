@@ -17,6 +17,13 @@ export type BondVectors = {
 export const BondWidth = 2;
 export const StereoBondWidth = 6;
 export const BondSpace = 6;
+/**
+Molecules mode's `hashSpacing` setting is a multiplier of the bond's line
+width, not an absolute pixel gap (`rebond.ts`'s `getBondSingleDownPath`
+multiplies the settings-derived value by `options.lineWidth`). `SingleDownBondPathRenderer`
+and `SingleUpDownBondPathRenderer` apply the same multiplication to
+`geometry.hashSpacing`; this constant is only the no-geometry fallback.
+*/
 export const HashSpacing = 1.2 * BondWidth;
 
 /**

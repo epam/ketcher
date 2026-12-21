@@ -23,7 +23,12 @@ class SingleUpDownBondPathRenderer {
     // Either bonds have always used half the Down bond's hash interval
     // (0.6*BondWidth vs 1.2*BondWidth) - keep that ratio against the
     // live/default hashSpacing shared with SingleDownBondPathRenderer.
-    const interval = (geometry?.hashSpacing ?? HashSpacing) / 2;
+    // geometry.hashSpacing is a multiplier of bondWidth, not an absolute
+    // pixel gap - see SingleDownBondPathRenderer.
+    const interval =
+      (geometry?.hashSpacing !== undefined
+        ? geometry.hashSpacing * bondWidth
+        : HashSpacing) / 2;
     const linesNumber =
       Math.max(Math.floor((length_ - bondWidth) / (bondWidth + interval)), 0) +
       2;

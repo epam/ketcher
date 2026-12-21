@@ -48,7 +48,7 @@ describe('Ketcher.circularLayoutMonomers', () => {
     globalThis.isPolymerEditorTurnedOn = originalFlag;
   });
 
-  it('forwards smart-layout and reaction component margin settings to the layout request', async () => {
+  it('forwards reaction component margin settings but keeps smart-layout false regardless of the setting', async () => {
     const { ketcher, layout } = makeKetcher({
       'smart-layout': true,
       reactionComponentMarginSize: 12,
@@ -60,7 +60,7 @@ describe('Ketcher.circularLayoutMonomers', () => {
     expect(layout).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        'smart-layout': true,
+        'smart-layout': false,
         'reaction-component-margin-size': 12,
         'reaction-component-margin-size-unit': 'px',
       }),

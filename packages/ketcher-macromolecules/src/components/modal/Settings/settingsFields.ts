@@ -517,7 +517,8 @@ export const SETTINGS_FIELD_GROUPS: SettingsFieldGroupDescriptor[] = [
         name: 'smart-layout',
         labelKey: 'settings:fields.smart-layout.title',
         control: 'checkbox',
-        hintKey: 'dialogs:meta.settings.smartLayoutTooltip',
+        hintKey: 'macromoleculesDialogs:settings.noMacroEffectTooltip',
+        disabled: true,
       },
       {
         name: 'showAtomIds',

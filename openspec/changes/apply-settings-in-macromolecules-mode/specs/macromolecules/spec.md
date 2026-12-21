@@ -100,15 +100,6 @@ When `aromaticCircle` is disabled, the system SHALL render aromatic rings in mac
 - **WHEN** `aromaticCircle` is disabled and an aromatic ring inside macro content is rendered
 - **THEN** no aromatic circle is drawn for that ring, matching micromolecules mode with the same setting
 
-### Requirement: Smart-layout setting is respected during macro auto-layout
-
-The system's macro auto-layout operation SHALL use the user's `smart-layout` setting value instead of always disabling it.
-
-#### Scenario: Smart-layout enabled during macro auto-layout
-
-- **WHEN** `smart-layout` is enabled and the user triggers macro auto-layout
-- **THEN** the auto-layout request sent by macro mode carries `smart-layout: true` instead of being forced to `false`
-
 ### Requirement: Reset to Select Tool applies in macromolecules mode
 
 When `resetToSelect` is enabled, the system SHALL switch the active macro tool back to the selection tool after a drawing action completes, the same way micromolecules mode does.
@@ -194,7 +185,7 @@ The system SHALL use the `rotationStep` setting as the snap increment when the u
 
 ### Requirement: Settings without macro-mode meaning are disabled in macro mode
 
-The Settings window SHALL disable, when macro mode is active, every control for a setting with no macro-mode effect: the 3D Viewer settings (`miewMode`, `miewTheme`, `miewAtomLabel`), the debug ID-overlay settings (`showAtomIds`, `showBondIds`, `showHalfBondIds`, `showLoopIds`), and — until its underlying macro feature exists — `imageResolution`. Each disabled control SHALL show a tooltip explaining why it has no effect in macro mode.
+The Settings window SHALL disable, when macro mode is active, every control for a setting with no macro-mode effect: the 3D Viewer settings (`miewMode`, `miewTheme`, `miewAtomLabel`), the debug ID-overlay settings (`showAtomIds`, `showBondIds`, `showHalfBondIds`, `showLoopIds`), `smart-layout` (macro's only layout action, "Arrange as a Ring", is a fixed geometric layout and does not use Indigo's heuristic smart layout), and — until its underlying macro feature exists — `imageResolution`. Each disabled control SHALL show a tooltip explaining why it has no effect in macro mode.
 
 #### Scenario: 3D Viewer settings disabled in macro mode
 
@@ -210,6 +201,11 @@ The Settings window SHALL disable, when macro mode is active, every control for 
 
 - **WHEN** the Settings window is open while macro mode is active
 - **THEN** `imageResolution` is disabled and shows a tooltip explaining the underlying macro feature does not exist yet
+
+#### Scenario: Smart-layout disabled in macro mode
+
+- **WHEN** the Settings window is open while macro mode is active
+- **THEN** `smart-layout` is disabled and shows a tooltip explaining it has no effect on macro's ring-arrangement layout
 
 ### Requirement: Atom label settings redraw existing atoms immediately in macromolecules mode
 

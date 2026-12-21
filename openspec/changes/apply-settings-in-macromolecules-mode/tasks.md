@@ -34,9 +34,9 @@
 - [x] 5.1 Gate the convex aromatic-circle drawing path (identified in `BondRenderer`'s `BondType.Aromatic`/`SingleAromatic`/`DoubleAromatic` handling and wherever `RenderersManager` draws the circle itself) behind `aromaticCircle`, falling back to the existing non-convex bond rendering when it is disabled. Verify with a unit test asserting no circle element is produced when `aromaticCircle` is `false`.
 - [ ] 5.2 Verify by hand (via `verify-ketcher`) that disabling `aromaticCircle` removes the circle from an aromatic ring rendered in macro mode.
 
-## 6. Smart-layout setting respected during macro auto-layout
+## 6. Smart-layout has no macro-mode meaning
 
-- [x] 6.1 In `Ketcher.circularLayoutMonomers()` (or wherever else macro auto-layout hardcodes `'smart-layout': false`), read the value from `settingsService?.getSettings()['smart-layout']` instead, falling back to the current default when the service is absent. Verify with a unit test asserting the layout request's `smart-layout` field matches the setting.
+- [x] 6.1 Originally: in `Ketcher.circularLayoutMonomers()` (believed to be macro's general auto-layout call), read `'smart-layout'` from `settingsService?.getSettings()` instead of the hardcoded `false`. Reverted after CI screenshot regressions on every "Arrange as a Ring" test showed `circularLayoutMonomers()` is not a general auto-layout call macro happens to share — it is macro's *only* layout action and exists specifically to lay monomers out as a fixed n-agon, a different algorithm from Indigo's heuristic smart layout. Restored the unconditional `'smart-layout': false` and added `smart-layout` to the disabled-settings list (task 12) instead, with the shared `noMacroEffectTooltip` hint. Verified with a unit test asserting the layout request's `smart-layout` field stays `false` even when the setting is `true`.
 
 ## 7. Reset to Select Tool in macromolecules mode
 
@@ -69,6 +69,7 @@
 
 - [x] 12.1 In `ketcher-macromolecules`'s `settingsFields.ts`, mark `miewMode`, `miewTheme`, `miewAtomLabel`, `showAtomIds`, `showBondIds`, `showHalfBondIds`, `showLoopIds`, and `imageResolution` as disabled with an explanatory tooltip/hint, conditioned on macro mode being active. Verify with a `settingsFields`/Settings-panel component test asserting each field renders disabled with its hint.
   - Correction: `rotationStep` was dropped from this list (see task 14) — it turned out macro mode does have a rotation feature the setting should drive, so it is enabled, not disabled.
+  - Correction: `smart-layout` was added to this list (see task 6's correction) — `circularLayoutMonomers()` ("Arrange as a Ring") is macro's only layout action and does not use Indigo's heuristic smart layout, so the setting is disabled with the shared `noMacroEffectTooltip` hint, the same as `showAtomIds` etc.
 - [ ] 12.2 Verify by hand (via `verify-ketcher`) that opening the Settings panel in macro mode shows these fields disabled with their tooltip, and that switching to micro mode re-enables them.
 
 ## 14. Rotation step applies to macro mode's rotation handle
@@ -79,7 +80,7 @@
 
 ## 13. Cross-cutting regression coverage
 
-- [ ] 13.1 Ask the user before adding new Playwright specs, per `.memory-bank/testing/testing.md`. If approved, add macro-mode E2E coverage exercising a representative setting from each group above (atom display, bonds, stereo, smart-layout, reset-to-select, valence warnings, calculation options, disabled fields) and confirm the suite passes with `cd ketcher-autotests && npm test` scoped to the new specs.
+- [ ] 13.1 Ask the user before adding new Playwright specs, per `.memory-bank/testing/testing.md`. If approved, add macro-mode E2E coverage exercising a representative setting from each group above (atom display, bonds, stereo, reset-to-select, valence warnings, calculation options, disabled fields including `smart-layout`) and confirm the suite passes with `cd ketcher-autotests && npm test` scoped to the new specs.
   - Asked; user chose to skip for this change. Unit coverage exists for every group instead; E2E coverage is a follow-up.
 - [x] 13.2 Run `npm test` from the repo root and `npm run test:types` and confirm both pass with no regressions introduced by this change.
   - `ketcher-core`'s own `npm test` (prettier, eslint, types, circular-deps, unit: 1485 passed) is fully clean. Root `npm test`/`npm run test:types` also surface pre-existing failures unrelated to this change, confirmed by `git stash`-ing this diff and re-running the same commands on the unmodified branch: `ketcher-standalone`/`ketcher-react`'s `test:types` (missing `isMonomerLibraryNeeded` export, cross-package `Ketcher` type mismatch in example/demo apps from stale `dist` output), `ketcher-macromolecules`'s `test:types` (`EditorHistory.getSnapshot`/`subscribe` missing), and `ketcher-react`'s `useBondTypeChange.test.ts` (3 failures, missing `isBondFlipRequested` mock export) all reproduce identically with this change's edits stashed out. No new failures were introduced.
@@ -105,6 +106,6 @@
 
 ## Memory Bank (at archive)
 
-- `.memory-bank/features/macromolecules.md`: fold in the ADDED requirements from `specs/macromolecules/spec.md` (atom display, font scope, stereo colors/flags/fade, bond geometry, aromatic circle toggle, smart-layout, reset-to-select, valence warnings, calculation-settings forwarding, dearomatize-on-load, reaction margin, and the disabled-settings list).
+- `.memory-bank/features/macromolecules.md`: fold in the ADDED requirements from `specs/macromolecules/spec.md` (atom display, font scope, stereo colors/flags/fade, bond geometry, aromatic circle toggle, reset-to-select, valence warnings, calculation-settings forwarding, dearomatize-on-load, reaction margin, and the disabled-settings list, which includes `smart-layout`).
 - `.memory-bank/modules/rendering.md`: likely needs an update noting that macro's D3 renderers now read `SettingsService` directly (the render-time live-read seam), since today it only describes the two pipelines' dirty-tracking/update-cycle mechanics, not their settings dependency.
 - No other `.memory-bank/` owner file (domain.md, glossary.md, invariants.md, formats/, an ADR) looks likely to need a change from this proposal; re-check against the actual diff at archive time, since this list is only a prediction.

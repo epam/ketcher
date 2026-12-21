@@ -739,7 +739,10 @@ export class Ketcher {
           output_format: ChemicalMimeType.KET,
         },
         {
-          'smart-layout': settings?.['smart-layout'] ?? false,
+          // Ring arrangement is a fixed geometric layout, not Indigo's
+          // heuristic "smart" layout - the user's smart-layout setting has
+          // no meaning here and must not affect it.
+          'smart-layout': false,
           'reaction-component-margin-size':
             settings?.reactionComponentMarginSize,
           'reaction-component-margin-size-unit':

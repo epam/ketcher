@@ -701,6 +701,42 @@ describe('AtomRenderer subscript/superscript font size (fontszsub)', () => {
   });
 });
 
+/**
+Regression test: the CIP overlay's font size must track `fontsz` (scaled
+the same 0.8 fraction micro mode's `reatom.ts` uses), not `fontszsub` - the
+two settings happen to share the default value of 13, which let a prior
+`fontszsub`-based implementation pass unit tests while still rendering CIP
+labels at the wrong size (13px instead of 10px) whenever `fontsz` and
+`fontszsub` diverged, and broke macro-mode screenshot tests at the shared
+default.
+*/
+describe('AtomRenderer.getCIPLabelFontSize', () => {
+  function callGetCIPLabelFontSize(context: Record<string, unknown>) {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AtomRenderer.prototype,
+      'getCIPLabelFontSize',
+    );
+    if (!descriptor?.value) {
+      throw new Error('No method found for getCIPLabelFontSize');
+    }
+    return descriptor.value.call(context) as number;
+  }
+
+  it('sizes the CIP label as 80% of fontsz, matching micro mode', () => {
+    expect(
+      callGetCIPLabelFontSize({ settings: { fontsz: 20, fontszsub: 42 } }),
+    ).toBe(16);
+  });
+
+  it('matches the historical 10px CIP label size at the default fontsz', () => {
+    expect(callGetCIPLabelFontSize({ settings: { fontsz: 13 } })).toBe(10);
+  });
+
+  it('falls back to 10px (80% of the default fontsz of 13) with no settings', () => {
+    expect(callGetCIPLabelFontSize({ settings: undefined })).toBe(10);
+  });
+});
+
 describe('AtomRenderer.redrawLabel', () => {
   function callRedrawLabel(context: Record<string, unknown>) {
     const descriptor = Object.getOwnPropertyDescriptor(

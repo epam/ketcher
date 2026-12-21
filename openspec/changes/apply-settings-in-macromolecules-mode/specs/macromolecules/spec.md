@@ -185,12 +185,12 @@ The system SHALL use the `rotationStep` setting as the snap increment when the u
 
 ### Requirement: Settings without macro-mode meaning are disabled in macro mode
 
-The Settings window SHALL disable, when macro mode is active, every control for a setting with no macro-mode effect: the 3D Viewer settings (`miewMode`, `miewTheme`, `miewAtomLabel`), the debug ID-overlay settings (`showAtomIds`, `showBondIds`, `showHalfBondIds`, `showLoopIds`), `smart-layout` (macro's only layout action, "Arrange as a Ring", is a fixed geometric layout and does not use Indigo's heuristic smart layout), and — until its underlying macro feature exists — `imageResolution`. Each disabled control SHALL show a tooltip explaining why it has no effect in macro mode.
+The Settings window SHALL disable, when macro mode is active, every control for a setting with no macro-mode effect: the 3D Viewer settings, the debug ID-overlay settings, `smart-layout`, and `imageResolution`. Each disabled control SHALL show a tooltip explaining why it has no effect in macro mode.
 
 #### Scenario: 3D Viewer settings disabled in macro mode
 
 - **WHEN** the Settings window is open while macro mode is active
-- **THEN** the 3D Viewer group's controls are disabled and show a tooltip explaining they have no effect in macro mode
+- **THEN** `miewMode`, `miewTheme`, and `miewAtomLabel` are disabled and show a tooltip explaining they have no effect in macro mode
 
 #### Scenario: Debug ID-overlay settings disabled in macro mode
 

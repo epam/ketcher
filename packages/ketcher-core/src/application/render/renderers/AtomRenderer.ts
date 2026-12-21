@@ -872,6 +872,16 @@ export class AtomRenderer extends BaseRenderer {
     this.drawSelection();
   }
 
+  // Matches micro mode's CIP label sizing (reatom.ts): a fraction of the
+  // atom-label font size (`fontsz`), not `fontszsub` - the CIP annotation is
+  // its own smaller text, unrelated to the hydrogen-count/charge/valence/
+  // isotope subscripts that `fontszsub` actually governs.
+  private getCIPLabelFontSize(): number {
+    const fontSize = this.settings?.fontsz ?? 13;
+
+    return Math.floor(fontSize * 0.8);
+  }
+
   private appendCIPLabel() {
     const cipValue = this.atom.properties.cip;
 
@@ -887,7 +897,7 @@ export class AtomRenderer extends BaseRenderer {
       ?.append('text')
       .text(`(${cipValue})`)
       .attr('font-family', utility.getFontFamily(this.settings?.font))
-      .attr('font-size', `${this.settings?.fontszsub ?? 13}px`)
+      .attr('font-size', `${this.getCIPLabelFontSize()}px`)
       .attr('pointer-events', 'none');
 
     this.cipTextElementBBox = cipTextElement?.node()?.getBBox();

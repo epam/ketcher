@@ -65,7 +65,7 @@ When `autoFadeOfStereoLabels` is enabled, the system SHALL fade AND/OR stereo ce
 
 ### Requirement: Bond geometry settings apply in macromolecules mode
 
-The system SHALL use the `bondSpacing`, `bondThickness`, `stereoBondWidth`, and `hashSpacing` settings when rendering bonds in macro mode, instead of the fixed geometry used today, converting each to pixels the same way micromolecules mode does (`bondSpacing` is a percentage of `bondLength`; the others carry their own CSS length unit) rather than treating the raw setting value as a pixel count. The `bondLength` setting SHALL apply only to real atom-to-atom bonds rendered inside macro content (for example, atomistic monomers or pasted small-molecule fragments); it SHALL NOT affect the spacing between connected monomers, which has no equivalent concept in macro mode.
+The system SHALL use the `bondSpacing`, `bondThickness`, `stereoBondWidth`, and `hashSpacing` settings when rendering bonds in macro mode, instead of the fixed geometry used today, converting each to pixels the same way micromolecules mode does: `bondSpacing` is a percentage of `bondLength`, while the others carry their own CSS length unit, rather than treating the raw setting value as a pixel count.
 
 #### Scenario: Bond spacing changes in macro mode
 
@@ -81,6 +81,10 @@ The system SHALL use the `bondSpacing`, `bondThickness`, `stereoBondWidth`, and 
 
 - **WHEN** `stereoBondWidth` is changed while macro mode is active
 - **THEN** wedge/hash stereo bonds rendered in macro mode are drawn with the new width
+
+### Requirement: Bond length affects only real bonds in macromolecules mode
+
+The `bondLength` setting SHALL apply only to real atom-to-atom bonds rendered inside macro content, for example atomistic monomers or pasted small-molecule fragments. It SHALL NOT affect the spacing between connected monomers, which has no equivalent concept in macro mode.
 
 #### Scenario: Bond length affects only real bonds, not monomer spacing
 
@@ -207,24 +211,36 @@ The Settings window SHALL disable, when macro mode is active, every control for 
 - **WHEN** the Settings window is open while macro mode is active
 - **THEN** `imageResolution` is disabled and shows a tooltip explaining the underlying macro feature does not exist yet
 
-### Requirement: Settings changes immediately redraw already-rendered macro atoms, bonds, and stereo flags
+### Requirement: Atom label settings redraw existing atoms immediately in macromolecules mode
 
-Macro renderers read `SettingsService` live at render time, but an already-rendered atom, bond, or stereo flag does not redraw on its own just because a setting changed — redrawing happens only on the next model-driven (Command) update. The system SHALL force a redraw of every already-rendered atom label, bond, and stereo flag immediately when a setting changes while macro mode is active, without requiring an unrelated model change first. For atoms, this redraw SHALL include the stereo-center label and CIP label, not just the base element label.
+Macro atom renderers read `SettingsService` live at render time, but an already-rendered atom label does not redraw on its own when a setting changes — redrawing happens only on the next model-driven (Command) update. The system SHALL force a redraw of every already-rendered atom label immediately when an atom-display or font setting changes while macro mode is active, without requiring an unrelated model change first.
 
 #### Scenario: Atom display and font settings redraw existing atom labels immediately
 
 - **WHEN** `font`, `fontsz`, `fontszsub`, `carbonExplicitly`, `showCharge`, `showValence`, `showHydrogenLabels`, or `atomColoring` is changed while macro mode is active
 - **THEN** every already-rendered atom label on the macro canvas reflects the new setting immediately, without needing an unrelated model change first
 
+### Requirement: Atom label redraw preserves stereo-center and CIP labels in macromolecules mode
+
+When an atom label is redrawn immediately after a setting change in macro mode, the redraw SHALL preserve any rendered stereo-center label and CIP label on that atom rather than removing them.
+
 #### Scenario: Stereo-center and CIP labels survive an atom label redraw
 
 - **WHEN** any atom-label setting is changed while macro mode is active and an atom has a rendered stereo-center label or CIP label
 - **THEN** that stereo-center label and CIP label are still present after the redraw, not removed and left unrendered
 
+### Requirement: Bond geometry settings redraw existing bonds immediately in macromolecules mode
+
+Macro bond renderers read `SettingsService` live at render time, but an already-rendered bond does not redraw on its own just because a setting changed — redrawing happens only on the next model-driven (Command) update. The system SHALL force a redraw of every already-rendered bond immediately when a bond-geometry setting changes while macro mode is active, without requiring an unrelated model change first.
+
 #### Scenario: Bond geometry settings redraw existing bonds immediately
 
 - **WHEN** `bondSpacing`, `bondThickness`, `stereoBondWidth`, `hashSpacing`, or `aromaticCircle` is changed while macro mode is active
 - **THEN** every already-rendered bond on the macro canvas reflects the new setting immediately, without needing an unrelated model change first
+
+### Requirement: Stereo flag settings redraw existing stereo flags immediately in macromolecules mode
+
+Macro stereo-flag renderers read `SettingsService` live at render time, but an already-rendered stereo flag does not redraw on its own just because a setting changed — redrawing happens only on the next model-driven (Command) update. The system SHALL force a redraw of every already-rendered stereo flag immediately when a stereo-flag setting changes while macro mode is active, without requiring an unrelated model change first.
 
 #### Scenario: Stereo flag settings redraw existing stereo flags immediately
 

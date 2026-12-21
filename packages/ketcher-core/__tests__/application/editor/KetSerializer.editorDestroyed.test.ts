@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { CoreEditor } from 'application/editor';
 import { KetSerializer } from 'domain/serializers';
+import { createKetSerializer } from 'application/createKetSerializer';
 import { monomerFactory } from 'application/render/renderers/monomerFactory';
 import { SettingsManager } from 'utilities';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
@@ -21,7 +22,7 @@ import {
 // and the editor singleton is module-level state.
 describe('KetSerializer reads after the editor is destroyed', () => {
   let editor: CoreEditor;
-  const serializer = new KetSerializer();
+  const serializer = createKetSerializer();
 
   const deserializeSpacer = (ket: Record<string, unknown>) =>
     findMonomerByLabel(

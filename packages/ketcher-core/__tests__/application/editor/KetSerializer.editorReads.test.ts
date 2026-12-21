@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { CoreEditor } from 'application/editor';
 import { KetSerializer } from 'domain/serializers';
+import { createKetSerializer } from 'application/createKetSerializer';
 import { monomerFactory } from 'application/render/renderers/monomerFactory';
 import { SettingsManager } from 'utilities';
 import {
@@ -22,7 +23,7 @@ const PARSING_ERROR = 'Error during file parsing';
 // and the editor singleton is module-level state.
 describe('KetSerializer reads that depend on the editor', () => {
   let editor: CoreEditor;
-  const serializer = new KetSerializer();
+  const serializer = createKetSerializer();
 
   const libraryTemplate = (fields: Record<string, unknown>) =>
     JSON.stringify({

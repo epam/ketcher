@@ -23,7 +23,8 @@ Key exports from `packages/ketcher-core/src/index.ts`:
 - `Struct`, `Atom`, `Bond`, `SGroup` — micromolecule domain objects
 - `BaseMonomer`, `Peptide`, `Sugar`, `Phosphate`, `RNABase`, `Chem` — macromolecule monomers
 - `PolymerBond`, `HydrogenBond` — polymer bonds
-- `KetSerializer` — KET format reader/writer
+- `KetSerializer` — KET format reader/writer. KET reads that report parsing errors or fill monomer aliases from the library use the `KetSerializerEditor` passed to its constructor (`CoreEditor.ketSerializerEditor`)
+- `createKetSerializer()` — a `KetSerializer` for callers with no editor in hand; it looks up the current editor on every read
 - `FormatterFactory` + `StructFormatter` — multi-format serialization
 - `EditorHistory`, `Command`, `BaseOperation` — undo/redo primitives
 - `SettingsManager`, `KetcherLogger` — utilities

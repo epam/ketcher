@@ -18,6 +18,7 @@ import {
   ChemicalMimeType,
   KetcherLogger,
   KetSerializer,
+  createKetSerializer,
   type Struct,
   type CheckResult,
   type LayoutResult,
@@ -203,7 +204,7 @@ export function serverTransform(
           opts,
           struct,
         );
-        const loadedStruct = new KetSerializer().deserialize(res.struct);
+        const loadedStruct = createKetSerializer().deserialize(res.struct);
 
         await dispatch(
           load(loadedStruct, {

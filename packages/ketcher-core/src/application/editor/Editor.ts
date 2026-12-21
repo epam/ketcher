@@ -126,7 +126,6 @@ import {
 } from 'domain/helpers/monomers';
 import { LineLengthChangeOperation } from 'application/editor/operations/editor/LineLengthChangeOperation';
 import {
-  provideEditorInstance,
   setEditorInstance,
   resetEditorInstance,
 } from 'application/editor/editorSingleton';
@@ -142,6 +141,7 @@ import {
   getMonomerTemplateReferenceFromMonomerItem,
   setMonomerTemplatePrefix,
   KetSerializer,
+  type KetSerializerEditor,
 } from 'domain/serializers';
 import type { SequenceMode } from './modes/types/sequenceMode';
 import type { DeepPartial } from 'types';
@@ -315,6 +315,7 @@ export class CoreEditor {
   };
 
   public events: IEditorEvents;
+  public readonly ketSerializerEditor: KetSerializerEditor;
   public ketcherId?: string;
 
   public _type: EditorType;
@@ -382,12 +383,10 @@ export class CoreEditor {
     resetEditorEvents();
     this.events = editorEvents;
     KetSerializer.setMonomerFactory(monomerFactory);
-    KetSerializer.setEditorBridge({
-      reportError: (message) =>
-        provideEditorInstance().events.error.dispatch(message),
-      getMonomersLibraryJson: () =>
-        provideEditorInstance()?.monomersLibraryParsedJson,
-    });
+    this.ketSerializerEditor = {
+      reportError: (message) => this.events.error.dispatch(message),
+      getMonomersLibraryJson: () => this.monomersLibraryParsedJson,
+    };
     this.subscribeEvents();
     this.renderersContainer = renderersContainer;
     this.drawingEntitiesManager = new DrawingEntitiesManager();

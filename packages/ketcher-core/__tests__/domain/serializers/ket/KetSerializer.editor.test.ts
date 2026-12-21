@@ -12,11 +12,14 @@ const PARSING_ERROR = 'Error during file parsing';
 
 type Library = Record<string, unknown> | null | undefined;
 
-describe('KetSerializer reads of the editor through the bridge', () => {
+describe('KetSerializer reads of the editor passed to its constructor', () => {
   const spacerKey = `monomerTemplate-${SPACER_TEMPLATE_ID}`;
   const reportError = vi.fn();
   let library: Library;
-  const serializer = new KetSerializer();
+  const serializer = new KetSerializer({
+    reportError,
+    getMonomersLibraryJson: () => library as never,
+  });
 
   const deserialize = (ket: Record<string, unknown>) =>
     serializer.deserializeToDrawingEntities(JSON.stringify(ket));
@@ -28,10 +31,6 @@ describe('KetSerializer reads of the editor through the bridge', () => {
 
   beforeAll(() => {
     KetSerializer.setMonomerFactory(monomerFactory);
-    KetSerializer.setEditorBridge({
-      reportError,
-      getMonomersLibraryJson: () => library as never,
-    });
   });
 
   beforeEach(() => {
@@ -77,7 +76,7 @@ describe('KetSerializer reads of the editor through the bridge', () => {
     });
 
     it.each([undefined, null])(
-      'leaves a template as it is when the bridge returns %s',
+      'leaves a template as it is when the editor library is %s',
       (value) => {
         library = value;
 
@@ -116,34 +115,70 @@ describe('KetSerializer reads of the editor through the bridge', () => {
   });
 });
 
-describe('KetSerializer without a bound editor bridge', () => {
-  // The bridge slot is never unbound, so each test gets a fresh module.
-  const freshSerializer = async (): Promise<KetSerializer> => {
-    vi.resetModules();
-    const { KetSerializer: FreshKetSerializer } =
-      await import('domain/serializers');
+describe('KetSerializers built with different editors', () => {
+  const spacerKey = `monomerTemplate-${SPACER_TEMPLATE_ID}`;
+  const createEditor = (aliasBILN: string) => {
+    const reportError = vi.fn();
 
-    FreshKetSerializer.setMonomerFactory(monomerFactory);
-    return new FreshKetSerializer();
+    return {
+      reportError,
+      editor: {
+        reportError,
+        getMonomersLibraryJson: () => ({ [spacerKey]: { aliasBILN } }) as never,
+      },
+    };
   };
 
-  it('reads a KET that needs no editor', async () => {
-    const serializer = await freshSerializer();
-    const result = serializer.deserializeToDrawingEntities(
+  beforeAll(() => {
+    KetSerializer.setMonomerFactory(monomerFactory);
+  });
+
+  it('read the library of their own editor and report to their own editor', () => {
+    const first = createEditor('first-biln');
+    const second = createEditor('second-biln');
+    const firstSerializer = new KetSerializer(first.editor);
+    const secondSerializer = new KetSerializer(second.editor);
+    const ket = JSON.stringify(createMacromoleculesKet());
+    const malformedKet = createMacromoleculesKet();
+
+    delete malformedKet[spacerKey];
+
+    expect(
+      findMonomerByLabel(deserializeToManager(firstSerializer, ket), 'Sp')
+        .monomerItem.props.aliasBILN,
+    ).toBe('first-biln');
+    expect(
+      findMonomerByLabel(deserializeToManager(secondSerializer, ket), 'Sp')
+        .monomerItem.props.aliasBILN,
+    ).toBe('second-biln');
+
+    secondSerializer.deserializeToDrawingEntities(JSON.stringify(malformedKet));
+
+    expect(second.reportError).toHaveBeenCalledWith(PARSING_ERROR);
+    expect(first.reportError).not.toHaveBeenCalled();
+  });
+});
+
+describe('KetSerializer without an editor', () => {
+  beforeAll(() => {
+    KetSerializer.setMonomerFactory(monomerFactory);
+  });
+
+  it('reads a KET that needs no editor', () => {
+    const result = new KetSerializer().deserializeToDrawingEntities(
       JSON.stringify(createMacromoleculesKet()),
     );
 
     expect(result?.drawingEntitiesManager.monomers.size).toBe(5);
   });
 
-  it('throws an error that names the bridge for a monomer node whose template is missing', async () => {
-    const serializer = await freshSerializer();
+  it('throws an error that names the editor constructor argument for a monomer node whose template is missing', () => {
     const ket = createMacromoleculesKet();
 
     delete ket[`monomerTemplate-${SPACER_TEMPLATE_ID}`];
 
     expect(() =>
-      serializer.deserializeToDrawingEntities(JSON.stringify(ket)),
-    ).toThrow(/setEditorBridge/);
+      new KetSerializer().deserializeToDrawingEntities(JSON.stringify(ket)),
+    ).toThrow(/editor argument of the KetSerializer constructor/);
   });
 });

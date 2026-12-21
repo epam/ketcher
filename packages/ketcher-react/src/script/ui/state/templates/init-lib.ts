@@ -14,7 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { type SdfItem, KetcherLogger, KetSerializer } from 'ketcher-core';
+import { type SdfItem, KetcherLogger, createKetSerializer } from 'ketcher-core';
 
 import { appUpdate } from '../options/actions';
 import { storage } from '../../storage-ext';
@@ -85,7 +85,7 @@ export function reinitializeTemplateLibrary(): void {
 function userTmpls(): SdfItem[] {
   const userLib = storage.getItem('ketcher-tmpls');
   if (!Array.isArray(userLib) || userLib.length === 0) return [];
-  const ketSerializer = new KetSerializer();
+  const ketSerializer = createKetSerializer();
   return userLib
     .map((tmpl) => {
       try {

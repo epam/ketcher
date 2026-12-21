@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ***************************************************************************/
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ClickAwayListener } from '@mui/material';
 import { MenuItem } from '../menuItem';
 import { useMenuContext } from '../../../hooks/useMenuContext';
@@ -31,7 +31,7 @@ import {
   usePortalStyle,
 } from 'ketcher-react';
 import { createPortal } from 'react-dom';
-import { selectSelectedMenuGroupItem } from 'state/common';
+import { selectEditor, selectSelectedMenuGroupItem } from 'state/common';
 import { useAppSelector } from 'hooks';
 
 type SubMenuProps = {
@@ -39,6 +39,7 @@ type SubMenuProps = {
   autoSize?: boolean;
   disabled?: boolean;
   needOpenByMenuItemClick?: boolean;
+  openByMenuItemClickOnlyWhenActive?: boolean;
   testId?: string;
   layoutModeButton?: boolean;
   generalTitle?: string;
@@ -56,6 +57,7 @@ const SubMenu = ({
   autoSize = false,
   disabled = false,
   needOpenByMenuItemClick = false,
+  openByMenuItemClickOnlyWhenActive = false,
   testId,
   layoutModeButton = false,
   generalTitle,
@@ -76,6 +78,26 @@ const SubMenu = ({
     selectSelectedMenuGroupItem(subMenuId),
   );
   const lastActiveOption = subMenuId ? selectedMenuGroupItem : undefined;
+  const editor = useAppSelector(selectEditor);
+
+  // Starting a sequence (typing or the "+" button) and other canvas edits
+  // happen without a click the ClickAwayListener could see, so the dropdown
+  // closes on the editor's own events instead
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const close = () => setOpen(false);
+    editor?.events.startNewSequence.add(close);
+    editor?.events.modelChange.add(close);
+
+    return () => {
+      editor?.events.startNewSequence.remove(close);
+      editor?.events.modelChange.remove(close);
+    };
+  }, [open, editor]);
+
   const handleDropDownClick = () => {
     if (disabled) return;
     setOpen((prev) => !prev);
@@ -107,6 +129,12 @@ const SubMenu = ({
   const ketcherEditorRootElement = document.querySelector(
     KETCHER_MACROMOLECULES_ROOT_NODE_SELECTOR,
   );
+  const handleMenuItemClick = () => {
+    if (!openByMenuItemClickOnlyWhenActive || isActive(visibleItemId)) {
+      handleDropDownClick();
+    }
+  };
+
   return (
     <RootContainer
       data-testid={testId}
@@ -121,7 +149,7 @@ const SubMenu = ({
             title={visibleItemTitle}
             testId={visibleItemTestId}
             onClick={
-              needOpenByMenuItemClick ? handleDropDownClick : EmptyFunction
+              needOpenByMenuItemClick ? handleMenuItemClick : EmptyFunction
             }
           />
           {open || (

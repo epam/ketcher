@@ -27,6 +27,7 @@ import {
 } from '@tests/pages/molecules/BottomToolbar';
 import { RingButton } from '@tests/pages/constants/ringButton/Constants';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 let dialog: ReturnType<typeof CreateMonomerDialog>;
@@ -489,9 +490,8 @@ test.describe('Additions to the structure: ', () => {
     });
 
     // Break a bond within the Base to make it non-continuous
-    await CommonLeftToolbar(page).erase();
     const bondToBreak = getBondLocator(page, { bondId: 1 });
-    await bondToBreak.click();
+    await erase(page, bondToBreak);
 
     // Connect the detached Base portion to Sugar
     await CommonLeftToolbar(page).bondTool(MicroBondTool.Single);

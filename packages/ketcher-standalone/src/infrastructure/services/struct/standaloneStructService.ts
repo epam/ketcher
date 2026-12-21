@@ -69,6 +69,7 @@ import {
   CalculateMacromoleculePropertiesData,
   CalculateMacromoleculePropertiesResult,
   provideEditorInstance,
+  isMonomerLibraryNeeded,
 } from 'ketcher-core';
 
 import EventEmitter from 'events';
@@ -213,6 +214,7 @@ Creates a wrapper that adds timeout functionality to worker communication
 @param action - The callback function to execute on success
 @param reject - The callback function to execute on timeout
 @param timeout - Timeout in milliseconds (0 means no timeout)
+@param requestId - Identifier for a concurrent request, when needed
 @returns An object with setup method to initialize the timeout wrapper
 */
 function createTimeoutWrapper<T>(
@@ -221,9 +223,12 @@ function createTimeoutWrapper<T>(
   action: (data: OutputMessageWrapper<T>) => void,
   reject: (reason: Error) => void,
   timeout: number = DEFAULT_WORKER_TIMEOUT,
+  requestId?: number,
 ): {
   setup: () => void;
 } {
+  const eventName =
+    requestId === undefined ? workerEvent : `${workerEvent}:${requestId}`;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   const timers = pendingTimeouts.get(eventEmitter) ?? new Set();
   pendingTimeouts.set(eventEmitter, timers);
@@ -237,12 +242,12 @@ function createTimeoutWrapper<T>(
   };
 
   const setup = () => {
-    eventEmitter.once(workerEvent, wrappedAction);
+    eventEmitter.once(eventName, wrappedAction);
 
     if (timeout !== 0) {
       const id = setTimeout(() => {
         timers.delete(id);
-        eventEmitter.off(workerEvent, wrappedAction);
+        eventEmitter.off(eventName, wrappedAction);
         reject(
           new Error(`${workerEvent} operation timeout after ${timeout}ms`),
         );
@@ -297,6 +302,7 @@ class IndigoService implements StructService {
   private readonly worker: Worker;
   private readonly EE: EventEmitter = new EventEmitter();
   private ketcherId: string | null = null;
+  private nextConvertRequestId = 0;
 
   constructor(defaultOptions: StructServiceOptions) {
     this.defaultOptions = defaultOptions;
@@ -312,7 +318,11 @@ class IndigoService implements StructService {
 
       const message: OutputMessage<string> = e.data;
       if (message.type !== undefined) {
-        const event = messageTypeToEventMapping[message.type];
+        const eventType = messageTypeToEventMapping[message.type];
+        const event =
+          message.type === Command.Convert && message.requestId !== undefined
+            ? `${eventType}:${message.requestId}`
+            : eventType;
         this.EE.emit(event, { data: message });
       }
     };
@@ -415,23 +425,24 @@ class IndigoService implements StructService {
     const format = convertMimeTypeToOutputFormat(outputFormat);
     const timeout = options?.['request-timeout'] as number | undefined;
 
-    // Without this, the worker gets no monomer library if macromolecules mode was never opened.
-    await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    const needsMonomerLibrary = isMonomerLibraryNeeded(data);
+    if (needsMonomerLibrary) {
+      // Without this, the worker gets no monomer library if macromolecules mode was never opened.
+      await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    }
 
     return new Promise((resolve, reject) => {
+      const requestId = this.nextConvertRequestId++;
       const action = ({ data }: OutputMessageWrapper) => {
-        console.log('convert action', data);
         const msg: OutputMessage<string> = data;
-        if (msg.inputData === struct) {
-          if (msg.hasError) {
-            reject(new Error(msg.error));
-          } else {
-            const result: ConvertResult = {
-              struct: msg.payload,
-              format: outputFormat,
-            };
-            resolve(result);
-          }
+        if (msg.hasError) {
+          reject(new Error(msg.error));
+        } else {
+          const result: ConvertResult = {
+            struct: msg.payload,
+            format: outputFormat,
+          };
+          resolve(result);
         }
       };
 
@@ -441,11 +452,12 @@ class IndigoService implements StructService {
         action,
         reject,
         timeout,
+        requestId,
       );
 
-      const monomerLibrary = JSON.stringify(
-        provideEditorInstance()?.monomersLibraryParsedJson,
-      );
+      const monomerLibrary = needsMonomerLibrary
+        ? JSON.stringify(provideEditorInstance()?.monomersLibraryParsedJson)
+        : undefined;
       const commandOptions: CommandOptions = {
         ...this.getStandardServerOptions(options),
         'bond-length-unit': options?.['bond-length-unit'],
@@ -455,7 +467,11 @@ class IndigoService implements StructService {
         'reaction-component-margin-size':
           options?.['reaction-component-margin-size'],
         'image-resolution': options?.['image-resolution'],
-        'input-format': inputFormat,
+        // KET is declared by callers only to decide on the monomer library.
+        // Indigo detects KET itself, and a declared KET changes how it loads
+        // the document for macromolecule output formats.
+        'input-format':
+          inputFormat === ChemicalMimeType.KET ? undefined : inputFormat,
         'molfile-saving-mode': options?.['molfile-saving-mode'],
         'monomer-library-saving-mode': options?.['monomer-library-saving-mode'],
         'molfile-saving-skip-date': options?.['molfile-saving-skip-date'],
@@ -473,6 +489,7 @@ class IndigoService implements StructService {
       const inputMessage: InputMessage<ConvertCommandData> = {
         type: Command.Convert,
         data: commandData,
+        requestId,
       };
 
       wrapper.setup();

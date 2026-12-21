@@ -1,4 +1,5 @@
-import { CoreEditor, MACROMOLECULES_BOND_TYPES } from 'application/editor';
+import { CoreEditor } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { SequenceViewModel } from 'application/render/renderers/sequence/SequenceViewModel/SequenceViewModel';
 import { Nucleotide } from 'domain/entities/Nucleotide';
 import { Nucleoside } from 'domain/entities/Nucleoside';
@@ -28,7 +29,7 @@ describe('SequenceViewModel phosphate alignment', () => {
   let editor: CoreEditor;
 
   const createNucleotide = (base: string, x: number, y: number) => {
-    const created = Nucleotide.createOnCanvas(base, new Vec2(x, y));
+    const created = Nucleotide.createOnCanvas(editor, base, new Vec2(x, y));
     if (!created) throw new Error('Unable to create nucleotide fixture');
     return created.node;
   };
@@ -51,7 +52,7 @@ describe('SequenceViewModel phosphate alignment', () => {
     (reverseAntisenseOrder) => {
       const manager = editor.drawingEntitiesManager;
       const createNucleoside = (base: string, x: number, y: number) => {
-        const created = Nucleoside.createOnCanvas(base, new Vec2(x, y));
+        const created = Nucleoside.createOnCanvas(editor, base, new Vec2(x, y));
         if (!created) throw new Error('Unable to create nucleoside fixture');
         return created.node;
       };
@@ -213,6 +214,49 @@ describe('SequenceViewModel phosphate alignment', () => {
       expect(pairedColumn?.antisenseNode?.monomers).toContain(
         antisenseSecond.rnaBase,
       );
+    },
+  );
+
+  it.each([0, 1])(
+    'does not draw a backbone dash from another cyclic chain after a terminal antisense phosphate (antisense on ring %i)',
+    (ringWithAntisenseIndex) => {
+      const manager = editor.drawingEntitiesManager;
+      const createCyclicRna = (y: number) => {
+        const nucleotides = ['A', 'U', 'G', 'C'].map((base, index) =>
+          createNucleotide(base, index * 3, y),
+        );
+        nucleotides.forEach((nucleotide, index) => {
+          const next = nucleotides[(index + 1) % nucleotides.length];
+          manager.createPolymerBond(
+            nucleotide.phosphate,
+            next.sugar,
+            AttachmentPointName.R2,
+            AttachmentPointName.R1,
+          );
+        });
+        return nucleotides;
+      };
+      const rings = [createCyclicRna(0), createCyclicRna(6)];
+
+      manager.selectDrawingEntities(
+        rings[ringWithAntisenseIndex].flatMap(
+          (nucleotide) => nucleotide.monomers,
+        ),
+      );
+      manager.createAntisenseChain(false);
+
+      const collection = ChainsCollection.fromMonomers([
+        ...manager.monomers.values(),
+      ]);
+      collection.rearrange();
+      const senseNodes = new SequenceViewModel(collection).chains
+        .flatMap((chain) => chain.nodes)
+        .map((node) => node.senseNode);
+
+      // Every sense column is paired, so no column needs a backbone dash.
+      expect(
+        senseNodes.filter((node) => node instanceof BackBoneSequenceNode),
+      ).toHaveLength(0);
     },
   );
 });

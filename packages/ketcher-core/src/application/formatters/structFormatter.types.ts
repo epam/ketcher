@@ -14,7 +14,6 @@
  * limitations under the License.
  ***************************************************************************/
 
-import type { MolSerializerOptions } from 'domain/serializers/mol/mol.types';
 import type { Struct } from 'domain/entities/struct';
 import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import type { StructServiceOptions } from 'domain/services';
@@ -61,6 +60,11 @@ export enum SupportedFormat {
   rdfV3000 = 'rdfV3000',
 }
 
+export interface MolfileReadOptions {
+  // sent to Indigo as ignore-no-chiral-flag
+  ignoreChiralFlag: boolean;
+}
+
 export type FormatterFactoryOptions = Partial<
-  MolSerializerOptions & StructServiceOptions
+  MolfileReadOptions & StructServiceOptions
 >;

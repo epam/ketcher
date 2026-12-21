@@ -8,9 +8,7 @@
     "costUsd": 0.6158809,
     "durationMs": 128633,
     "turns": 40,
-    "models": [
-      "claude-sonnet-5-5"
-    ],
+    "models": ["claude-sonnet-5-5"],
     "testDataReport": ""
   },
   "files": [
@@ -131,54 +129,42 @@
         "title": "Autotests: Additions to the structure - presets in the monomer creation wizard > Case 5 - Verify that previously unconnected structure becomes part of Base when connected to Base",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       },
       {
         "title": "Autotests: Additions to the structure - presets in the monomer creation wizard > Case 6 - Verify that previously unconnected structure becomes part of another single component when connected (Sugar or Phosphate)",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       },
       {
         "title": "Autotests: Additions to the structure - presets in the monomer creation wizard > Case 7 - Verify behavior when structure connected to one component is subsequently extended to another component (multi-component connection)",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       },
       {
         "title": "Autotests: Additions to the structure - presets in the monomer creation wizard > Case 8 - Verify behavior when part of a component structure is disconnected and reconnected to another component",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Error: expect(locator).toBeVisible() failed"
-        ],
+        "errors": ["Error: expect(locator).toBeVisible() failed"],
         "outcome": "failed"
       },
       {
         "title": "Autotests: Additions to the structure - presets in the monomer creation wizard > Case 9 - Verify that adding and removing simple extensions to a component does not break component continuity",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       },
       {
         "title": "Autotests: Additions to the structure - presets in the monomer creation wizard > Case 10 - Verify that additions made before components are defined are handled correctly once components are defined",
         "passed": 0,
         "skipped": false,
-        "errors": [
-          "Test timeout of 60000ms exceeded."
-        ],
+        "errors": ["Test timeout of 60000ms exceeded."],
         "outcome": "failed"
       }
     ],

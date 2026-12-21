@@ -1474,6 +1474,61 @@ export class CoreEditor {
     document.addEventListener('keydown', this.hotKeyEventHandler);
   }
 
+  private isSequenceItemSelected(
+    sequenceItemRenderer: BaseSequenceItemRenderer,
+  ) {
+    return sequenceItemRenderer.twoStrandedMonomers.some(
+      (monomer) => monomer.selected,
+    );
+  }
+
+  private selectSequenceItem(sequenceItemRenderer: BaseSequenceItemRenderer) {
+    const modelChanges =
+      this.drawingEntitiesManager.unselectAllDrawingEntities();
+
+    modelChanges.merge(
+      SequenceRenderer.unselectEmptyAndBackboneSequenceNodes(),
+    );
+    modelChanges.merge(
+      this.drawingEntitiesManager.getAllSelectedEntitiesForEntities(
+        sequenceItemRenderer.twoStrandedMonomers,
+      ).command,
+    );
+    this.renderersContainer.update(modelChanges);
+    this.events.selectEntities.dispatch(
+      this.drawingEntitiesManager.selectedEntities.map((entity) => entity[1]),
+    );
+  }
+
+  private getSequenceSelections(): NodesSelection {
+    return SequenceRenderer.selections.map((selectionRange) =>
+      selectionRange.flatMap((twoStrandedNodeSelection) => {
+        const result: NodeSelection[] = [];
+        const { senseNode, antisenseNode } = twoStrandedNodeSelection.node;
+
+        // Add sense node if it's selected
+        if (senseNode && senseNode.monomer.selected) {
+          result.push({
+            ...twoStrandedNodeSelection,
+            node: senseNode as SubChainNode,
+            twoStrandedNode: twoStrandedNodeSelection.node,
+          });
+        }
+
+        // Add antisense node if it's selected
+        if (antisenseNode && antisenseNode.monomer.selected) {
+          result.push({
+            ...twoStrandedNodeSelection,
+            node: antisenseNode as SubChainNode,
+            twoStrandedNode: twoStrandedNodeSelection.node,
+          });
+        }
+
+        return result;
+      }),
+    );
+  }
+
   private setupContextMenuEvents() {
     this.contextMenuEventHandler = (event) => {
       const target = event.target as Node | null;
@@ -1509,33 +1564,7 @@ export class CoreEditor {
         event.clientX <= canvasBoundingClientRect.right &&
         event.clientY >= canvasBoundingClientRect.top &&
         event.clientY <= canvasBoundingClientRect.bottom;
-      const sequenceSelections: NodesSelection =
-        SequenceRenderer.selections.map((selectionRange) =>
-          selectionRange.flatMap((twoStrandedNodeSelection) => {
-            const result: NodeSelection[] = [];
-            const { senseNode, antisenseNode } = twoStrandedNodeSelection.node;
 
-            // Add sense node if it's selected
-            if (senseNode && senseNode.monomer.selected) {
-              result.push({
-                ...twoStrandedNodeSelection,
-                node: senseNode as SubChainNode,
-                twoStrandedNode: twoStrandedNodeSelection.node,
-              });
-            }
-
-            // Add antisense node if it's selected
-            if (antisenseNode && antisenseNode.monomer.selected) {
-              result.push({
-                ...twoStrandedNodeSelection,
-                node: antisenseNode as SubChainNode,
-                twoStrandedNode: twoStrandedNodeSelection.node,
-              });
-            }
-
-            return result;
-          }),
-        );
       const selectedMonomers = this.drawingEntitiesManager.selectedEntities
         .filter(([, drawingEntity]) => drawingEntity instanceof BaseMonomer)
         .map(([, drawingEntity]) => drawingEntity as BaseMonomer);
@@ -1543,7 +1572,17 @@ export class CoreEditor {
         this.drawingEntitiesManager.selectedEntitiesArr.length > 0;
 
       if (eventData instanceof BaseSequenceItemRenderer) {
-        this.events.rightClickSequence.dispatch([event, sequenceSelections]);
+        // As in Flex and Snake modes, an item outside the selection is selected
+        // the way a click selects it, so the menu is offered for it. Without
+        // any selection the menu keeps Copy and Delete disabled (#6472).
+        if (hasSelectedEntities && !this.isSequenceItemSelected(eventData)) {
+          this.selectSequenceItem(eventData);
+        }
+
+        this.events.rightClickSequence.dispatch([
+          event,
+          this.getSequenceSelections(),
+        ]);
       } else if (
         eventData instanceof FlexModePolymerBondRenderer ||
         (eventData instanceof SnakeModePolymerBondRenderer &&

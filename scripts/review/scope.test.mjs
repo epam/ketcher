@@ -18,22 +18,8 @@ test('a later round reviews only the commits since the previous head', () => {
       base: 'B',
       head: 'H',
       previousHead: 'P',
-      previousHeadIsAncestor: true,
     }),
     { from: 'P', to: 'H', kind: 'incremental' },
-  );
-});
-
-test('a later round falls back to the whole pull request after a force push', () => {
-  assert.deepEqual(
-    reviewRange({
-      round: 2,
-      base: 'B',
-      head: 'H',
-      previousHead: 'P',
-      previousHeadIsAncestor: false,
-    }),
-    { from: 'B', to: 'H', kind: 'full' },
   );
 });
 
@@ -44,14 +30,13 @@ test('a later round reviews the whole pull request when the merge base moved', (
       base: 'B',
       head: 'H',
       previousHead: 'P',
-      previousHeadIsAncestor: true,
       baseMoved: true,
     }),
     { from: 'B', to: 'H', kind: 'full' },
   );
 });
 
-test('a later round without a previous head reviews the whole pull request', () => {
+test('a later round without a previous head on the branch reviews the whole pull request', () => {
   assert.equal(reviewRange({ round: 2, base: 'B', head: 'H' }).kind, 'full');
 });
 

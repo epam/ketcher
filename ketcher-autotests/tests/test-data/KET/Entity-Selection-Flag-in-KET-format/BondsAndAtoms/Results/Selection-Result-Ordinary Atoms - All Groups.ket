@@ -100,41 +100,53 @@
         "rlogic": {
             "number": 2
         },
-        "type": "rgroup",
-        "atoms": [
+        "fragments": [
             {
-                "label": "Ge",
-                "location": [
-                    4.828668264443843,
-                    -3.4400467577343354,
-                    0
-                ],
-                "selected": true
+                "atoms": [
+                    {
+                        "label": "Ge",
+                        "location": [
+                            4.828668264443843,
+                            -3.4400467577343354,
+                            0
+                        ],
+                        "selected": true
+                    }
+                ]
             },
             {
-                "label": "Ge",
-                "location": [
-                    5.745831291923116,
-                    -3.4302897042505114,
-                    0
-                ],
-                "selected": true
+                "atoms": [
+                    {
+                        "label": "Ge",
+                        "location": [
+                            5.745831291923116,
+                            -3.4302897042505114,
+                            0
+                        ],
+                        "selected": true
+                    }
+                ]
             },
             {
-                "label": "Ge",
-                "location": [
-                    6.770321907724435,
-                    -3.430289704250513,
-                    0
-                ],
-                "selected": true
+                "atoms": [
+                    {
+                        "label": "Ge",
+                        "location": [
+                            6.770321907724435,
+                            -3.430289704250513,
+                            0
+                        ],
+                        "selected": true
+                    }
+                ]
             }
         ],
         "stereoFlagPosition": {
             "x": 4.828668264443843,
             "y": 2.4400467577343354,
             "z": 0
-        }
+        },
+        "type": "rgroup"
     },
     "mol0": {
         "type": "molecule",

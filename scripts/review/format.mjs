@@ -2,7 +2,7 @@
 // round-limit comment. Every finding follows the output contract in
 // .memory-bank/review-workflow.md. Pure: data in, Markdown out.
 
-import { MAX_INLINE_COMMENTS, MAX_ROUNDS } from './config.mjs';
+import { LABELS, MAX_INLINE_COMMENTS, MAX_ROUNDS } from './config.mjs';
 import { isLineInDiff } from './diff.mjs';
 import { SEVERITIES } from './schemas.mjs';
 import { writeMarker } from './state.mjs';
@@ -37,12 +37,16 @@ import { writeMarker } from './state.mjs';
  * @property {Finding[]} findings every confirmed finding
  * @property {Finding[]} overflow confirmed, did not fit the comment cap
  * @property {Finding[]} outsideDiff confirmed, on a line outside the diff
- * @property {string[]} failedPasses passes that gave no result
+ * @property {import('./runner.mjs').FailedPass[]} failedPasses passes that
+ *   gave no result, with the reason
  * @property {number} skippedFiles files left out of the finder passes
  * @property {Finding[]} [inline] confirmed, meant for an inline comment
  * @property {string} [inlineFailure] why the inline review could not be posted
  * @property {CodeSource} [source] makes every location a link
  */
+
+/** The longest reason of a failed pass that the brief and the log state. */
+const MAX_REASON_LENGTH = 200;
 
 /** Put after `@`, so GitHub does not notify the named account. */
 const ZERO_WIDTH_SPACE = String.fromCodePoint(0x200b);
@@ -153,9 +157,34 @@ const safePart = (part) => (CODE_SPAN.test(part) ? part : escapeText(part));
  * @param {string} text
  */
 export function plain(text) {
-  const oneLine = text.replace(/\s+/g, ' ').trim().replaceAll('\\`', '`');
+  const oneLine = text.replaceAll(/\s+/g, ' ').trim().replaceAll('\\`', '`');
   return oneLine.split(CODE_SPAN).map(safePart).join('');
 }
+
+/**
+ * The reason of a failed pass on one short line, for the brief and the job
+ * log. The reason is the run's error, which can end in the tail of its
+ * stderr, so it is cut: a reader needs the kind of failure, such as
+ * `run failed (HTTP 401): Not logged in`, not the whole output. One line
+ * also keeps it from starting a line of its own in the log.
+ * @param {string} reason
+ */
+export function reasonText(reason) {
+  const oneLine = reason.replace(/\s+/g, ' ').trim();
+  if (oneLine.length <= MAX_REASON_LENGTH) {
+    return oneLine;
+  }
+  return `${oneLine.slice(0, MAX_REASON_LENGTH - 1)}…`;
+}
+
+/**
+ * A pass without a result, as the brief lists it: its name and why. The
+ * reason is not model text, but it can quote the run's stderr, so it is made
+ * safe like model text.
+ * @param {import('./runner.mjs').FailedPass} failure
+ */
+const failedPassLine = (failure) =>
+  `- ${code(failure.pass)}: ${plain(reasonText(failure.reason))}`;
 
 /**
  * Splits confirmed findings into inline comments and lines for the brief.
@@ -275,13 +304,44 @@ function rangeLine(range) {
 /** @param {string[]} items @param {string} none */
 const listOr = (items, none) => (items.length > 0 ? items.join(', ') : none);
 
-/** @param {Finding[]} findings */
-function countLine(findings) {
-  const counts = SEVERITIES.map((severity) => {
-    const count = findings.filter((f) => f.severity === severity).length;
-    return `${count} ${severity}`;
-  });
-  return `**Findings:** ${counts.join(', ')}.`;
+/**
+ * The line under the heading. `round 1 of 3` alone reads like a plan of
+ * three rounds, but the rounds are a budget: the hub takes the label off
+ * after each round, and the next one runs only when someone adds it again.
+ * @param {number} round
+ * @param {number} maxRounds
+ */
+export function roundsLine(round, maxRounds) {
+  const budget = `A pull request gets at most ${maxRounds} review rounds`;
+  if (round >= maxRounds) {
+    return `${budget}, and this was the last one.`;
+  }
+  return `${budget}. The next round runs only when someone adds the \`${LABELS.standard}\` label again.`;
+}
+
+/**
+ * The count of findings per severity. A round without a finding says so in
+ * words, and says why, since a line of zeroes leaves the reader to work out
+ * whether the lenses ran at all. A later round skips the findings an earlier
+ * one posted, so it found no new problem, not no problem.
+ * @param {BriefInput} input
+ */
+function countLine({ findings, panel, failedPasses, state }) {
+  if (findings.length > 0) {
+    const counts = SEVERITIES.map((severity) => {
+      const count = findings.filter((f) => f.severity === severity).length;
+      return `${count} ${severity}`;
+    });
+    return `**Findings:** ${counts.join(', ')}.`;
+  }
+  if (panel.length === 0) {
+    return '**Findings:** none. No lens applies to this diff, so no lens looked for problems.';
+  }
+  if (failedPasses.length > 0) {
+    return '**Findings:** none confirmed. Some passes gave no result, so this round may have missed a problem.';
+  }
+  const problem = state.round > 1 ? 'no new problem' : 'no problem';
+  return `**Findings:** none. The lenses ran and found ${problem}.`;
 }
 
 /**
@@ -365,12 +425,14 @@ export function brief(input, maxRounds = MAX_ROUNDS) {
     '',
     `## Claude review: round ${input.state.round} of ${maxRounds}`,
     '',
+    roundsLine(input.state.round, maxRounds),
+    '',
     linkedIssueLine(input.linkedIssue),
     `**PR type:** ${input.prType ?? 'no PR-type row matches'}.`,
     rangeLine(input.range),
     `**Panel:** ${listOr(input.panel, 'no lens applies')}.`,
     `**Models:** ${listOr(input.models, 'none ran')}.`,
-    countLine(input.findings),
+    countLine(input),
   ];
   if (input.skippedFiles > 0) {
     lines.push(
@@ -394,7 +456,7 @@ export function brief(input, maxRounds = MAX_ROUNDS) {
     ),
     ...section(
       'Passes without a result',
-      input.failedPasses.map((pass) => `- ${code(pass)}`),
+      input.failedPasses.map(failedPassLine),
     ),
     ...feedbackAsk(input.findings.length - briefCount, briefCount),
   ].join('\n');

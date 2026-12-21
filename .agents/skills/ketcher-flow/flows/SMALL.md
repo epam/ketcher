@@ -2,13 +2,13 @@
 
 The **small** kind of [SKILL.md](../SKILL.md): one reason, one PR, and no user sees a difference.
 
-You run it yourself, without subagents, until review, and go on without asking.
+You run it yourself, without subagents, until review, and go on without asking until _Landing_ in SKILL.md.
 
 The existing tests and the type check hold the behavior. A small change that needs new tests to hold it is a refactor: switch to [REFACTOR.md](REFACTOR.md) and say so.
 
 ## Steps
 
-1. **Scope.** Create the run directory, slug `small-<issue number>` or `small-<topic>`, and the task worktree, as LOCATIONS.md says. Read the issue with its comments. Write the scope in `<run dir>/scope.md`: the reason in one line, the files or the lint rule it covers, and what stays out. For a lint-rule cleanup, list every violation with `npx eslint <paths> --rule '<rule>: error'` or the package's lint script. Done when `scope.md` names every file the change will touch.
+1. **Scope.** Create the run directory, slug `small-<issue number>` or `small-<topic>`, and the task worktree, as LOCATIONS.md says. Read the issue with its comments. Write the scope in `<run dir>/scope.md`: the reason in one line, the files or the lint rule it covers, and what stays out. For a lint-rule cleanup, list every violation with `npx oxlint -D <rule> <paths>` or the package's lint script. Done when `scope.md` names every file the change will touch.
 
    When the scope qualifies as a large-scale change (_Qualifies_ in the [protocol](../../../../.memory-bank/review-workflow.md#large-scale-change-protocol)), follow the protocol: usually split by package, one PR each.
 

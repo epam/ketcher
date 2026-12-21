@@ -2833,7 +2833,6 @@ export class CoreEditor {
       ? MacromoleculesConverter.convertDrawingEntitiesToStruct(
           this.drawingEntitiesManager,
           new Struct(),
-          undefined,
           true,
         )
       : {

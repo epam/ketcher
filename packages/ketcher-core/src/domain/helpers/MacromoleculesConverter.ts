@@ -138,13 +138,9 @@ export class MacromoleculesConverter {
     );
   }
 
-  /**
-   * @param _reStruct @deprecated Unused. Kept so callers that pass `shouldPreserveSource` as the 4th argument keep working.
-   */
   public static convertDrawingEntitiesToStruct(
     drawingEntitiesManager: DrawingEntitiesManager,
     struct: Struct,
-    _reStruct?: unknown,
     shouldPreserveSource = false,
   ) {
     const monomerToAtomIdMap = new Map<BaseMonomer, Map<number, number>>();

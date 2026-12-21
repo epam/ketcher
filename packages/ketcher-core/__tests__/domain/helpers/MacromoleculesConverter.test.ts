@@ -139,7 +139,6 @@ describe('MacromoleculesConverter', () => {
         MacromoleculesConverter.convertDrawingEntitiesToStruct(
           dem,
           new Struct(),
-          undefined,
           true,
         );
 

@@ -33,14 +33,12 @@ import {
 } from 'domain/entities';
 import { SGroup } from 'domain/entities/sgroup';
 import type { BondCIP } from 'domain/entities/types';
-import {
-  AttachmentPointHoverOperation,
-  MonomerAddOperation,
-  MonomerDeleteOperation,
-  MonomerHoverOperation,
-  MonomerItemModifyOperation,
-  MonomerMoveOperation,
-} from 'domain/operations/monomer';
+import { AttachmentPointHoverOperation } from 'domain/operations/monomer/AttachmentPointHoverOperation';
+import { MonomerAddOperation } from 'domain/operations/monomer/MonomerAddOperation';
+import { MonomerDeleteOperation } from 'domain/operations/monomer/MonomerDeleteOperation';
+import { MonomerHoverOperation } from 'domain/operations/monomer/MonomerHoverOperation';
+import { MonomerItemModifyOperation } from 'domain/operations/monomer/MonomerItemModifyOperation';
+import { MonomerMoveOperation } from 'domain/operations/monomer/MonomerMoveOperation';
 import {
   DrawingEntityHoverOperation,
   DrawingEntityMoveOperation,

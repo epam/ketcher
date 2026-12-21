@@ -332,23 +332,3 @@ export const buildAssignedAttachmentPointsMap = (
 
   return assignedAttachmentPointsByMonomer;
 };
-
-export const getNormalizedLeavingAtomPosition = (
-  attachmentAtomPos?: Vec2,
-  neighborAtomPos?: Vec2,
-  bondLength = 1,
-): Vec2 | undefined => {
-  if (!attachmentAtomPos || !neighborAtomPos) {
-    return undefined;
-  }
-
-  const direction = Vec2.diff(neighborAtomPos, attachmentAtomPos);
-  const distance = direction.length();
-  if (distance === 0) {
-    return undefined;
-  }
-
-  return attachmentAtomPos.add(
-    direction.scaled(Math.min(bondLength, distance) / distance),
-  );
-};

@@ -441,13 +441,6 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     return invisibleAtomTarget;
   }
 
-  private isNeedShiftForCharge(shouldShowCharge: boolean, bondLength: number) {
-    const MIN_BOND_LENGTH = 24;
-    const isBondLengthTooShort = bondLength <= MIN_BOND_LENGTH;
-    const hasCharge = this.a.charge !== null && this.a.charge !== 0;
-    return shouldShowCharge && isBondLengthTooShort && hasCharge;
-  }
-
   private getRatio(
     renderOptions: RenderOptions,
     bondLength: number | null,
@@ -456,18 +449,11 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     const DEFAULT_SUB_FONT_SIZE = 13;
     const subFontSize = renderOptions.fontszsubInPx ?? DEFAULT_SUB_FONT_SIZE;
     if (!bondLength) return 1;
-    const shouldShowCharge = renderOptions.showCharge;
-
-    const isNeedShift = this.isNeedShiftForCharge(shouldShowCharge, bondLength);
-
-    if (!isNeedShift) {
-      return 1;
-    }
 
     const DEFAULT_PROPORTION = DEFAULT_BOND_LENGTH / DEFAULT_SUB_FONT_SIZE;
     const currentProportion = bondLength / subFontSize;
-    const ratio = currentProportion / DEFAULT_PROPORTION;
-    return ratio;
+
+    return Math.min(currentProportion / DEFAULT_PROPORTION, 1);
   }
 
   /**
@@ -1754,7 +1740,7 @@ function buildLabel(
     font,
     'font-size': fontszInPx,
     fill: atom.color,
-    'font-style': atom.a.pseudo ? 'italic' : '',
+    'font-style': atom.a.pseudo || atom.a.alias ? 'italic' : '',
     'fill-opacity': atom.a.isPreview ? previewOpacity : 1,
   });
 
@@ -1781,7 +1767,7 @@ function buildLabel(
   let rightMargin = rbb.width / 2;
   let leftMargin = -rbb.width / 2;
 
-  if (atom.a.atomList !== null) {
+  if (atom.a.atomList !== null && !atom.a.alias) {
     const xShift =
       ((atom.hydrogenOnTheLeft ? -1 : 1) * (rbb.width - rbb.height)) / 2;
     pathAndRBoxTranslate(path, rbb, xShift, 0);
@@ -1815,11 +1801,11 @@ function getLabelText(
     }
   }
 
+  if (atom.alias) return atom.alias;
+
   if (atom.atomList !== null) return atom.atomList.label();
 
   if (atom.pseudo) return atom.pseudo;
-
-  if (atom.alias) return atom.alias;
 
   if (
     atom.label &&
@@ -2480,12 +2466,14 @@ function countExtensionOverlaps(
   let count = 0;
   for (const extension of extensions) {
     const ab = extension.translate(atomPos);
-    if (!(
-      box.p1.x <= ab.p0.x ||
-      box.p0.x >= ab.p1.x ||
-      box.p1.y <= ab.p0.y ||
-      box.p0.y >= ab.p1.y
-    )) {
+    if (
+      !(
+        box.p1.x <= ab.p0.x ||
+        box.p0.x >= ab.p1.x ||
+        box.p1.y <= ab.p0.y ||
+        box.p0.y >= ab.p1.y
+      )
+    ) {
       count++;
     }
   }

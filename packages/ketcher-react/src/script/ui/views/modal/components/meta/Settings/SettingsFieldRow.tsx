@@ -26,7 +26,11 @@ import classes from './SettingsPanel.module.less';
  * - `color`          — label left, colour swatch dropdown right
  */
 export type SettingsFieldLayout =
-  'toggle' | 'measure' | 'measure-stacked' | 'select' | 'color';
+  | 'toggle'
+  | 'measure'
+  | 'measure-stacked'
+  | 'select'
+  | 'color';
 
 export interface SettingsFieldRowProps {
   label: string;
@@ -51,6 +55,12 @@ const SettingsFieldRow = ({
   const isStackedRow = layout === 'select' || layout === 'measure-stacked';
   // 'select' forces full-width controls; 'measure-stacked' keeps compact control width
   const isFullWidthControl = layout === 'select';
+  let controlClass = classes.fieldControl;
+  if (isFullWidthControl) {
+    controlClass = classes.fieldControlStacked;
+  } else if (layout === 'measure-stacked') {
+    controlClass = classes.fieldControlMeasureStacked;
+  }
 
   return (
     <div
@@ -64,17 +74,7 @@ const SettingsFieldRow = ({
         }
       >
         <span className={classes.fieldLabel}>{label}</span>
-        <div
-          className={
-            isFullWidthControl
-              ? classes.fieldControlStacked
-              : layout === 'measure-stacked'
-                ? classes.fieldControlMeasureStacked
-                : classes.fieldControl
-          }
-        >
-          {children}
-        </div>
+        <div className={controlClass}>{children}</div>
       </div>
       {hint && (
         <span

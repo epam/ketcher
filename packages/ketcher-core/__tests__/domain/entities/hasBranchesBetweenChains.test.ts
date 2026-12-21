@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { CoreEditor } from 'application/editor';
-import { MACROMOLECULES_BOND_TYPES } from 'application/editor/tools/types';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { KetMonomerClass } from 'domain/constants/monomers';
 import { type BaseMonomer, Vec2 } from 'domain/entities';
 import { Nucleotide } from 'domain/entities/Nucleotide';
@@ -139,7 +139,7 @@ describe('DrawingEntitiesManager.hasBranchesBetweenChains', () => {
   });
 
   it('ignores the sugar-base bond of a nucleotide', () => {
-    Nucleotide.createOnCanvas('A', new Vec2(0, 0));
+    Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0));
 
     expect(editor.drawingEntitiesManager.hasBranchesBetweenChains()).toBe(
       false,

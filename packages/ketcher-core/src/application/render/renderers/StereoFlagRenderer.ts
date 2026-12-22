@@ -19,10 +19,10 @@ import { SELECTION_COLOR } from 'application/render/renderers/constants';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { editorEvents } from 'application/editor/editorEvents';
-import { getLiveSettings } from 'application/liveSettings';
 import type { CoreStereoFlag } from 'domain/entities/CoreStereoFlag';
 import { StereoFlag as StereoFlagEnum } from 'domain/entities/fragment';
 import { Vec2 } from 'domain/entities';
+import { SettingsManager } from 'utilities';
 
 export class StereoFlagRenderer extends BaseRenderer {
   private selectionElement:
@@ -41,7 +41,7 @@ export class StereoFlagRenderer extends BaseRenderer {
   }
 
   private get settings() {
-    return getLiveSettings();
+    return SettingsManager.getLiveSettings();
   }
 
   private get flagLabel(): string {

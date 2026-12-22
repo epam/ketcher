@@ -17,28 +17,12 @@
 import { Vec2 } from 'domain/entities/vec2';
 import utils from '../editor/shared/utils';
 import { ShowHydrogenLabels } from './restruct/showHydrogenLabels';
-import { MeasurementUnits, type RenderOptions } from './render.types';
+import { type RenderOptions } from './render.types';
 import {
   SELECTION_COLOR,
   SELECTION_HOVERED_COLOR,
   SELECTION_OUTLINE_COLOR,
 } from 'application/render/renderers/constants';
-import type { CssLengthUnit } from 'application/settings/types';
-
-/**
-`Settings` stores length units as the plain `CssLengthUnit` strings, while
-`RenderOptions` types the same values as the `MeasurementUnits` enum. The
-values are identical strings, so this maps one to the other without a cast.
-*/
-export const CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT: Record<
-  CssLengthUnit,
-  MeasurementUnits
-> = {
-  px: MeasurementUnits.Px,
-  pt: MeasurementUnits.Pt,
-  cm: MeasurementUnits.Cm,
-  inch: MeasurementUnits.Inch,
-};
 
 function defaultOptions(renderOptions: Partial<RenderOptions>): RenderOptions {
   const options = getOptionsWithConvertedUnits(renderOptions);

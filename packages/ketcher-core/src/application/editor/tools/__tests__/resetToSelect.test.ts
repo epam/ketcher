@@ -1,5 +1,5 @@
 import { type Mock } from 'vitest';
-import { shouldResetToSelect } from 'application/liveSettings';
+import { SettingsManager } from 'utilities';
 import { ketcherProvider } from 'application/ketcherProvider';
 
 vi.mock('application/ketcherProvider', () => ({
@@ -10,10 +10,10 @@ function getShouldResetToSelect(resetToSelect: boolean | 'paste' | undefined) {
   (ketcherProvider.getKetcher as Mock).mockReturnValue({
     settingsService: { getSettings: () => ({ resetToSelect }) },
   });
-  return shouldResetToSelect(() => 'ketcher-id');
+  return SettingsManager.shouldResetToSelect(() => 'ketcher-id');
 }
 
-describe('shouldResetToSelect', () => {
+describe('SettingsManager.shouldResetToSelect', () => {
   it('resets after placement when resetToSelect is true', () => {
     expect(getShouldResetToSelect(true)).toBe(true);
   });
@@ -30,6 +30,6 @@ describe('shouldResetToSelect', () => {
     (ketcherProvider.getKetcher as Mock).mockImplementation(() => {
       throw new Error('no ketcher registered');
     });
-    expect(shouldResetToSelect(() => 'ketcher-id')).toBe(false);
+    expect(SettingsManager.shouldResetToSelect(() => 'ketcher-id')).toBe(false);
   });
 });

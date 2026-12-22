@@ -57,6 +57,8 @@ There is an abstract base renderer, an abstract base for monomer renderers, and 
 3. Run post-render methods — recompute monomer enumeration when flagged and render aromatic circles e t c.
 4. Notify that rendering is complete.
 
+Atom, bond, and stereo-flag renderers also read settings (display, font, geometry, stereo, validation) live at render time, the same seam micromolecules mode's own render options use. Since a settings change is not a Command, it does not go through this cycle on its own: applying settings triggers a dedicated redraw of every already-rendered atom label, bond, and stereo flag, so the canvas reflects the new values immediately rather than waiting for the next model-driven update.
+
 Convex aromatic circles use the shared `BondWidth` from `BondPathRenderer/constants`, matching the surrounding atomic bond paths.
 
 Monomer add uses the factory to pick the renderer class; bond add uses a polymer-bond renderer factory. Coordinates are stored in angstroms in model and converted to pixels in the renderer layer. Monomer bodies reference shared `<symbol>` defs via `<use href>`.

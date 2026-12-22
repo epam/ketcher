@@ -4,7 +4,6 @@ import { type Atom, AtomRadical } from 'domain/entities/CoreAtom';
 import { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { editorEvents } from 'application/editor/editorEvents';
-import { getLiveSettings } from 'application/liveSettings';
 import { AtomLabel, ElementColor, Elements } from 'domain/constants';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { VALENCE_MAP } from 'application/render/restruct/constants';
@@ -16,7 +15,7 @@ import { StereoFlag } from 'domain/entities/fragment';
 import type { Settings } from 'application/settings';
 import { getStereoCenterColor } from 'application/render/renderers/stereoCenterColor';
 import utility from '../util';
-import { assert } from 'utilities';
+import { assert, SettingsManager } from 'utilities';
 import {
   BAD_VALENCE_WARNING_COLOR,
   BAD_VALENCE_LINE_OFFSET,
@@ -73,7 +72,7 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   private get settings(): Settings | undefined {
-    return getLiveSettings();
+    return SettingsManager.getLiveSettings();
   }
 
   get center() {

@@ -10,7 +10,7 @@ import { Box2Abs } from 'domain/entities/box2Abs';
 import { Vec2 } from 'domain/entities/vec2';
 import type { HalfEdge } from 'application/render/view-model/HalfEdge';
 import type { ViewModel } from 'application/render/view-model/ViewModel';
-import { KetcherLogger } from 'utilities';
+import { KetcherLogger, SettingsManager } from 'utilities';
 import type { D3SvgElementSelection } from 'application/render/types';
 import {
   BondSpace,
@@ -19,12 +19,9 @@ import {
   type BondVectors,
   type BondGeometry,
 } from 'application/render/renderers/BondPathRenderer/constants';
-import { getLiveSettings } from 'application/liveSettings';
 import { getStereoCenterColor } from 'application/render/renderers/stereoCenterColor';
-import {
-  CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT,
-  getOptionsWithConvertedUnits,
-} from 'application/render/options';
+import { getOptionsWithConvertedUnits } from 'application/render/options';
+import type { MeasurementUnits } from 'application/render/render.types';
 import {
   DoubleBondPathRenderer,
   DoubleCisTransBondPathRenderer,
@@ -68,7 +65,7 @@ export class BondRenderer extends BaseRenderer {
   }
 
   private get settings() {
-    return getLiveSettings();
+    return SettingsManager.getLiveSettings();
   }
 
   /**
@@ -89,17 +86,13 @@ export class BondRenderer extends BaseRenderer {
     const converted = getOptionsWithConvertedUnits({
       bondSpacing: settings.bondSpacing,
       bondLength: settings.bondLength,
-      bondLengthUnit:
-        CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT[settings.bondLengthUnit],
+      bondLengthUnit: settings.bondLengthUnit as MeasurementUnits,
       bondThickness: settings.bondThickness,
-      bondThicknessUnit:
-        CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT[settings.bondThicknessUnit],
+      bondThicknessUnit: settings.bondThicknessUnit as MeasurementUnits,
       stereoBondWidth: settings.stereoBondWidth,
-      stereoBondWidthUnit:
-        CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT[settings.stereoBondWidthUnit],
+      stereoBondWidthUnit: settings.stereoBondWidthUnit as MeasurementUnits,
       hashSpacing: settings.hashSpacing,
-      hashSpacingUnit:
-        CSS_LENGTH_UNIT_TO_MEASUREMENT_UNIT[settings.hashSpacingUnit],
+      hashSpacingUnit: settings.hashSpacingUnit as MeasurementUnits,
     });
 
     return {

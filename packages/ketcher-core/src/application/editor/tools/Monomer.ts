@@ -17,14 +17,13 @@ import type { BaseTool } from 'application/editor/tools/Tool';
 import { type BaseMonomer, AmbiguousMonomer, Vec2 } from 'domain/entities';
 import type { CoreEditor } from 'application/editor/Editor';
 import { EditorHistory } from 'application/editor/internal';
-import { shouldResetToSelect } from 'application/liveSettings';
 import {
   type BaseMonomerRenderer,
   AmbiguousMonomerRenderer,
 } from 'application/render/renderers';
 import type { MonomerOrAmbiguousType } from 'domain/types';
 import { monomerFactory } from '../operations/monomer/monomerFactory';
-import { assert } from 'utilities';
+import { assert, SettingsManager } from 'utilities';
 import { Coordinates } from '../shared/coordinates';
 import { isAmbiguousMonomerLibraryItem } from 'domain/helpers/monomers';
 
@@ -78,7 +77,7 @@ class MonomerTool implements BaseTool {
       modelChanges.operations[0].monomer as BaseMonomer,
     );
 
-    if (shouldResetToSelect(() => this.editor.ketcherId)) {
+    if (SettingsManager.shouldResetToSelect(() => this.editor.ketcherId)) {
       this.editor.events.selectSelectionTool.dispatch();
     }
   }

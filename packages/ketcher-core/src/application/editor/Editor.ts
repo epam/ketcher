@@ -48,6 +48,7 @@ import {
   SequenceRenderer,
 } from 'application/render/renderers/sequence/SequenceRenderer';
 import { ketcherProvider } from 'application/ketcherProvider';
+import type { Ketcher } from '../ketcher';
 import {
   type MonomerToAtomBond,
   type SubChainNode,
@@ -300,6 +301,7 @@ export class CoreEditor {
   private keydownEventHandler: (event: KeyboardEvent) => void = () => {};
   private contextMenuEventHandler: (event: MouseEvent) => void = () => {};
   private readonly cleanupsForDomEvents: Array<() => void> = [];
+  private unsubscribeFromSettingsChanges?: () => void;
   private readonly handleVisibilityChange = (): void => {
     if (document.hidden) {
       this.cancelActiveDrag();
@@ -415,6 +417,33 @@ export class CoreEditor {
     setEditorInstance(this);
     this.micromoleculesEditor = ketcher?.editor;
     this.initializeGlobalEventListeners();
+    this.subscribeToSettingsChanges(ketcher);
+  }
+
+  /**
+  Macro mode's renderers already read `SettingsService` live at render time
+  (see `AtomRenderer`/`BondRenderer`/`StereoFlagRenderer`), but that only
+  picks up the new value on the next Command-driven redraw - already-rendered
+  atom labels (text, color, font), bonds (geometry, stereo wedges/hashes,
+  aromatic circles), and stereo flags (ABS/AND/OR/Mixed box visibility and
+  label text) never get touched by a settings change alone. Subscribing here
+  forces that redraw on every settings change, then still calls
+  `ketcher.onSettingsChanged` so consumers of the `Ketcher` API keep their
+  own hook into settings changes.
+  */
+  private subscribeToSettingsChanges(ketcher?: Ketcher) {
+    if (!ketcher?.settingsService) {
+      return;
+    }
+
+    this.unsubscribeFromSettingsChanges = ketcher.settingsService.subscribe(
+      (newSettings) => {
+        this.renderersContainer.redrawAtomLabels();
+        this.renderersContainer.redrawBonds();
+        this.renderersContainer.redrawStereoFlags();
+        ketcher.onSettingsChanged(newSettings);
+      },
+    );
   }
 
   private resetCanvasOffset() {
@@ -3265,6 +3294,7 @@ export class CoreEditor {
     }
     EditorHistory.getInstance(this).destroy();
     this.unsubscribeEvents();
+    this.unsubscribeFromSettingsChanges?.();
     resetEditorInstance();
   }
 }

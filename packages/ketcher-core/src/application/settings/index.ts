@@ -35,7 +35,12 @@ export { SchemaValidator } from './SchemaValidator';
 export { SettingsMigration } from './SettingsMigration';
 
 // Schema and defaults
-export { getDefaultSettings, PRESETS, SCHEMA } from './schema';
+export {
+  DEFAULT_SETTINGS,
+  getDefaultSettings,
+  PRESETS,
+  SCHEMA,
+} from './schema';
 
 // Format adapters
 export {

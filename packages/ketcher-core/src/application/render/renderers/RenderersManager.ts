@@ -1,12 +1,11 @@
 import { provideEditorInstance } from 'application/editor/editorSingleton';
-import { getLiveSettings } from 'application/liveSettings';
 import { monomerFactory } from './monomerFactory';
 import { notifyRenderComplete } from 'application/render/internal';
 import type { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
 import type { FlexModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/FlexModePolymerBondRenderer';
 import { PolymerBondRendererFactory } from 'application/render/renderers/PolymerBondRenderer/PolymerBondRendererFactory';
 import type { SnakeModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/SnakeModePolymerBondRenderer';
-import { assert } from 'utilities';
+import { assert, SettingsManager } from 'utilities';
 import type { HydrogenBond } from 'domain/entities/HydrogenBond';
 import { LinkerSequenceNode } from 'domain/entities/LinkerSequenceNode';
 import { MonomerSequenceNode } from 'domain/entities/MonomerSequenceNode';
@@ -702,7 +701,8 @@ export class RenderersManager {
       return;
     }
 
-    const aromaticCircle = getLiveSettings()?.aromaticCircle ?? true;
+    const aromaticCircle =
+      SettingsManager.getLiveSettings()?.aromaticCircle ?? true;
 
     // Remove existing aromatic circles
     canvas.selectAll('.aromatic-circle').remove();

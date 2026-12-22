@@ -1,9 +1,5 @@
 import { StereoLabel } from 'domain/entities/atom';
-import type { Settings } from 'application/settings';
-
-const DEFAULT_AND_CENTER_COLOR = '#0000cd';
-const DEFAULT_OR_CENTER_COLOR = '#228b22';
-const DEFAULT_ABSOLUTE_CENTER_COLOR = '#ff0000';
+import { DEFAULT_SETTINGS, type Settings } from 'application/settings';
 
 /**
 Maps a stereo label's type letters (AND/OR/ABS, matched from a property like
@@ -20,13 +16,16 @@ export function getStereoCenterColor(
 ): string | undefined {
   switch (stereoLabelType) {
     case StereoLabel.And: {
-      return settings?.colorOfAndCenters ?? DEFAULT_AND_CENTER_COLOR;
+      return settings?.colorOfAndCenters ?? DEFAULT_SETTINGS.colorOfAndCenters;
     }
     case StereoLabel.Or: {
-      return settings?.colorOfOrCenters ?? DEFAULT_OR_CENTER_COLOR;
+      return settings?.colorOfOrCenters ?? DEFAULT_SETTINGS.colorOfOrCenters;
     }
     case StereoLabel.Abs: {
-      return settings?.colorOfAbsoluteCenters ?? DEFAULT_ABSOLUTE_CENTER_COLOR;
+      return (
+        settings?.colorOfAbsoluteCenters ??
+        DEFAULT_SETTINGS.colorOfAbsoluteCenters
+      );
     }
     default: {
       return undefined;

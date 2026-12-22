@@ -19,7 +19,7 @@ import { HydrogenBond, PolymerBond, BaseMonomer, Vec2 } from 'domain/entities';
 import { getAllConnectedMonomersRecursively } from 'domain/helpers/monomers';
 import type { CoreEditor } from 'application/editor/Editor';
 import { EditorHistory } from 'application/editor/EditorHistory';
-import { getLiveSettings } from 'application/liveSettings';
+import { SettingsManager } from 'utilities';
 import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
 import { Command } from 'domain/entities/Command';
 import type { BaseTool } from 'application/editor/tools/Tool';
@@ -1402,8 +1402,8 @@ abstract class SelectBase implements BaseTool {
   */
   private getRotationSnapAngle(): number {
     return (
-      getLiveSettings(() => this.editor.ketcherId)?.rotationStep ??
-      SelectBase.ROTATION_SNAP_ANGLE_DEFAULT
+      SettingsManager.getLiveSettings(() => this.editor.ketcherId)
+        ?.rotationStep ?? SelectBase.ROTATION_SNAP_ANGLE_DEFAULT
     );
   }
 

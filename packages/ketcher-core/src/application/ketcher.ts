@@ -142,39 +142,20 @@ export class Ketcher {
       level: LogLevel.ERROR,
       showTrace: false,
     };
-
-    // Subscribe to settings changes if settings service is provided
-    if (this.#settingsService) {
-      this.#settingsService.subscribe((newSettings) => {
-        this.#onSettingsChanged(newSettings);
-      });
-    }
   }
 
   /**
-  Handle settings changes from settings service.
-  Macro mode's renderers already read `SettingsService` live at render time
-  (see `AtomRenderer`/`BondRenderer`/`StereoFlagRenderer`), but that only
-  picks up the new value on the next Command-driven redraw - already-rendered
-  atom labels (text, color, font), bonds (geometry, stereo wedges/hashes,
-  aromatic circles), and stereo flags (ABS/AND/OR/Mixed box visibility and
-  label text) never get touched by a settings change alone. Force that
-  redraw here for the macro editor registered for this ketcher instance, if
-  any.
+  Called whenever the settings service notifies a settings change.
+  `CoreEditor` subscribes to the settings service itself and calls this
+  after it redraws macro mode's atom labels, bonds, and stereo flags (see
+  `AtomRenderer`/`BondRenderer`/`StereoFlagRenderer`, which already read
+  `SettingsService` live at render time, and `CoreEditor`'s own
+  subscription for why that redraw is needed). Left public so consumers of
+  the `Ketcher` API can override it to add their own logic on a settings
+  change.
   */
-  #onSettingsChanged(settings: Settings): void {
+  onSettingsChanged(settings: Settings): void {
     KetcherLogger.info('Settings changed', settings);
-
-    try {
-      const macroEditor = provideEditorInstance();
-      if (macroEditor.ketcherId === this._id) {
-        macroEditor.renderersContainer.redrawAtomLabels();
-        macroEditor.renderersContainer.redrawBonds();
-        macroEditor.renderersContainer.redrawStereoFlags();
-      }
-    } catch {
-      // No macro editor instance registered (e.g. micro-only usage).
-    }
   }
 
   get editor(): Editor {

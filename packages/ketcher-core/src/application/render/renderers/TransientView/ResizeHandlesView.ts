@@ -1,6 +1,7 @@
 import type { D3SvgElementSelection } from 'application/render/types';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { Image } from 'domain/entities/CoreImage';
+import type { Vec2 } from 'domain/entities/vec2';
 import type {
   ResizableEntity,
   ResizeHandle,
@@ -37,35 +38,49 @@ export class ResizeHandlesView extends TransientView {
     transientLayer: D3SvgElementSelection<SVGGElement, void>,
     params: ResizeHandlesViewParams,
   ) {
-    params.entities.forEach((entity) => {
-      const testId =
-        entity instanceof Image ? 'image-handle' : 'simple-object-handle';
-
-      Object.entries(entity.handles).forEach(([name, position]) => {
-        if (!position) {
-          return;
+    for (const entity of params.entities) {
+      for (const [name, position] of Object.entries(entity.handles)) {
+        if (position) {
+          this.drawHandle(
+            transientLayer,
+            entity,
+            name as ResizeHandle,
+            position,
+          );
         }
+      }
+    }
+  }
 
-        const canvasPosition = Coordinates.modelToCanvas(position);
+  private static drawHandle(
+    transientLayer: D3SvgElementSelection<SVGGElement, void>,
+    entity: ResizableEntity,
+    handle: ResizeHandle,
+    position: Vec2,
+  ) {
+    const canvasPosition = Coordinates.modelToCanvas(position);
 
-        transientLayer
-          .append('circle')
-          .attr('data-testid', testId)
-          .attr('data-handle', name)
-          .attr('cx', canvasPosition.x)
-          .attr('cy', canvasPosition.y)
-          .attr('r', HANDLE_RADIUS)
-          .attr('fill', '#000')
-          .attr('pointer-events', 'all')
-          .style('cursor', 'pointer')
-          .on('mousedown', (event: MouseEvent) => {
-            event.stopPropagation();
-            event.preventDefault();
-            this.mouseDownSubscribers.forEach((listener) =>
-              listener({ entity, handle: name as ResizeHandle, event }),
-            );
-          });
-      });
-    });
+    transientLayer
+      .append('circle')
+      .attr(
+        'data-testid',
+        entity instanceof Image ? 'image-handle' : 'simple-object-handle',
+      )
+      .attr('data-handle', handle)
+      .attr('cx', canvasPosition.x)
+      .attr('cy', canvasPosition.y)
+      .attr('r', HANDLE_RADIUS)
+      .attr('fill', '#000')
+      .attr('pointer-events', 'all')
+      .style('cursor', 'pointer')
+      .on('mousedown', (event: MouseEvent) =>
+        this.notifyMouseDown({ entity, handle, event }),
+      );
+  }
+
+  private static notifyMouseDown(payload: ResizeHandleMouseDownPayload) {
+    payload.event.stopPropagation();
+    payload.event.preventDefault();
+    this.mouseDownSubscribers.forEach((listener) => listener(payload));
   }
 }

@@ -3,11 +3,15 @@ import {
   getEditAllInstancesInitialValues,
   getEditInstanceInitialValues,
   getLibraryEditInitialValues,
+  normalizeLeavingGroupAtomPositions,
 } from './MonomerCreationWizard.utils';
 import {
+  Atom,
   AttachmentPointName,
   type BaseMonomer,
   KetMonomerClass,
+  Struct,
+  Vec2,
 } from 'ketcher-core';
 import { WizardState } from './MonomerCreationWizard.types';
 
@@ -373,5 +377,121 @@ describe('buildAssignedAttachmentPointsMap', () => {
     expect(map.get(sugarState)?.get(AttachmentPointName.R1)).toEqual([1, 10]);
     expect(map.get(baseState)?.size).toBe(1);
     expect(map.get(baseState)?.get(AttachmentPointName.R2)).toEqual([2, 20]);
+  });
+});
+
+describe('normalizeLeavingGroupAtomPositions', () => {
+  const addAtom = (struct: Struct, x: number, y: number) =>
+    struct.atoms.add(new Atom({ label: 'C', pp: new Vec2(x, y) }));
+
+  it('clamps a stretched bond to the standard bond length (1) without mutating the original struct', () => {
+    const struct = new Struct();
+    const attachmentAtomId = addAtom(struct, 10, 0);
+    const leavingAtomId = addAtom(struct, 13, 4);
+    const unrelatedAtomId = addAtom(struct, 20, 20);
+
+    const normalized = normalizeLeavingGroupAtomPositions(
+      struct,
+      new Map([[AttachmentPointName.R1, [attachmentAtomId, leavingAtomId]]]),
+    );
+
+    expect(normalized).not.toBe(struct);
+    const leavingAtom = normalized.atoms.get(leavingAtomId);
+    expect(leavingAtom?.pp.x).toBeCloseTo(10.6);
+    expect(leavingAtom?.pp.y).toBeCloseTo(0.8);
+
+    const unrelatedAtom = normalized.atoms.get(unrelatedAtomId);
+    expect(unrelatedAtom?.pp.x).toBeCloseTo(20);
+    expect(unrelatedAtom?.pp.y).toBeCloseTo(20);
+
+    const originalLeavingAtom = struct.atoms.get(leavingAtomId);
+    expect(originalLeavingAtom?.pp.x).toBeCloseTo(13);
+    expect(originalLeavingAtom?.pp.y).toBeCloseTo(4);
+  });
+
+  it('leaves a shorter-than-standard bond unchanged', () => {
+    const struct = new Struct();
+    const attachmentAtomId = addAtom(struct, 2, 2);
+    const leavingAtomId = addAtom(struct, 2.5, 2);
+
+    const normalized = normalizeLeavingGroupAtomPositions(
+      struct,
+      new Map([[AttachmentPointName.R1, [attachmentAtomId, leavingAtomId]]]),
+    );
+
+    const leavingAtom = normalized.atoms.get(leavingAtomId);
+    expect(leavingAtom?.pp.x).toBeCloseTo(2.5);
+    expect(leavingAtom?.pp.y).toBeCloseTo(2);
+  });
+
+  it('leaves a standard-length bond unchanged', () => {
+    const struct = new Struct();
+    const attachmentAtomId = addAtom(struct, 0, 0);
+    const leavingAtomId = addAtom(struct, 1, 0);
+
+    const normalized = normalizeLeavingGroupAtomPositions(
+      struct,
+      new Map([[AttachmentPointName.R1, [attachmentAtomId, leavingAtomId]]]),
+    );
+
+    const leavingAtom = normalized.atoms.get(leavingAtomId);
+    expect(leavingAtom?.pp.x).toBeCloseTo(1);
+    expect(leavingAtom?.pp.y).toBeCloseTo(0);
+  });
+
+  it('ignores coinciding attachment and leaving atoms', () => {
+    const struct = new Struct();
+    const attachmentAtomId = addAtom(struct, 1, 2);
+    const leavingAtomId = addAtom(struct, 1, 2);
+
+    const normalized = normalizeLeavingGroupAtomPositions(
+      struct,
+      new Map([[AttachmentPointName.R1, [attachmentAtomId, leavingAtomId]]]),
+    );
+
+    const leavingAtom = normalized.atoms.get(leavingAtomId);
+    expect(leavingAtom?.pp.x).toBeCloseTo(1);
+    expect(leavingAtom?.pp.y).toBeCloseTo(2);
+  });
+
+  it('ignores missing atom IDs', () => {
+    const struct = new Struct();
+    const leavingAtomId = addAtom(struct, 13, 4);
+
+    const normalized = normalizeLeavingGroupAtomPositions(
+      struct,
+      new Map([
+        [AttachmentPointName.R1, [999, leavingAtomId]],
+        [AttachmentPointName.R2, [leavingAtomId, 999]],
+      ]),
+    );
+
+    const leavingAtom = normalized.atoms.get(leavingAtomId);
+    expect(leavingAtom?.pp.x).toBeCloseTo(13);
+    expect(leavingAtom?.pp.y).toBeCloseTo(4);
+  });
+
+  it('handles multiple attachment points independently', () => {
+    const struct = new Struct();
+    const r1AttachmentAtomId = addAtom(struct, 10, 0);
+    const r1LeavingAtomId = addAtom(struct, 13, 4);
+    const r2AttachmentAtomId = addAtom(struct, 0, 0);
+    const r2LeavingAtomId = addAtom(struct, 1, 0);
+
+    const normalized = normalizeLeavingGroupAtomPositions(
+      struct,
+      new Map([
+        [AttachmentPointName.R1, [r1AttachmentAtomId, r1LeavingAtomId]],
+        [AttachmentPointName.R2, [r2AttachmentAtomId, r2LeavingAtomId]],
+      ]),
+    );
+
+    const r1LeavingAtom = normalized.atoms.get(r1LeavingAtomId);
+    expect(r1LeavingAtom?.pp.x).toBeCloseTo(10.6);
+    expect(r1LeavingAtom?.pp.y).toBeCloseTo(0.8);
+
+    const r2LeavingAtom = normalized.atoms.get(r2LeavingAtomId);
+    expect(r2LeavingAtom?.pp.x).toBeCloseTo(1);
+    expect(r2LeavingAtom?.pp.y).toBeCloseTo(0);
   });
 });

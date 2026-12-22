@@ -129,7 +129,6 @@ import type {
 } from './tool/Tool';
 import { getSelectionMap, getStructCenter } from './utils/structLayout';
 import { createMonomerCreationWizardZoomCalculator } from './utils/monomerCreationWizardZoom';
-import { normalizeLeavingGroupAtomPositions } from './utils/normalizeLeavingGroupAtomPositions';
 import { isNumber } from 'lodash';
 import paperjs from 'paper';
 import {
@@ -2066,7 +2065,6 @@ class Editor implements KetcherEditor {
         'Monomer creation wizard is not active, cannot save new monomer',
       );
     }
-    normalizeLeavingGroupAtomPositions(data.structure, data.attachmentPoints);
     const ketSerializer = new KetSerializer();
     const ketMicromolecule = JSON.parse(
       ketSerializer.serialize(data.structure),

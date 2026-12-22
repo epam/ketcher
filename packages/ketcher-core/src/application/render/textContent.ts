@@ -1,3 +1,5 @@
+import { KetcherLogger } from 'utilities';
+
 export interface SerializedTextNode {
   detail?: number;
   format: number;
@@ -66,13 +68,13 @@ export function getTextContentRows(
       if (parsed?.root) {
         editorState = parsed as SerializedEditorState;
       } else {
-        console.warn(
+        KetcherLogger.warn(
           'Unsupported editor state format in text content; expected Lexical JSON.',
         );
       }
     }
   } catch (error) {
-    console.error('Error processing text content:', error);
+    KetcherLogger.error('textContent.ts::getTextContentRows', error);
   }
 
   if (!editorState?.root) {

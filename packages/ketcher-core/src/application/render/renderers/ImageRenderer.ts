@@ -1,8 +1,6 @@
 import { Coordinates } from 'application/editor/shared/coordinates';
 import type { Image } from 'domain/entities/CoreImage';
 import { StaticBoxRenderer } from 'application/render/renderers/StaticBoxRenderer';
-import type { GroupElement } from 'application/render/renderers/StaticObjectRenderer';
-import { appendResizeHandles } from 'application/render/renderers/resizeHandles';
 
 export class ImageRenderer extends StaticBoxRenderer {
   constructor(public image: Image) {
@@ -31,9 +29,5 @@ export class ImageRenderer extends StaticBoxRenderer {
 
     this.appendHoverAreaElement();
     this.drawSelection();
-  }
-
-  protected override drawHandles(parent: GroupElement) {
-    return appendResizeHandles(parent, this.image.handles, 'image-handle');
   }
 }

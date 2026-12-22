@@ -8,7 +8,6 @@ import {
   StaticObjectRenderer,
   type GroupElement,
 } from 'application/render/renderers/StaticObjectRenderer';
-import { appendResizeHandles } from 'application/render/renderers/resizeHandles';
 
 const SIMPLE_OBJECT_STROKE_WIDTH = 2;
 
@@ -126,13 +125,5 @@ export class SimpleObjectRenderer extends StaticObjectRenderer {
       .attr('stroke-width', 2 * this.outlineOffset)
       .attr('stroke-linecap', 'round')
       .attr('stroke-linejoin', 'round');
-  }
-
-  protected override drawHandles(parent: GroupElement) {
-    return appendResizeHandles(
-      parent,
-      this.simpleObject.handles,
-      'simple-object-handle',
-    );
   }
 }

@@ -40,9 +40,13 @@ import {
 } from 'domain/constants';
 import { getStructureBbox } from 'domain/entities/structureBbox';
 import { RotationView } from 'application/render/renderers/TransientView/RotationView';
+import {
+  type ResizeHandleMouseDownPayload,
+  ResizeHandlesView,
+} from 'application/render/renderers/TransientView/ResizeHandlesView';
 import { Atom } from 'domain/entities/CoreAtom';
-import { SimpleObjectRenderer } from 'application/render/renderers/SimpleObjectRenderer';
-import { ImageRenderer } from 'application/render/renderers/ImageRenderer';
+import { SimpleObject } from 'domain/entities/CoreSimpleObject';
+import { Image } from 'domain/entities/CoreImage';
 import { TextRenderer } from 'application/render/renderers/TextRenderer';
 import { editTextInEditor } from 'application/editor/tools/Text';
 import type {
@@ -119,8 +123,14 @@ abstract class SelectBase implements BaseTool {
   protected userRotationCenter: Vec2 | undefined;
   private readonly rotationHandleUnsubscribe?: () => void;
   private readonly rotationCenterUnsubscribe?: () => void;
+  private readonly resizeHandleUnsubscribe?: () => void;
   private readonly selectEntitiesHandler = () => {
     this.updateRotationView();
+    this.updateResizeHandlesView();
+  };
+
+  private readonly modelChangeHandler = () => {
+    this.updateResizeHandlesView();
   };
   private static readonly AUTO_SCROLL_EDGE_THRESHOLD = 15; // pixels from edge to trigger auto-scroll
   private static readonly AUTO_SCROLL_SPEED = 5; // pixels to scroll per frame
@@ -150,7 +160,12 @@ abstract class SelectBase implements BaseTool {
         this.startRotationCenterDrag(payload.event);
       },
     );
+    this.resizeHandleUnsubscribe = ResizeHandlesView.subscribeMouseDown(
+      (payload) => this.onMouseDownResizeHandle(payload),
+    );
     this.editor.events.selectEntities.add(this.selectEntitiesHandler);
+    this.editor.events.modelChange.add(this.modelChangeHandler);
+    this.updateResizeHandlesView();
   }
 
   // TODO: This type is only to resolve the TS error below. Ideally restructure the if-else order so it won't be called for sequence item at all
@@ -194,15 +209,6 @@ abstract class SelectBase implements BaseTool {
         );
         SequenceRenderer.unselectEmptyAndBackboneSequenceNodes();
         this.editor.renderersContainer.update(modelChanges);
-        return;
-      }
-
-      const handle = (event.target as Element).getAttribute?.('data-handle');
-
-      const resizableEntity = this.getResizableEntity(renderer);
-
-      if (handle && resizableEntity) {
-        this.startResize(resizableEntity, handle as ResizeHandle);
         return;
       }
 
@@ -1112,21 +1118,14 @@ abstract class SelectBase implements BaseTool {
     );
   }
 
-  private getResizableEntity(
-    renderer: BaseRenderer,
-  ): ResizableEntity | undefined {
-    if (renderer instanceof SimpleObjectRenderer) {
-      return renderer.simpleObject;
+  private onMouseDownResizeHandle({
+    entity,
+    handle,
+  }: ResizeHandleMouseDownPayload) {
+    if (this.mode !== 'standby') {
+      return;
     }
 
-    if (renderer instanceof ImageRenderer) {
-      return renderer.image;
-    }
-
-    return undefined;
-  }
-
-  private startResize(entity: ResizableEntity, handle: ResizeHandle) {
     this.mode = 'resizing';
     this.resizeContext = {
       entity,
@@ -1151,6 +1150,7 @@ abstract class SelectBase implements BaseTool {
         entity.getResizedPositions(handle, cursorPosition),
       ),
     );
+    this.updateResizeHandlesView();
   }
 
   private finishResize() {
@@ -1473,6 +1473,25 @@ abstract class SelectBase implements BaseTool {
     this.updateRotationView();
   }
 
+  protected updateResizeHandlesView() {
+    const entities =
+      this.editor.drawingEntitiesManager.selectedEntitiesArr.filter(
+        (entity): entity is SimpleObject | Image =>
+          entity instanceof SimpleObject || entity instanceof Image,
+      );
+
+    if (
+      entities.length === 0 ||
+      (this.mode !== 'standby' && this.mode !== 'resizing')
+    ) {
+      this.editor.transientDrawingView.hideResizeHandles();
+    } else {
+      this.editor.transientDrawingView.showResizeHandles({ entities });
+    }
+
+    this.editor.transientDrawingView.update();
+  }
+
   protected updateRotationView() {
     const selectedEntities =
       this.editor.drawingEntitiesManager.selectedEntitiesArr;
@@ -1608,7 +1627,10 @@ abstract class SelectBase implements BaseTool {
     this.canvasResizeObserver?.disconnect();
     this.rotationHandleUnsubscribe?.();
     this.rotationCenterUnsubscribe?.();
+    this.resizeHandleUnsubscribe?.();
     this.editor.events.selectEntities.remove(this.selectEntitiesHandler);
+    this.editor.events.modelChange.remove(this.modelChangeHandler);
+    this.editor.transientDrawingView.hideResizeHandles();
 
     const nextTool = this.editor.selectedTool;
     if (nextTool?.name === 'eraser-tool' || this.editor.isHandToolSelected) {

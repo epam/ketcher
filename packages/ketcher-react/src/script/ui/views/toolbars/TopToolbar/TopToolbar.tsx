@@ -73,7 +73,9 @@ export interface PanelProps {
   customButtons: Array<CustomButton>;
 }
 
-const collapseLimit = 650;
+// Width (px) below which Indigo buttons collapse into a dropdown (829px needed + 1).
+// Keep it below MODE_LABEL_MIN_CONTAINER_WIDTH in ModeControl.tsx: label hides first.
+const collapseLimit = 830;
 const CUSTOM_BUTTON_ADDITIONAL_WIDTH = 40;
 
 const ControlsPanel = styled('div')`

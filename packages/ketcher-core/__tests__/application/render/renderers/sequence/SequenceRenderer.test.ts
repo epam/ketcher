@@ -151,6 +151,7 @@ describe('SequenceRenderer', () => {
       }
       const nucleotides = Array.from({ length }, (_, index) => {
         const created = Nucleotide.createOnCanvas(
+          editor,
           'A',
           new Vec2(index * 1.6, 0),
         );

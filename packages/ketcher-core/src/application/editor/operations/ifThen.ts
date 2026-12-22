@@ -20,4 +20,5 @@ import { RestoreIfThen } from './RestoreIfThen';
 UpdateIfThen.InverseConstructor = RestoreIfThen;
 RestoreIfThen.InverseConstructor = UpdateIfThen;
 
-export { UpdateIfThen, RestoreIfThen };
+export { UpdateIfThen } from './UpdateIfThen';
+export { RestoreIfThen } from './RestoreIfThen';

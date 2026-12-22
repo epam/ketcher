@@ -20,4 +20,5 @@ import { FragmentDeleteStereoAtom } from './FragmentDeleteStereoAtom';
 FragmentAddStereoAtom.InverseConstructor = FragmentDeleteStereoAtom;
 FragmentDeleteStereoAtom.InverseConstructor = FragmentAddStereoAtom;
 
-export { FragmentAddStereoAtom, FragmentDeleteStereoAtom };
+export { FragmentAddStereoAtom } from './FragmentAddStereoAtom';
+export { FragmentDeleteStereoAtom } from './FragmentDeleteStereoAtom';

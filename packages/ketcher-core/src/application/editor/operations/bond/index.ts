@@ -20,6 +20,7 @@ import { BondDelete } from './BondDelete';
 BondAdd.InverseConstructor = BondDelete;
 BondDelete.InverseConstructor = BondAdd;
 
-export { BondAdd, BondDelete };
+export { BondAdd } from './BondAdd';
+export { BondDelete } from './BondDelete';
 export * from './BondAttribute';
 export * from './BondMove';

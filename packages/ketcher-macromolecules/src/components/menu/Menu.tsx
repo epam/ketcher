@@ -78,4 +78,5 @@ Menu.Group = Group;
 Menu.Item = MenuItem;
 Menu.Submenu = SubMenu;
 
-export { Menu, MenuContext };
+export { MenuContext } from '../../contexts';
+export { Menu };

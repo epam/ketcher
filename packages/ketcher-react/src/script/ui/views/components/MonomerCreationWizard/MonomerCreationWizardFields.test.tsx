@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { KetMonomerClass } from 'ketcher-core';
+import { AttachmentPointName, KetMonomerClass } from 'ketcher-core';
+import { createAttachmentPoints } from './attachmentPointsTestUtils';
 import MonomerCreationWizardFields from './MonomerCreationWizardFields';
 
 vi.mock('ketcher-core', async () => ({
@@ -16,6 +17,14 @@ vi.mock('../../../../../hooks', () => ({
 vi.mock('react-redux', async () => ({
   ...(await vi.importActual('react-redux')),
   useSelector: () => ({ assignedAttachmentPoints: new Map() }),
+}));
+vi.mock('./components/AttachmentPoint/AttachmentPoint', () => ({
+  __esModule: true,
+  default: ({ id, name }: { id: number; name: string }) => (
+    <div data-testid="attachment-point-row" data-id={id}>
+      {name}
+    </div>
+  ),
 }));
 vi.mock('./components/NaturalAnaloguePicker/NaturalAnaloguePicker', () => ({
   __esModule: true,
@@ -73,5 +82,35 @@ describe('library modification types', () => {
       target: { value: 'Additional' },
     });
     expect(onChange).toHaveBeenLastCalledWith(['Modified', 'Additional']);
+  });
+});
+
+describe('attachment points panel (#8243)', () => {
+  it('shows two attachment points that share a name, each in its own row', () => {
+    render(
+      <MonomerCreationWizardFields
+        wizardState={{
+          values: {
+            type: KetMonomerClass.AminoAcid,
+            symbol: 'A',
+            name: 'Alanine',
+            naturalAnalogue: 'A',
+            aliasHELM: '',
+            aliasBILN: '',
+          },
+          notifications: new Map(),
+          errors: {},
+        }}
+        assignedAttachmentPoints={createAttachmentPoints([
+          [AttachmentPointName.R1, [1, 11]],
+          [AttachmentPointName.R1, [2, 12]],
+        ])}
+        onFieldChange={vi.fn()}
+      />,
+    );
+
+    const rows = screen.getAllByTestId('attachment-point-row');
+    expect(rows.map((row) => row.textContent)).toEqual(['R1', 'R1']);
+    expect(rows.map((row) => row.dataset.id)).toEqual(['0', '1']);
   });
 });

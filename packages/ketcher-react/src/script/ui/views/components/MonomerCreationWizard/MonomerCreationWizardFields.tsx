@@ -3,6 +3,7 @@ import selectStyles from '../../../component/form/Select/Select.module.less';
 import { Icon, IconButton } from 'components';
 import {
   type AtomLabel,
+  type AssignedAttachmentPoints,
   type AttachmentPointName,
   ketcherProvider,
 } from 'ketcher-core';
@@ -40,7 +41,7 @@ import { useTranslation } from 'react-i18next';
 
 interface IMonomerCreationWizardFieldsProps {
   wizardState: WizardState;
-  assignedAttachmentPoints: Map<AttachmentPointName, [number, number]>;
+  assignedAttachmentPoints: AssignedAttachmentPoints;
   readonlyAttachmentPoints?: Array<{
     name: AttachmentPointName;
     leavingAtomLabel: AtomLabel;
@@ -121,21 +122,21 @@ const MonomerCreationWizardFields = (
   };
 
   const handleAttachmentPointNameChange = (
-    currentName: AttachmentPointName,
+    id: number,
     newName: AttachmentPointName,
   ) => {
-    editor.reassignAttachmentPoint(currentName, newName);
+    editor.reassignAttachmentPoint(id, newName);
   };
 
   const handleLeavingAtomChange = (
-    apName: AttachmentPointName,
+    id: number,
     newLeavingAtomLabel: AtomLabel,
   ) => {
-    editor.changeLeavingAtomLabel(apName, newLeavingAtomLabel);
+    editor.changeLeavingAtomLabel(id, newLeavingAtomLabel);
   };
 
-  const handleAttachmentPointRemove = (name: AttachmentPointName) => {
-    editor.removeAttachmentPoint(name);
+  const handleAttachmentPointRemove = (id: number) => {
+    editor.removeAttachmentPoint(id);
   };
 
   const monomerCreationState = useSelector(editorMonomerCreationStateSelector);
@@ -244,14 +245,15 @@ const MonomerCreationWizardFields = (
         {(assignedAttachmentPoints.size > 0 ||
           readonlyAttachmentPoints.length > 0) && (
           <div className={styles.attachmentPoints}>
-            {[...assignedAttachmentPoints.entries()].map(([name, atomPair]) => (
+            {[...assignedAttachmentPoints.entries()].map(([id, { name }]) => (
               <AttachmentPoint
+                id={id}
                 name={name}
                 editor={editor}
                 onNameChange={handleAttachmentPointNameChange}
                 onLeavingAtomChange={handleLeavingAtomChange}
                 onRemove={handleAttachmentPointRemove}
-                key={`${name}-${atomPair[0]}-${atomPair[1]}`}
+                key={id}
               />
             ))}
             {readonlyAttachmentPoints.map(

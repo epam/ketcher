@@ -10,7 +10,15 @@ const createState = (
   connectionAttachmentPoints?: AttachmentPoints,
 ) =>
   ({
-    assignedAttachmentPoints,
+    assignedAttachmentPoints: new Map(
+      [...assignedAttachmentPoints].map(
+        ([name, [attachmentAtomId, leavingAtomId]], id) => [
+          id,
+          { name, attachmentAtomId, leavingAtomId },
+        ],
+      ),
+    ),
+    attachmentPointIdGenerator: { next: assignedAttachmentPoints.size },
     connectionAttachmentPoints,
     potentialAttachmentPoints: new Map([[10, new Set([11])]]),
   }) as unknown as NonNullable<MonomerCreationState>;
@@ -39,9 +47,9 @@ describe('attachment point name assignment in monomer creation', () => {
 
       createOperation(state).execute(restruct);
 
-      expect([...state.assignedAttachmentPoints.keys()]).toEqual([
-        AttachmentPointName.R1,
-      ]);
+      expect(
+        [...state.assignedAttachmentPoints.values()].map(({ name }) => name),
+      ).toEqual([AttachmentPointName.R1]);
     });
 
     it('skips names taken by connection points between preset components', () => {
@@ -52,9 +60,9 @@ describe('attachment point name assignment in monomer creation', () => {
 
       createOperation(state).execute(restruct);
 
-      expect([...state.assignedAttachmentPoints.keys()]).toEqual([
-        AttachmentPointName.R2,
-      ]);
+      expect(
+        [...state.assignedAttachmentPoints.values()].map(({ name }) => name),
+      ).toEqual([AttachmentPointName.R2]);
     });
 
     it('skips both assigned and connection point names', () => {
@@ -68,9 +76,11 @@ describe('attachment point name assignment in monomer creation', () => {
 
       createOperation(state).execute(restruct);
 
-      expect(
-        state.assignedAttachmentPoints.get(AttachmentPointName.R4),
-      ).toEqual([10, 11]);
+      expect([...state.assignedAttachmentPoints.values()]).toContainEqual({
+        name: AttachmentPointName.R4,
+        attachmentAtomId: 10,
+        leavingAtomId: 11,
+      });
     });
   });
 

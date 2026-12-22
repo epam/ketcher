@@ -17,14 +17,8 @@ import type { Editor } from '../../../../editor';
 
 type Props = {
   data: AttachmentPointClickData;
-  onNameChange: (
-    currentName: AttachmentPointName,
-    newName: AttachmentPointName,
-  ) => void;
-  onLeavingAtomChange: (
-    apName: AttachmentPointName,
-    newLeavingAtomLabel: AtomLabel,
-  ) => void;
+  onNameChange: (id: number, newName: AttachmentPointName) => void;
+  onLeavingAtomChange: (id: number, newLeavingAtomLabel: AtomLabel) => void;
   onClose: VoidFunction;
   editor: Editor;
 };
@@ -84,7 +78,7 @@ const AttachmentPointEditPopup = ({
     };
   }, [onClose]);
 
-  const { attachmentPointName } = data;
+  const { attachmentPointId } = data;
 
   useLayoutEffect(() => {
     const popup = popupRef.current;
@@ -92,18 +86,19 @@ const AttachmentPointEditPopup = ({
     if (!popup) return;
 
     const updatePosition = () => {
-      const atomPair =
+      const attachmentPoint =
         editor.monomerCreationState?.assignedAttachmentPoints.get(
-          attachmentPointName,
+          attachmentPointId,
         );
       const parent = popup.offsetParent;
-      if (!atomPair || !(parent instanceof HTMLElement)) return;
+      if (!attachmentPoint || !(parent instanceof HTMLElement)) return;
 
       // Include both atoms and the R-label, including its interaction target.
       // DOM bounds already account for the micro canvas viewBox and zoom.
       const selector = [
-        ...atomPair.map((id) => `[data-atom-id="${id}"]`),
-        `[data-attachment-point-alias="${attachmentPointName}"]`,
+        `[data-atom-id="${attachmentPoint.attachmentAtomId}"]`,
+        `[data-atom-id="${attachmentPoint.leavingAtomId}"]`,
+        `[data-attachment-point-id="${attachmentPointId}"]`,
       ].join(',');
       const bounds = [...canvas.querySelectorAll(selector)].map((element) =>
         element.getBoundingClientRect(),
@@ -154,7 +149,7 @@ const AttachmentPointEditPopup = ({
         'd',
         'font-size',
         'data-atom-id',
-        'data-attachment-point-alias',
+        'data-attachment-point-id',
       ],
       childList: true,
       characterData: true,
@@ -172,41 +167,39 @@ const AttachmentPointEditPopup = ({
       window.removeEventListener('scroll', schedulePositionUpdate, true);
       window.removeEventListener('resize', schedulePositionUpdate);
     };
-  }, [editor, attachmentPointName]);
+  }, [editor, attachmentPointId]);
 
   assert(editor.monomerCreationState);
 
   const { assignedAttachmentPoints } = editor.monomerCreationState;
 
-  const selectsData = useAttachmentPointSelectsData(
-    editor,
-    attachmentPointName,
-  );
+  const selectsData = useAttachmentPointSelectsData(editor, attachmentPointId);
 
   if (!selectsData) {
     return null;
   }
 
   const handleNameChange = (newName: AttachmentPointName) => {
-    if (newName !== attachmentPointName) {
-      onNameChange(attachmentPointName, newName);
+    if (newName !== selectsData.currentNameOption?.value) {
+      onNameChange(attachmentPointId, newName);
     }
     onClose();
   };
 
   const handleLeavingAtomChange = (newLeavingAtomLabel: AtomLabel) => {
-    const currentAtomPair = assignedAttachmentPoints.get(attachmentPointName);
+    const currentAttachmentPoint =
+      assignedAttachmentPoints.get(attachmentPointId);
 
-    assert(currentAtomPair);
+    assert(currentAttachmentPoint);
 
-    const leavingAtomId = currentAtomPair[1];
+    const { leavingAtomId } = currentAttachmentPoint;
     const leavingAtom = editor.struct().atoms.get(leavingAtomId);
     assert(leavingAtom);
 
     const currentLeavingAtomLabel = leavingAtom.label;
 
     if (newLeavingAtomLabel !== currentLeavingAtomLabel) {
-      onLeavingAtomChange(attachmentPointName, newLeavingAtomLabel);
+      onLeavingAtomChange(attachmentPointId, newLeavingAtomLabel);
     }
     onClose();
   };

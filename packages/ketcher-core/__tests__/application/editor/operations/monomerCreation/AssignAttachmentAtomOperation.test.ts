@@ -22,6 +22,7 @@ describe('AssignAttachmentAtomOperation', () => {
     restruct = new ReStruct(new Struct(), render);
     state = {
       assignedAttachmentPoints: new Map(),
+      attachmentPointIdGenerator: { next: 0 },
       potentialAttachmentPoints: new Map([
         [attachmentAtomId, new Set([leavingAtomId])],
       ]),
@@ -38,9 +39,12 @@ describe('AssignAttachmentAtomOperation', () => {
 
     const undoOperation = operation.perform(restruct);
 
-    expect(state.assignedAttachmentPoints.get(AttachmentPointName.R1)).toEqual([
-      attachmentAtomId,
-      leavingAtomId,
+    expect([...state.assignedAttachmentPoints.values()]).toEqual([
+      {
+        name: AttachmentPointName.R1,
+        attachmentAtomId,
+        leavingAtomId,
+      },
     ]);
     expect(state.potentialAttachmentPoints.has(attachmentAtomId)).toBe(false);
 
@@ -53,9 +57,12 @@ describe('AssignAttachmentAtomOperation', () => {
 
     redoOperation.perform(restruct);
 
-    expect(state.assignedAttachmentPoints.get(AttachmentPointName.R1)).toEqual([
-      attachmentAtomId,
-      leavingAtomId,
+    expect([...state.assignedAttachmentPoints.values()]).toEqual([
+      {
+        name: AttachmentPointName.R1,
+        attachmentAtomId,
+        leavingAtomId,
+      },
     ]);
     expect(state.potentialAttachmentPoints.has(attachmentAtomId)).toBe(false);
   });

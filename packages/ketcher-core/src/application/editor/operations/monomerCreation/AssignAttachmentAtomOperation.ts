@@ -1,5 +1,11 @@
 import { BaseOperation } from 'application/editor/operations/BaseOperation';
-import type { MonomerCreationState, ReStruct } from 'application/render';
+import {
+  allocateAttachmentPointId,
+  getAttachmentPointNames,
+  type AssignedAttachmentPoints,
+  type MonomerCreationState,
+  type ReStruct,
+} from 'application/render';
 import { OperationType } from 'application/editor/operations/OperationType';
 import { RemoveAttachmentPointOperation } from './RemoveAttachmentPointOperation';
 import { assert } from 'utilities';
@@ -8,8 +14,8 @@ import { getNextFreeAttachmentPoint } from 'domain/helpers';
 
 export class AssignAttachmentAtomOperation extends BaseOperation {
   private attachmentPointName: AttachmentPointName | undefined;
-  private assignedAttachmentPoints: Map<AttachmentPointName, [number, number]> =
-    new Map();
+  private assignedAttachmentPoints: AssignedAttachmentPoints = new Map();
+  private attachmentPointId: number | undefined;
   private potentialLeavingAtoms?: Set<number>;
 
   constructor(
@@ -17,10 +23,7 @@ export class AssignAttachmentAtomOperation extends BaseOperation {
     private readonly attachmentAtomId: number,
     private readonly leavingAtomId: number,
     private readonly _attachmentPointName?: AttachmentPointName,
-    private readonly _assignedAttachmentPoints?: Map<
-      AttachmentPointName,
-      [number, number]
-    >,
+    private readonly _assignedAttachmentPoints?: AssignedAttachmentPoints,
   ) {
     super(OperationType.MONOMER_CREATION_ASSIGN_AA);
   }
@@ -28,14 +31,18 @@ export class AssignAttachmentAtomOperation extends BaseOperation {
   execute(restruct: ReStruct) {
     assert(this.monomerCreationState);
 
-    const { potentialAttachmentPoints, connectionAttachmentPoints } =
-      this.monomerCreationState;
+    const {
+      potentialAttachmentPoints,
+      connectionAttachmentPoints,
+      attachmentPointIdGenerator,
+    } = this.monomerCreationState;
+
     this.assignedAttachmentPoints =
       this._assignedAttachmentPoints ??
       this.monomerCreationState.assignedAttachmentPoints;
 
     const occupiedAttachmentPointNames = new Set([
-      ...this.assignedAttachmentPoints.keys(),
+      ...getAttachmentPointNames(this.assignedAttachmentPoints),
       ...(this._assignedAttachmentPoints
         ? []
         : (connectionAttachmentPoints?.keys() ?? [])),
@@ -44,11 +51,16 @@ export class AssignAttachmentAtomOperation extends BaseOperation {
     this.attachmentPointName =
       this._attachmentPointName ??
       getNextFreeAttachmentPoint([...occupiedAttachmentPointNames]);
+    // Cached so that redo of this operation keeps the identity of the point
+    this.attachmentPointId ??= allocateAttachmentPointId(
+      attachmentPointIdGenerator,
+    );
 
-    this.assignedAttachmentPoints.set(this.attachmentPointName, [
-      this.attachmentAtomId,
-      this.leavingAtomId,
-    ]);
+    this.assignedAttachmentPoints.set(this.attachmentPointId, {
+      name: this.attachmentPointName,
+      attachmentAtomId: this.attachmentAtomId,
+      leavingAtomId: this.leavingAtomId,
+    });
     // Kept so that undo can offer these atoms as leaving groups again
     this.potentialLeavingAtoms = potentialAttachmentPoints.get(
       this.attachmentAtomId,
@@ -60,11 +72,11 @@ export class AssignAttachmentAtomOperation extends BaseOperation {
   }
 
   invert(): BaseOperation {
-    assert(this.attachmentPointName !== undefined);
+    assert(this.attachmentPointId !== undefined);
 
     return new RemoveAttachmentPointOperation(
       this.monomerCreationState,
-      this.attachmentPointName,
+      this.attachmentPointId,
       this.potentialLeavingAtoms,
       this.assignedAttachmentPoints,
     );

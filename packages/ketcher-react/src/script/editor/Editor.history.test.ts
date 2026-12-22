@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 
+import { toAttachmentPointsByName } from '../ui/views/components/MonomerCreationWizard/AttachmentPointsByName';
 import {
   Action,
   Atom,
@@ -324,7 +325,9 @@ describe('History across molecule and macromolecule modes', () => {
         aliasHELM: '',
         aliasBILN: '',
         structure,
-        attachmentPoints: monomerCreationState.assignedAttachmentPoints,
+        attachmentPoints: toAttachmentPointsByName(
+          monomerCreationState.assignedAttachmentPoints,
+        ),
       });
       micro.finishNewMonomersCreation([
         {
@@ -434,7 +437,9 @@ describe('History across molecule and macromolecule modes', () => {
       aliasHELM: '',
       aliasBILN: '',
       structure,
-      attachmentPoints: state.assignedAttachmentPoints,
+      attachmentPoints: toAttachmentPointsByName(
+        state.assignedAttachmentPoints,
+      ),
     });
     micro.finishNewMonomersCreation([
       {

@@ -1,8 +1,6 @@
-import {
-  CoreEditor,
-  MACROMOLECULES_BOND_TYPES,
-  SequenceMode,
-} from 'application/editor';
+import { vi } from 'vitest';
+import { CoreEditor, SequenceMode } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
 import type { Chain } from 'domain/entities/monomer-chains/Chain';
 import { Vec2, type BaseMonomer } from 'domain/entities';
@@ -18,13 +16,13 @@ import {
   createRenderersManager,
 } from '../../../helpers/dom';
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest.fn().mockReturnValue({
+SVGElement.prototype.getBBox = vi.fn().mockReturnValue({
   x: 0,
   y: 0,
   width: 12,
@@ -47,7 +45,7 @@ describe('CHEM chain layout (Sequence and Snake modes)', () => {
 
   afterEach(() => {
     document.body.innerHTML = '';
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   const addPeptide = (position: Vec2): BaseMonomer => {

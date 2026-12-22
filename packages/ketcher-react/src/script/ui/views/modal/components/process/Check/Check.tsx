@@ -208,18 +208,18 @@ const CheckDialog: FC<CheckDialogProps> = (props) => {
 
   const handleCheck = () => {
     setIsStructureChecking(false);
-    onCheck(result.checkOptions).then(() => {
+    void (async () => {
+      await onCheck(result.checkOptions);
       setIsStructureChecking(true);
       setLastCheckDate(new Date());
       setIsCheckedWithNewSettings(true);
-    });
+    })();
   };
 
   const handleSettingsChange = () => setIsCheckedWithNewSettings(false);
 
   useEffect(() => {
-    // Decided to suppress because this is intended behaviour for this component
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // Intended behaviour for this component: run the check once on mount.
     handleCheck();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -272,7 +272,7 @@ const CheckDialog: FC<CheckDialogProps> = (props) => {
             </span>
             <div
               className={
-                isStructureChecking && Object.keys(moleculeErrors).length
+                isStructureChecking && Object.keys(moleculeErrors).length > 0
                   ? style.warnings
                   : style.centeredContainer
               }
@@ -281,7 +281,7 @@ const CheckDialog: FC<CheckDialogProps> = (props) => {
               {isStructureChecking ? (
                 <div
                   className={
-                    Object.keys(moleculeErrors).length
+                    Object.keys(moleculeErrors).length > 0
                       ? style.warningsContainer
                       : style.centeredContainer
                   }
@@ -320,8 +320,13 @@ const mapDispatchToProps = (
   dispatch: AppDispatch,
   ownProps: CheckDialogOwnProps,
 ): CheckDialogDispatchProps => ({
-  onCheck: (opts: CheckOption[]) =>
-    dispatch(check(opts)).catch(ownProps.onCancel),
+  onCheck: async (opts: CheckOption[]) => {
+    try {
+      await dispatch(check(opts));
+    } catch {
+      ownProps.onCancel();
+    }
+  },
   onApply: (res: CheckState) => {
     dispatch(checkOpts(res));
     ownProps.onOk(res);

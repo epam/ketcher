@@ -1,4 +1,4 @@
-import { Coordinates as CoordinatesTool } from 'application/editor/shared/coordinates';
+import { Coordinates as CoordinatesTool } from 'domain/helpers/coordinates';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import { Vec2 } from 'domain/entities/vec2';
 import type { AttachmentPointName } from 'domain/types';
@@ -142,11 +142,7 @@ export function getSearchFunction(
       !!monomerBodyElement && elementsAtPoint.includes(monomerBodyElement);
 
     let newAngle: number;
-    if (isCurrentMonomerAtNewPoint) {
-      newAngle = initialAngle;
-    } else {
-      newAngle = initialAngle - 180;
-    }
+    newAngle = isCurrentMonomerAtNewPoint ? initialAngle : initialAngle - 180;
 
     return findPointOnMonomerBorder(
       newCoordStart,

@@ -8,11 +8,12 @@ import {
   openFileAndAddToCanvasAsNewProject,
   openFileAndAddToCanvasAsNewProjectMacro,
   moveMouseAway,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   MacroFileType,
   MolFileFormat,
   takeElementScreenshot,
+  pasteFromClipboardAndAddToMacromoleculesCanvas,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import {
@@ -44,6 +45,7 @@ import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Cons
 import { AttachmentPointsDialog } from '@tests/pages/macromolecules/canvas/AttachmentPointsDialog';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { NotificationBannerOnMacro } from '@tests/pages/macromolecules/canvas/NotificationBannerOnMacro';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 
@@ -700,29 +702,21 @@ test('Delete long bonds and perform Undo/Redo actions', async () => {
     Test case: https://github.com/epam/ketcher/issues/6167
     Description: Long bond can be deleted and restored.
     Case:
-    1. Load ket file with five peptides
-    2. Connect first monomer and fifth monomer by R1 and R3
-    3. Delete long bond
-    4. Take screenshot
-    5. Perform Undo action
-    6. Perform Redo action
-    7. Take screenshot
+    1. Load HELM with five peptides
+    2. Delete long bond
+    3. Take screenshot
+    4. Perform Undo action
+    5. Perform Redo action
+    6. Take screenshot
     */
-  const firstMonomer = getMonomerLocator(page, Peptide.C);
-  const secondMonomer = getMonomerLocator(page, Peptide.dC);
-  await openFileAndAddToCanvasMacro(
+  await pasteFromClipboardAndAddToMacromoleculesCanvas(
     page,
-    'KET/five-peptides-connected-by-r2-r1.ket',
+    MacroFileType.HELM,
+    'PEPTIDE1{C.[Hcy].[meD].[meC].[dC]}$PEPTIDE1,PEPTIDE1,1:R1-5:R3$$$V2.0',
   );
-  await bondTwoMonomersPointToPoint(
-    page,
-    firstMonomer,
-    secondMonomer,
-    AttachmentPoint.R1,
-    AttachmentPoint.R3,
-  );
+  const bondLocator = getBondLocator(page, { bondId: 19 });
+  await bondLocator.click({ force: true, position: { x: 0, y: 0 } });
   await CommonLeftToolbar(page).erase();
-  await page.mouse.click(517, 364);
   await takeEditorScreenshot(page, { hideMacromoleculeEditorScrollBars: true });
   await CommonTopLeftToolbar(page).undo();
   await takeEditorScreenshot(page, { hideMacromoleculeEditorScrollBars: true });
@@ -756,8 +750,7 @@ test('Delete monomer in structure with long bonds and perform Undo/Redo actions'
     AttachmentPoint.R1,
     AttachmentPoint.R3,
   );
-  await CommonLeftToolbar(page).erase();
-  await firstMonomer.click();
+  await erase(page, firstMonomer);
   await takeEditorScreenshot(page, { hideMacromoleculeEditorScrollBars: true });
   await CommonTopLeftToolbar(page).undo();
   await takeEditorScreenshot(page, { hideMacromoleculeEditorScrollBars: true });
@@ -781,9 +774,9 @@ test('Copy structure with long bonds and paste on canvas', async () => {
   );
   await takeEditorScreenshot(page);
   await selectAllStructuresOnCanvas(page);
-  await copyToClipboardByKeyboard(page);
+  await copyFromCanvasToClipboardByKeyboard(page);
   await page.mouse.move(300, 300);
-  await pasteFromClipboardByKeyboard(page);
+  await pasteFromClipboardToCanvasByKeyboard(page);
   await takeEditorScreenshot(page, {
     hideMonomerPreview: true,
   });

@@ -101,8 +101,10 @@ export const AbbreviationLookup = ({ options }: Props) => {
       (
         inputRef.current
           ?.closest(KETCHER_ROOT_NODE_CSS_SELECTOR)
-          ?.getElementsByClassName(CLIP_AREA_BASE_CLASS)[0] as HTMLElement
-      ).focus();
+          ?.getElementsByClassName(CLIP_AREA_BASE_CLASS)[0] as
+          | HTMLElement
+          | undefined
+      )?.focus();
     };
   }, []);
 
@@ -119,11 +121,11 @@ export const AbbreviationLookup = ({ options }: Props) => {
       return;
     }
 
-    if (option.type === AbbreviationType.Template) {
-      dispatch(onAction({ tool: 'template', opts: option.template }));
-    } else {
-      dispatch(onAction({ tool: 'atom', opts: option.element }));
-    }
+    dispatch(
+      option.type === AbbreviationType.Template
+        ? onAction({ tool: 'template', opts: option.template })
+        : onAction({ tool: 'atom', opts: option.element }),
+    );
 
     closePanel();
   };

@@ -1,4 +1,2 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-npm run prepush
+export VITEST_MAX_WORKERS="${VITEST_MAX_WORKERS:-2}"
+npx lint-staged --concurrent false --config lint-staged.pre-push.mjs --diff="origin/master...HEAD"

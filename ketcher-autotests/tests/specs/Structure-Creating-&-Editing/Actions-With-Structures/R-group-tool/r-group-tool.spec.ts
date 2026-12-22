@@ -2,13 +2,16 @@ import { test } from '@fixtures';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 import {
   clickOnCanvas,
+  copyFromCanvasToClipboardByKeyboard,
+  cutFromCanvasToClipboardByKeyboard,
   MolFileFormat,
   openFileAndAddToCanvas,
+  pasteFromClipboardToCanvasByKeyboard,
   takeEditorScreenshot,
   takeLeftToolbarScreenshot,
   waitForPageInit,
 } from '@utils';
-import { copyAndPaste, cutAndPaste } from '@utils/canvas/selectSelection';
+import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import {
   FileType,
   verifyFileExport,
@@ -37,6 +40,7 @@ test.describe('R-Group', () => {
   });
 
   test('Copy and paste R-Group structure', async ({ page }) => {
+    // IMPORTANT: R-group members are placed incorrectly in the screenshots because of the bug: https://github.com/epam/Indigo/issues/4116
     /*
   Test case: EPMLSOPKET-1671
   Description: All Rgroup members, Rgroup definition, occurence, brackets, 
@@ -46,7 +50,9 @@ test.describe('R-Group', () => {
       page,
       'Molfiles-V2000/r-group-with-allkind-attachment-points.mol',
     );
-    await copyAndPaste(page);
+    await selectAllStructuresOnCanvas(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await clickOnCanvas(page, 500, 200, { from: 'pageTopLeft' });
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page, {
@@ -57,6 +63,7 @@ test.describe('R-Group', () => {
   });
 
   test('Cut and Paste R-Group structure', async ({ page }) => {
+    // IMPORTANT: R-group members are placed incorrectly in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*
   Test case: EPMLSOPKET-1671
   Description: All Rgroup members, Rgroup definition, occurence, brackets, 
@@ -66,7 +73,9 @@ test.describe('R-Group', () => {
       page,
       'Molfiles-V2000/r-group-with-allkind-attachment-points.mol',
     );
-    await cutAndPaste(page);
+    await selectAllStructuresOnCanvas(page);
+    await cutFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await clickOnCanvas(page, 300, 300, { from: 'pageTopLeft' });
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page, {
@@ -77,6 +86,7 @@ test.describe('R-Group', () => {
   });
 
   test('Save as .mol V2000 file with R-Group features', async ({ page }) => {
+    // IMPORTANT: R-group members are placed incorrectly in expected file (Molfiles-V2000/r-group-with-allkind-attachment-points-expectedV2000.mol) and screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*
     Test case: EPMLSOPKET-1672
     Description: The file is saved as .mol V2000 file.
@@ -95,6 +105,7 @@ test.describe('R-Group', () => {
   });
 
   test('Save as .mol V3000 file with R-Group features', async ({ page }) => {
+    // IMPORTANT: R-group members are placed incorrectly in expected file (Molfiles-V3000/r-group-with-allkind-attachment-points-expectedV3000.mol) and screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*
      * Test case: EPMLSOPKET-1672
      * Description: The file is saved as .mol V3000 file.

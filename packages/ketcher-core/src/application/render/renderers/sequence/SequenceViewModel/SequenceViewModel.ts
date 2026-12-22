@@ -8,7 +8,6 @@ import {
   type SubChainNode,
   EmptySequenceNode,
   BackBoneSequenceNode,
-  RNABase,
 } from 'domain/entities';
 import { Chain } from 'domain/entities/monomer-chains/Chain';
 import {
@@ -31,15 +30,23 @@ interface IForEachNodeParams {
   chainIndex: number;
 }
 
+const startsNewAntisenseChain = (
+  node: ITwoStrandedChainItem,
+  lastHandledAntisenseChain: Chain | undefined,
+) =>
+  !lastHandledAntisenseChain ||
+  (node.antisenseChain && node.antisenseChain !== lastHandledAntisenseChain);
+
 export class SequenceViewModel {
   private readonly nodes: ITwoStrandedChainItem[] = [];
-  public chains: SequenceViewModelChain[] = [];
   private readonly monomerToTwoStrandedSnakeLayoutNode: Map<
     BaseMonomer,
     ITwoStrandedChainItem
   > = new Map();
 
   private readonly chainToHasAntisense: Map<Chain, boolean> = new Map();
+
+  public chains: SequenceViewModelChain[] = [];
 
   constructor(public chainsCollection: ChainsCollection) {
     this.fillNodes(chainsCollection);
@@ -85,14 +92,42 @@ export class SequenceViewModel {
     const handledChainNodes = new Set<SubChainNode>();
     const monomerToChain = chainsCollection.monomerToChain;
     const editor = provideEditorInstance();
+    const antisenseChains = new Set(
+      chainsCollection.chains.filter((chain) => chain.isAntisense),
+    );
+    const isAntisenseConnection = (
+      antisenseMonomer: BaseMonomer,
+      senseMonomer: BaseMonomer,
+    ) =>
+      (isRnaBaseApplicableForAntisense(antisenseMonomer) &&
+        isRnaBaseApplicableForAntisense(senseMonomer)) ||
+      editor.drawingEntitiesManager.antisenseMonomerToSenseChain.get(
+        antisenseMonomer,
+      )?.firstMonomer === monomerToChain.get(senseMonomer)?.firstMonomer;
+    const hasValidAntisenseConnection = (
+      twoStrandedNode: ITwoStrandedChainItem | undefined,
+    ) =>
+      twoStrandedNode?.senseNode?.monomers.some((monomer) =>
+        monomer.hydrogenBonds.some((hydrogenBond) => {
+          const partner = hydrogenBond.getAnotherMonomer(monomer);
+          const partnerChain = partner && monomerToChain.get(partner);
+          return (
+            partner &&
+            partnerChain &&
+            antisenseChains.has(partnerChain) &&
+            isAntisenseConnection(partner, monomer)
+          );
+        }),
+      );
 
     chainsCollection.chains.forEach((chain) => {
-      if (!chain.isAntisense) {
+      if (!antisenseChains.has(chain)) {
         return;
       }
       let nodesBeforeHydrogenConnectionToBase: SubChainNode[] = [];
       let lastTwoStrandedNodeWithHydrogenBond:
-        ITwoStrandedChainItem | undefined;
+        | ITwoStrandedChainItem
+        | undefined;
       const lastSenseNode = this.nodes.at(-1);
 
       if (!lastSenseNode) {
@@ -118,15 +153,10 @@ export class SequenceViewModel {
                   const monomerConnectedByHydrogenBond =
                     hydrogenBond.getAnotherMonomer(monomer);
                   return monomerConnectedByHydrogenBond &&
-                    ((isRnaBaseApplicableForAntisense(
+                    isAntisenseConnection(
+                      monomer,
                       monomerConnectedByHydrogenBond,
-                    ) &&
-                      isRnaBaseApplicableForAntisense(monomer)) ||
-                      editor.drawingEntitiesManager.antisenseMonomerToSenseChain.get(
-                        monomer,
-                      )?.firstMonomer ===
-                        monomerToChain.get(monomerConnectedByHydrogenBond)
-                          ?.firstMonomer)
+                    )
                     ? [
                         ...foundMonomersConnectedHydrogenBonds,
                         monomerConnectedByHydrogenBond,
@@ -191,6 +221,9 @@ export class SequenceViewModel {
                 monomerToChain.get(
                   firstMonomerInCurrentTwoStrandedSnakeLayoutNode,
                 );
+            const hasAnotherAntisenseConnection =
+              i > 0 &&
+              hasValidAntisenseConnection(currentTwoStrandedSnakeLayoutNode);
 
             lastSenseNodeIndex =
               currentTwoStrandedSnakeLayoutNodeIndex > 0
@@ -202,6 +235,7 @@ export class SequenceViewModel {
             if (
               currentTwoStrandedSnakeLayoutNode &&
               isNodeInSameChain &&
+              !hasAnotherAntisenseConnection &&
               !currentTwoStrandedSnakeLayoutNode.antisenseNode
             ) {
               currentTwoStrandedSnakeLayoutNode.antisenseNode =
@@ -233,74 +267,68 @@ export class SequenceViewModel {
       });
 
       if (
-        lastTwoStrandedNodeWithHydrogenBond &&
-        nodesBeforeHydrogenConnectionToBase.length
+        !lastTwoStrandedNodeWithHydrogenBond ||
+        nodesBeforeHydrogenConnectionToBase.length === 0
       ) {
-        for (let i = 0; i < nodesBeforeHydrogenConnectionToBase.length; i++) {
-          const lastTwoStrandedNodeWithHydrogenBondIndex =
-            lastTwoStrandedNodeWithHydrogenBond
-              ? this.nodes.indexOf(lastTwoStrandedNodeWithHydrogenBond)
-              : -1;
-          const currentTwoStrandedSnakeLayoutNodeIndex =
-            lastTwoStrandedNodeWithHydrogenBondIndex + 1 + i;
-          const currentTwoStrandedSnakeLayoutNode:
-            ITwoStrandedChainItem | undefined =
-            this.nodes[currentTwoStrandedSnakeLayoutNodeIndex];
-          const currentAntisenseSnakeLayoutNode =
-            nodesBeforeHydrogenConnectionToBase[i];
-          const firstMonomerInLastTwoStrandedNodeWithHydrogenBond =
-            lastTwoStrandedNodeWithHydrogenBond?.senseNode?.monomers[0];
-          const firstMonomerInCurrentTwoStrandedSnakeLayoutNode =
-            currentTwoStrandedSnakeLayoutNode?.senseNode?.monomers[0];
-          const isNodeInSameChain =
-            firstMonomerInLastTwoStrandedNodeWithHydrogenBond &&
-            firstMonomerInCurrentTwoStrandedSnakeLayoutNode &&
-            monomerToChain.get(
-              firstMonomerInLastTwoStrandedNodeWithHydrogenBond,
-            ) ===
-              monomerToChain.get(
-                firstMonomerInCurrentTwoStrandedSnakeLayoutNode,
-              );
-          const hasAnotherAntisenseConnection =
-            currentTwoStrandedSnakeLayoutNode?.senseNode?.monomers.some(
-              (monomer) => {
-                return (
-                  monomer instanceof RNABase &&
-                  monomer.hydrogenBonds.length !== 0
-                );
-              },
-            );
-
-          if (
-            currentTwoStrandedSnakeLayoutNode &&
-            isNodeInSameChain &&
-            !hasAnotherAntisenseConnection
-          ) {
-            currentTwoStrandedSnakeLayoutNode.antisenseNode =
-              currentAntisenseSnakeLayoutNode;
-            currentTwoStrandedSnakeLayoutNode.antisenseChain = chain;
-          } else if (
-            currentTwoStrandedSnakeLayoutNode &&
-            (!isNodeInSameChain || hasAnotherAntisenseConnection)
-          ) {
-            this.nodes.splice(currentTwoStrandedSnakeLayoutNodeIndex, 0, {
-              antisenseNode: currentAntisenseSnakeLayoutNode,
-              antisenseChain: chain,
-              senseNodeIndex: lastSenseNodeIndex,
-              chain: lastTwoStrandedNodeWithHydrogenBond.chain,
-            });
-          } else {
-            this.nodes.push({
-              antisenseNode: currentAntisenseSnakeLayoutNode,
-              antisenseChain: chain,
-              senseNodeIndex: lastSenseNodeIndex,
-              chain: lastTwoStrandedNodeWithHydrogenBond.chain,
-            });
-          }
-        }
-
-        lastTwoStrandedNodeWithHydrogenBond = undefined;
+        return;
       }
+
+      for (let i = 0; i < nodesBeforeHydrogenConnectionToBase.length; i++) {
+        const lastTwoStrandedNodeWithHydrogenBondIndex =
+          lastTwoStrandedNodeWithHydrogenBond
+            ? this.nodes.indexOf(lastTwoStrandedNodeWithHydrogenBond)
+            : -1;
+        const currentTwoStrandedSnakeLayoutNodeIndex =
+          lastTwoStrandedNodeWithHydrogenBondIndex + 1 + i;
+        const currentTwoStrandedSnakeLayoutNode:
+          | ITwoStrandedChainItem
+          | undefined = this.nodes[currentTwoStrandedSnakeLayoutNodeIndex];
+        const currentAntisenseSnakeLayoutNode =
+          nodesBeforeHydrogenConnectionToBase[i];
+        const firstMonomerInLastTwoStrandedNodeWithHydrogenBond =
+          lastTwoStrandedNodeWithHydrogenBond?.senseNode?.monomers[0];
+        const firstMonomerInCurrentTwoStrandedSnakeLayoutNode =
+          currentTwoStrandedSnakeLayoutNode?.senseNode?.monomers[0];
+        const isNodeInSameChain =
+          firstMonomerInLastTwoStrandedNodeWithHydrogenBond &&
+          firstMonomerInCurrentTwoStrandedSnakeLayoutNode &&
+          monomerToChain.get(
+            firstMonomerInLastTwoStrandedNodeWithHydrogenBond,
+          ) ===
+            monomerToChain.get(firstMonomerInCurrentTwoStrandedSnakeLayoutNode);
+        const hasAnotherAntisenseConnection = hasValidAntisenseConnection(
+          currentTwoStrandedSnakeLayoutNode,
+        );
+
+        if (
+          currentTwoStrandedSnakeLayoutNode &&
+          isNodeInSameChain &&
+          !hasAnotherAntisenseConnection
+        ) {
+          currentTwoStrandedSnakeLayoutNode.antisenseNode =
+            currentAntisenseSnakeLayoutNode;
+          currentTwoStrandedSnakeLayoutNode.antisenseChain = chain;
+        } else if (
+          currentTwoStrandedSnakeLayoutNode &&
+          (!isNodeInSameChain || hasAnotherAntisenseConnection)
+        ) {
+          this.nodes.splice(currentTwoStrandedSnakeLayoutNodeIndex, 0, {
+            antisenseNode: currentAntisenseSnakeLayoutNode,
+            antisenseChain: chain,
+            senseNodeIndex: lastSenseNodeIndex,
+            chain: lastTwoStrandedNodeWithHydrogenBond.chain,
+          });
+        } else {
+          this.nodes.push({
+            antisenseNode: currentAntisenseSnakeLayoutNode,
+            antisenseChain: chain,
+            senseNodeIndex: lastSenseNodeIndex,
+            chain: lastTwoStrandedNodeWithHydrogenBond.chain,
+          });
+        }
+      }
+
+      lastTwoStrandedNodeWithHydrogenBond = undefined;
     });
   }
 
@@ -308,64 +336,78 @@ export class SequenceViewModel {
     // Fill BackBone and Empty nodes
     // Set antisenseNodeIndex
     const monomerToNode = chainsCollection.monomerToNode;
+
+    this.fillSenseGaps(monomerToNode);
+    this.fillAntisenseGapsAndIndexes(monomerToNode);
+  }
+
+  private fillSenseGaps(monomerToNode: Map<BaseMonomer, SubChainNode>) {
     let lastHandledSenseNode: SubChainNode | undefined;
-    let lastHandledAntisenseNode: SubChainNode | undefined;
-    let antisenseNodeIndex = 0;
-    let lastHandledAntisenseChain: Chain | undefined;
+    let lastHandledSenseChain: Chain | undefined;
 
     for (let i = this.nodes.length - 1; i >= 0; i--) {
       const node = this.nodes[i];
       const senseNode = node.senseNode;
-      const antisenseNode = node.antisenseNode;
+
+      // A backbone dash joins two nodes of one sense chain, so the walk must
+      // not carry the last sense node over from the next chain (#7110).
+      if (node.chain !== lastHandledSenseChain) {
+        lastHandledSenseNode = undefined;
+        lastHandledSenseChain = node.chain;
+      }
 
       if (!senseNode) {
         const previousConnectedSenseNode = lastHandledSenseNode
           ? getPreviousConnectedNode(lastHandledSenseNode, monomerToNode)
           : undefined;
 
-        if (lastHandledSenseNode && previousConnectedSenseNode) {
-          node.senseNode = new BackBoneSequenceNode(
-            previousConnectedSenseNode,
-            lastHandledSenseNode,
-          );
-        } else {
-          node.senseNode = new EmptySequenceNode();
-        }
+        node.senseNode =
+          lastHandledSenseNode && previousConnectedSenseNode
+            ? new BackBoneSequenceNode(
+                previousConnectedSenseNode,
+                lastHandledSenseNode,
+              )
+            : new EmptySequenceNode();
+      } else if (
+        !(senseNode instanceof BackBoneSequenceNode) &&
+        !(senseNode instanceof EmptySequenceNode)
+      ) {
+        lastHandledSenseNode = senseNode as SubChainNode;
       }
+    }
+  }
+
+  private fillAntisenseGapsAndIndexes(
+    monomerToNode: Map<BaseMonomer, SubChainNode>,
+  ) {
+    let lastHandledAntisenseNode: SubChainNode | undefined;
+    let antisenseNodeIndex = 0;
+    let lastHandledAntisenseChain: Chain | undefined;
+
+    for (let i = this.nodes.length - 1; i >= 0; i--) {
+      const node = this.nodes[i];
+      const antisenseNode = node.antisenseNode;
 
       if (!antisenseNode && this.chainToHasAntisense.get(node.chain)) {
         const nextConnectedAntisenseNode = lastHandledAntisenseNode
           ? getNextConnectedNode(lastHandledAntisenseNode, monomerToNode)
           : undefined;
 
-        if (lastHandledAntisenseNode && nextConnectedAntisenseNode) {
-          node.antisenseNode = new BackBoneSequenceNode(
-            lastHandledAntisenseNode,
-            nextConnectedAntisenseNode,
-          );
-        } else {
-          node.antisenseNode = new EmptySequenceNode();
-        }
-      } else if (
-        !lastHandledAntisenseChain ||
-        (node.antisenseChain &&
-          node.antisenseChain !== lastHandledAntisenseChain)
-      ) {
-        antisenseNodeIndex = 0;
-        node.antisenseNodeIndex = antisenseNodeIndex;
-        antisenseNodeIndex++;
+        node.antisenseNode =
+          lastHandledAntisenseNode && nextConnectedAntisenseNode
+            ? new BackBoneSequenceNode(
+                lastHandledAntisenseNode,
+                nextConnectedAntisenseNode,
+              )
+            : new EmptySequenceNode();
       } else {
+        if (startsNewAntisenseChain(node, lastHandledAntisenseChain)) {
+          antisenseNodeIndex = 0;
+        }
         node.antisenseNodeIndex = antisenseNodeIndex;
         antisenseNodeIndex++;
       }
 
-      const isRealSenseNode =
-        senseNode &&
-        !(senseNode instanceof BackBoneSequenceNode) &&
-        !(senseNode instanceof EmptySequenceNode);
-      lastHandledSenseNode = (
-        isRealSenseNode ? senseNode : lastHandledSenseNode
-      ) as SubChainNode;
       lastHandledAntisenseNode = (antisenseNode ||
         lastHandledAntisenseNode) as SubChainNode;
       lastHandledAntisenseChain =

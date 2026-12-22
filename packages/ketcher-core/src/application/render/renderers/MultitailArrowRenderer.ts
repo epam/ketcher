@@ -16,20 +16,12 @@ const RXN_ARROW_TEST_ID = 'rxn-arrow';
 
 export class MultitailArrowRenderer extends BaseRenderer {
   private selectionElement:
-    D3SvgElementSelection<SVGPathElement, void> | undefined;
+    | D3SvgElementSelection<SVGPathElement, void>
+    | undefined;
 
   constructor(public arrow: MultitailArrow) {
     super(arrow);
     this.arrow.setRenderer(this);
-  }
-
-  public override get selectionPoints() {
-    return this.getReferencePositionsArray();
-  }
-
-  getReferencePositionsArray(): Array<Vec2> {
-    const { tails, ...positions } = this.getReferencePositions();
-    return [...Object.values(positions), ...tails.values()];
   }
 
   private getReferencePositions(): ReturnType<
@@ -163,6 +155,15 @@ export class MultitailArrowRenderer extends BaseRenderer {
     return builder.build();
   }
 
+  public override get selectionPoints() {
+    return this.getReferencePositionsArray();
+  }
+
+  getReferencePositionsArray(): Array<Vec2> {
+    const { tails, ...positions } = this.getReferencePositions();
+    return Object.values(positions).concat(Array.from(tails.values()));
+  }
+
   public show() {
     const arrowId =
       typeof this.arrow.arrowId === 'number'
@@ -212,7 +213,7 @@ export class MultitailArrowRenderer extends BaseRenderer {
   }
 
   protected appendHover(): D3SvgElementSelection<SVGUseElement, void> | void {
-    const selectionPathDAttr = this.getSelectionContour();
+    const selectionPathDAttribute = this.getSelectionContour();
     const arrowId =
       typeof this.arrow.arrowId === 'number'
         ? String(this.arrow.arrowId)
@@ -220,7 +221,7 @@ export class MultitailArrowRenderer extends BaseRenderer {
 
     this.hoverElement = this.rootElement
       ?.insert('path', ':first-child')
-      .attr('d', selectionPathDAttr)
+      .attr('d', selectionPathDAttribute)
       .attr('fill', 'none')
       .attr('stroke', '#0097A8')
       .attr('stroke-width', 1.2)
@@ -232,7 +233,7 @@ export class MultitailArrowRenderer extends BaseRenderer {
   }
 
   protected appendHoverAreaElement(): void {
-    const selectionPathDAttr = this.getSelectionContour();
+    const selectionPathDAttribute = this.getSelectionContour();
     const arrowId =
       typeof this.arrow.arrowId === 'number'
         ? String(this.arrow.arrowId)
@@ -240,7 +241,7 @@ export class MultitailArrowRenderer extends BaseRenderer {
 
     this.hoverAreaElement = this.rootElement
       ?.append('path')
-      .attr('d', selectionPathDAttr)
+      .attr('d', selectionPathDAttribute)
       .attr('fill', 'none')
       .attr('stroke', 'none')
       .attr('pointer-events', 'all')
@@ -273,7 +274,7 @@ export class MultitailArrowRenderer extends BaseRenderer {
   }
 
   public appendSelection(): void {
-    const selectionPathDAttr = this.getSelectionContour();
+    const selectionPathDAttribute = this.getSelectionContour();
     const arrowId =
       typeof this.arrow.arrowId === 'number'
         ? String(this.arrow.arrowId)
@@ -283,7 +284,7 @@ export class MultitailArrowRenderer extends BaseRenderer {
       ?.insert('path', ':first-child')
       .attr('stroke', SELECTION_COLOR)
       .attr('fill', SELECTION_COLOR)
-      .attr('d', selectionPathDAttr);
+      .attr('d', selectionPathDAttribute);
 
     if (arrowId) {
       this.selectionElement?.attr('data-arrow-id', arrowId);

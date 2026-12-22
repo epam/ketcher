@@ -1,13 +1,13 @@
 # Bug
 
-The **bug** kind of [SKILL.md](../SKILL.md): the path from one bug, in prose or as one issue, to a PR. You run it yourself until review, dispatching only the designers of _Design It Twice_. You go on without asking, and go back to the user only at an **escalation**.
+The **bug** kind of [SKILL.md](../SKILL.md): the path from one bug, in prose or as one issue, to a PR. You run it yourself until review, dispatching only the designers of _Design It Twice_. You go on without asking, and go back to the user only at an **escalation** and before the push (_Landing_ in SKILL.md).
 
 ## Escalations
 
 Stop, say what you found and what you need, and wait, when:
 
 - **Green everywhere.** The loop stays green everywhere you can reach (RED.md). Show what you ran. Nothing is filed.
-- **Design decision.** The fix needs a choice that `openspec/specs/` and `.memory-bank/adr/` do not make: molecules mode and macromolecules mode model one concept differently, and the bug is the mismatch. Name both models and the one you would pick. The user picks.
+- **Design decision.** The fix needs a choice that `.memory-bank/features/` and `.memory-bank/adr/` do not make: molecules mode and macromolecules mode model one concept differently, and the bug is the mismatch. Name both models and the one you would pick. The user picks.
 - **Product change.** The fix changes what a user sees beyond the **Acceptance** lines of the report.
 - **Unexplained screenshot.** A reference screenshot changes in a way no **Acceptance** line of the report says ([SNAPSHOTS.md](../shared/SNAPSHOTS.md)).
 - **Stuck.** A fix attempt fails the same check twice, and the **premise** both attempts shared (_Premise_ in [QUALITY.md](../shared/QUALITY.md)) fails when you test it directly.
@@ -20,7 +20,7 @@ Create the run directory, slug `bug-<issue number>` or `bug-<topic>`, and the ta
 
 ## Phase 2: Report
 
-Write the report to `<run dir>/report.md`. It is the spec for the run, and `ketcher-pr` builds the PR body from it: **Why** and **What** feed Summary, **Acceptance** and the repro feed Evidence. The tracker hears of the run only through the PR: `Closes #N` links an issue, and a bug that came as prose gets no new issue.
+Write the report to `<run dir>/report.md`. It is the spec for the run, and `write-pr-description` builds the PR body from it: **Why** and **What** feed Summary, **Acceptance** and the repro feed Evidence. The tracker hears of the run only through the PR: `Closes #N` links an issue, and a bug that came as prose gets no new issue.
 
 Propose the fix per _Fixes_ in [QUALITY.md](../shared/QUALITY.md), which starts with the specs and ADRs.
 

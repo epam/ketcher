@@ -101,30 +101,38 @@ test.describe('SMILES files', () => {
     await SaveStructureDialog(page).cancel();
   });
 
-  test('SmileString  from mol file that contains Sgroup', async () => {
-    /*
-    Test case: EPMLSOPKET-1914
-    Description: In Daylight SMILES the structure will be saved without S-groups
-    */
-    await openFileAndAddToCanvas(page, 'Molfiles-V2000/sgroups-diff-symyx.mol');
-    await verifyFileExport(
-      page,
-      'SMILES/sgroups-diff-symyx-expected.smi',
-      FileType.SMILES,
-    );
-    await verifySMILESExport(
-      page,
-      'CCCCCCCCCCCCC.CCCCCCC.CCC{-}CC{+n}CC.CCCCCCC.CCCCCCC',
-    );
-    await CommonTopLeftToolbar(page).clearCanvas();
+  test.fail(
+    'SmileString  from mol file that contains Sgroup',
+    { tag: ['@IncorrectResultBecauseOfBug'] },
+    async () => {
+      /*
+      Test case: EPMLSOPKET-1914
+      Description: In Daylight SMILES the structure will be saved without S-groups
+      Autotest working incorrect because we have bug: https://github.com/epam/Indigo/issues/4101
+      */
+      await openFileAndAddToCanvas(
+        page,
+        'Molfiles-V2000/sgroups-diff-symyx.mol',
+      );
+      await verifyFileExport(
+        page,
+        'SMILES/sgroups-diff-symyx-expected.smi',
+        FileType.SMILES,
+      );
+      await verifySMILESExport(
+        page,
+        'CCCCCCCCCCCCC.CCCCCCC.CCC{-}CC{+n}CC.CCCCCCC.CCCCCCC',
+      );
+      await CommonTopLeftToolbar(page).clearCanvas();
 
-    await pasteFromClipboardAndAddToCanvas(
-      page,
-      'CCCCCCCCCCCCC.CCCCCCC.CCCCCCC.CCCCCCC.CCCCCCC |Sg:gen:16,17,15:,Sg:n:23,24,22:n:ht,SgD:38,37,36:fgfh:dsfsd::: :|',
-    );
-    await clickInTheMiddleOfTheCanvas(page);
-    await takeEditorScreenshot(page);
-  });
+      await pasteFromClipboardAndAddToCanvas(
+        page,
+        'CCCCCCCCCCCCC.CCCCCCC.CCCCCCC.CCCCCCC.CCCCCCC |Sg:gen:16,17,15:,Sg:n:23,24,22:n:ht,SgD:38,37,36:fgfh:dsfsd::: :|',
+      );
+      await clickInTheMiddleOfTheCanvas(page);
+      await takeEditorScreenshot(page);
+    },
+  );
 
   test('SmileString from mol file that contains Heteroatoms', async () => {
     /*
@@ -150,36 +158,41 @@ test.describe('SMILES files', () => {
   });
 
   // flaky
-  test('SmileString from mol file that contains attached data', async () => {
-    /*
-    Test case: EPMLSOPKET-1916
-    Description: Warning tab: Structure contains query properties of atoms
-    and bonds that are not supported in the SMILES. Query properties will not be reflected in the saved file
-    */
-    await openFileAndAddToCanvas(page, 'Molfiles-V2000/attached-data.mol');
-    await verifyFileExport(
-      page,
-      'SMILES/attached-data-expected.smi',
-      FileType.SMILES,
-    );
-    await CommonTopLeftToolbar(page).saveFile();
-    await SaveStructureDialog(page).chooseFileFormat(
-      MoleculesFileFormatType.DaylightSMILES,
-    );
-    expect(await SaveStructureDialog(page).getTextAreaValue()).toBe(
-      'CCCC[C@@H](C)[C@@H](C)CC',
-    );
-    await SaveStructureDialog(page).switchToWarningsTab();
-    await moveMouseAway(page);
-    await SaveStructureDialog(page).cancel();
-    await CommonTopLeftToolbar(page).clearCanvas();
-    await pasteFromClipboardAndAddToCanvas(
-      page,
-      'CCCC[C@@H](C)[C@@H](C)CC |SgD:4,5:Purity:Purity = 96%::: :|',
-    );
-    await clickInTheMiddleOfTheCanvas(page);
-    await takeEditorScreenshot(page);
-  });
+  test.fail(
+    'SmileString from mol file that contains attached data',
+    { tag: ['@IncorrectResultBecauseOfBug'] },
+    async () => {
+      /*
+      Test case: EPMLSOPKET-1916
+      Description: Warning tab: Structure contains query properties of atoms
+      and bonds that are not supported in the SMILES. Query properties will not be reflected in the saved file
+      Autotest working incorrect because we have bug: https://github.com/epam/Indigo/issues/4101
+      */
+      await openFileAndAddToCanvas(page, 'Molfiles-V2000/attached-data.mol');
+      await verifyFileExport(
+        page,
+        'SMILES/attached-data-expected.smi',
+        FileType.SMILES,
+      );
+      await CommonTopLeftToolbar(page).saveFile();
+      await SaveStructureDialog(page).chooseFileFormat(
+        MoleculesFileFormatType.DaylightSMILES,
+      );
+      expect(await SaveStructureDialog(page).getTextAreaValue()).toBe(
+        'CCCC[C@@H](C)[C@@H](C)CC',
+      );
+      await SaveStructureDialog(page).switchToWarningsTab();
+      await moveMouseAway(page);
+      await SaveStructureDialog(page).cancel();
+      await CommonTopLeftToolbar(page).clearCanvas();
+      await pasteFromClipboardAndAddToCanvas(
+        page,
+        'CCCC[C@@H](C)[C@@H](C)CC |SgD:4,5:Purity:Purity = 96%::: :|',
+      );
+      await clickInTheMiddleOfTheCanvas(page);
+      await takeEditorScreenshot(page);
+    },
+  );
 
   test('SmileString from V2000 mol file contains abs stereochemistry', async () => {
     /*
@@ -208,33 +221,41 @@ test.describe('SMILES files', () => {
   });
 
   // flaky
-  test('SmileString from mol file that contains combination of different features', async () => {
-    /*
-    Test case: EPMLSOPKET-1920
-    Description: SmileString is correctly generated from structure and vise versa structure is
-    correctly generated from SmileString.
-    Structure appears without attached data and brackets, query features,
-    Rgroup labels are rendered as R# symbols.
-    */
-    await openFileAndAddToCanvas(page, 'Molfiles-V2000/different-features.mol');
-    await verifyFileExport(
-      page,
-      'SMILES/smiles-different-features-expected.smi',
-      FileType.SMILES,
-    );
+  test.fail(
+    'SmileString from mol file that contains combination of different features',
+    { tag: ['@IncorrectResultBecauseOfBug'] },
+    async () => {
+      /*
+      Test case: EPMLSOPKET-1920
+      Description: SmileString is correctly generated from structure and vise versa structure is
+      correctly generated from SmileString.
+      Structure appears without attached data and brackets, query features,
+      Rgroup labels are rendered as R# symbols.
+      Autotest working incorrect because we have bug: https://github.com/epam/Indigo/issues/4101
+      */
+      await openFileAndAddToCanvas(
+        page,
+        'Molfiles-V2000/different-features.mol',
+      );
+      await verifyFileExport(
+        page,
+        'SMILES/smiles-different-features-expected.smi',
+        FileType.SMILES,
+      );
 
-    await verifySMILESExport(
-      page,
-      'S=CC(F)CCCCC[C@@](CCO)/C=C/[C@@](N)CCC[C]C([13C]CC([C+2]CC(CC%91)CC(C)CCC)CCC)CC%92.[*:2]%92.[*:1]%91',
-    );
-    await CommonTopLeftToolbar(page).clearCanvas();
-    await pasteFromClipboardAndAddToCanvas(
-      page,
-      'S=CC(F)CCCCC[C@@](CCO)/C=C/[C@@](N)CCC[C]C([13C]CC([C+2]CC(CC%91)CC(C)CCC)CCC)CC%92.[*:2]%92.[*:1]%91 |$;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;_R2;_R1$,SgD:8:Purity:Purity = 50%::: :,rb:32:*,u:3|',
-    );
-    await clickInTheMiddleOfTheCanvas(page);
-    await takeEditorScreenshot(page);
-  });
+      await verifySMILESExport(
+        page,
+        'S=CC(F)CCCCC[C@@](CCO)/C=C/[C@@](N)CCC[C]C([13C]CC([C+2]CC(CC%91)CC(C)CCC)CCC)CC%92.[*:2]%92.[*:1]%91',
+      );
+      await CommonTopLeftToolbar(page).clearCanvas();
+      await pasteFromClipboardAndAddToCanvas(
+        page,
+        'S=CC(F)CCCCC[C@@](CCO)/C=C/[C@@](N)CCC[C]C([13C]CC([C+2]CC(CC%91)CC(C)CCC)CCC)CC%92.[*:2]%92.[*:1]%91 |$;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;_R2;_R1$,SgD:8:Purity:Purity = 50%::: :,rb:32:*,u:3|',
+      );
+      await clickInTheMiddleOfTheCanvas(page);
+      await takeEditorScreenshot(page);
+    },
+  );
 
   test('SmileString from file that contains Cis/Trans configuration', async () => {
     /*
@@ -334,31 +355,42 @@ test.describe('SMILES files', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Open SMILE file with S-Group Properties', async () => {
-    /*
-    Test case: https://github.com/epam/Indigo/issues/1040
-    Description: SMILE file opens and have S-Group Properties
-    */
-    await openFileAndAddToCanvas(
-      page,
-      'SMILES/structure-with-s-group-properties.smi',
-    );
-    await verifyFileExport(
-      page,
-      'SMILES/structure-with-s-group-properties-expected.smi',
-      FileType.SMILES,
-    );
-    await getSGroupLabelLocator(page, { labelText: 'info2' }).dblclick();
-    await SGroupPropertiesDialog(page).cancel();
-    await CommonTopLeftToolbar(page).clearCanvas();
-    await pasteFromClipboardAndAddToCanvas(
-      page,
-      'CCC |SgD:1:atropisomer:info2::::|',
-    );
-    await clickInTheMiddleOfTheCanvas(page);
+  test.fail(
+    'Open SMILE file with S-Group Properties',
+    { tag: ['@IncorrectResultBecauseOfBug'] },
+    async () => {
+      /*
+      Test case: https://github.com/epam/Indigo/issues/1040
+      Description: SMILE file opens and have S-Group Properties
+      Autotest working incorrect because we have bug: https://github.com/epam/Indigo/issues/4101
+      */
+      await openFileAndAddToCanvas(
+        page,
+        'SMILES/structure-with-s-group-properties.smi',
+      );
+      await verifyFileExport(
+        page,
+        'SMILES/structure-with-s-group-properties-expected.smi',
+        FileType.SMILES,
+      );
+      await getSGroupLabelLocator(page, { labelText: 'info2' }).dblclick();
+      // Bounded wait so the known bug (dialog never opens) fails via a normal
+      // assertion instead of the global test timeout, which test.fail() does
+      // not treat as an expected failure.
+      await expect(SGroupPropertiesDialog(page).cancelButton).toBeVisible({
+        timeout: 10_000,
+      });
+      await SGroupPropertiesDialog(page).cancel();
+      await CommonTopLeftToolbar(page).clearCanvas();
+      await pasteFromClipboardAndAddToCanvas(
+        page,
+        'CCC |SgD:1:atropisomer:info2::::|',
+      );
+      await clickInTheMiddleOfTheCanvas(page);
 
-    await takeEditorScreenshot(page);
-  });
+      await takeEditorScreenshot(page);
+    },
+  );
 
   test('Stereobond is preserved after pasting a SMILES structure', async () => {
     /*

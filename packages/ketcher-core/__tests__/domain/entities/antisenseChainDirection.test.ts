@@ -1,3 +1,4 @@
+import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { CoreEditor, SequenceMode } from 'application/editor';
 import { EditorHistory } from 'application/editor/EditorHistory';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
@@ -30,7 +31,11 @@ import {
 // that inverting a command that deletes-and-recreates a sugar/phosphate
 // (e.g. undoing a library replacement) can render the recreated monomers.
 const createNucleotideNode = (base: string, position: Vec2) => {
-  const created = Nucleotide.createOnCanvas(base, position);
+  const created = Nucleotide.createOnCanvas(
+    provideEditorInstance(),
+    base,
+    position,
+  );
 
   if (!created) {
     throw new Error(`Fixture setup failed: nucleotide ${base} not created`);
@@ -49,13 +54,13 @@ const testRenderTheme = {
   },
 };
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest
+SVGElement.prototype.getBBox = vi
   .fn()
   .mockReturnValue({ x: 0, y: 0, width: 12, height: 12 });
 
@@ -266,7 +271,7 @@ describe('antisense chain direction', () => {
   let canvas: SVGSVGElement;
   let editor: CoreEditor;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     stubCanvasDimensions(canvas);
     editor = new CoreEditor({
@@ -274,6 +279,7 @@ describe('antisense chain direction', () => {
       theme: {},
       renderersContainer: createRenderersManager(testRenderTheme),
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   afterEach(() => {
@@ -346,12 +352,10 @@ describe('antisense chain direction', () => {
 
     // The chain is still fully connected end to end: walking forward from
     // the untouched chain-start sugar reaches the untouched chain-end sugar.
-    // (Comparing .id rather than the monomer objects themselves: Jest's
-    // diff-printer chokes on BaseMonomer's internal Pool-backed fields when
-    // an object equality assertion fails, obscuring the real failure.)
-    expect(visitedChain[visitedChain.length - 1].id).toBe(
-      antisenseNucleotides[0].sugar.id,
-    );
+    // (Comparing .id rather than the monomer objects themselves: an object
+    // equality failure prints BaseMonomer's Pool-backed internal fields and
+    // buries the real difference in a very long diff.)
+    expect(visitedChain.at(-1)?.id).toBe(antisenseNucleotides[0].sugar.id);
     expect(visitedSugarIds).toEqual([
       antisenseNucleotides[3].sugar.id,
       antisenseNucleotides[2].sugar.id,
@@ -404,9 +408,7 @@ describe('antisense chain direction', () => {
     // chain-end sugar, with only those two original sugars surviving in
     // between (both replaced positions are gone). (Comparing .id rather
     // than the monomer objects themselves for the same reason as above.)
-    expect(visitedChain[visitedChain.length - 1].id).toBe(
-      antisenseNucleotides[0].sugar.id,
-    );
+    expect(visitedChain.at(-1)?.id).toBe(antisenseNucleotides[0].sugar.id);
     expect(visitedSugarIds).toEqual([
       antisenseNucleotides[3].sugar.id,
       antisenseNucleotides[0].sugar.id,
@@ -743,7 +745,7 @@ describe('antisense chain direction', () => {
 
     const antisenseFirstPhosphate = getAntisenseChainStartPhosphate(editor);
     const chem = editor.drawingEntitiesManager.createMonomer(
-      chemItem as MonomerItemType,
+      chemItem,
       new Vec2(-2, 3),
     );
 

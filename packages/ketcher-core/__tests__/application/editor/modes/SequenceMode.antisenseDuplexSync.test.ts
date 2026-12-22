@@ -1,3 +1,4 @@
+import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { CoreEditor, EditorHistory, SequenceMode } from 'application/editor';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
@@ -27,7 +28,11 @@ import {
 // view-mode drag makes it: by selecting only that strand's monomers.
 
 const createNucleotideNode = (base: string, position: Vec2) => {
-  const created = Nucleotide.createOnCanvas(base, position);
+  const created = Nucleotide.createOnCanvas(
+    provideEditorInstance(),
+    base,
+    position,
+  );
 
   if (!created) {
     throw new Error(`Fixture setup failed: nucleotide ${base} not created`);
@@ -46,13 +51,13 @@ const testRenderTheme = {
   },
 };
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest
+SVGElement.prototype.getBBox = vi
   .fn()
   .mockReturnValue({ x: 0, y: 0, width: 12, height: 12 });
 
@@ -114,7 +119,8 @@ const buildTwoPositionDuplex = (editor: CoreEditor) => {
 
 const rendererForMonomer = (nucleotide: Nucleotide) => {
   const renderer = nucleotide.rnaBase.renderer as unknown as
-    BaseSequenceItemRenderer | undefined;
+    | BaseSequenceItemRenderer
+    | undefined;
 
   if (!renderer) {
     throw new Error('Fixture setup failed: renderer not found for monomer');
@@ -165,7 +171,7 @@ describe('SequenceMode antisense duplex sync (task 6 re-scoped block)', () => {
   let editor: CoreEditor;
   let mode: SequenceMode;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     stubCanvasDimensions(canvas);
     mode = new SequenceMode();
@@ -175,6 +181,7 @@ describe('SequenceMode antisense duplex sync (task 6 re-scoped block)', () => {
       renderersContainer: createRenderersManager(testRenderTheme),
       mode,
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   afterEach(() => {
@@ -344,7 +351,8 @@ describe('SequenceMode antisense duplex sync (task 6 re-scoped block)', () => {
       const newSenseLabel = () =>
         (
           editor.drawingEntitiesManager.monomers.get(newSenseMonomerId) as
-            { label?: string } | undefined
+            | { label?: string }
+            | undefined
         )?.label;
 
       // Position 0: sense A -> C, antisense (mirrored) U -> G.
@@ -405,7 +413,7 @@ describe('SequenceMode antisense duplex sync (task 6 re-scoped block)', () => {
 
       selectBothStrandsAtPositionZero(senseNucleotides, antisenseNucleotides);
       const newBaseItem = requireBaseLibraryItem(editor, 'C');
-      const dispatchSpy = jest.spyOn(editor.events.error, 'dispatch');
+      const dispatchSpy = vi.spyOn(editor.events.error, 'dispatch');
 
       mode.insertMonomerFromLibrary(newBaseItem);
 
@@ -451,7 +459,7 @@ describe('SequenceMode antisense duplex sync (task 6 re-scoped block)', () => {
       // insertMonomerFromLibrary reads from SequenceRenderer.
       selectBothStrandsAtPositionZero(senseNucleotides, antisenseNucleotides);
       const newBaseItem = requireBaseLibraryItem(editor, 'C');
-      const dispatchSpy = jest.spyOn(editor.events.error, 'dispatch');
+      const dispatchSpy = vi.spyOn(editor.events.error, 'dispatch');
 
       mode.insertMonomerFromLibrary(newBaseItem);
 
@@ -474,7 +482,7 @@ describe('SequenceMode antisense duplex sync (task 6 re-scoped block)', () => {
     it('treats an edit-mode drag as a both-strands selection and refuses base replacement', () => {
       const { senseNucleotides, antisenseNucleotides } = enterEditMode(editor);
       dragAcrossBothPositions(senseNucleotides[0], antisenseNucleotides[1]);
-      const dispatchSpy = jest.spyOn(editor.events.error, 'dispatch');
+      const dispatchSpy = vi.spyOn(editor.events.error, 'dispatch');
 
       mode.insertMonomerFromLibrary(requireBaseLibraryItem(editor, 'C'));
 
@@ -491,7 +499,7 @@ describe('SequenceMode antisense duplex sync (task 6 re-scoped block)', () => {
         buildTwoPositionDuplex(editor);
       // sense position 0 (A, partner U) and antisense position 1 (G, partner C)
       selectOnly([senseNucleotides[0], antisenseNucleotides[1]]);
-      const dispatchSpy = jest.spyOn(editor.events.error, 'dispatch');
+      const dispatchSpy = vi.spyOn(editor.events.error, 'dispatch');
 
       callReplaceSelectionsWithMonomer(
         mode,
@@ -515,7 +523,7 @@ describe('SequenceMode antisense duplex sync (task 6 re-scoped block)', () => {
         antisenseNucleotides[0],
         senseNucleotides[1],
       ]);
-      const dispatchSpy = jest.spyOn(editor.events.error, 'dispatch');
+      const dispatchSpy = vi.spyOn(editor.events.error, 'dispatch');
 
       mode.insertMonomerFromLibrary(requireBaseLibraryItem(editor, 'U'));
 

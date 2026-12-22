@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Base } from '@tests/pages/constants/monomers/Bases';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
 import { Preset } from '@tests/pages/constants/monomers/Presets';
@@ -6,7 +7,6 @@ import { Page, test, expect } from '@fixtures';
 import {
   takeEditorScreenshot,
   addBondedMonomersToCanvas,
-  waitForRender,
   dragMouseTo,
   openFileAndAddToCanvasAsNewProject,
   selectPartOfMolecules,
@@ -160,12 +160,10 @@ test.describe('Snake Bond Tool', () => {
     await expect(snakeModeButton).toHaveClass(/active/);
 
     await CommonTopLeftToolbar(page).undo();
-    await waitForRender(page);
     await expect(snakeModeButton).not.toBeVisible();
     await expect(flexModeButton).toHaveClass(/active/);
 
     await CommonTopLeftToolbar(page).redo();
-    await waitForRender(page);
     await expect(flexModeButton).not.toBeVisible();
     await expect(snakeModeButton).toHaveClass(/active/);
   });
@@ -733,8 +731,7 @@ test.describe('Snake Bond Tool', () => {
       `KET/peptides-flex-chain.ket`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Peptide.DHis1B).click();
+    await erase(page, getMonomerLocator(page, Peptide.DHis1B));
     await takeEditorScreenshot(page);
   });
 
@@ -750,8 +747,7 @@ test.describe('Snake Bond Tool', () => {
       `KET/peptides-flex-chain.ket`,
     );
     await takeEditorScreenshot(page);
-    await CommonLeftToolbar(page).erase();
-    await getMonomerLocator(page, Peptide.meR).click();
+    await erase(page, getMonomerLocator(page, Peptide.meR));
     await takeEditorScreenshot(page);
   });
 
@@ -813,7 +809,7 @@ test.describe('Snake Bond Tool', () => {
     await selectPartOfMolecules(page);
     await getMonomerLocator(page, Peptide.DHis1B).hover();
     await dragMouseTo(page, 450, 650);
-    await clickOnCanvas(page, 100, 100, { from: 'pageTopLeft' });
+    await clickOnCanvas(page, 110, 110, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
   });
 
@@ -915,9 +911,10 @@ test.describe('Snake Bond Tool', () => {
 
     // Workaround against fake scroll bars that sometimes shown even if they are not intended to
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     // ---
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
     await openFileAndAddToCanvasMacro(page, `KET/sequence-rna-4000.ket`);
     await moveMouseAway(page);
 
@@ -962,9 +959,10 @@ test.describe('Snake Bond Tool', () => {
     */
 
     // Workaround against fake scroll bars that sometimes shown even if they are not intended to
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     // ---
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
         test.fail(

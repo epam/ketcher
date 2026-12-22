@@ -1,11 +1,10 @@
-import {
-  CoreEditor,
-  MACROMOLECULES_BOND_TYPES,
-  SequenceMode,
-} from 'application/editor';
+import { vi } from 'vitest';
+import { CoreEditor, SequenceMode } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { ClearTool } from 'application/editor/tools/Clear';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
+import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
 import { getSvgFromDrawnStructures } from '../../../../../src/utilities/getSvgFromDrawnStructures';
 import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
 import { Vec2 } from 'domain/entities';
@@ -20,13 +19,13 @@ import {
   createRenderersManager,
 } from '../../../../helpers/dom';
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest.fn().mockReturnValue({
+SVGElement.prototype.getBBox = vi.fn().mockReturnValue({
   x: 0,
   y: 0,
   width: 12,
@@ -111,7 +110,8 @@ describe('SequenceRenderer', () => {
   afterEach(() => {
     SequenceRenderer.clear();
     document.body.innerHTML = '';
-    jest.clearAllMocks();
+    notifyRenderComplete.cancel();
+    vi.clearAllMocks();
   });
 
   it('does not duplicate sequence bond paths when re-rendering via startNewSequence', () => {
@@ -158,5 +158,17 @@ describe('SequenceRenderer', () => {
 
     expect(svg).not.toContain('blinking');
     expect(svg).not.toContain('sequence-start-arrow');
+  });
+
+  it('returns the next chain position when no chains are rendered (#12975)', () => {
+    SequenceRenderer.show(ChainsCollection.fromMonomers([]));
+
+    expect(SequenceRenderer.chainsCollection.chains).toHaveLength(0);
+
+    let nextChainPosition: Vec2 | undefined;
+    expect(() => {
+      nextChainPosition = SequenceRenderer.getNextChainPosition();
+    }).not.toThrow();
+    expect(nextChainPosition).toEqual(SequenceRenderer.lastChainStartPosition);
   });
 });

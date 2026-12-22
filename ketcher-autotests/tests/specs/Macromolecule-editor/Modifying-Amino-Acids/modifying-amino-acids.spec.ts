@@ -23,10 +23,10 @@ import {
   verifyFileExport,
   verifySVGExport,
 } from '@utils/files/receiveFileComparisonData';
-import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { ConfirmYourActionDialog } from '@tests/pages/macromolecules/canvas/ConfirmYourActionDialog';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 
@@ -2647,9 +2647,8 @@ for (const aminoAcidForPhosphorylation of aminoAcidsForPhosphorylation) {
       ModifyAminoAcidsOption.Phosphorylation,
     ]);
 
-    await CommonLeftToolbar(page).erase();
     do {
-      await randomPeptide.click();
+      await erase(page, randomPeptide);
     } while ((await randomPeptide.count()) > 0);
 
     await takeEditorScreenshot(page, {
@@ -2698,9 +2697,8 @@ for (const aminoAcidForSideChainAcetylation of aminoAcidsForSideChainAcetylation
       ModifyAminoAcidsOption.SideChainAcetylation,
     ]);
 
-    await CommonLeftToolbar(page).erase();
     do {
-      await randomPeptide.click();
+      await erase(page, randomPeptide);
     } while ((await randomPeptide.count()) > 0);
 
     await takeEditorScreenshot(page, {
@@ -2749,9 +2747,8 @@ for (const aminoAcidForCitrullination of aminoAcidsForCitrullination) {
       ModifyAminoAcidsOption.Citrullination,
     ]);
 
-    await CommonLeftToolbar(page).erase();
     do {
-      await randomPeptide.click();
+      await erase(page, randomPeptide);
     } while ((await randomPeptide.count()) > 0);
 
     await takeEditorScreenshot(page, {
@@ -2800,9 +2797,8 @@ for (const aminoAcidForHydroxylation of aminoAcidsForHydroxylation) {
       ModifyAminoAcidsOption.Hydroxylation,
     ]);
 
-    await CommonLeftToolbar(page).erase();
     do {
-      await randomPeptide.click();
+      await erase(page, randomPeptide);
     } while ((await randomPeptide.count()) > 0);
 
     await takeEditorScreenshot(page, {
@@ -2832,8 +2828,6 @@ for (const aminoAcidForNMethylation of aminoAcidsForNMethylation) {
      *     4. Delete all monomers
      *     5. Take screenshot to validate canvas is empty and all monomers got deleted
      */
-    test.setTimeout(15000);
-
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
@@ -2851,9 +2845,8 @@ for (const aminoAcidForNMethylation of aminoAcidsForNMethylation) {
       ModifyAminoAcidsOption.NMethylation,
     ]);
 
-    await CommonLeftToolbar(page).erase();
     do {
-      await randomPeptide.click();
+      await erase(page, randomPeptide);
     } while ((await randomPeptide.count()) > 0);
 
     await takeEditorScreenshot(page, {
@@ -2902,9 +2895,8 @@ for (const aminoAcidForInversion of aminoAcidsForInversion) {
       ModifyAminoAcidsOption.Inversion,
     ]);
 
-    await CommonLeftToolbar(page).erase();
     do {
-      await randomPeptide.click();
+      await erase(page, randomPeptide);
     } while ((await randomPeptide.count()) > 0);
 
     await takeEditorScreenshot(page, {
@@ -2953,9 +2945,8 @@ for (const aminoAcidForNaturalAminoAcid of aminoAcidsForNaturalAminoAcid) {
       ModifyAminoAcidsOption.NaturalAminoAcid,
     ]);
 
-    await CommonLeftToolbar(page).erase();
     do {
-      await randomPeptide.click();
+      await erase(page, randomPeptide);
     } while ((await randomPeptide.count()) > 0);
 
     await takeEditorScreenshot(page, {
@@ -3824,8 +3815,9 @@ for (const aminoAcidForPhosphorylation of aminoAcidsForPhosphorylation) {
     ]);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
 
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -3874,8 +3866,9 @@ for (const aminoAcidForSideChainAcetylation of aminoAcidsForSideChainAcetylation
     ]);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
 
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -3924,8 +3917,9 @@ for (const aminoAcidForCitrullination of aminoAcidsForCitrullination) {
     ]);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
 
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -3974,8 +3968,9 @@ for (const aminoAcidForHydroxylation of aminoAcidsForHydroxylation) {
     ]);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
 
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -4024,8 +4019,9 @@ for (const aminoAcidForNMethylation of aminoAcidsForNMethylation) {
     ]);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
 
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -4074,8 +4070,9 @@ for (const aminoAcidForInversion of aminoAcidsForInversion) {
     ]);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
 
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
@@ -4124,8 +4121,9 @@ for (const aminoAcidForNaturalAminoAcid of aminoAcidsForNaturalAminoAcid) {
     ]);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
 
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,

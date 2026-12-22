@@ -17,7 +17,7 @@
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { format, resolveConfig } from 'prettier';
+import { formatGeneratedSource } from '../../../build-config/format-generated-source.mjs';
 
 const NAMESPACES = ['macromolecules', 'macromoleculesDialogs'];
 
@@ -40,7 +40,7 @@ function isComplete(locale) {
 }
 
 function toIdentifier(locale, ns) {
-  return `${ns}_${locale.replace(/[^a-zA-Z0-9]/g, '_')}`;
+  return `${ns}_${locale.replaceAll(/[^a-zA-Z0-9]/g, '_')}`;
 }
 
 const allLocales = readdirSync(localesDir, { withFileTypes: true })
@@ -70,20 +70,14 @@ for (const locale of allLocales) {
 extraLocales.sort();
 
 const lines = [];
-lines.push('// AUTO-GENERATED — do not edit by hand.');
 lines.push(
+  '// AUTO-GENERATED — do not edit by hand.',
   '// Regenerate with: npm run i18n:generate (also runs automatically before build/test).',
-);
-lines.push(
   '// Source: packages/ketcher-macromolecules/scripts/generate-locale-resources.mjs',
-);
-lines.push(
   '// Adding or removing a language is just adding/removing its src/locales/<code>/ directory',
-);
-lines.push(
   '// (with both namespace files) and regenerating — no manual edit of this file or registerNamespaces.ts.',
+  '',
 );
-lines.push('');
 
 for (const ns of NAMESPACES) {
   lines.push(`import ${ns} from '../locales/en/${ns}.json';`);
@@ -99,23 +93,20 @@ for (const locale of extraLocales) {
   lines.push('');
 }
 
-lines.push(`export const BASE_RESOURCES = { ${NAMESPACES.join(', ')} };`);
-lines.push('');
-lines.push('export const EXTRA_LOCALE_RESOURCES = {');
+lines.push(
+  `export const BASE_RESOURCES = { ${NAMESPACES.join(', ')} };`,
+  '',
+  'export const EXTRA_LOCALE_RESOURCES = {',
+);
 for (const locale of extraLocales) {
   const fields = NAMESPACES.map(
     (ns) => `${ns}: ${toIdentifier(locale, ns)}`,
   ).join(', ');
   lines.push(`  '${locale}': { ${fields} },`);
 }
-lines.push('} as const satisfies Record<string, typeof BASE_RESOURCES>;');
-lines.push('');
+lines.push('} as const satisfies Record<string, typeof BASE_RESOURCES>;', '');
 
-const prettierConfig = await resolveConfig(outFile, { editorconfig: true });
-const formattedSource = await format(lines.join('\n'), {
-  ...prettierConfig,
-  filepath: outFile,
-});
+const formattedSource = await formatGeneratedSource(outFile, lines.join('\n'));
 writeFileSync(outFile, formattedSource);
 console.log(
   `generate-locale-resources: wrote ${path.relative(process.cwd(), outFile)} — base "en" + extra [${extraLocales.join(', ') || 'none'}]`,

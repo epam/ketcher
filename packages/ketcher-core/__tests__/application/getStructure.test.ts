@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { FormatterFactory } from 'application/formatters/formatterFactory';
 import { MOLFILE_V2000_ATOM_BOND_LIMIT } from 'application/formatters/constants';
 import { SupportedFormat } from 'application/formatters/structFormatter.types';
@@ -18,25 +19,25 @@ function createStruct(atomCount: number): Struct {
 
 describe('getStructure: MDL Molfile V2000 size handling', () => {
   beforeEach(() => {
-    jest
-      .spyOn(ketcherProvider, 'getKetcher')
-      .mockReturnValue({ editor: { serverSettings: {} } } as never);
+    vi.spyOn(ketcherProvider, 'getKetcher').mockReturnValue({
+      editor: { serverSettings: {} },
+    } as never);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   /*
    * Guards the wiring: getStructure must hand the structure to the factory,
-   * otherwise oversized structures silently fall back to the JS V2000
-   * serializer again (https://github.com/epam/ketcher/issues/6142).
+   * otherwise oversized structures are written as V2000 again
+   * (https://github.com/epam/ketcher/issues/6142).
    */
   it('saves an oversized structure through the server in auto mode', async () => {
-    const convert = jest.fn().mockResolvedValue({ struct: 'SERVER-OUTPUT' });
+    const convert = vi.fn().mockResolvedValue({ struct: 'SERVER-OUTPUT' });
     const factory = new FormatterFactory({
       convert,
-      layout: jest.fn(),
+      layout: vi.fn(),
     } as unknown as StructService);
 
     const result = await getStructure(
@@ -52,11 +53,11 @@ describe('getStructure: MDL Molfile V2000 size handling', () => {
     });
   });
 
-  it('keeps using the JS serializer for a structure within the limit', async () => {
-    const convert = jest.fn().mockResolvedValue({ struct: 'SERVER-OUTPUT' });
+  it('saves a structure within the limit as V2000 through the server', async () => {
+    const convert = vi.fn().mockResolvedValue({ struct: 'SERVER-OUTPUT' });
     const factory = new FormatterFactory({
       convert,
-      layout: jest.fn(),
+      layout: vi.fn(),
     } as unknown as StructService);
 
     const result = await getStructure(
@@ -66,7 +67,10 @@ describe('getStructure: MDL Molfile V2000 size handling', () => {
       SupportedFormat.mol,
     );
 
-    expect(convert).not.toHaveBeenCalled();
-    expect(result).toContain('V2000');
+    expect(result).toBe('SERVER-OUTPUT');
+    expect(convert).toHaveBeenCalledTimes(1);
+    expect(convert.mock.calls[0][1]).toMatchObject({
+      'molfile-saving-mode': '2000',
+    });
   });
 });

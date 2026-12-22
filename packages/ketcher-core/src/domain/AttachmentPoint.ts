@@ -1,4 +1,3 @@
-import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { Vec2 } from 'domain/entities/vec2';
 import type { PolymerBond } from 'domain/entities/PolymerBond';
 import type { D3SvgElementSelection } from 'application/render/types';
@@ -11,9 +10,9 @@ import {
   findLabelPoint,
   getSearchFunction,
 } from './helpers/attachmentPointCalculations';
-import { editorEvents } from 'application/editor/editorEvents';
 import {
   type AttachmentPointConstructorParams,
+  type AttachmentPointEvents,
   AttachmentPointName,
   type MouseEventWithAttachmentPoint,
 } from './types';
@@ -52,17 +51,20 @@ export class AttachmentPoint {
   protected canvasOffset: Coordinates;
   protected centerOfMonomer: Coordinates;
   protected element:
-    Selection<SVGGElement, this, HTMLElement, never> | undefined;
+    | Selection<SVGGElement, this, HTMLElement, never>
+    | undefined;
 
   private hoverableArea:
-    Selection<SVGGElement, this, HTMLElement, never> | undefined;
+    | Selection<SVGGElement, this, HTMLElement, never>
+    | undefined;
 
   protected initialAngle = 0;
   private readonly isUsed: boolean;
   private readonly isDragTarget: boolean;
   private readonly isDragCircleHover: boolean;
   private readonly isSnake: boolean;
-  private readonly editorEvents: typeof editorEvents;
+  private readonly editorEvents: AttachmentPointEvents;
+  private readonly isSnakeLayoutMode: () => boolean;
   private readonly applyZoomForPositionCalculation: boolean;
 
   constructor(
@@ -86,7 +88,8 @@ export class AttachmentPoint {
     this.initialAngle = constructorParams.angle;
     this.applyZoomForPositionCalculation =
       constructorParams.applyZoomForPositionCalculation;
-    this.editorEvents = editorEvents;
+    this.editorEvents = constructorParams.editorEvents;
+    this.isSnakeLayoutMode = constructorParams.isSnakeLayoutMode;
     this.attachmentPoint = null;
 
     if (!shouldSkipInit) {
@@ -268,7 +271,6 @@ export class AttachmentPoint {
     let angleRadians: number;
     const polymerBond =
       this.monomer.attachmentPointsToBonds[this.attachmentPointName];
-    const editor = provideEditorInstance();
 
     const firstMonomer =
       polymerBond instanceof MonomerToAtomBond
@@ -286,8 +288,7 @@ export class AttachmentPoint {
       !(polymerBond instanceof MonomerToAtomBond) &&
       !isBondBetweenSugarAndBaseOfRna(polymerBond) &&
       ((this.isSnake && !polymerBond.isHorizontal) ||
-        (editor.mode.modeName === 'snake-layout-mode' &&
-          polymerBond.isSideChainConnection))
+        (this.isSnakeLayoutMode() && polymerBond.isSideChainConnection))
     ) {
       const bondRenderer =
         polymerBond?.renderer as SnakeModePolymerBondRenderer;
@@ -360,17 +361,9 @@ export class AttachmentPoint {
     shouldFlip = false,
   ) {
     let angleRadians: number;
-    if (shouldFlip) {
-      angleRadians = Vec2.oxAngleForVector(
-        polymerBond.endPosition,
-        polymerBond.position,
-      );
-    } else {
-      angleRadians = Vec2.oxAngleForVector(
-        polymerBond.position,
-        polymerBond.endPosition,
-      );
-    }
+    angleRadians = shouldFlip
+      ? Vec2.oxAngleForVector(polymerBond.endPosition, polymerBond.position)
+      : Vec2.oxAngleForVector(polymerBond.position, polymerBond.endPosition);
 
     return angleRadians;
   }
@@ -496,9 +489,8 @@ export class AttachmentPoint {
   }
 
   public getAngle() {
-    if (this.initialAngle < 0 && this.isUsed) {
-      return this.initialAngle + 360;
-    }
-    return this.initialAngle;
+    return this.initialAngle < 0 && this.isUsed
+      ? this.initialAngle + 360
+      : this.initialAngle;
   }
 }

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import { peptideMonomerItem } from '../../mock-data';
 import {
@@ -28,7 +29,8 @@ import {
   createPolymerEditorCanvas,
   createRenderersManager,
 } from '../../helpers/dom';
-import { CoreEditor, MACROMOLECULES_BOND_TYPES } from 'application/editor';
+import { CoreEditor } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { MacromoleculesConverter } from 'application/editor/MacromoleculesConverter';
 import { INVALID } from 'domain/entities/BaseMicromoleculeEntity';
 import { RxnArrowMode } from 'domain/entities/rxnArrow';
@@ -112,7 +114,7 @@ describe('Drawing Entities Manager', () => {
   beforeEach(() => {
     Object.defineProperty(SVGElement.prototype, 'getBBox', {
       configurable: true,
-      value: jest.fn(() => ({ x: 0, y: 0, width: 10, height: 10 })),
+      value: vi.fn(() => ({ x: 0, y: 0, width: 10, height: 10 })),
     });
   });
 
@@ -247,7 +249,9 @@ describe('Drawing Entities Manager', () => {
   it('should move peptide', () => {
     const drawingEntitiesManager = new DrawingEntitiesManager();
     const renderersManager = new RenderersManager({ theme: {} });
-    jest.spyOn(renderersManager, 'moveDrawingEntity').mockImplementation();
+    vi.spyOn(renderersManager, 'moveDrawingEntity').mockImplementation(
+      () => {},
+    );
     drawingEntitiesManager.addMonomer(peptideMonomerItem, new Vec2(0, 0));
     const peptide = Array.from(drawingEntitiesManager.monomers)[0][1];
     peptide.turnOnSelection();

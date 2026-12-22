@@ -3,9 +3,8 @@ import {
   takeEditorScreenshot,
   openFileAndAddToCanvasMacro,
   moveMouseAway,
-  waitForRender,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   resetZoomLevelToDefault,
   zoomOutByKeyboard,
   MolFileFormat,
@@ -26,6 +25,7 @@ import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/Macromolec
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 
@@ -908,10 +908,7 @@ test.describe('Side chain connections', () => {
     );
 
     const randomSideBondToSelect = 12;
-    await getBondLocator(page, {})
-      .nth(randomSideBondToSelect)
-      .click({ force: true });
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getBondLocator(page, {}).nth(randomSideBondToSelect));
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);
@@ -997,8 +994,8 @@ test.describe('Side chain connections', () => {
     await takeEditorScreenshot(page);
 
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
-    await pasteFromClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await takeEditorScreenshot(page);
   });
 
@@ -1028,9 +1025,7 @@ test.describe('Side chain connections', () => {
       `KET/Side-Chain-Connections/17.ket`,
     );
 
-    await waitForRender(page, async () => {
-      await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    });
+    await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
 
     await takeEditorScreenshot(page);
   });
@@ -1040,23 +1035,18 @@ test.describe('Side chain connections', () => {
     /*  
       Case 18: Check that display of side-chain connections does not visually change when switching between Micro and Macro modes
     */
-    await waitForRender(page, async () => {
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    });
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
 
     await openFileAndAddToCanvasMacro(
       page,
       `KET/Side-Chain-Connections/18.ket`,
     );
 
-    await waitForRender(page, async () => {
-      await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    });
+    await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
 
-    await waitForRender(page, async () => {
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    });
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
 
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
     await takeEditorScreenshot(page);

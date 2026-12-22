@@ -28,7 +28,6 @@ import {
 import {
   createDNAAntisenseChain,
   createRNAAntisenseChain,
-  deleteHydrogenBond,
   getMonomerLocator,
   getSymbolLocator,
 } from '@utils/macromolecules/monomer';
@@ -41,7 +40,10 @@ import { SequenceMonomerType } from '@tests/pages/constants/monomers/Constants';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { ContextMenu } from '@tests/pages/common/ContextMenu';
-import { MonomerOnMicroOption } from '@tests/pages/constants/contextMenu/Constants';
+import {
+  MonomerOnMicroOption,
+  SequenceSymbolOption,
+} from '@tests/pages/constants/contextMenu/Constants';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
@@ -404,7 +406,9 @@ test.describe('Ketcher bugs in 3.2.0', () => {
     );
     await selectAllStructuresOnCanvas(page);
     const anySymbolA = getSymbolLocator(page, { symbolAlias: 'A' }).first();
-    await deleteHydrogenBond(page, anySymbolA);
+    await ContextMenu(page, anySymbolA).click(
+      SequenceSymbolOption.DeleteHydrogenBonds,
+    );
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
@@ -762,6 +766,11 @@ test.describe('Ketcher bugs in 3.2.0', () => {
   test('Case 23: System not losts one stereo label if load from MOL', async ({
     MoleculesCanvas: _,
   }) => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /*
      * Test case: https://github.com/epam/ketcher/issues/6764
      * Bug: https://github.com/epam/Indigo/issues/2704
@@ -929,8 +938,9 @@ test.describe('Ketcher bugs in 3.2.0', () => {
      * 2. Load from HELM
      * 3. Take a screenshot.
      */
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Snake);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Snake,
+    );
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,

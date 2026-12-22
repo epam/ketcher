@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /****************************************************************************
  * Copyright 2021 EPAM Systems
  *
@@ -17,20 +16,24 @@
 
 import type { AnyAction } from 'redux';
 import { appUpdate } from '../options/actions';
-import {
-  type SdfItem,
-  type Struct,
-  FunctionalGroupsProvider,
-  SdfSerializer,
-} from 'ketcher-core';
-import templatesRawData from '../../../../templates/fg.sdf';
+import { type SdfItem, FunctionalGroupsProvider } from 'ketcher-core';
+import functionalGroupsLibrary from '../../../../templates/fg.ket.json';
+import { deserializeKetLibrary } from '../../../../templates/ketLibrary';
 import { memoizedDebounce } from '../../utils';
-import { TOOLTIP_DELAY } from '../../../editor/utils/functionalGroupsTooltip';
+import {
+  type InfoPanelData,
+  TOOLTIP_DELAY,
+} from '../../../editor/utils/functionalGroupsTooltip';
 import { MODES } from 'src/constants';
+
+export type FunctionalGroupInfo =
+  | InfoPanelData
+  | Record<keyof Omit<InfoPanelData, 'event'>, null>
+  | { group: null; id: null };
 
 export interface FGState {
   lib: [];
-  functionalGroupInfo: any;
+  functionalGroupInfo: FunctionalGroupInfo | null;
   mode: string;
 }
 
@@ -43,14 +46,17 @@ const initialState: FGState = {
 const functionalGroupsReducer = (state = initialState, action: AnyAction) => {
   const { type, payload } = action;
   switch (type) {
-    case 'FG_INIT':
+    case 'FG_INIT': {
       return { ...state, ...payload };
+    }
 
-    case 'FG_HIGHLIGHT':
+    case 'FG_HIGHLIGHT': {
       return { ...state, functionalGroupInfo: payload };
+    }
 
-    default:
+    default: {
       return state;
+    }
   }
 };
 
@@ -58,12 +64,12 @@ export const initFGroups = (lib: SdfItem[]) => ({
   type: 'FG_INIT',
   payload: { lib },
 });
-const highlightFGroup = (group: any) => ({
+const highlightFGroup = (group: FunctionalGroupInfo) => ({
   type: 'FG_HIGHLIGHT',
   payload: group,
 });
 
-function notDebouncedHighlightFG(dispatch, group: any) {
+function notDebouncedHighlightFG(dispatch, group: FunctionalGroupInfo) {
   dispatch(highlightFGroup(group));
 }
 
@@ -76,13 +82,8 @@ export const highlightFG = memoizedDebounce(
 export function initFGTemplates() {
   return async (dispatch) => {
     const provider = FunctionalGroupsProvider.getInstance();
-    const sdfSerializer = new SdfSerializer();
-    const templates = sdfSerializer.deserialize(templatesRawData);
-    const functionalGroups = templates.reduce(
-      (acc: Struct[], { struct }) => [...acc, struct],
-      [],
-    );
-    provider.setFunctionalGroupsList(functionalGroups);
+    const templates = deserializeKetLibrary(functionalGroupsLibrary);
+    provider.setFunctionalGroupsList(templates.map(({ struct }) => struct));
     dispatch(initFGroups(templates));
     dispatch(appUpdate({ functionalGroups: true }));
   };

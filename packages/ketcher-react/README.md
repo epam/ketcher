@@ -194,7 +194,7 @@ const MyComponent = () => {
 ```
 
 You can find the latest version of Miew-React [here](https://github.com/epam/miew/tree/master/packages/miew-react).
-The last checked version is [0.12.0](https://www.npmjs.com/package/miew-react).
+The last checked version is [0.13.0](https://www.npmjs.com/package/miew-react).
 
 ## Troubleshooting
 

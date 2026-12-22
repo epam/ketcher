@@ -47,7 +47,8 @@ class ComboBox extends Component<ComboBoxProps, ComboBoxState> {
 
   updateInput(
     event:
-      React.MouseEvent<HTMLButtonElement> | React.ChangeEvent<HTMLInputElement>,
+      | React.MouseEvent<HTMLButtonElement>
+      | React.ChangeEvent<HTMLInputElement>,
   ) {
     const target = event.target as HTMLButtonElement | HTMLInputElement;
     let value = '';
@@ -96,11 +97,11 @@ class ComboBox extends Component<ComboBoxProps, ComboBoxState> {
           onChange={this.updateInput}
           autoComplete="off"
         />
-        {suggestList.length === 0 ? null : (
+        {suggestList.length > 0 ? (
           <ul className={classes.suggestList} style={suggestListStyles}>
             {suggestList}
           </ul>
-        )}
+        ) : null}
       </div>
     );
   }

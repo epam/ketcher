@@ -9,8 +9,13 @@ import {
 import { isAmbiguousMonomerLibraryItem } from 'domain/helpers/monomers';
 import { SequenceType } from 'domain/entities/monomer-chains/types';
 
+export type RnaCanvasHost = Pick<
+  CoreEditor,
+  'monomersLibrary' | 'drawingEntitiesManager'
+>;
+
 export function getRnaPartLibraryItem(
-  editor: CoreEditor,
+  editor: Pick<CoreEditor, 'monomersLibrary'>,
   libraryItemLabel: string,
   monomerClass?: KetMonomerClass,
   isDna = false,
@@ -48,14 +53,10 @@ export function getPeptideLibraryItem(editor: CoreEditor, peptideName: string) {
   return editor.monomersLibrary.find((libraryItem) => {
     // Check for ambiguous peptides
     if (isAmbiguousMonomerLibraryItem(libraryItem)) {
-      if (
-        AmbiguousMonomer.getMonomerClass(libraryItem.monomers) !==
+      return AmbiguousMonomer.getMonomerClass(libraryItem.monomers) ===
         KetMonomerClass.AminoAcid
-      ) {
-        return false;
-      }
-
-      return libraryItem.label === peptideName;
+        ? libraryItem.label === peptideName
+        : false;
     }
 
     // Check for regular peptides
@@ -68,11 +69,14 @@ export function getPeptideLibraryItem(editor: CoreEditor, peptideName: string) {
 
 export function getSugarBySequenceType(sequenceType: SequenceType) {
   switch (sequenceType) {
-    case SequenceType.DNA:
+    case SequenceType.DNA: {
       return RNA_DNA_NON_MODIFIED_PART.SUGAR_DNA;
-    case SequenceType.RNA:
+    }
+    case SequenceType.RNA: {
       return RNA_DNA_NON_MODIFIED_PART.SUGAR_RNA;
-    default:
+    }
+    default: {
       return undefined;
+    }
   }
 }

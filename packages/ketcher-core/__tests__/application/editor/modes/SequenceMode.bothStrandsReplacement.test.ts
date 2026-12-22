@@ -1,3 +1,4 @@
+import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { CoreEditor, EditorHistory, SequenceMode } from 'application/editor';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
 import type { TwoStrandedNodesSelection } from 'application/render/renderers/sequence/SequenceRenderer';
@@ -23,7 +24,11 @@ import {
 // monomer is replaced along with the sense one.
 
 const createNucleotideNode = (base: string, position: Vec2) => {
-  const created = Nucleotide.createOnCanvas(base, position);
+  const created = Nucleotide.createOnCanvas(
+    provideEditorInstance(),
+    base,
+    position,
+  );
 
   if (!created) {
     throw new Error(`Fixture setup failed: nucleotide ${base} not created`);
@@ -42,13 +47,13 @@ const testRenderTheme = {
   },
 };
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest
+SVGElement.prototype.getBBox = vi
   .fn()
   .mockReturnValue({ x: 0, y: 0, width: 12, height: 12 });
 
@@ -190,7 +195,7 @@ describe('SequenceMode library replacement visits each strand separately', () =>
   let editor: CoreEditor;
   let mode: SequenceMode;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     stubCanvasDimensions(canvas);
     mode = new SequenceMode();
@@ -200,6 +205,7 @@ describe('SequenceMode library replacement visits each strand separately', () =>
       renderersContainer: createRenderersManager(testRenderTheme),
       mode,
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
     // Sync editing off: the monomer replacements below must not mirror bases.
     (mode as unknown as { _isSyncEditMode: boolean })._isSyncEditMode = false;
   });

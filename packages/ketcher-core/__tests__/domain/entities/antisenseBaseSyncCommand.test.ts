@@ -1,3 +1,4 @@
+import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { CoreEditor } from 'application/editor';
 import { type BaseMonomer, Vec2 } from 'domain/entities';
 import type { UnsplitNucleotide } from 'domain/entities/UnsplitNucleotide';
@@ -29,7 +30,11 @@ import {
 } from '../../helpers/dom';
 
 const createNucleotideNode = (base: string, position: Vec2) => {
-  const created = Nucleotide.createOnCanvas(base, position);
+  const created = Nucleotide.createOnCanvas(
+    provideEditorInstance(),
+    base,
+    position,
+  );
 
   if (!created) {
     throw new Error(`Fixture setup failed: nucleotide ${base} not created`);
@@ -39,7 +44,11 @@ const createNucleotideNode = (base: string, position: Vec2) => {
 };
 
 const createNucleosideNode = (base: string, position: Vec2) => {
-  const created = Nucleoside.createOnCanvas(base, position);
+  const created = Nucleoside.createOnCanvas(
+    provideEditorInstance(),
+    base,
+    position,
+  );
 
   if (!created) {
     throw new Error(`Fixture setup failed: nucleoside ${base} not created`);
@@ -48,13 +57,13 @@ const createNucleosideNode = (base: string, position: Vec2) => {
   return created.node;
 };
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest
+SVGElement.prototype.getBBox = vi
   .fn()
   .mockReturnValue({ x: 0, y: 0, width: 12, height: 12 });
 
@@ -74,7 +83,7 @@ export const buildDuplex = (
   senseBaseLabel: string,
   isDnaAntisense = false,
 ) => {
-  Nucleotide.createOnCanvas(senseBaseLabel, new Vec2(0, 0));
+  Nucleotide.createOnCanvas(editor, senseBaseLabel, new Vec2(0, 0));
   editor.drawingEntitiesManager.selectDrawingEntities([
     ...editor.drawingEntitiesManager.monomers.values(),
   ]);
@@ -129,7 +138,7 @@ describe('duplex traversal', () => {
   let canvas: SVGSVGElement;
   let editor: CoreEditor;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     stubCanvasDimensions(canvas);
     editor = new CoreEditor({
@@ -137,6 +146,7 @@ describe('duplex traversal', () => {
       theme: {},
       renderersContainer: createRenderersManager(),
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   afterEach(() => {
@@ -263,7 +273,7 @@ describe('createMirroredBaseCommand', () => {
   let canvas: SVGSVGElement;
   let editor: CoreEditor;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     stubCanvasDimensions(canvas);
     editor = new CoreEditor({
@@ -271,6 +281,7 @@ describe('createMirroredBaseCommand', () => {
       theme: {},
       renderersContainer: createRenderersManager(),
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   afterEach(() => {
@@ -745,7 +756,7 @@ describe('resolveMirroredBaseTarget', () => {
   let canvas: SVGSVGElement;
   let editor: CoreEditor;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     stubCanvasDimensions(canvas);
     editor = new CoreEditor({
@@ -753,6 +764,7 @@ describe('resolveMirroredBaseTarget', () => {
       theme: {},
       renderersContainer: createRenderersManager(),
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   afterEach(() => {

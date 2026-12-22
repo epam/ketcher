@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { CoreEditor } from 'application/editor';
 import { type BaseMonomer, Vec2 } from 'domain/entities';
 import type { UnsplitNucleotide } from 'domain/entities/UnsplitNucleotide';
@@ -18,13 +19,13 @@ import {
 
 const sortLabels = (labels: string[]) => labels.sort(compareStrings);
 
-globalThis.ResizeObserver = jest.fn().mockImplementation(() => ({
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-  disconnect: jest.fn(),
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
 }));
 
-SVGElement.prototype.getBBox = jest.fn().mockReturnValue({
+SVGElement.prototype.getBBox = vi.fn().mockReturnValue({
   x: 0,
   y: 0,
   width: 12,
@@ -96,7 +97,7 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
   let canvas: SVGSVGElement;
   let editor: CoreEditor;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     canvas = createPolymerEditorCanvas();
     stubCanvasDimensions(canvas);
     editor = new CoreEditor({
@@ -104,6 +105,7 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
       theme: {},
       renderersContainer: createRenderersManager(),
     });
+    await editor.ensureDefaultMonomersLibraryLoaded();
   });
 
   afterEach(() => {
@@ -111,7 +113,7 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
   });
 
   it('creates antisense for a split nucleotide (green control)', () => {
-    Nucleotide.createOnCanvas('A', new Vec2(0, 0));
+    Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0));
     selectAllMonomers(editor);
 
     const monomersBefore = editor.drawingEntitiesManager.monomers.size;
@@ -142,8 +144,16 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
   });
 
   it('skips a chain whose base is bonded to something besides its sugar', () => {
-    const eligibleChain = Nucleotide.createOnCanvas('A', new Vec2(0, 0));
-    const blockedChain = Nucleotide.createOnCanvas('nC6n8A', new Vec2(0, 5));
+    const eligibleChain = Nucleotide.createOnCanvas(
+      editor,
+      'A',
+      new Vec2(0, 0),
+    );
+    const blockedChain = Nucleotide.createOnCanvas(
+      editor,
+      'nC6n8A',
+      new Vec2(0, 5),
+    );
     const chemLibraryItem = editor.monomersLibrary.find(
       (item) => item.label === '4aPEGMal',
     );
@@ -177,7 +187,7 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
   });
 
   it('does not add a second antisense to an already paired chain', () => {
-    const pairedChain = Nucleotide.createOnCanvas('A', new Vec2(0, 0));
+    const pairedChain = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0));
 
     if (!pairedChain) {
       throw new Error('Test monomers are not available in the library');
@@ -186,7 +196,7 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
     selectAllMonomers(editor);
     editor.drawingEntitiesManager.createAntisenseChain(false);
 
-    const newChain = Nucleotide.createOnCanvas('G', new Vec2(0, 10));
+    const newChain = Nucleotide.createOnCanvas(editor, 'G', new Vec2(0, 10));
 
     if (!newChain) {
       throw new Error('Test monomers are not available in the library');
@@ -300,9 +310,7 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
     );
     const interFragmentBond = antisenseCovalentBonds.some((bond) => {
       const monomers = [bond.firstMonomer, bond.secondMonomer];
-      return phosphates.every((phosphate) =>
-        monomers.some((monomer) => monomer === phosphate),
-      );
+      return phosphates.every((phosphate) => monomers.includes(phosphate));
     });
 
     expect(interFragmentBond).toBe(false);
@@ -317,7 +325,11 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
       editor,
       new Vec2(1.5, 0),
     );
-    const creationResult = Nucleotide.createOnCanvas('A', new Vec2(3, 0));
+    const creationResult = Nucleotide.createOnCanvas(
+      editor,
+      'A',
+      new Vec2(3, 0),
+    );
 
     if (!creationResult) {
       return;
@@ -362,7 +374,7 @@ describe('createAntisenseChain with unsplit nucleotides', () => {
   it.each(['Dab', 'ddC', '3InvdT', '3Puro', '5Ade', 'InvddT'])(
     'creates antisense for single-AP unsplit %s without dispatching errors',
     (alias) => {
-      const errorDispatch = jest.fn();
+      const errorDispatch = vi.fn();
       editor.events.error.add(errorDispatch);
 
       addUnsplitNucleotide(editor, alias, new Vec2(0, 0));

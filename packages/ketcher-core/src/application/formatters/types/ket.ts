@@ -43,6 +43,7 @@ export interface IKetMonomerNode {
 export interface IKetAmbiguousMonomerNode {
   type: KetNodeType.AMBIGUOUS_MONOMER;
   id: string;
+  seqid?: number;
   position: {
     x: number;
     y: number;
@@ -97,7 +98,12 @@ export interface IKetConnection {
 }
 
 export type monomerClass =
-  'RNA' | 'PEPTIDE' | 'CHEM' | 'UNKNOWN' | 'DNA' | 'MODDNA';
+  | 'RNA'
+  | 'PEPTIDE'
+  | 'CHEM'
+  | 'UNKNOWN'
+  | 'DNA'
+  | 'MODDNA';
 
 export type IKetAttachmentPointType = 'left' | 'right' | 'side';
 

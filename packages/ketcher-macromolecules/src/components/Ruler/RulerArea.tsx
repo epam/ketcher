@@ -30,7 +30,7 @@ const getVisibleEdges = (
 ) => {
   const visibleWidth = canvasContainer?.clientWidth || fallbackWidth;
   if (!visibleWidth) {
-    return null;
+    return;
   }
 
   const left = canvasContainer?.scrollLeft || 0;
@@ -44,11 +44,9 @@ const getTranslateValue = (layoutMode: LayoutMode, lineLength: number) => {
     return SequenceModeStartOffset + index * step;
   }
 
-  if (layoutMode === 'snake-layout-mode') {
-    return SnakeModeStartOffset + lineLength * SnakeModeItemWidth;
-  }
-
-  return 0;
+  return layoutMode === 'snake-layout-mode'
+    ? SnakeModeStartOffset + lineLength * SnakeModeItemWidth
+    : 0;
 };
 
 const getDragPosition = (
@@ -144,13 +142,11 @@ export const RulerArea = () => {
   );
 
   const previewValue = useMemo(() => {
-    if (!isDragging) {
-      return lineLengthValue;
-    }
-
-    return calculateLineLength(
-      getDragPosition(transform, translateValue, dragDelta),
-    );
+    return isDragging
+      ? calculateLineLength(
+          getDragPosition(transform, translateValue, dragDelta),
+        )
+      : lineLengthValue;
   }, [
     isDragging,
     lineLengthValue,
@@ -254,7 +250,7 @@ export const RulerArea = () => {
   }
 
   // Temporary solution to disable autozoom for the macro editor in e2e tests
-  const isRulerVisible = !window._ketcher_isChainLengthRulerDisabled;
+  const isRulerVisible = !globalThis._ketcher_isChainLengthRulerDisabled;
 
   return isRulerVisible ? (
     <div

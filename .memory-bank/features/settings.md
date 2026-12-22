@@ -2,100 +2,142 @@
 
 ## Purpose
 
-Ketcher's Settings window configures atom/bond rendering, stereochemistry display, validation/calculation behavior, and layout defaults. These settings have applied to micromolecules mode since the Settings window was introduced (release 3.22). This file specifies their effect in macromolecules mode, where the window was visible and editable but most options had no effect until wired into macro's renderer pipeline and command handlers; micromolecules mode's own application of these settings is the pre-existing baseline each requirement below measures macro parity against, and is not itself specified here.
+Ketcher's Settings window lets a user configure how a structure is drawn and validated — atom and bond rendering, stereochemistry display, validation and calculation behavior, and a few editor behaviors (rotation snap, reset-to-select after placing something) — and remembers those choices across sessions. One settings store backs the Settings UI in both editing modes: opening either mode's Settings UI shows the same values, and a setting changed in one is visible in the other without reopening anything, for any setting that has an effect there.
 
 ## Requirements
 
-### Requirement: Atom display, font, and bond geometry settings apply in macromolecules mode
+### Requirement: Settings persist and are shared by both editing modes
 
-For atom-containing content rendered in macro mode (atomistic monomers, pasted small-molecule fragments), the system SHALL apply `carbonExplicitly`, `showCharge`, `showValence`, `showHydrogenLabels`, and `atomColoring` the same way micromolecules mode does, instead of deciding label visibility and coloring purely from chemistry state. The system SHALL apply `font`, `fontsz`, and `fontszsub` to that atom-label text (monomer symbol labels are unaffected), and SHALL apply `bondSpacing`, `bondThickness`, `stereoBondWidth`, and `hashSpacing` to bond rendering, converting each to pixels the same way micromolecules mode does. Every setting in this requirement SHALL redraw already-rendered atoms and bonds immediately when changed, without requiring an unrelated model change first.
+The system SHALL persist a user's settings changes so they survive a page reload, and SHALL make a setting changed through one editing mode's Settings UI immediately visible — in its Settings UI and on its canvas — from the other editing mode, for every setting that has an effect in both.
 
-#### Scenario: Atom display and bond geometry settings change macro rendering immediately
+#### Scenario: A setting changed in one mode is reflected in the other
 
-- **WHEN** any of these settings is changed while macro mode is active
-- **THEN** rendered atoms and bonds in macro mode reflect the new setting immediately, matching micromolecules mode with the same setting
+- **WHEN** the user changes a setting while one editing mode is active, then switches to the other mode
+- **THEN** that mode's Settings UI shows the new value, and its canvas reflects the new value where the setting applies there
 
-### Requirement: Bond length affects only real bonds in macromolecules mode
+### Requirement: Atom label content, coloring, and typography
 
-The `bondLength` setting SHALL apply only to real atom-to-atom bonds rendered inside macro content (atomistic monomers, pasted small-molecule fragments). It SHALL NOT affect the spacing between connected monomers, which has no equivalent concept in macro mode. This requirement is proposed but not yet implemented: macro's atom-to-atom bond length is still driven by a fixed internal scale, not by this setting.
+The system SHALL use `carbonExplicitly`, `showCharge`, `showValence`, `showHydrogenLabels`, and `atomColoring` to decide what is shown in and around a rendered atom label and how it is colored, and SHALL use `font`, `fontsz`, and `fontszsub` for that label's typography. These settings apply to every rendered atom label in either mode; in macromolecules mode that means atom-containing content only (atomistic monomers, pasted small-molecule fragments) — a monomer's own symbol label is unaffected. Changing any of these settings SHALL redraw every already-rendered atom label immediately, without an unrelated edit first.
 
-### Requirement: Stereo-center colors, flag text, and auto-fade apply in macromolecules mode
+#### Scenario: An atom label setting changes already-rendered labels
 
-The system SHALL use `colorOfAbsoluteCenters`, `colorOfAndCenters`, `colorOfOrCenters`, and `colorStereogenicCenters` to color stereo labels (and, per `colorStereogenicCenters`'s `BondsOnly`/`LabelsAndBonds` modes, stereo bonds) at chiral centers rendered in macro mode, and SHALL use `absFlagLabel`/`andFlagLabel`/`orFlagLabel`/`mixedFlagLabel` as the text of the corresponding stereo flags. When `autoFadeOfStereoLabels` is enabled, AND/OR stereo center labels SHALL fade the same way micromolecules mode does. A stereo-flag setting change SHALL redraw every already-rendered stereo flag immediately, and an atom-label redraw triggered by any setting change SHALL preserve that atom's stereo-center and CIP labels rather than removing them.
+- **WHEN** the user changes one of these settings
+- **THEN** every already-rendered atom label updates immediately to match
 
-#### Scenario: Custom stereo colors and flag text shown in macro mode
+### Requirement: Bond rendering geometry and aromatic circles
 
-- **WHEN** a stereo color or flag-label setting is changed while a stereo center or flag is rendered in macro mode
-- **THEN** that center's label or the flag's text updates immediately to match, matching micromolecules mode with the same setting
+The system SHALL use `bondSpacing`, `bondThickness`, `stereoBondWidth`, and `hashSpacing` for bond geometry, and `aromaticCircle` to decide whether an aromatic ring is drawn with a convex circle or with individual bonds. These apply to every rendered bond in either mode, including bonds inside macromolecules-mode content. Changing any of these settings SHALL redraw every already-rendered bond immediately.
 
-### Requirement: Aromatic bond circle toggle applies in macromolecules mode
+#### Scenario: A bond geometry setting changes already-rendered bonds
 
-When `aromaticCircle` is disabled, the system SHALL render aromatic rings in macro mode using the existing non-circle bond rendering instead of drawing the convex aromatic circle.
+- **WHEN** the user changes one of these settings
+- **THEN** every already-rendered bond updates immediately to match
 
-#### Scenario: Aromatic circle disabled in macro mode
+### Requirement: Bond length sets the spacing of newly drawn bonds
 
-- **WHEN** `aromaticCircle` is disabled and an aromatic ring inside macro content is rendered
-- **THEN** no aromatic circle is drawn for that ring, matching micromolecules mode with the same setting
+The system SHALL use `bondLength` as the on-canvas length of a newly drawn atom-to-atom bond. It SHALL NOT affect the spacing between connected monomers, which has no equivalent concept. This setting is not yet wired into macromolecules mode's own atom-to-atom bonds: they keep a fixed internal scale regardless of its value (see Limitations).
 
-### Requirement: Reset to Select Tool applies in macromolecules mode
+#### Scenario: Bond length sets the length of a new bond
 
-When `resetToSelect` is enabled, the system SHALL switch the active macro tool back to the selection tool after placing a monomer or RNA preset, the same way micromolecules mode does. This does not yet cover completing a bond-placement action, which needs its own investigation.
+- **WHEN** the user changes `bondLength` and then draws a new atom-to-atom bond where the setting applies
+- **THEN** the new bond is drawn at the updated length
 
-#### Scenario: Tool resets to selection after placing a monomer in macro mode
+### Requirement: Stereochemistry display
 
-- **WHEN** `resetToSelect` is enabled and the user completes placing a monomer or RNA preset in macro mode
+The system SHALL show stereo flags per `showStereoFlags`, except that enabling `ignoreChiralFlag` SHALL hide them regardless (treating every stereocenter as independently defined); SHALL style stereo labels per `stereoLabelStyle`; SHALL color stereo-center labels — and, per `colorStereogenicCenters`'s `BondsOnly`/`LabelsAndBonds` modes, their bonds — using `colorOfAbsoluteCenters`, `colorOfAndCenters`, `colorOfOrCenters`, and `colorStereogenicCenters`; SHALL use `absFlagLabel`/`andFlagLabel`/`orFlagLabel`/`mixedFlagLabel` as each stereo flag's text; and, when `autoFadeOfStereoLabels` is enabled, SHALL fade AND/OR stereo-center labels. These apply to every stereocenter and stereo flag rendered on an atom, in either mode. A setting change SHALL redraw every already-rendered stereo label and flag immediately, and SHALL preserve an atom's stereo-center and CIP labels when any other setting change redraws its label.
+
+#### Scenario: A stereochemistry display setting change is shown immediately
+
+- **WHEN** the user changes a stereochemistry display setting while a stereocenter or flag is rendered
+- **THEN** its color, text, or visibility updates immediately to match
+
+### Requirement: Valence warnings
+
+When `showValenceWarnings` is enabled, the system SHALL render a valence warning on every atom with invalid valence; when disabled, it SHALL show none. This applies to every rendered atom in either mode.
+
+#### Scenario: Valence warning indicator follows the setting
+
+- **WHEN** `showValenceWarnings` is enabled and an atom with invalid valence is rendered
+- **THEN** a valence warning indicator is drawn on it; **WHEN** the setting is disabled, no indicator is drawn
+
+### Requirement: Validation, calculation, and dearomatize-on-load settings
+
+Requesting a property calculation (molecular formula, mass, and similar) SHALL forward the user's `ignore-stereochemistry-errors`, `mass-skip-error-on-pseudoatoms`, `gross-formula-add-rsites`, `gross-formula-add-isotopes`, `valence-mode`, and `aromatize-skip-superatoms` settings to the calculation. When `dearomatize-on-load` is enabled, a structure loaded into the editor SHALL be dearomatized on load. These settings apply from either mode; macromolecules mode's Settings UI has no control for `aromatize-skip-superatoms` specifically — its property-calculation requests still forward the setting's current value, just without a way to change it from that UI (see Limitations).
+
+#### Scenario: Calculation settings are forwarded
+
+- **WHEN** one of these settings is enabled and the user requests a property calculation, or loads a structure
+- **THEN** the calculation or load behaves accordingly
+
+### Requirement: Reaction component margin size
+
+The system SHALL use `reactionComponentMarginSize` when laying out reaction components on the canvas, in either mode. It is one shared setting: a value set while one mode is active SHALL be used the next time either mode triggers that layout.
+
+#### Scenario: A margin set in one mode applies to the other mode's layout
+
+- **WHEN** `reactionComponentMarginSize` is changed while one editing mode is active, and the user then switches to the other mode and triggers layout
+- **THEN** that layout uses the updated margin value
+
+### Requirement: Rotation step
+
+The system SHALL use `rotationStep` as the snap increment when the user drags the rotation handle to rotate a selection, in either mode (holding Ctrl bypasses snapping for free rotation).
+
+#### Scenario: A custom rotation step snaps rotation
+
+- **WHEN** `rotationStep` is set to a custom value and the user drags the rotation handle without holding Ctrl
+- **THEN** the selection's rotation snaps to multiples of the custom value
+
+### Requirement: Reset to Select Tool
+
+When `resetToSelect` is enabled, the system SHALL switch the active tool back to the selection tool after the user completes a placement action. In macromolecules mode this currently covers placing a monomer or RNA preset only; completing a bond-placement action there does not yet reset the tool, unlike in molecules mode (see Limitations).
+
+#### Scenario: Tool resets to selection after placing a monomer or RNA preset
+
+- **WHEN** `resetToSelect` is enabled and the user completes placing a monomer or RNA preset in macromolecules mode
 - **THEN** the active tool switches back to the selection tool
 
-### Requirement: Valence warnings shown in macromolecules mode
+### Requirement: Settings with no effect in the active mode are disabled
 
-When `showValenceWarnings` is enabled, the system SHALL render a valence warning on atoms with invalid valence inside macro content, the same way micromolecules mode does, and SHALL show none when it is disabled.
+The Settings UI SHALL disable a control when its setting has no effect in the currently active editing mode, and SHALL show a tooltip explaining why. In macromolecules mode this covers the 3D Viewer settings (`miewMode`, `miewTheme`, `miewAtomLabel`), the debug ID-overlay settings (`showAtomIds`, `showBondIds`, `showHalfBondIds`, `showLoopIds`), `smart-layout`, and `imageResolution`. Each such control re-enables when the user switches to a mode where the setting has an effect.
 
-#### Scenario: Valence warning shown on an invalid atom in macro mode
+#### Scenario: A setting with no effect in the active mode is disabled with a tooltip
 
-- **WHEN** `showValenceWarnings` is enabled and an atom with invalid valence is rendered inside macro content
-- **THEN** a valence warning indicator is drawn on that atom; **WHEN** the setting is disabled, no indicator is drawn
+- **WHEN** the Settings UI is open and a setting has no effect in the active mode
+- **THEN** its control is disabled and shows a tooltip explaining why; switching to a mode where it has an effect re-enables it
 
-### Requirement: Validation, calculation, and dearomatize-on-load settings apply to macro mode
+### Requirement: Resetting, presets, and import/export
 
-Macro mode's property-calculation request SHALL include the user's `ignore-stereochemistry-errors`, `mass-skip-error-on-pseudoatoms`, `gross-formula-add-rsites`, `gross-formula-add-isotopes`, `valence-mode`, and `aromatize-skip-superatoms` settings, the same way micromolecules mode forwards them to structure-service calls. When `dearomatize-on-load` is enabled, structures loaded into macro mode SHALL be dearomatized on load. The macro Settings panel SHALL present `valence-mode` and `dearomatize-on-load` as enabled controls, since both have a real effect in macro mode.
+The Settings UI SHALL let the user reset every setting to its default, load the built-in ACS (American Chemical Society) preset, and export the current settings to a file or import settings from one — with the same effect regardless of which mode's Settings UI performed the action.
 
-#### Scenario: Calculation settings forwarded from macro mode
+#### Scenario: Loading a preset applies regardless of which mode's UI loads it
 
-- **WHEN** one of these settings is enabled and the user requests macromolecule property calculation, or loads a structure into macro mode
-- **THEN** the calculation or load behaves accordingly, matching micromolecules mode with the same setting
+- **WHEN** the user loads a preset (default or ACS) from either mode's Settings UI
+- **THEN** every setting in the preset is applied and visible from both modes
 
-### Requirement: Reaction component margin size applies in macromolecules mode
+## User interaction
 
-The system SHALL forward the `reactionComponentMarginSize` setting to layout requests that place reaction components on the macro canvas, the same way micromolecules mode forwards it. This setting is shared across modes: changing it while macro mode is active and then triggering layout from micromolecules mode SHALL use the updated value, not only a value last changed through micromolecules mode's own Settings dialog.
+- A Settings icon in the top toolbar opens the Settings UI: a modal dialog in molecules mode; a non-modal panel in macromolecules mode that leaves the canvas visible underneath but intercepts its pointer events while open.
+- Both present the same settings across the same tabs: General, Atoms, Bonds, Stereochemistry, Reactions, Validation, Debugging.
+- **Apply** commits the staged changes; **Cancel**/closing the panel discards them.
+- A "Manage Settings" menu offers **Reset to Default**, **Reset to ACS Style**, **Save** (export to a JSON file), and **Load** (import from a JSON file).
 
-#### Scenario: Reaction component margin set in macro mode applies to micro mode's own layout
+## Guarantees
 
-- **WHEN** `reactionComponentMarginSize` is changed while macro mode is active and the user then switches to micromolecules mode and triggers layout
-- **THEN** the layout request sent by micromolecules mode includes the updated margin value
-
-### Requirement: Rotation step applies to macro mode's rotation handle
-
-The system SHALL use the `rotationStep` setting as the snap increment when the user drags the rotation handle to rotate a macro-mode selection of two or more items, the same way micromolecules mode's rotate tool snaps to it (holding Ctrl bypasses snapping for free rotation in both modes).
-
-#### Scenario: Custom rotation step snaps macro mode's rotation handle
-
-- **WHEN** `rotationStep` is set to a custom value and the user drags the rotation handle over a macro-mode selection without holding Ctrl
-- **THEN** the selection's rotation snaps to multiples of the custom value, matching micromolecules mode's rotate tool with the same setting
-
-### Requirement: Settings without macro-mode meaning are disabled in macro mode
-
-The Settings window SHALL disable, when macro mode is active, every control for a setting with no macro-mode effect: the 3D Viewer settings (`miewMode`, `miewTheme`, `miewAtomLabel`), the debug ID-overlay settings (`showAtomIds`, `showBondIds`, `showHalfBondIds`, `showLoopIds`), `smart-layout`, and `imageResolution`. Each disabled control SHALL show a tooltip explaining why it has no effect in macro mode, and SHALL re-enable when the user switches to micromolecules mode.
-
-#### Scenario: Settings with no macro-mode effect are disabled with a tooltip
-
-- **WHEN** the Settings window is open while macro mode is active
-- **THEN** each of these controls is disabled and shows a tooltip explaining why; switching to micromolecules mode re-enables them
+- A settings change never modifies the chemical model; it is not part of undo history.
+- Each setting is validated against an allowed type/range before being saved; an invalid value is rejected and the previous value is kept.
+- A setting intended to affect already-rendered content is applied immediately on Apply, without requiring a reload or an unrelated edit.
 
 ## Limitations
 
-- `bondLength` does not yet apply to real atom-to-atom bonds inside macro content; it is a no-op there (see the bond-length requirement above).
-- Reset to Select Tool only covers placing a monomer or RNA preset; completing a bond-placement action does not yet reset the active tool.
+- `bondLength` does not yet apply to atom-to-atom bonds rendered inside macromolecules-mode content; it is a no-op there.
+- Reset to Select Tool in macromolecules mode only covers placing a monomer or RNA preset; completing a bond-placement action does not yet reset the active tool.
+- `aromatize-skip-superatoms` has no control in macromolecules mode's Settings UI; its calculation requests from that mode still use the setting's current value, just not one a user can change from there.
+- The same settings store also persists a few fields that are not exposed through either Settings UI at all — the selection tool last used in each mode, the Sequence/Snake layout line length, and recently used custom colors in color pickers. Those are configured through their own features, not this one.
 
 ## Related
 
 - [macromolecules](./macromolecules.md)
+- [stereochemistry](./stereochemistry.md)
+- [selection](./selection.md)
+- Settings service and its two UIs: [../modules/settings.md](../modules/settings.md)
+- Where settings are read at draw time: [../modules/rendering.md](../modules/rendering.md)

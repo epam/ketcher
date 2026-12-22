@@ -6,6 +6,7 @@ Centralized settings management for Ketcher
 // Types and interfaces
 export type {
   Settings,
+  CssLengthUnit,
   ValenceMode,
   ValidationResult,
   ValidationError,

@@ -39,3 +39,4 @@ The main features, distilled from [documentation/help.md](../../documentation/he
 12. [Undo / Redo](./undo-redo.md) — bounded 32-step command history
 13. [Import, Export & Structure Checking](./import-export.md) — file formats, open/save, structure check, calculated values
 14. [Localization (i18n)](./localization.md) — language switcher, persistence, what translates vs. what stays as chemistry data
+15. [Settings](./settings.md) — Settings window options and their effect in macromolecules mode (parity with micromolecules mode)

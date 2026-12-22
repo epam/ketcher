@@ -71,7 +71,7 @@ import {
 } from 'application/ketcher.types';
 import { isNumber, uniqueId } from 'lodash';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
-import type { ISettingsService, Settings } from 'application/settings';
+import type { ISettingsService } from 'application/settings';
 import { getStructure } from 'application/getStructure';
 
 type SetMoleculeOptions = {
@@ -142,20 +142,6 @@ export class Ketcher {
       level: LogLevel.ERROR,
       showTrace: false,
     };
-  }
-
-  /**
-  Called whenever the settings service notifies a settings change.
-  `CoreEditor` subscribes to the settings service itself and calls this
-  after it redraws macro mode's atom labels, bonds, and stereo flags (see
-  `AtomRenderer`/`BondRenderer`/`StereoFlagRenderer`, which already read
-  `SettingsService` live at render time, and `CoreEditor`'s own
-  subscription for why that redraw is needed). Left public so consumers of
-  the `Ketcher` API can override it to add their own logic on a settings
-  change.
-  */
-  onSettingsChanged(settings: Settings): void {
-    KetcherLogger.info('Settings changed', settings);
   }
 
   get editor(): Editor {

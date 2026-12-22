@@ -9,6 +9,12 @@ it, or `undefined` when the type matches none of the three. Shared by
 `AtomRenderer.getStereoLabelColor` and `BondRenderer.getStereoBondColor`,
 which only differ in which `colorStereogenicCenters` modes gate the lookup
 and what color they fall back to when it returns `undefined`.
+
+Not part of `utilities/SettingsManager`: `domain/entities/atom.ts` (home of
+`StereoLabel`) already imports `SettingsManager` from `utilities`, so
+`SettingsManager` importing `StereoLabel` back would be a circular import
+between `utilities` and `domain/entities/atom`, which `ketcher-core`'s
+`dpdm` check (`npm run test:circ`) rejects.
 */
 export function getStereoCenterColor(
   stereoLabelType: string | undefined,

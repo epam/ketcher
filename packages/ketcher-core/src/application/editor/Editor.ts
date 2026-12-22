@@ -427,9 +427,7 @@ export class CoreEditor {
   atom labels (text, color, font), bonds (geometry, stereo wedges/hashes,
   aromatic circles), and stereo flags (ABS/AND/OR/Mixed box visibility and
   label text) never get touched by a settings change alone. Subscribing here
-  forces that redraw on every settings change, then still calls
-  `ketcher.onSettingsChanged` so consumers of the `Ketcher` API keep their
-  own hook into settings changes.
+  forces that redraw on every settings change.
   */
   private subscribeToSettingsChanges(ketcher?: Ketcher) {
     if (!ketcher?.settingsService) {
@@ -437,11 +435,10 @@ export class CoreEditor {
     }
 
     this.unsubscribeFromSettingsChanges = ketcher.settingsService.subscribe(
-      (newSettings) => {
+      () => {
         this.renderersContainer.redrawAtomLabels();
         this.renderersContainer.redrawBonds();
         this.renderersContainer.redrawStereoFlags();
-        ketcher.onSettingsChanged(newSettings);
       },
     );
   }

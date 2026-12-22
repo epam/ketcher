@@ -40,6 +40,9 @@ export class StereoFlagRenderer extends BaseRenderer {
     return Coordinates.modelToCanvas(this.stereoFlag.position);
   }
 
+  /**
+  TODO pass ketcherId for settings
+  */
   private get settings() {
     return SettingsManager.getLiveSettings();
   }

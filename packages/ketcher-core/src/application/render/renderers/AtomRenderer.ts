@@ -12,8 +12,9 @@ import { Vec2 } from 'domain/entities/vec2';
 import { StereoLabel } from 'domain/entities/atom';
 import { StereoLabelStyleType } from 'application/render/restruct/generalEnumTypes';
 import { StereoFlag } from 'domain/entities/fragment';
-import type { Settings } from 'application/settings';
+import { DEFAULT_SETTINGS, type Settings } from 'application/settings';
 import { getStereoCenterColor } from 'application/render/renderers/stereoCenterColor';
+import { getStereoLabelOpacity } from 'application/render/stereoLabelOpacity';
 import utility from '../util';
 import { assert, SettingsManager } from 'utilities';
 import {
@@ -30,7 +31,6 @@ const LABEL_CLEARANCE_OFFSET = 5;
 const STEREO_CIP_GAP = 2;
 const MAX_LABEL_LENGTH = 8;
 const MONOCHROME_LABEL_COLOR = '#000';
-const STEREO_LABEL_MIN_OPACITY = 0.3;
 
 export type AtomHoverContour =
   | {
@@ -71,6 +71,9 @@ export class AtomRenderer extends BaseRenderer {
     return Coordinates.modelToCanvas(this.atom.position);
   }
 
+  /**
+  TODO pass ketcherId for settings
+  */
   private get settings(): Settings | undefined {
     return SettingsManager.getLiveSettings();
   }
@@ -546,8 +549,8 @@ export class AtomRenderer extends BaseRenderer {
 
     const settings = this.settings;
     const fontFamily = utility.getFontFamily(settings?.font);
-    const fontSize = settings?.fontsz ?? 13;
-    const subFontSize = settings?.fontszsub ?? 13;
+    const fontSize = settings?.fontsz ?? DEFAULT_SETTINGS.fontsz;
+    const subFontSize = settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub;
 
     const textElement = this.rootElement
       ?.append('text')
@@ -706,7 +709,10 @@ export class AtomRenderer extends BaseRenderer {
       )
       .attr('fill', this.labelColor)
       .attr('dy', -4)
-      .attr('font-size', `${this.settings?.fontszsub ?? 13}px`);
+      .attr(
+        'font-size',
+        `${this.settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub}px`,
+      );
   }
 
   private appendRadical() {
@@ -771,7 +777,10 @@ export class AtomRenderer extends BaseRenderer {
       .attr('fill', this.labelColor)
       .attr('letter-spacing', 0.2)
       .attr('dy', -4)
-      .attr('font-size', `${this.settings?.fontszsub ?? 13}px`);
+      .attr(
+        'font-size',
+        `${this.settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub}px`,
+      );
   }
 
   private appendExplicitIsotope() {
@@ -794,7 +803,10 @@ export class AtomRenderer extends BaseRenderer {
       .attr('fill', this.labelColor)
       .attr('letter-spacing', 0.2)
       .attr('dy', -4)
-      .attr('font-size', `${this.settings?.fontszsub ?? 13}px`);
+      .attr(
+        'font-size',
+        `${this.settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub}px`,
+      );
 
     // As in Molecules mode, the element letter stays on the atom point and
     // the isotope goes to its left, so the label is moved back by as much as
@@ -876,7 +888,7 @@ export class AtomRenderer extends BaseRenderer {
   // its own smaller text, unrelated to the hydrogen-count/charge/valence/
   // isotope subscripts that `fontszsub` actually governs.
   private getCIPLabelFontSize(): number {
-    const fontSize = this.settings?.fontsz ?? 13;
+    const fontSize = this.settings?.fontsz ?? DEFAULT_SETTINGS.fontsz;
 
     return Math.floor(fontSize * 0.8);
   }
@@ -1005,34 +1017,11 @@ export class AtomRenderer extends BaseRenderer {
     );
   }
 
-  /**
-  Mirrors micro mode's `getStereoAtomOpacity` (reatom.ts): AND/OR labels fade
-  by their enhanced-stereo group number when `autoFadeOfStereoLabels` is on.
-  ABS labels and disabled stereo-center coloring are never faded.
-  */
   private getStereoLabelOpacity(): number {
-    const stereoLabel = this.atom.properties.stereoLabel;
-    const settings = this.settings;
-
-    if (!stereoLabel || !settings?.autoFadeOfStereoLabels) {
-      return 1;
-    }
-
-    const stereoLabelType = stereoLabel.match(/\D+/g)?.[0];
-
-    if (
-      stereoLabelType === StereoLabel.Abs ||
-      settings.colorStereogenicCenters === 'Off' ||
-      settings.colorStereogenicCenters === 'BondsOnly'
-    ) {
-      return 1;
-    }
-
-    const stereoLabelNumber = Number(
-      stereoLabel.replace(stereoLabelType ?? '', ''),
-    );
-
-    return Math.max(1 - (stereoLabelNumber - 1) / 10, STEREO_LABEL_MIN_OPACITY);
+    return getStereoLabelOpacity(this.atom.properties.stereoLabel, {
+      autoFadeOfStereoLabels: this.settings?.autoFadeOfStereoLabels,
+      colorStereogenicCenters: this.settings?.colorStereogenicCenters,
+    });
   }
 
   private shouldDisplayStereoLabel(): boolean {
@@ -1076,7 +1065,10 @@ export class AtomRenderer extends BaseRenderer {
       ?.append('text')
       .text(stereoLabel)
       .attr('font-family', utility.getFontFamily(this.settings?.font))
-      .attr('font-size', `${this.settings?.fontszsub ?? 13}px`)
+      .attr(
+        'font-size',
+        `${this.settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub}px`,
+      )
       .attr('fill', this.getStereoLabelColor())
       .attr('fill-opacity', this.getStereoLabelOpacity())
       .attr('pointer-events', 'none');

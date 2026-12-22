@@ -21,7 +21,6 @@ import {
 } from 'application/render/renderers/BondPathRenderer/constants';
 import { getStereoCenterColor } from 'application/render/renderers/stereoCenterColor';
 import { getOptionsWithConvertedUnits } from 'application/render/options';
-import type { MeasurementUnits } from 'application/render/render.types';
 import {
   DoubleBondPathRenderer,
   DoubleCisTransBondPathRenderer,
@@ -64,6 +63,12 @@ export class BondRenderer extends BaseRenderer {
     bond.setRenderer(this);
   }
 
+  /**
+  No explicit `getKetcherId` to pass: this renderer has no per-instance
+  editor reference, only the currently active `CoreEditor` singleton that
+  `getLiveSettings`'s default already resolves to (see `AtomRenderer`'s
+  own `settings` getter).
+  */
   private get settings() {
     return SettingsManager.getLiveSettings();
   }
@@ -86,13 +91,13 @@ export class BondRenderer extends BaseRenderer {
     const converted = getOptionsWithConvertedUnits({
       bondSpacing: settings.bondSpacing,
       bondLength: settings.bondLength,
-      bondLengthUnit: settings.bondLengthUnit as MeasurementUnits,
+      bondLengthUnit: settings.bondLengthUnit,
       bondThickness: settings.bondThickness,
-      bondThicknessUnit: settings.bondThicknessUnit as MeasurementUnits,
+      bondThicknessUnit: settings.bondThicknessUnit,
       stereoBondWidth: settings.stereoBondWidth,
-      stereoBondWidthUnit: settings.stereoBondWidthUnit as MeasurementUnits,
+      stereoBondWidthUnit: settings.stereoBondWidthUnit,
       hashSpacing: settings.hashSpacing,
-      hashSpacingUnit: settings.hashSpacingUnit as MeasurementUnits,
+      hashSpacingUnit: settings.hashSpacingUnit,
     });
 
     return {

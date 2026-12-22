@@ -29,7 +29,6 @@ function makeFakeThis() {
 
 function makeFakeKetcher() {
   let listener: ((settings: Settings) => void) | undefined;
-  const onSettingsChanged = vi.fn();
   const unsubscribe = vi.fn();
   const ketcher: Partial<Ketcher> = {
     settingsService: {
@@ -38,21 +37,19 @@ function makeFakeKetcher() {
         return unsubscribe;
       },
     } as unknown as Ketcher['settingsService'],
-    onSettingsChanged,
   };
   return {
     ketcher: ketcher as Ketcher,
     emit: (settings: Settings) => listener?.(settings),
-    onSettingsChanged,
     unsubscribe,
   };
 }
 
 describe('CoreEditor.subscribeToSettingsChanges', () => {
-  it('redraws atom labels, bonds, and stereo flags, then calls onSettingsChanged, on a settings change', () => {
+  it('redraws atom labels, bonds, and stereo flags on a settings change', () => {
     const { fakeThis, redrawAtomLabels, redrawBonds, redrawStereoFlags } =
       makeFakeThis();
-    const { ketcher, emit, onSettingsChanged } = makeFakeKetcher();
+    const { ketcher, emit } = makeFakeKetcher();
 
     getDescriptor('subscribeToSettingsChanges').call(fakeThis, ketcher);
     const settings = {} as Settings;
@@ -61,7 +58,6 @@ describe('CoreEditor.subscribeToSettingsChanges', () => {
     expect(redrawAtomLabels).toHaveBeenCalledTimes(1);
     expect(redrawBonds).toHaveBeenCalledTimes(1);
     expect(redrawStereoFlags).toHaveBeenCalledTimes(1);
-    expect(onSettingsChanged).toHaveBeenCalledWith(settings);
   });
 
   it('does nothing when no ketcher instance is given', () => {

@@ -199,6 +199,18 @@ function getOrientedChemNeighbors(chem: BaseMonomer): {
     }
 
     const neighborAttachmentPoint = neighbor.getAttachmentPointByBond(bond);
+
+    // An R1-R1 or R2-R2 bond between two linear CHEMs is a side connection,
+    // as it is for peptides. Each CHEM would otherwise claim the other for the
+    // same slot (both "next" or both "previous"), which duplicates the pair
+    // across chains or drops it from all of them.
+    if (
+      neighborAttachmentPoint === attachmentPointName &&
+      isLinearChem(neighbor)
+    ) {
+      return;
+    }
+
     const isChemBackboneR1 = attachmentPointName === AttachmentPointName.R1;
     const isChemBackboneR2 = attachmentPointName === AttachmentPointName.R2;
 

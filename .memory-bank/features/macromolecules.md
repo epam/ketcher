@@ -160,6 +160,16 @@ The system SHALL ensure that the complementary strand is updated to match; when 
 - **WHEN** the sync toggle is on and the user edits one strand of a double-stranded sequence
 - **THEN** the complementary strand is updated to match; **WHEN** the toggle is off, the other strand is left unchanged
 
+### Requirement: CHEMs joined through same-name attachment points
+
+The system SHALL treat an R1–R1 or R2–R2 bond between two CHEMs that each use at most two attachment points as a side connection: each CHEM appears exactly once, stays in the chain its other bonds give it (or on a row of its own), and can be deleted like any other monomer.
+
+#### Scenario: CHEMs joined through same-name attachment points
+
+- **WHEN** two such CHEMs are bonded R1–R1 or R2–R2 and the user switches to sequence or snake mode
+- **THEN** each CHEM is shown once, the two are not merged into one chain through that bond, and the bond is drawn as a side connection
+- **AND** deleting the CHEMs or clearing the canvas removes them from every mode
+
 ### Requirement: Snake-mode auto-layout
 
 The system SHALL ensure that monomers and small molecules on the canvas are automatically laid out; entering flex mode applies no layout.

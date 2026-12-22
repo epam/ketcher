@@ -1,0 +1,1276 @@
+{
+    "root": {
+        "nodes": [
+            {
+                "$ref": "monomer1"
+            },
+            {
+                "$ref": "monomer3"
+            },
+            {
+                "$ref": "monomer5"
+            },
+            {
+                "$ref": "monomer7"
+            }
+        ],
+        "connections": [
+            {
+                "connectionType": "single",
+                "endpoint1": {
+                    "monomerId": "monomer5",
+                    "attachmentPointId": "R1"
+                },
+                "endpoint2": {
+                    "monomerId": "monomer7",
+                    "attachmentPointId": "R1"
+                }
+            },
+            {
+                "connectionType": "single",
+                "endpoint1": {
+                    "monomerId": "monomer3",
+                    "attachmentPointId": "R2"
+                },
+                "endpoint2": {
+                    "monomerId": "monomer1",
+                    "attachmentPointId": "R2"
+                }
+            }
+        ],
+        "templates": [
+            {
+                "$ref": "monomerTemplate-sDBL___Symmetric Doubler"
+            },
+            {
+                "$ref": "monomerTemplate-SMCC___SMCC linker from Pierce"
+            },
+            {
+                "$ref": "monomerTemplate-EG___Ethylene Glycol"
+            },
+            {
+                "$ref": "monomerTemplate-SMPEG2___SM(PEG)2 linker from Pierce"
+            }
+        ]
+    },
+    "monomer1": {
+        "type": "monomer",
+        "id": "1",
+        "position": {
+            "x": 18.5,
+            "y": -6.175000000000001
+        },
+        "alias": "sDBL",
+        "templateId": "sDBL___Symmetric Doubler"
+    },
+    "monomerTemplate-sDBL___Symmetric Doubler": {
+        "type": "monomerTemplate",
+        "atoms": [
+            {
+                "label": "C",
+                "location": [
+                    5.1451,
+                    -1.0717,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    3.9656,
+                    -0.1437,
+                    0
+                ]
+            },
+            {
+                "label": "N",
+                "location": [
+                    2.5718,
+                    -0.7004,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    1.3922,
+                    0.2275,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -0.0015,
+                    -0.3292,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -1.1811,
+                    0.5987,
+                    0
+                ]
+            },
+            {
+                "label": "N",
+                "location": [
+                    -2.5749,
+                    0.042,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -3.7544,
+                    0.97,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -5.1483,
+                    0.4133,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    -0.2189,
+                    -1.8141,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -6.3278,
+                    1.3412,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -7.7215,
+                    0.7845,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -8.9011,
+                    1.7124,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    -10.2948,
+                    1.1557,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    6.5389,
+                    -0.515,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    7.7185,
+                    -1.4429,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    9.1122,
+                    -0.8862,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    10.2918,
+                    -1.8141,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    -3.5831,
+                    2.1577,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    4.137,
+                    1.044,
+                    0
+                ]
+            },
+            {
+                "label": "H",
+                "location": [
+                    -1.3338,
+                    -2.2581,
+                    0
+                ]
+            },
+            {
+                "label": "H",
+                "location": [
+                    11.4062,
+                    -1.369,
+                    0
+                ]
+            },
+            {
+                "label": "H",
+                "location": [
+                    -11.2381,
+                    1.8977,
+                    0
+                ]
+            }
+        ],
+        "bonds": [
+            {
+                "type": 1,
+                "atoms": [
+                    0,
+                    1
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    1,
+                    2
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    2,
+                    3
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    3,
+                    4
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    4,
+                    5
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    5,
+                    6
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    6,
+                    7
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    7,
+                    8
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    4,
+                    9
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    8,
+                    10
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    10,
+                    11
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    11,
+                    12
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    12,
+                    13
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    0,
+                    14
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    14,
+                    15
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    15,
+                    16
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    16,
+                    17
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    7,
+                    18
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    1,
+                    19
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    9,
+                    20
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    17,
+                    21
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    13,
+                    22
+                ]
+            }
+        ],
+        "class": "CHEM",
+        "classHELM": "CHEM",
+        "id": "sDBL___Symmetric Doubler",
+        "fullName": "Symmetric Doubler",
+        "alias": "sDBL",
+        "attachmentPoints": [
+            {
+                "attachmentAtom": 9,
+                "leavingGroup": {
+                    "atoms": [
+                        20
+                    ]
+                },
+                "type": "left"
+            },
+            {
+                "attachmentAtom": 17,
+                "leavingGroup": {
+                    "atoms": [
+                        21
+                    ]
+                },
+                "type": "right"
+            },
+            {
+                "attachmentAtom": 13,
+                "leavingGroup": {
+                    "atoms": [
+                        22
+                    ]
+                },
+                "type": "side"
+            }
+        ]
+    },
+    "monomer3": {
+        "type": "monomer",
+        "id": "3",
+        "position": {
+            "x": 19.725,
+            "y": -3.1750000000000003
+        },
+        "alias": "SMCC",
+        "templateId": "SMCC___SMCC linker from Pierce"
+    },
+    "monomerTemplate-SMCC___SMCC linker from Pierce": {
+        "type": "monomerTemplate",
+        "atoms": [
+            {
+                "label": "C",
+                "location": [
+                    0.3497551670199984,
+                    -0.7119060064917728,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -0.5942879781141254,
+                    -1.187449076914453,
+                    0
+                ]
+            },
+            {
+                "label": "N",
+                "location": [
+                    -1.4784656597027401,
+                    -0.6083035395794858,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -3.1140605537231636,
+                    -0.164383519900257,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -2.4541318555803153,
+                    -0.9894000375144861,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -1.5145257977442703,
+                    0.4386377728958015,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -2.5333655573317246,
+                    0.7181038427176609,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    -0.8514981814884779,
+                    0.9625662238546755,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    -2.673028162285542,
+                    -1.8056832404467822,
+                    0
+                ]
+            },
+            {
+                "label": "H",
+                "location": [
+                    -2.831565995745473,
+                    1.509032261089506,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    1.3502127078011257,
+                    0.8201568505734761,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    2.234742539175302,
+                    0.24249034233786843,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    2.1768491144289395,
+                    -0.8123391253340037,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    1.2343554283512872,
+                    -1.2895725147273804,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    0.4077190217234738,
+                    0.3429938911372115,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    3.178856114266538,
+                    0.7181038427176609,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    3.8858320237604453,
+                    0.25502687470386914,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    3.226607625188721,
+                    1.561925158880891,
+                    0
+                ]
+            }
+        ],
+        "bonds": [
+            {
+                "type": 1,
+                "atoms": [
+                    0,
+                    1
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    1,
+                    2
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    4,
+                    2
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    2,
+                    5
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    3,
+                    4
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    5,
+                    6
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    3,
+                    6
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    5,
+                    7
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    4,
+                    8
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    6,
+                    9
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    13,
+                    0
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    0,
+                    14
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    10,
+                    11
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    11,
+                    12
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    12,
+                    13
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    10,
+                    14
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    11,
+                    15
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    15,
+                    16
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    15,
+                    17
+                ]
+            }
+        ],
+        "class": "CHEM",
+        "classHELM": "CHEM",
+        "id": "SMCC___SMCC linker from Pierce",
+        "fullName": "SMCC linker from Pierce",
+        "alias": "SMCC",
+        "attachmentPoints": [
+            {
+                "attachmentAtom": 6,
+                "leavingGroup": {
+                    "atoms": [
+                        9
+                    ]
+                },
+                "type": "left"
+            },
+            {
+                "attachmentAtom": 15,
+                "leavingGroup": {
+                    "atoms": [
+                        17
+                    ]
+                },
+                "type": "right"
+            }
+        ]
+    },
+    "monomer5": {
+        "type": "monomer",
+        "id": "5",
+        "position": {
+            "x": 11.05,
+            "y": -5.275
+        },
+        "alias": "EG",
+        "templateId": "EG___Ethylene Glycol"
+    },
+    "monomerTemplate-EG___Ethylene Glycol": {
+        "type": "monomerTemplate",
+        "atoms": [
+            {
+                "label": "O",
+                "location": [
+                    -0.9626670476186129,
+                    0.2887260629742286,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    0,
+                    -0.2666587721903558,
+                    0
+                ]
+            },
+            {
+                "label": "H",
+                "location": [
+                    -1.7323563778453714,
+                    -0.15535965122337306,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    0.9626670476186129,
+                    0.2887260629742286,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    1.7323563778453714,
+                    -0.15535965122337306,
+                    0
+                ]
+            }
+        ],
+        "bonds": [
+            {
+                "type": 1,
+                "atoms": [
+                    0,
+                    1
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    0,
+                    2
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    1,
+                    3
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    3,
+                    4
+                ]
+            }
+        ],
+        "class": "CHEM",
+        "classHELM": "CHEM",
+        "id": "EG___Ethylene Glycol",
+        "fullName": "Ethylene Glycol",
+        "alias": "EG",
+        "attachmentPoints": [
+            {
+                "attachmentAtom": 0,
+                "leavingGroup": {
+                    "atoms": [
+                        2
+                    ]
+                },
+                "type": "left"
+            },
+            {
+                "attachmentAtom": 3,
+                "leavingGroup": {
+                    "atoms": [
+                        4
+                    ]
+                },
+                "type": "right"
+            }
+        ]
+    },
+    "monomer7": {
+        "type": "monomer",
+        "id": "7",
+        "position": {
+            "x": 12.950000000000001,
+            "y": -7.75
+        },
+        "alias": "SMPEG2",
+        "templateId": "SMPEG2___SM(PEG)2 linker from Pierce"
+    },
+    "monomerTemplate-SMPEG2___SM(PEG)2 linker from Pierce": {
+        "type": "monomerTemplate",
+        "atoms": [
+            {
+                "label": "N",
+                "location": [
+                    0.6984289335294861,
+                    -0.01683806570035928,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    1.5300189033059801,
+                    -0.6627883611303922,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    2.505434017606376,
+                    -0.26618175527984633,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    3.3370239873828704,
+                    -0.9120618921027944,
+                    0
+                ]
+            },
+            {
+                "label": "N",
+                "location": [
+                    4.310755295113231,
+                    -0.5162270309301816,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    6.008874220994464,
+                    -0.39015201399874155,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    5.205558169873156,
+                    -1.0699889166507475,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    4.560940887977735,
+                    0.5060540329028813,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    5.610443491359713,
+                    0.5839300867670429,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    4.017001207249046,
+                    1.1486367151928423,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    5.267929171571571,
+                    -1.9096471262419972,
+                    0
+                ]
+            },
+            {
+                "label": "H",
+                "location": [
+                    6.053495095100415,
+                    1.299758354853567,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    1.4148886290797735,
+                    -1.4967637235477704,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -0.2769160221638253,
+                    -0.4134446715509052,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -1.108576150547404,
+                    0.2324354652720429,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    -2.084061423454885,
+                    -0.16410098197141815,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -2.9155110760172094,
+                    0.4817791548515299,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -3.890996348924691,
+                    0.08517254900098403,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    -4.722586318701184,
+                    0.7311930030381018,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -5.698001433001581,
+                    0.3345863971875559,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -6.529521244170991,
+                    0.9805366926175888,
+                    0
+                ]
+            },
+            {
+                "label": "C",
+                "location": [
+                    -7.504936358471387,
+                    0.5839300867670429,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    -7.619926315483424,
+                    -0.25011543425742017,
+                    0
+                ]
+            },
+            {
+                "label": "O",
+                "location": [
+                    -8.169829477814323,
+                    1.1002974349113943,
+                    0
+                ]
+            }
+        ],
+        "bonds": [
+            {
+                "type": 1,
+                "atoms": [
+                    0,
+                    1
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    1,
+                    2
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    2,
+                    3
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    3,
+                    4
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    6,
+                    4
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    4,
+                    7
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    5,
+                    6
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    7,
+                    8
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    5,
+                    8
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    7,
+                    9
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    6,
+                    10
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    8,
+                    11
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    1,
+                    12
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    0,
+                    13
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    13,
+                    14
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    14,
+                    15
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    15,
+                    16
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    16,
+                    17
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    17,
+                    18
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    18,
+                    19
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    19,
+                    20
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    20,
+                    21
+                ]
+            },
+            {
+                "type": 1,
+                "atoms": [
+                    21,
+                    22
+                ]
+            },
+            {
+                "type": 2,
+                "atoms": [
+                    21,
+                    23
+                ]
+            }
+        ],
+        "class": "CHEM",
+        "classHELM": "CHEM",
+        "id": "SMPEG2___SM(PEG)2 linker from Pierce",
+        "fullName": "SM(PEG)2 linker from Pierce",
+        "alias": "SMPEG2",
+        "attachmentPoints": [
+            {
+                "attachmentAtom": 21,
+                "leavingGroup": {
+                    "atoms": [
+                        22
+                    ]
+                },
+                "type": "left"
+            },
+            {
+                "attachmentAtom": 8,
+                "leavingGroup": {
+                    "atoms": [
+                        11
+                    ]
+                },
+                "type": "right"
+            }
+        ]
+    }
+}

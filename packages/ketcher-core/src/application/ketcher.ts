@@ -71,7 +71,7 @@ import {
 } from 'application/ketcher.types';
 import { isNumber, uniqueId } from 'lodash';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
-import type { ISettingsService, Settings } from 'application/settings';
+import type { ISettingsService } from 'application/settings';
 import { getStructure } from 'application/getStructure';
 
 type SetMoleculeOptions = {
@@ -142,24 +142,6 @@ export class Ketcher {
       level: LogLevel.ERROR,
       showTrace: false,
     };
-
-    // Subscribe to settings changes if settings service is provided
-    if (this.#settingsService) {
-      this.#settingsService.subscribe((newSettings) => {
-        this.#onSettingsChanged(newSettings);
-      });
-    }
-  }
-
-  /**
-  Handle settings changes from settings service
-  Updates editor and triggers re-render if needed
-  */
-  #onSettingsChanged(settings: Settings): void {
-    // This will be called when settings change
-    // The editor will need to be updated with new settings
-    // For now, this is a placeholder for Phase 2 integration
-    KetcherLogger.info('Settings changed', settings);
   }
 
   get editor(): Editor {

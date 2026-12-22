@@ -65,6 +65,7 @@ import { VALENCE_MAP } from 'application/render/restruct/constants';
 import { getAttachmentPointTooltip } from 'domain/helpers/attachmentPointTooltips';
 import { ShowHydrogenLabels } from './showHydrogenLabels';
 import type { ReBondEndpoint } from './rebondEndpoint';
+import { getStereoLabelOpacity } from 'application/render/stereoLabelOpacity';
 
 interface ElementAttribute {
   text: string;
@@ -73,7 +74,6 @@ interface ElementAttribute {
   background?: Element;
 }
 
-const StereoLabelMinOpacity = 0.3;
 const DEFAULT_ATOM_COLOR = '#000';
 const DEFAULT_STEREO_COLOR = '#000';
 const MAX_LABEL_LENGTH = 8;
@@ -536,10 +536,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
             contractedPosition,
             render.options,
           );
-          const fontFamily = options.font.substr(
-            options.font.indexOf(' ') + 1,
-            options.font.length,
-          );
+          const fontFamily = utility.getFontFamily(options.font);
           const sGroupName = sgroup.superatomLabel;
           const path = render.paper
             .text(position.x, position.y, sGroupName)
@@ -1468,14 +1465,10 @@ export function getColorFromStereoLabel(
 }
 
 function getStereoAtomOpacity(options: RenderOptions, stereoLabel: string) {
-  const stereoLabelType = stereoLabel.match(/\D+/g)?.[0] ?? '';
-  const stereoLabelNumber = +stereoLabel.replace(stereoLabelType, '');
-  return !options.autoFadeOfStereoLabels ||
-    stereoLabelType === StereoLabel.Abs ||
-    options.colorStereogenicCenters === StereoColoringType.Off ||
-    options.colorStereogenicCenters === StereoColoringType.BondsOnly
-    ? 1
-    : Math.max(1 - (stereoLabelNumber - 1) / 10, StereoLabelMinOpacity);
+  return getStereoLabelOpacity(stereoLabel, {
+    autoFadeOfStereoLabels: options.autoFadeOfStereoLabels,
+    colorStereogenicCenters: options.colorStereogenicCenters,
+  });
 }
 
 function shouldDisplayStereoLabel(

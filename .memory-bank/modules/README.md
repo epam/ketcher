@@ -38,3 +38,4 @@ These span multiple packages and are the most valuable parts to understand. They
 - [monomer-library](./monomer-library.md) — loading/caching/merging monomers, RNA presets, library UI
 - [monomer-drag-and-drop](./monomer-drag-and-drop.md) — dragging library items onto the canvas (D3 drag, ghost preview, placement, mode differences)
 - [i18n](./i18n.md) — `react-i18next` UI-text translation for `ketcher-react`: key convention, language switcher, chemistry-data-vs-UI-text exclusions
+- [settings](./settings.md) — `SettingsService`, its two Settings UIs (molecules-mode schema dialog, macromolecules-mode descriptor panel), and the `SettingsManager` bridge into renderers and domain code

@@ -23,7 +23,7 @@ import {
 } from 'application/render/renderers';
 import type { MonomerOrAmbiguousType } from 'domain/types';
 import { monomerFactory } from '../operations/monomer/monomerFactory';
-import { assert } from 'utilities';
+import { assert, SettingsManager } from 'utilities';
 import { Coordinates } from '../shared/coordinates';
 import { isAmbiguousMonomerLibraryItem } from 'domain/helpers/monomers';
 
@@ -76,6 +76,10 @@ class MonomerTool implements BaseTool {
     this.editor.calculateAndStoreNextAutochainPosition(
       modelChanges.operations[0].monomer as BaseMonomer,
     );
+
+    if (SettingsManager.shouldResetToSelect(() => this.editor.ketcherId)) {
+      this.editor.events.selectSelectionTool.dispatch();
+    }
   }
 
   mousemove() {

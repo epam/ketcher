@@ -54,7 +54,10 @@ describe('DrawingEntitiesManager.clearCanvas removes R-group renderers', () => {
 
     // clearCanvas reads the renderers container through the manager's editor port.
     const drawingEntitiesManager = new DrawingEntitiesManager({
-      editor: { renderersContainer } as unknown as EditorPort,
+      editor: {
+        renderersContainer,
+        sequenceRenderer: { clear: vi.fn() },
+      } as unknown as EditorPort,
     });
     drawingEntitiesManager.addRGroup(1, {}, [mockAtom(0, 0)]);
     drawingEntitiesManager.addRGroupAttachmentPoint(mockAtom(1, 1), 'primary');

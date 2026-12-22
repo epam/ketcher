@@ -1,18 +1,11 @@
 import { vi } from 'vitest';
 import { SGroupRenderer } from 'application/render/renderers/SGroupRenderer';
 import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
-import {
-  Atom,
-  Bond,
-  MonomerMicromolecule,
-  SGroup,
-  SGroupAttachmentPoint,
-  Struct,
-  Vec2,
-} from 'domain/entities';
+import { Atom, SGroup, Struct, Vec2 } from 'domain/entities';
 import { Peptide } from 'domain/entities/Peptide';
 import { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import { createPolymerEditorCanvas } from '../../../helpers/dom';
+import { createExpandedMonomerSGroupFixture } from '../../../helpers/expandedMonomerSGroup';
 import { peptideMonomerItem } from '../../../mock-data';
 
 vi.mock('paper', () => ({ default: { setup: vi.fn() } }));
@@ -67,39 +60,10 @@ describe('SGroupRenderer hover', () => {
   });
 
   it('excludes hidden leaving-group atoms when calculating bracketBox', () => {
-    const struct = new Struct();
-    const visibleAtomId = struct.atoms.add(
-      new Atom({ label: 'N', pp: new Vec2(10, 0), fragment: 0 }),
-    );
-    const hiddenLeavingAtomId = struct.atoms.add(
-      new Atom({ label: 'H', pp: new Vec2(0, -10), fragment: 0 }),
-    );
-    const neighborAtomId = struct.atoms.add(
-      new Atom({ label: 'C', pp: new Vec2(5, 0), fragment: 1 }),
-    );
-
-    const monomer = new Peptide({ ...peptideMonomerItem, struct });
-    const group = new MonomerMicromolecule(SGroup.TYPES.SUP, monomer);
-    group.data.expanded = true;
-    group.data.name = 'A';
-    group.atoms = [visibleAtomId, hiddenLeavingAtomId];
-    group.addAttachmentPoints(
-      [new SGroupAttachmentPoint(visibleAtomId, hiddenLeavingAtomId, 'R1', 1)],
-      false,
-    );
-    const sGroupId = struct.sgroups.add(group);
-    group.id = sGroupId;
-    struct.atoms.get(visibleAtomId)?.sgs.add(sGroupId);
-    struct.atoms.get(hiddenLeavingAtomId)?.sgs.add(sGroupId);
-
-    struct.bonds.add(
-      new Bond({
-        type: Bond.PATTERN.TYPE.SINGLE,
-        begin: visibleAtomId,
-        end: neighborAtomId,
-        beginSuperatomAttachmentPointNumber: 1,
-      }),
-    );
+    const { monomer, sGroup: group } = createExpandedMonomerSGroupFixture({
+      leavingAtomPosition: new Vec2(0, -10),
+      connectToNeighbor: true,
+    });
 
     const renderer = new SGroupRenderer(
       new SGroupDrawingEntity(group, monomer, 0),

@@ -713,6 +713,7 @@ const molecule = {
   atomAddNeighbor() {},
   setImplicitHydrogen() {},
   getRGroupAttachmentPointsByAtomId: vi.fn(() => [0]),
+  isHiddenLeavingGroupAtom: () => false,
 };
 
 export const restruct = {

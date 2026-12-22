@@ -591,7 +591,7 @@ export class SGroup {
       : new Vec2(0.2, 0.4);
     const atoms = sGroup.atoms;
     const visibleAtoms = atoms.filter(
-      (aid) => !mol.isHiddenLeavingGroupAtom?.(aid),
+      (aid) => !mol.isHiddenLeavingGroupAtom(aid),
     );
     let braketBox: Box2Abs | null = null;
     const contentBoxes: Box2Abs[] = [];

@@ -334,10 +334,11 @@ export const buildAssignedAttachmentPointsMap = (
   return assignedAttachmentPointsByMonomer;
 };
 
+const STANDARD_BOND_LENGTH = 1;
+
 export const normalizeLeavingGroupAtomPositions = (
   struct: Struct,
   attachmentPoints: Map<AttachmentPointName, [number, number]>,
-  maxBondLength = 1,
 ): Struct => {
   const atomIdMap = new Map<number, number>();
   const normalizedStruct = struct.clone(
@@ -368,12 +369,12 @@ export const normalizeLeavingGroupAtomPositions = (
     const direction = Vec2.diff(leavingAtom.pp, attachmentAtom.pp);
     const distance = direction.length();
 
-    if (distance <= maxBondLength) {
+    if (distance <= STANDARD_BOND_LENGTH) {
       return;
     }
 
     leavingAtom.pp = attachmentAtom.pp.add(
-      direction.scaled(maxBondLength / distance),
+      direction.scaled(STANDARD_BOND_LENGTH / distance),
     );
   });
 

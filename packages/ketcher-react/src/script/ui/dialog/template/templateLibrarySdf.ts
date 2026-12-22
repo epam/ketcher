@@ -28,6 +28,33 @@ export interface TemplateLibrarySdfItem {
   props: object;
 }
 
+export interface SkippedTemplate {
+  name: string;
+  reason: string;
+}
+
+export interface TemplateLibrarySdf {
+  // Records of the items that converted, empty when none did
+  sdf: string;
+  skipped: SkippedTemplate[];
+}
+
+type Translate = (key: string, values?: Record<string, unknown>) => string;
+
+const MAX_LISTED_SKIPPED_TEMPLATES = 3;
+
+// The server formatter prefixes Indigo's message with "Convert error!",
+// only the last line says why the item failed
+const getFailureReason = (error: unknown): string => {
+  const message = error instanceof Error ? error.message : String(error);
+  const lines = message
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  return lines.at(-1) ?? message;
+};
+
 const getDataFields = (props: object): string =>
   Object.keys(props)
     .map((field) => `> <${field}>\n${props[field]}\n\n`)
@@ -48,30 +75,62 @@ const withName = (molfile: string, name: string): string => {
 };
 
 // One record per item, converted one by one so a template with several
-// fragments stays one record
+// fragments stays one record. An item Indigo cannot convert is skipped,
+// so it does not cost the user the rest of the library.
 export async function getTemplateLibrarySdf(
   ketcherId: string,
   items: ReadonlyArray<TemplateLibrarySdfItem>,
-): Promise<string> {
+): Promise<TemplateLibrarySdf> {
+  const result: TemplateLibrarySdf = { sdf: '', skipped: [] };
+
   if (items.length === 0) {
-    return '';
+    return result;
   }
 
   const { formatterFactory } = ketcherProvider.getKetcher(ketcherId);
-  let sdf = '';
 
-  for (const item of items) {
-    const molfile = await getStructure(
-      ketcherId,
-      formatterFactory,
-      item.struct,
-      SupportedFormat.mol,
-    );
-    sdf +=
-      endWithNewline(withName(molfile, item.struct.name)) +
-      getDataFields(item.props);
-    sdf += RECORD_SEPARATOR;
+  for (const [index, item] of items.entries()) {
+    try {
+      const molfile = await getStructure(
+        ketcherId,
+        formatterFactory,
+        item.struct,
+        SupportedFormat.mol,
+      );
+      result.sdf +=
+        endWithNewline(withName(molfile, item.struct.name)) +
+        getDataFields(item.props) +
+        RECORD_SEPARATOR;
+    } catch (error) {
+      result.skipped.push({
+        name: item.struct.name || `#${index + 1}`,
+        reason: getFailureReason(error),
+      });
+    }
   }
 
-  return sdf;
+  return result;
+}
+
+export function getSkippedTemplatesWarning(
+  t: Translate,
+  skipped: ReadonlyArray<SkippedTemplate>,
+  total: number,
+): string {
+  const listed = skipped
+    .slice(0, MAX_LISTED_SKIPPED_TEMPLATES)
+    .map(({ name, reason }) => `${name} (${reason})`)
+    .join('; ');
+  const notListedCount = skipped.length - MAX_LISTED_SKIPPED_TEMPLATES;
+  const items =
+    notListedCount > 0
+      ? t('toolbox.templateLibrary.exportSkippedMore', {
+          items: listed,
+          count: notListedCount,
+        })
+      : listed;
+
+  return skipped.length === total
+    ? t('toolbox.templateLibrary.exportFailedAll', { items })
+    : t('toolbox.templateLibrary.exportSkipped', { items });
 }

@@ -4,10 +4,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Struct } from 'ketcher-core';
 import { TemplateDialog } from './TemplateDialog';
 
-const { mockGetTemplateLibrarySdf, mockDispatch } = vi.hoisted(() => ({
-  mockGetTemplateLibrarySdf: vi.fn(),
-  mockDispatch: vi.fn(),
-}));
+const { mockGetTemplateLibrarySdf, mockDispatch, mockSavedData } = vi.hoisted(
+  () => ({
+    mockGetTemplateLibrarySdf: vi.fn(),
+    mockDispatch: vi.fn(),
+    mockSavedData: vi.fn(),
+  }),
+);
 
 vi.mock('ketcher-core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ketcher-core')>();
@@ -19,7 +22,8 @@ vi.mock('ketcher-core', async (importOriginal) => {
   };
 });
 
-vi.mock('./templateLibrarySdf', () => ({
+vi.mock('./templateLibrarySdf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./templateLibrarySdf')>()),
   getTemplateLibrarySdf: mockGetTemplateLibrarySdf,
 }));
 
@@ -47,7 +51,7 @@ vi.mock('../../component/view/savebutton', () => ({
       type="button"
       onClick={async () => {
         try {
-          await getData();
+          mockSavedData(await getData());
         } catch (e) {
           onError(e);
         }
@@ -80,6 +84,18 @@ const defaultProps = {
   onTabChange: vi.fn(),
 };
 
+const createTemplate = (name: string) => {
+  const struct = new Struct();
+  struct.name = name;
+  return {
+    struct,
+    props: { atomid: 0, bondid: 0, group: 'User Templates', name },
+  };
+};
+
+const snackbar = (text: string) =>
+  expect.objectContaining({ type: 'SHOW_SNACKBAR_NOTIFICATION', data: text });
+
 describe('TemplateDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -97,7 +113,10 @@ describe('TemplateDialog', () => {
         name: 'Reaction with R-Group fragment',
       },
     };
-    mockGetTemplateLibrarySdf.mockResolvedValue('serialized template');
+    mockGetTemplateLibrarySdf.mockResolvedValue({
+      sdf: 'serialized template',
+      skipped: [],
+    });
 
     expect(() =>
       render(<TemplateDialog {...defaultProps} lib={[template]} />),
@@ -111,8 +130,54 @@ describe('TemplateDialog', () => {
         template,
       ]),
     );
+    expect(mockSavedData).toHaveBeenCalledWith('serialized template');
     expect(mockDispatch).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'SHOW_SNACKBAR_NOTIFICATION' }),
+    );
+  });
+
+  it('saves the exported templates and warns about the skipped ones', async () => {
+    mockGetTemplateLibrarySdf.mockResolvedValue({
+      sdf: 'benzene record',
+      skipped: [{ name: 'Unresolved', reason: 'cannot be written' }],
+    });
+
+    render(
+      <TemplateDialog
+        {...defaultProps}
+        lib={[createTemplate('Benzene'), createTemplate('Unresolved')]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save to SDF' }));
+
+    await waitFor(() =>
+      expect(mockSavedData).toHaveBeenCalledWith('benzene record'),
+    );
+    expect(mockDispatch).toHaveBeenCalledWith(
+      snackbar(
+        'Saved without the templates that could not be exported: Unresolved (cannot be written)',
+      ),
+    );
+  });
+
+  it('saves no file and says so when every template is skipped', async () => {
+    mockGetTemplateLibrarySdf.mockResolvedValue({
+      sdf: '',
+      skipped: [{ name: 'Unresolved', reason: 'cannot be written' }],
+    });
+
+    render(
+      <TemplateDialog {...defaultProps} lib={[createTemplate('Unresolved')]} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save to SDF' }));
+
+    await waitFor(() => expect(mockSavedData).toHaveBeenCalledWith(''));
+    expect(mockDispatch).toHaveBeenCalledWith(
+      snackbar(
+        'No templates could be exported: Unresolved (cannot be written)',
+      ),
     );
   });
 
@@ -125,10 +190,7 @@ describe('TemplateDialog', () => {
 
     await waitFor(() =>
       expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: 'SHOW_SNACKBAR_NOTIFICATION',
-          data: 'Some templates could not be exported.',
-        }),
+        snackbar('The templates could not be exported.'),
       ),
     );
   });

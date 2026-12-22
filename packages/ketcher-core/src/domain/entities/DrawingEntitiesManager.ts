@@ -392,6 +392,14 @@ export class DrawingEntitiesManager {
     return monomers.length > 0;
   }
 
+  public get hasReactionEntities() {
+    return (
+      this.rxnArrows.size > 0 ||
+      this.multitailArrows.size > 0 ||
+      this.rxnPluses.size > 0
+    );
+  }
+
   public get allBondsToMonomers() {
     return [
       ...(this.polymerBonds as Map<number, PolymerBond>),

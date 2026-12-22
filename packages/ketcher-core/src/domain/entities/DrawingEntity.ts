@@ -108,6 +108,17 @@ export abstract class DrawingEntity {
 
   public abstract get center(): Vec2;
 
+  /** Canvas points that select the entity: the renderer's own, or the center. */
+  public get selectionPoints(): Vec2[] {
+    assert(this.baseRenderer);
+
+    return (
+      this.baseRenderer.selectionPoints ?? [
+        Coordinates.modelToCanvas(this.center),
+      ]
+    );
+  }
+
   public selectIfLocatedInRectangle(
     rectangleTopLeftPoint: Vec2,
     rectangleBottomRightPoint: Vec2,
@@ -116,9 +127,7 @@ export abstract class DrawingEntity {
   ) {
     assert(this.baseRenderer);
     const previousSelectedValue = this.selected;
-    const selectionPoints = this.baseRenderer.selectionPoints || [
-      Coordinates.modelToCanvas(this.center),
-    ];
+    const { selectionPoints } = this;
     let isSelected = false;
 
     selectionPoints.forEach((point) => {
@@ -148,9 +157,7 @@ export abstract class DrawingEntity {
   ) {
     assert(this.baseRenderer);
     const previousSelectedValue = this.selected;
-    const selectionPoints = this.baseRenderer.selectionPoints || [
-      Coordinates.modelToCanvas(this.center),
-    ];
+    const { selectionPoints } = this;
     let isSelected = false;
 
     selectionPoints.forEach((point) => {

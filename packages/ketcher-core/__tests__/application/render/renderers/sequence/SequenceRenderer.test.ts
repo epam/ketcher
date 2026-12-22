@@ -142,6 +142,17 @@ describe('SequenceRenderer', () => {
         ? renderer.counterElement?.text()
         : undefined;
 
+    // Antisense nodes are looked up by column (overall node index)
+    const antisenseCounter = (columnIndex: number) => {
+      let text: string | undefined;
+      SequenceRenderer.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+        if (nodeIndexOverall === columnIndex) {
+          text = getCounterText(twoStrandedNode.antisenseNode?.renderer);
+        }
+      });
+      return text;
+    };
+
     const setupDuplex = (length: number, withAntisense = true) => {
       for (const dimension of ['width', 'height']) {
         Object.defineProperty(canvas, dimension, {
@@ -182,19 +193,6 @@ describe('SequenceRenderer', () => {
       // Renderers are recreated on re-render, so always read them lazily.
       const senseCounter = (nodeIndex: number) =>
         getCounterText(nucleotides[nodeIndex].rnaBase.renderer);
-
-      // Antisense nodes are looked up by column (overall node index)
-      const antisenseCounter = (columnIndex: number) => {
-        let text: string | undefined;
-        SequenceRenderer.forEachNode(
-          ({ twoStrandedNode, nodeIndexOverall }) => {
-            if (nodeIndexOverall === columnIndex) {
-              text = getCounterText(twoStrandedNode.antisenseNode?.renderer);
-            }
-          },
-        );
-        return text;
-      };
 
       return { mode, senseCounter, antisenseCounter };
     };

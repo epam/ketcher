@@ -10,7 +10,7 @@ exports[`Open component > should render correctly 1`] = `
       aria-hidden="true"
     />
     <div
-      class="MuiDialog-root e15sey6g0 evy8q2c0 MuiModal-root css-1gjtmjz-MuiModal-root-MuiDialog-root-StyledDialog-OpenModal"
+      class="MuiDialog-root e1v30n7j0 evy8q2c0 MuiModal-root css-1gjtmjz-MuiModal-root-MuiDialog-root-StyledDialog-OpenModal"
       role="presentation"
     >
       <div

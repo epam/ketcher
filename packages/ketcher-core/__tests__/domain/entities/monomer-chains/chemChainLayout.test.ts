@@ -33,6 +33,36 @@ SVGElement.prototype.getBBox = vi.fn().mockReturnValue({
   height: 12,
 });
 
+// Every monomer must belong to exactly one chain: a duplicate leaves an
+// orphaned sequence renderer behind, a missing one is not rendered at all.
+// Neighbor lookups must also agree from both sides of every link.
+const expectEachMonomerInOneConsistentChain = (
+  chainsCollection: ChainsCollection,
+  monomers: BaseMonomer[],
+) => {
+  const monomersInChains = chainsCollection.chains.flatMap((chain) =>
+    chain.nodes.flatMap((node) => node.monomers),
+  );
+  const occurrences = new Map<BaseMonomer, number>();
+  for (const monomer of monomersInChains) {
+    occurrences.set(monomer, (occurrences.get(monomer) ?? 0) + 1);
+  }
+
+  for (const monomer of monomers) {
+    expect(occurrences.get(monomer)).toBe(1);
+
+    const next = getNextMonomerInChain(monomer);
+    if (next) {
+      expect(getPreviousMonomerInChain(next)).toBe(monomer);
+    }
+
+    const previous = getPreviousMonomerInChain(monomer);
+    if (previous) {
+      expect(getNextMonomerInChain(previous)).toBe(monomer);
+    }
+  }
+};
+
 describe('CHEM chain layout (Sequence and Snake modes)', () => {
   let canvas: SVGSVGElement;
   let editor: CoreEditor;
@@ -334,35 +364,10 @@ describe('CHEM chain layout (Sequence and Snake modes)', () => {
   });
 
   describe('linear CHEMs joined through same-name attachment points (#4504)', () => {
-    // Every monomer must belong to exactly one chain: a duplicate leaves an
-    // orphaned sequence renderer behind, a missing one is not rendered at all.
-    // Neighbor lookups must also agree from both sides of every link.
-    const expectConsistentChains = (chainsCollection: ChainsCollection) => {
-      const occurrences = new Map<BaseMonomer, number>();
-      chainsCollection.chains.forEach((chain) => {
-        chain.nodes.forEach((node) => {
-          node.monomers.forEach((monomer) => {
-            occurrences.set(monomer, (occurrences.get(monomer) ?? 0) + 1);
-          });
-        });
-      });
-
-      [...editor.drawingEntitiesManager.monomers.values()].forEach(
-        (monomer) => {
-          expect(occurrences.get(monomer)).toBe(1);
-
-          const next = getNextMonomerInChain(monomer);
-          if (next) {
-            expect(getPreviousMonomerInChain(next)).toBe(monomer);
-          }
-
-          const previous = getPreviousMonomerInChain(monomer);
-          if (previous) {
-            expect(getNextMonomerInChain(previous)).toBe(monomer);
-          }
-        },
-      );
-    };
+    const expectConsistentChains = (chainsCollection: ChainsCollection) =>
+      expectEachMonomerInOneConsistentChain(chainsCollection, [
+        ...editor.drawingEntitiesManager.monomers.values(),
+      ]);
 
     it('shows each CHEM of an isolated R1-R1 pair once, on separate chains', () => {
       const chem1 = addChem(new Vec2(0, 0));

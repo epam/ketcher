@@ -731,22 +731,13 @@ export class Ketcher {
         true,
       );
 
-      const settings = this.settingsService?.getSettings();
-
       const result = await this.structService.layout(
         {
           struct: serializedKet,
           output_format: ChemicalMimeType.KET,
         },
         {
-          // Ring arrangement is a fixed geometric layout, not Indigo's
-          // heuristic "smart" layout - the user's smart-layout setting has
-          // no meaning here and must not affect it.
           'smart-layout': false,
-          'reaction-component-margin-size':
-            settings?.reactionComponentMarginSize,
-          'reaction-component-margin-size-unit':
-            settings?.reactionComponentMarginSizeUnit,
         },
       );
 

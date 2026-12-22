@@ -15,7 +15,7 @@ import { KetMonomerClass } from 'domain/constants/monomers';
 import { AttachmentPointName, type MonomerOrAmbiguousType } from 'domain/types';
 import type { IRnaPreset } from 'application/editor/tools/Tool';
 import { Coordinates } from 'application/editor/shared/coordinates';
-import { PolymerBondSnapToMonomersOperation } from 'application/editor/operations/polymerBond';
+import { PolymerBondSnapToMonomersOperation } from 'domain/operations/polymerBond';
 import {
   isAmbiguousMonomerLibraryItem,
   isLibraryItemRnaPreset,

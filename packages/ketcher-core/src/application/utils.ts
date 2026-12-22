@@ -61,7 +61,7 @@ export async function parseAndAddMacromoleculesOnCanvas(
   shouldMergeWithLatestHistoryCommand = false,
 ) {
   const editor = provideEditorInstance();
-  const ketSerializer = new KetSerializer();
+  const ketSerializer = new KetSerializer(editor.ketSerializerEditor);
   const format = identifyStructFormat(struct, true);
   let ketStruct = struct;
   if (format !== SupportedFormat.ket) {

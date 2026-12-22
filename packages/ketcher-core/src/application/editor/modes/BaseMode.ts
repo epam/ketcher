@@ -378,7 +378,7 @@ export abstract class BaseMode {
         ketStruct = convertedStruct.struct;
       }
 
-      const ketSerializer = new KetSerializer();
+      const ketSerializer = new KetSerializer(editor.ketSerializerEditor);
       const deserialisedKet =
         ketSerializer.deserializeToDrawingEntities(ketStruct);
       const drawingEntitiesManager = deserialisedKet?.drawingEntitiesManager;
@@ -422,7 +422,7 @@ export abstract class BaseMode {
 
   pasteKetFormatFragment(pastedString: string): Command | undefined {
     const editor = provideEditorInstance();
-    const ketSerializer = new KetSerializer();
+    const ketSerializer = new KetSerializer(editor.ketSerializerEditor);
     const deserialisedKet =
       ketSerializer.deserializeToDrawingEntities(pastedString);
     if (!deserialisedKet) {

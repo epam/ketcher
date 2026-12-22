@@ -19,7 +19,7 @@ import {
   type StructFormatter,
   SupportedFormat,
 } from './structFormatter.types';
-import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
+import { createKetSerializer } from 'application/createKetSerializer';
 import type { StructService, StructServiceOptions } from 'domain/services';
 import type { Struct } from 'domain/entities/struct';
 import { KetFormatter } from './ketFormatter';
@@ -60,7 +60,7 @@ export class FormatterFactory {
 
     switch (format) {
       case SupportedFormat.ket: {
-        formatter = new KetFormatter(new KetSerializer());
+        formatter = new KetFormatter(createKetSerializer());
         break;
       }
 
@@ -71,7 +71,7 @@ export class FormatterFactory {
           struct !== undefined && isMolfileV2000LimitExceeded(struct);
         formatter = new ServerFormatter(
           this.#structService,
-          new KetSerializer(),
+          createKetSerializer(),
           isOversized ? SupportedFormat.molAuto : format,
           structServiceOptions,
         );
@@ -95,7 +95,7 @@ export class FormatterFactory {
       default: {
         formatter = new ServerFormatter(
           this.#structService,
-          new KetSerializer(),
+          createKetSerializer(),
           format,
           structServiceOptions,
         );

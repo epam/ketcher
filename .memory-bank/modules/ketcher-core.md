@@ -23,7 +23,8 @@ Key exports from `packages/ketcher-core/src/index.ts`:
 - `Struct`, `Atom`, `Bond`, `SGroup` — micromolecule domain objects
 - `BaseMonomer`, `Peptide`, `Sugar`, `Phosphate`, `RNABase`, `Chem` — macromolecule monomers
 - `PolymerBond`, `HydrogenBond` — polymer bonds
-- `KetSerializer` — KET format reader/writer
+- `KetSerializer` — KET format reader/writer. KET reads that report parsing errors or fill monomer aliases from the library use the `KetSerializerEditor` passed to its constructor (`CoreEditor.ketSerializerEditor`)
+- `createKetSerializer()` — a `KetSerializer` for callers with no editor in hand; it looks up the current editor on every read
 - `FormatterFactory` + `StructFormatter` — multi-format serialization
 - `EditorHistory`, `Command`, `BaseOperation` — undo/redo primitives
 - `SettingsManager`, `KetcherLogger` — utilities
@@ -53,7 +54,7 @@ Key exports from `packages/ketcher-core/src/index.ts`:
 | `src/application/render/restruct/restruct.ts`                   | Raphael re-renderer for micromolecules  |
 | `src/application/render/raphaelRender.ts`                       | Raphael canvas host                     |
 | `src/application/editor/EditorHistory.ts`                       | Undo/redo stack (max 32 steps)          |
-| `src/application/editor/MacromoleculesConverter.ts`             | Converts between macro and micro models |
+| `src/domain/helpers/MacromoleculesConverter.ts`                 | Converts between macro and micro models |
 | `src/domain/serializers/ket/ketSerializer.ts`                   | KET format serializer/deserializer      |
 | `src/application/formatters/formatterFactory.ts`                | Multi-format formatter registry         |
 | `src/application/indigo.ts`                                     | StructService wrapper (chemistry ops)   |

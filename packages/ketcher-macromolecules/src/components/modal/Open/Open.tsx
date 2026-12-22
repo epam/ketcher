@@ -280,8 +280,8 @@ const onOk = async ({
   const isKet = formatSelection === KET;
   const isSeq = formatSelection === SEQ;
   const isFasta = formatSelection === FASTA;
-  const ketSerializer = new KetSerializer();
   const editor = provideEditorInstance();
+  const ketSerializer = new KetSerializer(editor.ketSerializerEditor);
   let inputFormat;
   let fileData = struct;
 

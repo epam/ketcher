@@ -12,7 +12,7 @@ import {
   renderersEvents,
   resetEditorEvents,
 } from 'application/editor/editorEvents';
-import { MacromoleculesConverter } from 'application/editor/MacromoleculesConverter';
+import { MacromoleculesConverter } from 'domain/helpers/MacromoleculesConverter';
 import { MonomerWizardCanvasOperation } from './operations/monomerCreation/MonomerWizardCanvasOperation';
 import {
   DEFAULT_LAYOUT_MODE,
@@ -141,6 +141,7 @@ import {
   getMonomerTemplateReferenceFromMonomerItem,
   setMonomerTemplatePrefix,
   KetSerializer,
+  type KetSerializerEditor,
 } from 'domain/serializers';
 import type { SequenceMode } from './modes/types/sequenceMode';
 import type { DeepPartial } from 'types';
@@ -314,6 +315,7 @@ export class CoreEditor {
   };
 
   public events: IEditorEvents;
+  public readonly ketSerializerEditor: KetSerializerEditor;
   public ketcherId?: string;
 
   public _type: EditorType;
@@ -381,6 +383,10 @@ export class CoreEditor {
     resetEditorEvents();
     this.events = editorEvents;
     KetSerializer.setMonomerFactory(monomerFactory);
+    this.ketSerializerEditor = {
+      reportError: (message) => this.events.error.dispatch(message),
+      getMonomersLibraryJson: () => this.monomersLibraryParsedJson,
+    };
     this.subscribeEvents();
     this.renderersContainer = renderersContainer;
     this.drawingEntitiesManager = new DrawingEntitiesManager();
@@ -2826,7 +2832,6 @@ export class CoreEditor {
       ? MacromoleculesConverter.convertDrawingEntitiesToStruct(
           this.drawingEntitiesManager,
           new Struct(),
-          undefined,
           true,
         )
       : {

@@ -31,7 +31,7 @@ import {
 } from '../../helpers/dom';
 import { CoreEditor } from 'application/editor';
 import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
-import { MacromoleculesConverter } from 'application/editor/MacromoleculesConverter';
+import { MacromoleculesConverter } from 'domain/helpers/MacromoleculesConverter';
 import { INVALID } from 'domain/entities/BaseMicromoleculeEntity';
 import { RxnArrowMode } from 'domain/entities/rxnArrow';
 import { Struct } from 'domain/entities/struct';

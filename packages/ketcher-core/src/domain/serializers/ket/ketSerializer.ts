@@ -1,4 +1,3 @@
-import { provideEditorInstance } from 'application/editor/editorSingleton';
 /****************************************************************************
  * Copyright 2021 EPAM Systems
  *
@@ -54,7 +53,6 @@ import {
   KetTemplateType,
 } from 'application/formatters/types/ket';
 import { Command } from 'domain/entities/Command';
-import type { CoreEditor } from 'application/editor/Editor';
 import type { EditorSelection } from 'application/editor/editor.types';
 import {
   type MonomerFactoryFunction,
@@ -84,7 +82,7 @@ import {
 } from 'domain/serializers/ket/helpers';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import { isValidKet } from 'domain/serializers/ket/validate';
-import { MacromoleculesConverter } from 'application/editor/MacromoleculesConverter';
+import { MacromoleculesConverter } from 'domain/helpers/MacromoleculesConverter';
 import { isNumber } from 'lodash';
 import {
   type AmbiguousMonomerType,
@@ -224,11 +222,29 @@ function parseNode(node: KetMicromoleculeDefinition, struct: Struct) {
   }
 }
 
+// What the serializer needs from the editor it reads KET for. The domain layer
+// cannot import the editor, so callers that read KET pass these reads to the constructor.
+export type KetSerializerEditor = {
+  reportError(message: string): void;
+  getMonomersLibraryJson(): IKetMacromoleculesContent | null | undefined;
+};
+
 export class KetSerializer implements Serializer<Struct> {
   private static _monomerFactory: MonomerFactoryFunction | undefined;
 
   public static setMonomerFactory(factory: MonomerFactoryFunction): void {
     KetSerializer._monomerFactory = factory;
+  }
+
+  constructor(private readonly editor?: KetSerializerEditor) {}
+
+  private reportError(message: string): void {
+    if (!this.editor) {
+      throw new Error(
+        `KetSerializer: no editor to report "${message}" to. Pass a KetSerializerEditor as the editor argument of the KetSerializer constructor.`,
+      );
+    }
+    this.editor.reportError(message);
   }
 
   private static getMonomerFactory(): MonomerFactoryFunction {
@@ -404,35 +420,30 @@ export class KetSerializer implements Serializer<Struct> {
   private validateMonomerNodeTemplate(
     node: IKetMonomerNode,
     parsedFileContent: IKetMacromoleculesContent,
-    editor: CoreEditor,
   ) {
     const template =
       parsedFileContent[setMonomerTemplatePrefix(node.templateId)];
     if (!template) {
-      editor.events.error.dispatch('Error during file parsing');
+      this.reportError('Error during file parsing');
       return true;
     }
 
     return false;
   }
 
-  private validateConnectionTypeAndEndpoints(
-    connection: IKetConnection,
-    editor: CoreEditor,
-  ) {
+  private validateConnectionTypeAndEndpoints(connection: IKetConnection) {
     if (
       getConnectionType(connection) !== KetConnectionType.SINGLE &&
       getConnectionType(connection) !== KetConnectionType.HYDROGEN &&
       getConnectionType(connection) !== KetConnectionType.HAPTIC
     ) {
-      editor.events.error.dispatch('Error during file parsing');
+      this.reportError('Error during file parsing');
       return true;
     }
     return false;
   }
 
   parseAndValidateMacromolecules(fileContent: string) {
-    const editor = provideEditorInstance();
     let parsedFileContent: IKetMacromoleculesContent;
     try {
       parsedFileContent = JSON.parse(fileContent);
@@ -451,7 +462,6 @@ export class KetSerializer implements Serializer<Struct> {
         hasError = this.validateMonomerNodeTemplate(
           nodeDefinition,
           parsedFileContent,
-          editor,
         );
       }
     });
@@ -460,7 +470,7 @@ export class KetSerializer implements Serializer<Struct> {
     }
     parsedFileContent.root.connections?.forEach(
       (connection: IKetConnection) => {
-        this.validateConnectionTypeAndEndpoints(connection, editor);
+        this.validateConnectionTypeAndEndpoints(connection);
       },
     );
     return {
@@ -528,7 +538,7 @@ export class KetSerializer implements Serializer<Struct> {
     return fileContentForMicromolecules;
   }
 
-  private static enrichTemplateWithLibraryData(template: IKetMonomerTemplate) {
+  private enrichTemplateWithLibraryData(template: IKetMonomerTemplate) {
     if (
       template.idtAliases &&
       template.aliasAxoLabs &&
@@ -537,7 +547,7 @@ export class KetSerializer implements Serializer<Struct> {
     ) {
       return;
     }
-    const library = provideEditorInstance()?.monomersLibraryParsedJson;
+    const library = this.editor?.getMonomersLibraryJson();
     if (!library) return;
 
     const libraryTemplate = library[setMonomerTemplatePrefix(template.id)] as
@@ -590,7 +600,7 @@ export class KetSerializer implements Serializer<Struct> {
             setMonomerTemplatePrefix(nodeDefinition.templateId)
           ] as IKetMonomerTemplate;
           assert(template);
-          KetSerializer.enrichTemplateWithLibraryData(template);
+          this.enrichTemplateWithLibraryData(template);
           const struct = convertMonomerTemplateToStruct(template);
           const monomerAdditionCommand = monomerToDrawingEntity(
             nodeDefinition,

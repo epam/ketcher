@@ -28,7 +28,8 @@ import {
 } from 'domain/services';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import type { StructOrString } from 'application/indigo.types';
-import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
+import type { KetSerializer } from 'domain/serializers/ket/ketSerializer';
+import { createKetSerializer } from 'application/createKetSerializer';
 import type { SequenceType } from 'domain/entities/monomer-chains/types';
 import type { Struct } from 'domain/entities/struct';
 import { defaultBondThickness } from './editor';
@@ -98,7 +99,7 @@ export class Indigo {
 
   constructor(structService) {
     this.#structService = structService;
-    this.#ketSerializer = new KetSerializer();
+    this.#ketSerializer = createKetSerializer();
   }
 
   info(): Promise<InfoResult> {

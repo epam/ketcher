@@ -9,13 +9,10 @@ export type GroupElement = D3SvgElementSelection<SVGGElement, void>;
 
 export abstract class StaticObjectRenderer extends BaseRenderer {
   private selectionElement?: GroupElement;
-  private handlesElement?: GroupElement;
 
   protected abstract drawHoverArea(parent: GroupElement): GroupElement;
   protected abstract drawHoverOutline(parent: GroupElement): void;
   protected abstract drawSelectionBand(parent: GroupElement): void;
-
-  protected drawHandles?(parent: GroupElement): GroupElement;
 
   protected get outlineOffset() {
     return this.editorSettings.macroModeScale / 8;
@@ -79,11 +76,11 @@ export abstract class StaticObjectRenderer extends BaseRenderer {
     this.removeSelection();
 
     if (this.drawingEntity.selected) {
-      this.appendSelection(this.rootElement);
+      this.appendSelection();
     }
   }
 
-  private appendSelection(rootElement: GroupElement) {
+  private appendSelection() {
     const selectionElement = this.canvas
       .insert('g', ':first-child')
       .attr('pointer-events', 'none')
@@ -91,14 +88,11 @@ export abstract class StaticObjectRenderer extends BaseRenderer {
 
     this.drawSelectionBand(selectionElement);
     this.selectionElement = selectionElement;
-    this.handlesElement = this.drawHandles?.(rootElement);
   }
 
   public removeSelection() {
     this.selectionElement?.remove();
     this.selectionElement = undefined;
-    this.handlesElement?.remove();
-    this.handlesElement = undefined;
   }
 
   public move() {

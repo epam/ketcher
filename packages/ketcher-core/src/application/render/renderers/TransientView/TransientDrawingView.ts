@@ -31,6 +31,10 @@ import {
 } from 'application/render/renderers/TransientView/GroupCenterSnapView';
 import { type RotationViewParams, RotationView } from './RotationView';
 import {
+  type ResizeHandlesViewParams,
+  ResizeHandlesView,
+} from './ResizeHandlesView';
+import {
   type BondInsertionIndicatorViewParams,
   BondInsertionIndicatorView,
 } from './BondInsertionIndicatorView';
@@ -234,6 +238,18 @@ export class TransientDrawingView {
 
   public hideRotation() {
     this.removeView(RotationView.viewName);
+  }
+
+  public showResizeHandles(params: ResizeHandlesViewParams) {
+    this.addView(ResizeHandlesView.viewName, {
+      show: ResizeHandlesView.show.bind(ResizeHandlesView),
+      params,
+      topLayer: true,
+    });
+  }
+
+  public hideResizeHandles() {
+    this.removeView(ResizeHandlesView.viewName);
   }
 
   public showReplacementHighlight(params: ReplacementHighlightViewParams) {

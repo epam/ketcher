@@ -1,3 +1,4 @@
+import { select } from 'd3';
 import { type Mock } from 'vitest';
 import { AtomRenderer } from '../AtomRenderer';
 import {
@@ -6,7 +7,7 @@ import {
   type GenericAtomLabel,
 } from 'domain/constants';
 import { AtomList } from 'domain/entities/atomList';
-import type { Atom } from 'domain/entities/CoreAtom';
+import { type Atom, AtomRadical } from 'domain/entities/CoreAtom';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
 
 // The singleton needs a live canvas; isLabelVisible only reads its viewModel.
@@ -71,6 +72,34 @@ describe('AtomRenderer.labelText', () => {
     expect(callGetter('labelText', mockAtom('Q' as GenericAtomLabel))).toBe(
       'Q',
     );
+  });
+
+  it('returns the R-group label for a single-R-group placeholder atom', () => {
+    expect(
+      callGetter(
+        'labelText',
+        mockAtom('R#' as GenericAtomLabel, { rglabel: 1 }),
+      ),
+    ).toBe('R1');
+  });
+
+  it('returns the concatenated R-group label for a multi-R-group placeholder atom', () => {
+    // bit 0 (R1) and bit 3 (R4) set: 1 | 8 = 9
+    expect(
+      callGetter(
+        'labelText',
+        mockAtom('R#' as GenericAtomLabel, { rglabel: 9 }),
+      ),
+    ).toBe('R1R4');
+  });
+
+  it('prefers alias over rglabel', () => {
+    expect(
+      callGetter(
+        'labelText',
+        mockAtom('R#' as GenericAtomLabel, { rglabel: 1, alias: 'MyAlias' }),
+      ),
+    ).toBe('MyAlias');
   });
 });
 
@@ -142,5 +171,141 @@ describe('AtomRenderer.isLabelVisible', () => {
     expect(getIsLabelVisible({ ...plainCarbon, hasBadValence: true }, 6)).toBe(
       true,
     );
+  });
+
+  it('hides the label of a terminal carbon that owns an R-group attachment point, matching micro mode', () => {
+    // Micro mode's `isLabelVisible` (reatom.ts) never labels a plain carbon
+    // that owns an R-group attachment point, regardless of degree - the
+    // attachment-point stub itself marks the site.
+    const atom = { ...plainCarbon, hasBadValence: false };
+    const halfEdges = [{ direction: { x: 1, y: 0 } }];
+
+    (provideEditorInstance as Mock).mockReturnValue({
+      viewModel: { atomsToHalfEdges: new Map([[atom, halfEdges]]) },
+    });
+
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AtomRenderer.prototype,
+      'isLabelVisible',
+    );
+    if (!descriptor?.get) {
+      throw new Error('No getter found for isLabelVisible');
+    }
+
+    expect(
+      descriptor.get.call({
+        atom,
+        isAtomTerminal: true,
+        hasRGroupAttachmentPoint: true,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('AtomRenderer.hasRGroupAttachmentPoint', () => {
+  // Reads `Atom.rgroupAttachmentPoint` directly - a back-reference
+  // `DrawingEntitiesManager` keeps in sync - rather than asking the editor
+  // singleton to search `drawingEntitiesManager.rgroupAttachmentPoints` for
+  // a match, so no `provideEditorInstance` mock is needed here.
+  const getHasRGroupAttachmentPoint = (atom: Partial<Atom>) => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AtomRenderer.prototype,
+      'hasRGroupAttachmentPoint',
+    );
+    if (!descriptor?.get) {
+      throw new Error('No getter found for hasRGroupAttachmentPoint');
+    }
+
+    return descriptor.get.call({ atom });
+  };
+
+  it('is true when the atom owns an R-group attachment point', () => {
+    expect(
+      getHasRGroupAttachmentPoint({
+        rgroupAttachmentPoint: {} as Atom['rgroupAttachmentPoint'],
+      }),
+    ).toBe(true);
+  });
+
+  it('is false when the atom owns no R-group attachment point', () => {
+    expect(getHasRGroupAttachmentPoint({})).toBe(false);
+  });
+});
+
+describe('AtomRenderer isotope and radical layout (#12616)', () => {
+  const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+  // The element letter moves from `before` to `after` once the isotope is put
+  // in front of it, as the browser lays the label out
+  const appendIsotope = (
+    elementLetterBoxes: Array<Pick<DOMRect, 'x' | 'width'>>,
+    labelX: number,
+  ) => {
+    const textNode = document.createElementNS(SVG_NAMESPACE, 'text');
+    textNode.setAttribute('x', String(labelX));
+    const getBBox = vi.fn();
+    elementLetterBoxes.forEach((box) => getBBox.mockReturnValueOnce(box));
+    const appendExplicitIsotope = Reflect.get(
+      AtomRenderer.prototype,
+      'appendExplicitIsotope',
+    );
+    const getElementLabelCenterX = Reflect.get(
+      AtomRenderer.prototype,
+      'getElementLabelCenterX',
+    );
+    const renderer = {
+      atom: { hasExplicitIsotope: true, properties: { isotope: 14 } },
+      labelColor: '#000',
+      textElement: select(textNode),
+      elementLabelElement: { node: () => ({ getBBox }) },
+      getElementLabelCenterX,
+    };
+
+    appendExplicitIsotope.call(renderer);
+
+    return textNode;
+  };
+
+  it('keeps the element letter on the atom point when an isotope is added', () => {
+    // the isotope pushed the letter 8 px to the right
+    const textNode = appendIsotope(
+      [
+        { x: -5, width: 9 },
+        { x: 3, width: 9 },
+      ],
+      -5,
+    );
+
+    expect(textNode.getAttribute('x')).toBe('-13');
+    expect(textNode.firstElementChild?.textContent).toBe('14');
+  });
+
+  it('keeps the label where it is when the letter is not moved', () => {
+    const textNode = appendIsotope(
+      [
+        { x: -4, width: 9 },
+        { x: -4, width: 9 },
+      ],
+      5,
+    );
+
+    expect(textNode.getAttribute('x')).toBe('5');
+  });
+
+  it('draws the radical at the atom point, above the element letter', () => {
+    const rootNode = document.createElementNS(SVG_NAMESPACE, 'g');
+    const appendRadical = Reflect.get(AtomRenderer.prototype, 'appendRadical');
+
+    appendRadical.call({
+      atom: { hasRadical: true, properties: { radical: AtomRadical.Single } },
+      labelColor: '#000',
+      rootElement: select(rootNode),
+    });
+
+    expect(
+      [...rootNode.querySelectorAll('circle')].map((dot) =>
+        Number(dot.getAttribute('cx')),
+      ),
+    ).toEqual([3, -3]);
   });
 });

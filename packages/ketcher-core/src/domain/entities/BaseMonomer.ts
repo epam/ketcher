@@ -126,7 +126,7 @@ export abstract class BaseMonomer extends DrawingEntity {
     bond: MonomerBond,
   ): AttachmentPointName | undefined {
     if (bond instanceof HydrogenBond) {
-      return this.hydrogenBonds.some((hydrogenBond) => hydrogenBond === bond)
+      return this.hydrogenBonds.includes(bond)
         ? AttachmentPointName.HYDROGEN
         : undefined;
     }
@@ -521,9 +521,9 @@ export abstract class BaseMonomer extends DrawingEntity {
       .filter((_, sgroup) => sgroup.isSuperatomWithoutLabel)
       ?.get(0);
 
-    return !superatomWithoutLabel
-      ? []
-      : superatomWithoutLabel.getAttachmentPoints();
+    return superatomWithoutLabel
+      ? superatomWithoutLabel.getAttachmentPoints()
+      : [];
   }
 
   public getAttachmentPointDictFromAtoms(): AttachmentPointsToBonds {

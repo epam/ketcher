@@ -52,7 +52,9 @@ export enum RnaBuilderPresetsItem {
 export type RnaBuilderNucleotidesItem = 'Nucleotides';
 
 export type RnaBuilderItem =
-  RnaBuilderPresetsItem | MonomerGroups | RnaBuilderNucleotidesItem;
+  | RnaBuilderPresetsItem
+  | MonomerGroups
+  | RnaBuilderNucleotidesItem;
 
 // Filter applied to RNA presets in the library based on the position of the
 // phosphate group in the preset. Each flag enables one of three buckets:
@@ -438,12 +440,7 @@ export const isRnaBaseModificationBlocked = (state: RootState): boolean =>
     ),
   );
 
-export const selectIsBaseModificationBlocked = (state: RootState): boolean =>
-  Boolean(
-    state.rnaBuilder.sequenceSelection?.some(
-      (labeledNode) => labeledNode.isInSelectedAntisensePair,
-    ),
-  );
+export const selectIsBaseModificationBlocked = isRnaBaseModificationBlocked;
 
 export const selectCurrentMonomerGroup = (
   preset: IRnaPreset,

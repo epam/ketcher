@@ -29,8 +29,18 @@ export const AttachmentPointsDialog = (page: Page) => {
     cancelButton: page.getByTestId('cancel-button'),
   };
 
-  return {
+  const pageObject = {
     ...locators,
+
+    attachmentPointLabel(side: 'left' | 'right', label: AttachmentPoint) {
+      const overview =
+        side === 'left'
+          ? locators.leftMonomerOverview
+          : locators.rightMonomerOverview;
+      return overview
+        .locator('text')
+        .filter({ hasText: new RegExp(`^${label}$`) });
+    },
 
     async isVisible() {
       return await locators.window.isVisible();
@@ -49,7 +59,7 @@ export const AttachmentPointsDialog = (page: Page) => {
       leftMonomer?: AttachmentPoint;
       rightMonomer?: AttachmentPoint;
     }) {
-      await this.window.waitFor({ state: 'visible' });
+      await pageObject.window.waitFor({ state: 'visible' });
       const leftAttachmentPointButton = buttons.leftMonomer
         ? LeftMonomerAttachmentPointButton[buttons.leftMonomer]
         : undefined;
@@ -59,13 +69,13 @@ export const AttachmentPointsDialog = (page: Page) => {
 
       if (
         leftAttachmentPointButton &&
-        !(await this.isActive(leftAttachmentPointButton))
+        !(await pageObject.isActive(leftAttachmentPointButton))
       ) {
         await page.getByTestId(leftAttachmentPointButton).click();
       }
       if (
         rightAttachmentPointButton &&
-        !(await this.isActive(rightAttachmentPointButton))
+        !(await pageObject.isActive(rightAttachmentPointButton))
       ) {
         await page.getByTestId(rightAttachmentPointButton).click();
       }
@@ -90,6 +100,8 @@ export const AttachmentPointsDialog = (page: Page) => {
       await locators.cancelButton.click();
     },
   };
+
+  return pageObject;
 };
 
 export type AttachmentPointsDialogLocatorsType = ReturnType<

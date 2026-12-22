@@ -31,6 +31,7 @@ Key capabilities:
 - **Selection** — get or set the current selection, including convenience modes like "select all" or "select descriptors".
 - **Update** — apply an Action, push it to history, and fire the change event so subscribers know the model changed.
 - **Hit testing** — given a DOM event, find the nearest canvas item at that position.
+- **Hover tracking** — merged hover targets stay tracked even when their renderers produce no combined outline, so the next hover change can clear the individual highlights.
 
 ### Tools
 
@@ -85,3 +86,4 @@ Neither editor is a global singleton so multiple independent Ketcher instances �
 - All model changes must go through Action/Command — never mutate `Struct` or `DrawingEntitiesManager` directly from tools or UI. See [operations-history](./operations-history.md).
 - Renderers only read the model; the editor triggers re-render after every mutation. See [rendering](./rendering.md).
 - The Monomer Creation Wizard related logic currently lives in the micromolecules editor; there is a plan to move it to a dedicated module.
+- `Coordinates` (model, canvas, view conversions) lives in `domain/helpers/coordinates.ts`; `application/editor/shared/coordinates.ts` binds the editor settings' scale and `ZoomTool`'s zoom into it when it loads, and re-exports it.

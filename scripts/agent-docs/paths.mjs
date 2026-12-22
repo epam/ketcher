@@ -49,14 +49,16 @@ function selectFiles(files, names, globs) {
  */
 export function globToRegExp(glob) {
   let source = '';
-  for (let i = 0; i < glob.length; i++) {
+  let i = 0;
+  while (i < glob.length) {
     const char = glob[i];
+    let step = 1;
     if (char === '*' && glob[i + 1] === '*') {
-      i++;
-      if (glob[i + 1] === '/') {
-        i++;
+      if (glob[i + 2] === '/') {
+        step = 3;
         source += '(?:.*/)?';
       } else {
+        step = 2;
         source += '.*';
       }
     } else if (char === '*') {
@@ -64,8 +66,9 @@ export function globToRegExp(glob) {
     } else if (char === '?') {
       source += '[^/]';
     } else {
-      source += char.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+      source += char.replaceAll(/[.+^${}()|[\]\\]/g, String.raw`\$&`);
     }
+    i += step;
   }
   return new RegExp(`^${source}$`);
 }

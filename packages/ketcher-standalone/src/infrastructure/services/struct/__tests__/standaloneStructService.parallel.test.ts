@@ -44,7 +44,8 @@ vi.mock('ketcher-core', async (importOriginal) => {
 const mockWorker = {
   postMessage: vi.fn(),
   onmessage: null as
-    ((event: MessageEvent<OutputMessage<string>>) => void) | null,
+    | ((event: MessageEvent<OutputMessage<string>>) => void)
+    | null,
   terminate: vi.fn(),
 };
 
@@ -138,6 +139,15 @@ describe('StandaloneStructService parallel requests (issue #2485)', () => {
 
       await Promise.resolve();
 
+      const sentMessages = mockWorker.postMessage.mock.calls.map(
+        ([message]) => message as { type: Command; requestId?: number },
+      );
+      expect(
+        sentMessages
+          .filter((message) => message.type === Command.Convert)
+          .map((message) => message.requestId),
+      ).toEqual([0, 1]);
+
       // Simulate worker responses
       messageHandler({
         data: {
@@ -145,6 +155,7 @@ describe('StandaloneStructService parallel requests (issue #2485)', () => {
           payload: 'molfile_for_C',
           hasError: false,
           inputData: 'C',
+          requestId: 0,
         },
       } as MessageEvent<OutputMessage<string>>);
 
@@ -154,6 +165,7 @@ describe('StandaloneStructService parallel requests (issue #2485)', () => {
           payload: 'molfile_for_N',
           hasError: false,
           inputData: 'N',
+          requestId: 1,
         },
       } as MessageEvent<OutputMessage<string>>);
 

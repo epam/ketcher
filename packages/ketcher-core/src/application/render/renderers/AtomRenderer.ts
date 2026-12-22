@@ -23,7 +23,7 @@ import {
   SELECTION_COLOR,
   SELECTION_HOVERED_COLOR,
 } from 'application/render/renderers/constants';
-import { isGenericAtom } from 'domain/helpers';
+import { getRGroupAtomLabel, isGenericAtom } from 'domain/helpers';
 
 // Extra clearance in canvas units that keeps labels away from the atom bbox.
 const LABEL_CLEARANCE_OFFSET = 5;
@@ -49,6 +49,7 @@ export class AtomRenderer extends BaseRenderer {
   private selectionElement?: D3SvgElementSelection<SVGRectElement, void>;
 
   private textElement?: D3SvgElementSelection<SVGTextElement, void>;
+  private elementLabelElement?: D3SvgElementSelection<SVGTSpanElement, void>;
   private radicalElement?: D3SvgElementSelection<SVGGElement, void>;
   private cipLabelElement?: D3SvgElementSelection<SVGGElement, void>;
   private stereoLabelElement?: D3SvgElementSelection<SVGGElement, void>;
@@ -145,7 +146,8 @@ export class AtomRenderer extends BaseRenderer {
   (`attr`, `style`, `remove`) and must not rely on the element type itself.
   */
   private appendSelectionContour():
-    D3SvgElementSelection<SVGRectElement, void> | undefined {
+    | D3SvgElementSelection<SVGRectElement, void>
+    | undefined {
     if (
       (this.labelLength < 2 || !this.isLabelVisible) &&
       !this.atom.hasCharge
@@ -306,9 +308,16 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   public get labelText() {
-    return this.atom.properties.atomList
-      ? this.atom.properties.atomList.label()
-      : (this.atom.properties.alias ?? this.atom.label);
+    if (this.atom.properties.alias) {
+      return this.atom.properties.alias;
+    }
+    if (this.atom.properties.atomList) {
+      return this.atom.properties.atomList.label();
+    }
+    if (this.atom.properties.rglabel) {
+      return getRGroupAtomLabel(this.atom.properties.rglabel);
+    }
+    return this.atom.label;
   }
 
   /**
@@ -316,6 +325,13 @@ export class AtomRenderer extends BaseRenderer {
   */
   public get isGenericLabel(): boolean {
     return isGenericAtom(this.atom.label);
+  }
+
+  /**
+  True when the label is drawn in italic: every alias, and every generic label.
+  */
+  public get isItalicLabel(): boolean {
+    return Boolean(this.atom.properties.alias) || this.isGenericLabel;
   }
 
   // A bondless D/T isotope still needs its implicit hydrogen suffix (DH, TH); only a
@@ -356,6 +372,17 @@ export class AtomRenderer extends BaseRenderer {
     return (atomNeighborsHalfEdges?.length ?? 0) + monomerBondsCount <= 1;
   }
 
+  // Matches micro mode's `isLabelVisible` (reatom.ts): a plain carbon that
+  // owns an R-group attachment point is never labeled, regardless of degree -
+  // the attachment-point stub itself marks the site, so a "C" label would be
+  // redundant and inconsistent with molecules mode. Read directly off the
+  // atom's own back-reference (kept in sync by `DrawingEntitiesManager`,
+  // the same way it maintains `Atom.bonds`) instead of asking the editor to
+  // search the model for it.
+  private get hasRGroupAttachmentPoint() {
+    return Boolean(this.atom.rgroupAttachmentPoint);
+  }
+
   public get isLabelVisible() {
     const editor = provideEditorInstance();
     const viewModel = editor.viewModel;
@@ -370,6 +397,10 @@ export class AtomRenderer extends BaseRenderer {
     const hasExplicitValence = this.atom.hasExplicitValence;
     const hasExplicitIsotope = this.atom.hasExplicitIsotope;
     const hasBadValence = this.atom.hasBadValence;
+
+    if (isCarbon && this.hasRGroupAttachmentPoint) {
+      return false;
+    }
 
     if (
       isCarbon &&
@@ -477,14 +508,14 @@ export class AtomRenderer extends BaseRenderer {
       .attr(
         'style',
         `user-select: none; font-family: Arial; letter-spacing: 1.2px;${
-          this.isGenericLabel ? ' font-style: italic;' : ''
+          this.isItalicLabel ? ' font-style: italic;' : ''
         }`,
       )
       .attr('font-size', '13px')
       .attr('pointer-events', 'none');
 
     if (!shouldHydrogenBeOnLeft) {
-      textElement
+      this.elementLabelElement = textElement
         ?.append('tspan')
         .attr('dy', this.atom.hasExplicitIsotope ? 4 : 0)
         .text(this.displayLabelText);
@@ -507,7 +538,7 @@ export class AtomRenderer extends BaseRenderer {
     }
 
     if (shouldHydrogenBeOnLeft) {
-      textElement
+      this.elementLabelElement = textElement
         ?.append('tspan')
         .text(this.displayLabelText)
         .attr('dy', hydrogenAmount > 1 ? -3 : 0);
@@ -540,6 +571,7 @@ export class AtomRenderer extends BaseRenderer {
 
     this.textElement.remove();
     this.textElement = undefined;
+    this.elementLabelElement = undefined;
   }
 
   public redrawLabel() {
@@ -684,6 +716,7 @@ export class AtomRenderer extends BaseRenderer {
     }
 
     const explicitIsotope = this.atom.properties.isotope as number;
+    const elementLabelCenterBeforeIsotope = this.getElementLabelCenterX();
 
     this.textElement
       /*
@@ -697,6 +730,31 @@ export class AtomRenderer extends BaseRenderer {
       .attr('fill', this.labelColor)
       .attr('letter-spacing', 0.2)
       .attr('dy', -4);
+
+    // As in Molecules mode, the element letter stays on the atom point and
+    // the isotope goes to its left, so the label is moved back by as much as
+    // the isotope pushed the letter.
+    const elementLabelCenterAfterIsotope = this.getElementLabelCenterX();
+    if (
+      elementLabelCenterBeforeIsotope !== undefined &&
+      elementLabelCenterAfterIsotope !== undefined
+    ) {
+      const labelX = Number(this.textElement?.attr('x')) || 0;
+
+      this.textElement?.attr(
+        'x',
+        labelX -
+          (elementLabelCenterAfterIsotope - elementLabelCenterBeforeIsotope),
+      );
+    }
+  }
+
+  private getElementLabelCenterX() {
+    const elementLabelBBox = this.elementLabelElement?.node()?.getBBox();
+
+    return elementLabelBBox
+      ? elementLabelBBox.x + elementLabelBBox.width / 2
+      : undefined;
   }
 
   private appendAtomProperties() {

@@ -327,7 +327,7 @@ class ReBond extends ReObject {
     }
 
     const rect = this.getSelectionContour(restruct.render, false);
-    return !rect ? null : rect.attr(options.selectionStyle);
+    return rect ? rect.attr(options.selectionStyle) : null;
   }
 
   private readonly isPlateShouldBeHidden = (
@@ -377,7 +377,7 @@ class ReBond extends ReObject {
     }
 
     const rect = this.getSelectionContour(restruct.render, true);
-    return !rect ? null : rect.attr(highlightStyle);
+    return rect ? rect.attr(highlightStyle) : null;
   }
 
   show(restruct: ReStruct, bid: number, options: RenderOptions): void {

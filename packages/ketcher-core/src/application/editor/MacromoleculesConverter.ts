@@ -39,7 +39,7 @@ import type { CoreAtomLabel } from 'domain/constants';
 import { isMonomerSgroupWithAttachmentPoints } from '../../utilities/monomers';
 import { HydrogenBond } from 'domain/entities/HydrogenBond';
 import { MONOMER_CONST } from 'domain/constants/monomers';
-import { MACROMOLECULES_BOND_TYPES } from 'application/editor/tools/types';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { monomerFactory } from 'application/render/renderers/monomerFactory';
 
 export class MacromoleculesConverter {
@@ -695,6 +695,7 @@ export class MacromoleculesConverter {
               cip: atom.cip,
               stereoLabel: atom.stereoLabel,
               atomList: atom.atomList,
+              rglabel: atom.rglabel,
             },
           );
 
@@ -941,6 +942,83 @@ export class MacromoleculesConverter {
       );
 
       command.merge(rxnPlusAddCommand);
+    });
+
+    // R-group definitions: one macro overlay per R-group number, spanning
+    // the union of all its fragments' already-converted member atoms -
+    // matching micromolecules mode's ReRGroup, which does the same.
+    struct.rgroups.forEach((rgroup, rgroupNumber) => {
+      const memberAtoms: Atom[] = [];
+
+      rgroup.frags.forEach((fragmentId) => {
+        const atomIdMap = fragmentIdToAtomIdMap.get(fragmentId);
+        const fragmentMonomer = fragmentIdToMonomer.get(fragmentId);
+
+        if (!atomIdMap || !fragmentMonomer) {
+          return;
+        }
+
+        atomIdMap.forEach((localAtomId) => {
+          const atom = this.findAtomByMicromoleculeAtomId(
+            drawingEntitiesManager,
+            localAtomId,
+            fragmentMonomer,
+          );
+
+          if (atom) {
+            memberAtoms.push(atom);
+          }
+        });
+      });
+
+      if (memberAtoms.length === 0) {
+        return;
+      }
+
+      command.merge(
+        drawingEntitiesManager.addRGroup(
+          rgroupNumber,
+          rgroup.getAttrs(),
+          memberAtoms,
+        ),
+      );
+    });
+
+    // R-group attachment points: one macro overlay per micro
+    // RGroupAttachmentPoint, tied to its already-converted macro atom.
+    struct.rgroupAttachmentPoints.forEach((rgroupAttachmentPoint) => {
+      const fragmentId = struct.atoms.get(
+        rgroupAttachmentPoint.atomId,
+      )?.fragment;
+
+      if (!isNumber(fragmentId)) {
+        return;
+      }
+
+      const atomIdMap = fragmentIdToAtomIdMap.get(fragmentId);
+      const fragmentMonomer = fragmentIdToMonomer.get(fragmentId);
+      const localAtomId = atomIdMap?.get(rgroupAttachmentPoint.atomId);
+
+      if (!isNumber(localAtomId) || !fragmentMonomer) {
+        return;
+      }
+
+      const atom = this.findAtomByMicromoleculeAtomId(
+        drawingEntitiesManager,
+        localAtomId,
+        fragmentMonomer,
+      );
+
+      if (!atom) {
+        return;
+      }
+
+      command.merge(
+        drawingEntitiesManager.addRGroupAttachmentPoint(
+          atom,
+          rgroupAttachmentPoint.type,
+        ),
+      );
     });
 
     drawingEntitiesManager.setMicromoleculesHiddenEntities(struct);

@@ -12,7 +12,6 @@ import {
 } from '../../build-config/replace-values.mjs';
 import { createTsconfigPathResolution } from '../../build-config/tsconfig-path-resolution.mjs';
 import { createExternalPredicate } from '../../build-config/external-predicate.mjs';
-import { createRawTextPlugin } from '../../build-config/raw-text-plugin.mjs';
 import { createConsoleStripPlugin } from '../../build-config/console-strip-plugin.mjs';
 
 const pkg = JSON.parse(
@@ -27,11 +26,6 @@ const rootDir = fileURLToPath(new URL('.', import.meta.url));
 // `import('ketcher-macromolecules')` in `src/Editor.tsx`, which stays a plain
 // dynamic import (see `build.lib` below).
 const { external } = createExternalPredicate({ pkg });
-
-const sdfRawTextPlugin = createRawTextPlugin({
-  name: 'ketcher-react-sdf-raw-text',
-  extension: '.sdf',
-});
 
 const valuesToReplace = createReplaceValues({
   version: pkg.version,
@@ -76,7 +70,6 @@ export default defineConfig({
   define: valuesToReplace,
   plugins: [
     svgr({ include: '**/*.svg' }),
-    sdfRawTextPlugin,
     ...createConsoleStripPlugin({ root: rootDir, isProduction }),
   ],
   build: {

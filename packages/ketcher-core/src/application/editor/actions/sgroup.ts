@@ -42,7 +42,7 @@ import type { Struct } from 'domain/entities/struct';
 import { atomGetAttribute, atomGetDegree, atomGetSGroups } from './utilities';
 
 import { Action } from './action';
-import { SgContexts } from '../shared/constants';
+import { SgContexts } from 'domain/constants/sgroup';
 import { uniq } from 'lodash/fp';
 import { fromAtomsAttributes, mergeFragmentsIfNeeded } from './atom';
 import {
@@ -54,6 +54,10 @@ import { assert } from 'utilities';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import { isNumber } from 'lodash';
 import { getAttachmentPointStereoBond } from 'domain/helpers/getAttachmentPointStereoBond';
+import {
+  findAttachmentPointForBond,
+  getOppositeStereoForBondEnds,
+} from 'domain/helpers/monomerAttachmentPointStereo';
 
 const fromMonomerBondFlipWithNewStereo = (
   struct: Struct,
@@ -163,7 +167,10 @@ export function setExpandMonomerSGroup(
   const struct = restruct.molecule;
 
   const sGroup = struct.sgroups.get(sgid);
-  assert(sGroup != undefined);
+  assert(
+    sGroup !== undefined,
+    `setExpandMonomerSGroup: S-group with id ${sgid} was not found`,
+  );
 
   if (attributes.expanded === sGroup.isExpanded()) {
     return action;
@@ -172,6 +179,40 @@ export function setExpandMonomerSGroup(
   Object.keys(attributes).forEach((key) => {
     action.addOp(new SGroupAttribute(sgid, key, attributes[key]));
   });
+
+  action.mergeWith(
+    fromMonomerSGroupExpansionLayout(restruct, sgid, attributes.expanded),
+  );
+
+  SGroup.getAtoms(struct, sGroup).forEach((aid) => {
+    action.mergeWith(
+      fromAtomsAttributes(restruct, aid, restruct.atoms.get(aid)?.a, false),
+    );
+  });
+
+  return action.perform(restruct);
+}
+
+/**
+ * Builds, without performing, the operations that keep the drawing consistent
+ * when a monomer S-group switches between collapsed and expanded: outside
+ * fragments are shifted so they do not overlap the shown or hidden atoms, and
+ * stereo on bonds to neighboring monomers is resolved.
+ */
+function fromMonomerSGroupExpansionLayout(
+  restruct: Restruct,
+  sgid: number,
+  expanded: boolean,
+) {
+  const action = new Action();
+
+  const struct = restruct.molecule;
+
+  const sGroup = struct.sgroups.get(sgid);
+  assert(
+    sGroup !== undefined,
+    `fromMonomerSGroupExpansionLayout: S-group with id ${sgid} was not found`,
+  );
 
   const sGroupAtoms: Set<number> = new Set(SGroup.getAtoms(struct, sGroup));
   const attachmentPoints = sGroup.getAttachmentPoints();
@@ -214,16 +255,20 @@ export function setExpandMonomerSGroup(
 
       const otherMonomerIsExpanded = otherSGroup.isExpanded();
 
-      const currentMonomerAP = attachmentPoints.find(
-        (ap) => ap.atomId === atomInsideCurrentMonomer,
+      const currentMonomerAP = findAttachmentPointForBond(
+        attachmentPoints,
+        bondToOutside,
+        atomInsideCurrentMonomer,
       );
       if (!currentMonomerAP) {
         continue;
       }
 
       const otherMonomerAPs = otherSGroup.getAttachmentPoints();
-      const otherMonomerAP = otherMonomerAPs.find(
-        (ap) => ap.atomId === atomOutsideCurrentMonomer,
+      const otherMonomerAP = findAttachmentPointForBond(
+        otherMonomerAPs,
+        bondToOutside,
+        atomOutsideCurrentMonomer,
       );
       if (!otherMonomerAP) {
         continue;
@@ -249,48 +294,56 @@ export function setExpandMonomerSGroup(
       const otherMonomerStereoValue =
         otherMonomerStereo ?? Bond.PATTERN.STEREO.NONE;
 
-      let hasEffectiveCurrentStereo = hasCurrentStereo;
-      let hasEffectiveOtherStereo = hasOtherStereo;
-      if (attributes.expanded !== otherMonomerIsExpanded) {
-        if (hasCurrentStereo && attributes.expanded) {
-          hasEffectiveOtherStereo = false;
-        } else if (otherMonomerIsExpanded && hasOtherStereo) {
-          hasEffectiveCurrentStereo = false;
+      const hasEffectiveCurrentStereo = hasCurrentStereo && expanded;
+      const hasEffectiveOtherStereo = hasOtherStereo && otherMonomerIsExpanded;
+
+      const setStereoWithNarrowEndAtAtom = (atomId: number, stereo: number) => {
+        if (bondToOutside.begin !== atomId) {
+          action.mergeWith(
+            fromMonomerBondFlipWithNewStereo(struct, bondId, stereo),
+          );
+        } else {
+          action.addOp(new BondAttribute(bondId, 'stereo', stereo));
         }
-      }
+      };
 
       if (hasEffectiveCurrentStereo && !hasEffectiveOtherStereo) {
-        if (bondToOutside.begin === atomInsideCurrentMonomer) {
-          action.addOp(
-            new BondAttribute(bondId, 'stereo', currentMonomerStereoValue),
-          );
-        } else {
-          action.mergeWith(
-            fromMonomerBondFlipWithNewStereo(
-              struct,
-              bondId,
-              currentMonomerStereoValue,
-            ),
-          );
-        }
+        setStereoWithNarrowEndAtAtom(
+          atomInsideCurrentMonomer,
+          currentMonomerStereoValue,
+        );
       } else if (!hasEffectiveCurrentStereo && hasEffectiveOtherStereo) {
-        if (bondToOutside.begin === atomOutsideCurrentMonomer) {
-          action.addOp(
-            new BondAttribute(bondId, 'stereo', otherMonomerStereoValue),
-          );
-        } else {
-          action.mergeWith(
-            fromMonomerBondFlipWithNewStereo(
-              struct,
-              bondId,
-              otherMonomerStereoValue,
-            ),
-          );
-        }
-      } else if (hasEffectiveCurrentStereo && hasEffectiveOtherStereo) {
+        setStereoWithNarrowEndAtAtom(
+          atomOutsideCurrentMonomer,
+          otherMonomerStereoValue,
+        );
+      } else if (hasCurrentStereo || hasOtherStereo) {
         action.addOp(
           new BondAttribute(bondId, 'stereo', Bond.PATTERN.STEREO.NONE),
         );
+      } else {
+        // Neither attachment point is marked, but a chiral phosphate marks only
+        // one of the two attachment points it keeps on the same atom, so the
+        // other bond is drawn with the opposite wedge.
+        const oppositeStereo = getOppositeStereoForBondEnds(
+          {
+            sGroup,
+            attachmentPoint: currentMonomerAP,
+            atomId: atomInsideCurrentMonomer,
+          },
+          {
+            sGroup: otherSGroup,
+            attachmentPoint: otherMonomerAP,
+            atomId: atomOutsideCurrentMonomer,
+          },
+        );
+
+        if (oppositeStereo) {
+          setStereoWithNarrowEndAtAtom(
+            oppositeStereo.atomId,
+            oppositeStereo.stereo,
+          );
+        }
       }
     }
   });
@@ -495,9 +548,7 @@ export function setExpandMonomerSGroup(
           horizontalOffset,
         (shouldMoveVertically ? 1 : 0) * verticalDirection * baseVerticalOffset,
       );
-      const finalMoveVector = attributes.expanded
-        ? moveVector
-        : moveVector.negated();
+      const finalMoveVector = expanded ? moveVector : moveVector.negated();
 
       const movableSGroupAtoms = SGroup.getAtoms(struct, movableSGroup);
       movableSGroupAtoms.forEach((aid) => {
@@ -551,22 +602,14 @@ export function setExpandMonomerSGroup(
       );
     }
 
-    const finalMoveVector = attributes.expanded
-      ? moveVector
-      : moveVector.negated();
+    const finalMoveVector = expanded ? moveVector : moveVector.negated();
 
     intactAtoms.forEach((atomId) => {
       action.addOp(new AtomMove(atomId, finalMoveVector));
     });
   });
 
-  sGroupAtoms.forEach((aid) => {
-    action.mergeWith(
-      fromAtomsAttributes(restruct, aid, restruct.atoms.get(aid)?.a, false),
-    );
-  });
-
-  return action.perform(restruct);
+  return action;
 }
 
 export function sGroupAttributeAction(id, attributes) {
@@ -577,6 +620,10 @@ export function sGroupAttributeAction(id, attributes) {
   });
 
   return action;
+}
+
+function isHydrogenBondType(bondType?: number) {
+  return bondType === Bond.PATTERN.TYPE.HYDROGEN;
 }
 
 export function fromSgroupDeletion(
@@ -590,14 +637,43 @@ export function fromSgroupDeletion(
   const sG = restruct.sgroups.get(id)?.item;
   const atoms = SGroup.getAtoms(struct, sG);
   const atomsSet = new Set(atoms);
+  // Hydrogen bonds between monomers are hidden while the grouping exists, so
+  // they go away with it. In any other S-group a hydrogen bond is a visible
+  // bond drawn by the user and must be kept.
+  const isMonomerGrouping = sG instanceof MonomerMicromolecule;
   const outsideConnections: Array<readonly [number, number]> = [];
   atoms.forEach((atomId) => {
-    (struct.atomGetNeighbors(atomId) ?? []).forEach(({ aid }) => {
-      if (!atomsSet.has(aid)) {
+    (struct.atomGetNeighbors(atomId) ?? []).forEach(({ aid, bid }) => {
+      if (atomsSet.has(aid)) {
+        return;
+      }
+      const bondType = struct.bonds.get(bid)?.type;
+      if (!isMonomerGrouping || !isHydrogenBondType(bondType)) {
         outsideConnections.push([atomId, aid] as const);
       }
     });
   });
+
+  const hydrogenBondsToDelete: number[] = [];
+  struct.bonds.forEach((bond, bondId) => {
+    if (
+      isMonomerGrouping &&
+      isHydrogenBondType(bond.type) &&
+      (atomsSet.has(bond.begin) || atomsSet.has(bond.end))
+    ) {
+      hydrogenBondsToDelete.push(bondId);
+    }
+  });
+  hydrogenBondsToDelete.forEach((bondId) => {
+    action.addOp(new BondDelete(bondId));
+  });
+
+  // A collapsed monomer shows only its label, so its neighbors sit next to the
+  // label. Once the grouping is gone all its atoms are visible, so move the
+  // neighbors the same way "Expand monomer" does to avoid overlaps.
+  if (sG instanceof MonomerMicromolecule && !sG.isExpanded()) {
+    action.mergeWith(fromMonomerSGroupExpansionLayout(restruct, id, true));
+  }
 
   if (sG?.type === 'SRU') {
     struct.sGroupsRecalcCrossBonds();
@@ -660,8 +736,6 @@ export function fromSgroupDeletion(
 
   // After SGroup is deleted, resolve leaving groups on plain structure
   if (sG instanceof MonomerMicromolecule) {
-    const isExpanded = sG.isExpanded();
-    const monomerCaps = sG.monomer?.monomerItem?.props?.MonomerCaps ?? {};
     cachedAttachmentPoints?.forEach((attachmentPoint) => {
       const leaveAtomId = attachmentPoint.leaveAtomId;
       const attachmentAtomId = attachmentPoint.atomId;
@@ -670,13 +744,19 @@ export function fromSgroupDeletion(
         return;
       }
       const apNumber = attachmentPoint.attachmentPointNumber;
+      // Check whether a real (non-hydrogen) bond occupies this
+      // attachment point.  Hydrogen bonds are visual-only indicators
+      // and must not count as "occupied" — otherwise the leaving atom
+      // would be incorrectly deleted.
       const isOccupied = [...struct.bonds.values()].some(
         ({
+          type: bondType,
           begin: bondBegin,
           end: bondEnd,
           beginSuperatomAttachmentPointNumber,
           endSuperatomAttachmentPointNumber,
         }: BondAttributes) => {
+          if (isHydrogenBondType(bondType)) return false;
           const isAttached =
             bondBegin === attachmentAtomId || bondEnd === attachmentAtomId;
           if (!isAttached) return false;
@@ -708,18 +788,22 @@ export function fromSgroupDeletion(
           },
         );
         action.addOp(new AtomDelete(leaveAtomId));
-      } else if (isExpanded) {
-        action.addOp(new AtomAttribute(leaveAtomId, 'rglabel', null));
       } else {
-        const apLabel = `R${attachmentPoint.attachmentPointNumber ?? 0}`;
-        const newLabel = monomerCaps?.[apLabel] || 'H';
-        action.addOp(new AtomAttribute(leaveAtomId, 'label', newLabel));
+        // The leaving atom already has its chemical element from the monomer
+        // template. MonomerCaps is only a collapsed display label (e.g. OH),
+        // so preserve the atom's label when removing the grouping.
         action.addOp(new AtomAttribute(leaveAtomId, 'rglabel', null));
       }
     });
   }
 
   action.mergeWith(sGroupAttributeAction(id, attributes));
+
+  // Hydrogens and valence of the group atoms were computed while they were
+  // hidden behind the grouping, so recompute them for the plain structure.
+  // `atoms` is the S-group's own list, which the removal above empties before
+  // this operation runs, so pass a copy.
+  action.addOp(new CalcImplicitH([...atoms]));
 
   if (shouldPerform) {
     action = action.perform(restruct);
@@ -1054,7 +1138,7 @@ function getAtomsBondIds(struct: Struct, atoms: number[]): number[] {
 
   return [...struct.bonds.keys()].filter((bid) => {
     const bond = struct.bonds.get(bid);
-    return !bond ? false : atomSet.has(bond.begin) && atomSet.has(bond.end);
+    return bond ? atomSet.has(bond.begin) && atomSet.has(bond.end) : false;
   });
 }
 

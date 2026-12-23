@@ -8,9 +8,9 @@ import {
   openFileAndAddToCanvas,
   takeLeftToolbarScreenshot,
   waitForRender,
-  cutToClipboardByKeyboard,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  cutFromCanvasToClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   clickOnCanvas,
   openFileAndAddToCanvasAsNewProject,
   takeElementScreenshot,
@@ -52,6 +52,7 @@ import {
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { getMonomerLocator } from '@utils/macromolecules/monomer';
 import { SGroupPropertiesDialog } from '@tests/pages/molecules/canvas/S-GroupPropertiesDialog';
+import { erase } from '@utils/common/canvas/helpers';
 
 const buttonIdToTitle: Record<MicroBondTool, string> = {
   [MicroBondTool.Single]: 'Single Bond (1)',
@@ -134,9 +135,7 @@ test.describe(`Bond tool:`, () => {
 
       expect(countBondsWithRing).toEqual(drawnBondsWithRing);
 
-      await CommonLeftToolbar(page).erase();
-
-      await getAtomLocator(page, { atomLabel: 'C', atomId: 12 }).click();
+      await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 12 }));
 
       const sizeAfterErase = await page.evaluate(() => {
         return globalThis.window.ketcher.editor.struct().bonds.size;
@@ -309,83 +308,76 @@ test.describe(`Bond tool (copy-paste):`, () => {
       ([, enumValue]) => enumValue === bondType,
     )?.[0];
 
-    test(
-      `Manipulations with ${bondTypeName} (refactored)`,
-      {
-        tag: ['@FlakyTest'],
-      },
-      async () => {
-        /**
-         * Test case: EPMLSOPKET-1377, 1385, 1394, 1400, 1408, 1414, 1420 1426, 1432, 1441, 1448, 1455, 2242, 2248
-         */
-        test.setTimeout(120000);
-        point = await getCoordinatesOfTheMiddleOfTheScreen(page);
+    test(`Manipulations with ${bondTypeName} (refactored)`, async () => {
+      /**
+       * Test case: EPMLSOPKET-1377, 1385, 1394, 1400, 1408, 1414, 1420 1426, 1432, 1441, 1448, 1455, 2242, 2248
+       */
+      point = await getCoordinatesOfTheMiddleOfTheScreen(page);
 
-        await CommonLeftToolbar(page).bondTool(bondType);
-        await clickInTheMiddleOfTheCanvas(page);
+      await CommonLeftToolbar(page).bondTool(bondType);
+      await clickInTheMiddleOfTheCanvas(page);
 
-        await CommonLeftToolbar(page).areaSelectionTool(
-          SelectionToolType.Rectangle,
-        );
+      await CommonLeftToolbar(page).areaSelectionTool(
+        SelectionToolType.Rectangle,
+      );
 
-        await moveMouseToTheMiddleOfTheScreen(page);
-        await dragMouseTo(page, point.x + 100, point.y);
-        await CommonTopLeftToolbar(page).undo();
+      await moveMouseToTheMiddleOfTheScreen(page);
+      await dragMouseTo(page, point.x + 100, point.y);
+      await CommonTopLeftToolbar(page).undo();
 
-        await CommonLeftToolbar(page).areaSelectionTool(
-          SelectionToolType.Rectangle,
-        );
+      await CommonLeftToolbar(page).areaSelectionTool(
+        SelectionToolType.Rectangle,
+      );
 
-        const boundingBox = await getBondLocator(page, {}).boundingBox();
-        if (boundingBox) {
-          point = {
-            x: boundingBox.x + boundingBox.width / 2,
-            y: boundingBox.y + boundingBox.height / 2,
-          };
-        }
+      const boundingBox = await getBondLocator(page, {}).boundingBox();
+      if (boundingBox) {
+        point = {
+          x: boundingBox.x + boundingBox.width / 2,
+          y: boundingBox.y + boundingBox.height / 2,
+        };
+      }
 
-        await clickOnCanvas(page, point.x, point.y, {
-          waitForRenderTimeOut: 100,
-          from: 'pageTopLeft',
-        });
+      await clickOnCanvas(page, point.x, point.y, {
+        waitForRenderTimeOut: 100,
+        from: 'pageTopLeft',
+      });
 
-        await copyToClipboardByKeyboard(page);
-        await pasteFromClipboardByKeyboard(page);
+      await copyFromCanvasToClipboardByKeyboard(page);
+      await pasteFromClipboardToCanvasByKeyboard(page);
 
-        await clickOnCanvas(page, point.x + 100, point.y, {
-          waitForRenderTimeOut: 100,
-        });
-        await CommonTopLeftToolbar(page).undo();
+      await clickOnCanvas(page, point.x + 100, point.y, {
+        waitForRenderTimeOut: 100,
+      });
+      await CommonTopLeftToolbar(page).undo();
 
-        await clickInTheMiddleOfTheCanvas(page);
-        await cutToClipboardByKeyboard(page);
-        await pasteFromClipboardByKeyboard(page);
-        await clickOnCanvas(page, point.x + 100, point.y, {
-          waitForRenderTimeOut: 100,
-        });
-        await CommonTopLeftToolbar(page).undo();
-        await CommonTopLeftToolbar(page).undo();
+      await clickInTheMiddleOfTheCanvas(page);
+      await cutFromCanvasToClipboardByKeyboard(page);
+      await pasteFromClipboardToCanvasByKeyboard(page);
+      await clickOnCanvas(page, point.x + 100, point.y, {
+        waitForRenderTimeOut: 100,
+      });
+      await CommonTopLeftToolbar(page).undo();
+      await CommonTopLeftToolbar(page).undo();
 
-        await CommonLeftToolbar(page).erase();
-        await clickInTheMiddleOfTheCanvas(page);
+      await CommonLeftToolbar(page).erase({ timeout: 0 });
+      await clickInTheMiddleOfTheCanvas(page);
 
-        await CommonTopLeftToolbar(page).undo();
+      await CommonTopLeftToolbar(page).undo();
 
-        await RightToolbar(page).clickAtom(Atom.Oxygen);
-        await getAtomLocator(page, { atomLabel: 'C' })
-          .first()
-          .click({ force: true });
+      await RightToolbar(page).clickAtom(Atom.Oxygen);
+      await getAtomLocator(page, { atomLabel: 'C' })
+        .first()
+        .click({ force: true });
 
-        await CommonTopLeftToolbar(page).undo();
+      await CommonTopLeftToolbar(page).undo();
 
-        await BottomToolbar(page).clickRing(RingButton.Cyclohexane);
-        await getAtomLocator(page, { atomLabel: 'C' })
-          .nth(1)
-          .click({ force: true });
+      await BottomToolbar(page).clickRing(RingButton.Cyclohexane);
+      await getAtomLocator(page, { atomLabel: 'C' })
+        .nth(1)
+        .click({ force: true });
 
-        await takeEditorScreenshot(page);
-      },
-    );
+      await takeEditorScreenshot(page);
+    });
   }
 });
 

@@ -20,6 +20,7 @@ import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Constants';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
+import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 
 const scrollBarHideCssPath = './tests/utils/hideScroll.css';
 
@@ -235,7 +236,7 @@ export async function addBondedMonomersToCanvas(
   return monomers;
 }
 
-export async function copyToClipboardByKeyboard(
+export async function copyFromCanvasToClipboardByKeyboard(
   page: Page,
   options?:
     | {
@@ -246,7 +247,7 @@ export async function copyToClipboardByKeyboard(
   await pressClipboardShortcut(page, 'KeyC', 'copyOrCutComplete', options);
 }
 
-export async function cutToClipboardByKeyboard(
+export async function cutFromCanvasToClipboardByKeyboard(
   page: Page,
   options?:
     | {
@@ -257,7 +258,7 @@ export async function cutToClipboardByKeyboard(
   await pressClipboardShortcut(page, 'KeyX', 'copyOrCutComplete', options);
 }
 
-export async function pasteFromClipboardByKeyboard(
+export async function pasteFromClipboardToCanvasByKeyboard(
   page: Page,
   options?:
     | {
@@ -278,7 +279,7 @@ async function pressClipboardShortcut(
     const element = document.activeElement;
     return (
       element instanceof HTMLElement &&
-      !element.hasAttribute('data-cliparea') &&
+      element.dataset.cliparea === undefined &&
       (element instanceof HTMLTextAreaElement ||
         (element instanceof HTMLInputElement &&
           !['button', 'submit', 'reset'].includes(element.type)) ||
@@ -308,6 +309,7 @@ export async function undoByKeyboard(
       }
     | undefined,
 ) {
+  await expect(CommonTopLeftToolbar(page).undoButton).toBeEnabled();
   await waitForRender(page, async () => {
     await page.keyboard.press(`ControlOrMeta+KeyZ`, options);
   });
@@ -321,6 +323,7 @@ export async function redoByKeyboard(
       }
     | undefined,
 ) {
+  await expect(CommonTopLeftToolbar(page).redoButton).toBeEnabled();
   await waitForRender(page, async () => {
     await page.keyboard.press(`ControlOrMeta+Shift+KeyZ`, options);
   });

@@ -45,15 +45,15 @@ function assertCustomQueryLength(customQuery: string, context: string): void {
 }
 
 function fromRlabel(rg: number): number[] {
-  const res: number[] = [];
+  const result: number[] = [];
   let rgi;
   for (rgi = 0; rgi < 32; rgi++) {
     if (rg & (1 << rgi)) {
-      const val = rgi + 1;
-      res.push(val); // push the string
+      const value = rgi + 1;
+      result.push(value); // push the string
     }
   }
-  return res;
+  return result;
 }
 
 export interface MoleculesSelection {
@@ -167,10 +167,10 @@ function rglabelToKet(source: Atom): KetRgLabelNode {
   ifDef(result, 'location', [position.x, position.y, position.z]);
   ifDef(result, 'attachmentPoints', source.attachmentPoints, 0);
 
-  const refsToRGroups = fromRlabel(source.rglabel ?? 0).map(
+  const referencesToRGroups = fromRlabel(source.rglabel ?? 0).map(
     (rgnumber) => `rg-${rgnumber}`,
   );
-  ifDef(result, '$refs', refsToRGroups);
+  ifDef(result, '$refs', referencesToRGroups);
   ifDef(result, 'selected', source.getInitiallySelected());
 
   return result;
@@ -248,6 +248,7 @@ function sgroupToKet(struct: Struct, source: SGroup): KetSGroupNode {
       ifDef(result, 'fieldName', data.fieldName);
       ifDef(result, 'fieldData', data.fieldValue);
       ifDef(result, 'bonds', SGroup.getBonds(struct, source));
+      setDataSGroupLabelPosition(result, struct, source);
       break;
     }
     case 'GEN':
@@ -276,4 +277,22 @@ function sgroupAttachmentPointToKet(
   );
 
   return result;
+}
+
+// The opposite of what the KET reader does: a relative position is written as
+// an offset from the centre of the group's atoms, with the y axis up. A label
+// that has no position yet is written without one.
+function setDataSGroupLabelPosition(
+  result: KetSGroupNode,
+  struct: Struct,
+  sgroup: SGroup,
+): void {
+  if (!sgroup.pp) {
+    return;
+  }
+  const position = sgroup.data.absolute
+    ? sgroup.pp
+    : Vec2.diff(sgroup.pp, SGroup.getMassCentre(struct, sgroup.atoms));
+  result.x = position.x;
+  result.y = -position.y;
 }

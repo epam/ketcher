@@ -46,7 +46,11 @@ export interface Settings {
   readonly showCharge: boolean;
   readonly showValence: boolean;
   readonly showHydrogenLabels:
-    'off' | 'Hetero' | 'Terminal' | 'Terminal and Hetero' | 'On';
+    | 'off'
+    | 'Hetero'
+    | 'Terminal'
+    | 'Terminal and Hetero'
+    | 'On';
 
   // Bonds
   readonly aromaticCircle: boolean;
@@ -161,7 +165,7 @@ Custom error for settings validation failures
 export class SettingsValidationError extends Error {
   constructor(public readonly errors: ValidationError[]) {
     super(
-      `Settings validation failed: ${errors.map((e) => e.message).join(', ')}`,
+      `Settings validation failed: ${errors.map((error) => error.message).join(', ')}`,
     );
     this.name = 'SettingsValidationError';
   }

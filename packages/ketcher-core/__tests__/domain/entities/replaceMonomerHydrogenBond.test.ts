@@ -9,7 +9,7 @@ import {
   createRenderersManager,
 } from '../../helpers/dom';
 
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
@@ -50,7 +50,7 @@ describe('replaceMonomer with hydrogen bonds', () => {
   });
 
   it('keeps a hydrogen bond a hydrogen bond after replacement', () => {
-    Nucleotide.createOnCanvas('A', new Vec2(0, 0));
+    Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0));
     editor.drawingEntitiesManager.selectDrawingEntities([
       ...editor.drawingEntitiesManager.monomers.values(),
     ]);

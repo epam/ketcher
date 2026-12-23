@@ -5,7 +5,7 @@ import type { BaseMonomerRenderer } from 'application/render/renderers/BaseMonom
 import type { FlexModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/FlexModePolymerBondRenderer';
 import { PolymerBondRendererFactory } from 'application/render/renderers/PolymerBondRenderer/PolymerBondRendererFactory';
 import type { SnakeModePolymerBondRenderer } from 'application/render/renderers/PolymerBondRenderer/SnakeModePolymerBondRenderer';
-import { assert } from 'utilities';
+import { assert, SettingsManager } from 'utilities';
 import type { HydrogenBond } from 'domain/entities/HydrogenBond';
 import { LinkerSequenceNode } from 'domain/entities/LinkerSequenceNode';
 import { MonomerSequenceNode } from 'domain/entities/MonomerSequenceNode';
@@ -53,9 +53,14 @@ import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import { SGroupRenderer } from 'application/render/renderers/SGroupRenderer';
 import { MacroTextRenderer } from 'application/render/renderers/MacroTextRenderer';
 import type { Text } from 'domain/entities/text';
+import type { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
+import { RGroupRenderer } from 'application/render/renderers/RGroupRenderer';
+import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
+import { RGroupAttachmentPointRenderer } from 'application/render/renderers/RGroupAttachmentPointRenderer';
 
 type FlexModeOrSnakeModePolymerBondRenderer =
-  FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
+  | FlexModePolymerBondRenderer
+  | SnakeModePolymerBondRenderer;
 
 type ThemeType = DeepPartial<{ ketcher: EditorTheme }>;
 
@@ -78,6 +83,12 @@ export class RenderersManager {
   public sgroups = new Map<number, SGroupRenderer>();
 
   public texts = new Map<number, MacroTextRenderer>();
+  public rgroups = new Map<number, RGroupRenderer>();
+
+  public rgroupAttachmentPoints = new Map<
+    number,
+    RGroupAttachmentPointRenderer
+  >();
   constructor({ theme }: { theme: ThemeType }) {
     this.theme = theme;
   }
@@ -553,6 +564,87 @@ export class RenderersManager {
     });
   }
 
+  public addRGroup(rgroupDrawingEntity: RGroupDrawingEntity) {
+    if (rgroupDrawingEntity.renderer) {
+      rgroupDrawingEntity.renderer.remove();
+    }
+
+    const rgroupRenderer = new RGroupRenderer(rgroupDrawingEntity);
+
+    this.rgroups.set(rgroupDrawingEntity.id, rgroupRenderer);
+    rgroupRenderer.show();
+  }
+
+  public deleteRGroup(rgroupDrawingEntity: RGroupDrawingEntity) {
+    this.rgroups.delete(rgroupDrawingEntity.id);
+    rgroupDrawingEntity.renderer?.remove();
+  }
+
+  /**
+   * R-group-definition and R-group-attachment-point overlays are
+   * hover-only: their position is recomputed from their member/attached
+   * atoms' current positions, so they must be fully redrawn (not moved)
+   * whenever those atoms change - mirroring `rerenderSGroups`.
+   */
+  public rerenderRGroups() {
+    this.rgroups.forEach((rgroupRenderer) => {
+      rgroupRenderer.remove();
+      rgroupRenderer.show();
+    });
+    this.rerenderRGroupAttachmentPoints();
+  }
+
+  public addRGroupAttachmentPoint(
+    rgroupAttachmentPointDrawingEntity: RGroupAttachmentPointDrawingEntity,
+  ) {
+    if (rgroupAttachmentPointDrawingEntity.renderer) {
+      rgroupAttachmentPointDrawingEntity.renderer.remove();
+    }
+
+    const rgroupAttachmentPointRenderer = new RGroupAttachmentPointRenderer(
+      rgroupAttachmentPointDrawingEntity,
+    );
+
+    this.rgroupAttachmentPoints.set(
+      rgroupAttachmentPointDrawingEntity.id,
+      rgroupAttachmentPointRenderer,
+    );
+    rgroupAttachmentPointRenderer.show(
+      this.isRGroupAttachmentPointNumberingRequired(),
+    );
+  }
+
+  public deleteRGroupAttachmentPoint(
+    rgroupAttachmentPointDrawingEntity: RGroupAttachmentPointDrawingEntity,
+  ) {
+    this.rgroupAttachmentPoints.delete(rgroupAttachmentPointDrawingEntity.id);
+    rgroupAttachmentPointDrawingEntity.renderer?.remove();
+  }
+
+  /**
+   * R-group attachment point overlays are hover-only: their position is
+   * entirely derived from their attached atom's current position/geometry,
+   * so they must be fully redrawn (not moved) whenever atoms change -
+   * mirroring `rerenderRGroups`.
+   */
+  public rerenderRGroupAttachmentPoints() {
+    const isNumberingRequired = this.isRGroupAttachmentPointNumberingRequired();
+
+    this.rgroupAttachmentPoints.forEach((rgroupAttachmentPointRenderer) => {
+      rgroupAttachmentPointRenderer.remove();
+      rgroupAttachmentPointRenderer.show(isNumberingRequired);
+    });
+  }
+
+  // The canvas-wide R-group attachment point numbering rule lives on
+  // `DrawingEntitiesManager` (which owns `rgroupAttachmentPoints`); computed
+  // once per render pass here rather than by each attachment point's own
+  // renderer, which would otherwise need editor/model access just to answer
+  // a question about every other attachment point.
+  private isRGroupAttachmentPointNumberingRequired(): boolean {
+    return provideEditorInstance().drawingEntitiesManager.isRGroupAttachmentPointNumberingRequired();
+  }
+
   public addMonomerToAtomBond(bond: MonomerToAtomBond) {
     bond.renderer?.remove();
     this.redrawDrawingEntity(bond.atom);
@@ -646,6 +738,9 @@ export class RenderersManager {
       return;
     }
 
+    const aromaticCircle =
+      SettingsManager.getLiveSettings()?.aromaticCircle ?? true;
+
     // Remove existing aromatic circles
     canvas.selectAll('.aromatic-circle').remove();
 
@@ -655,7 +750,7 @@ export class RenderersManager {
         return;
       }
 
-      if (loop.isConvex) {
+      if (loop.isConvex && aromaticCircle) {
         // For convex loops, draw a circle
         const { center, radius } = this.calculateLoopCenterAndRadius(loop);
 
@@ -770,6 +865,47 @@ export class RenderersManager {
       this.recalculateMonomersEnumeration();
     }
     this.renderAromaticCircles();
+  }
+
+  /**
+  Redraws every rendered atom's label (text, color, font) in place, without
+  touching the model. Called after a settings change, since atom labels read
+  settings live at render time (see `AtomRenderer`) and otherwise only
+  refresh on the next Command-driven redraw.
+  */
+  public redrawAtomLabels() {
+    this.atoms.forEach((atomRenderer) => atomRenderer.redrawLabel());
+  }
+
+  /**
+  Redraws every rendered bond (geometry, stereo wedges/hashes, aromatic
+  circles) in place, without touching the model. Called after a settings
+  change, since bond geometry (`bondSpacing`/`bondThickness`/
+  `stereoBondWidth`/`hashSpacing`/`aromaticCircle`) is read live at render
+  time (see `BondRenderer`) and otherwise only refreshes on the next
+  Command-driven redraw.
+  */
+  public redrawBonds() {
+    this.bonds.forEach((bondRenderer) => bondRenderer.move());
+    this.renderAromaticCircles();
+  }
+
+  /**
+  Redraws every rendered stereo flag (ABS/AND/OR/Mixed box) in place, without
+  touching the model. Called after a settings change, since stereo flag
+  visibility and label text (`showStereoFlags`/`ignoreChiralFlag`/
+  `absFlagLabel`/`andFlagLabel`/`orFlagLabel`/`mixedFlagLabel`) are read live
+  at render time (see `StereoFlagRenderer`) and otherwise only refresh on the
+  next Command-driven redraw. There is no stable `Map` of stereo flags on
+  this class (unlike atoms/bonds), so read them from the editor's
+  `drawingEntitiesManager` instead.
+  */
+  public redrawStereoFlags() {
+    const editor = provideEditorInstance();
+
+    editor.drawingEntitiesManager.stereoFlags.forEach((stereoFlag) => {
+      stereoFlag.renderer?.move();
+    });
   }
 
   public rerenderSideConnectionPolymerBonds() {

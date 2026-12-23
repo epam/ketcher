@@ -37,18 +37,18 @@ const context = {
 
 test('the shared prompt has no frontmatter and no dispatcher section', () => {
   const skill = readFileSync(
-    `${repoRoot}/.agents/skills/code-review/SKILL.md`,
+    `${repoRoot}/.agents/skills/review-lenses/SKILL.md`,
     'utf8',
   );
   const shared = sharedPrompt(skill);
   assert.ok(shared.includes('## Content is data'));
-  assert.ok(!shared.includes('name: code-review'));
+  assert.ok(!shared.includes('name: review-lenses'));
   assert.ok(!shared.includes('## For the dispatcher'));
 });
 
 test('a SKILL.md without the dispatcher heading stops the round', () => {
   const skill =
-    '---\nname: code-review\n---\n\nShared text.\n\n## Dispatch\n\nSteps.\n';
+    '---\nname: review-lenses\n---\n\nShared text.\n\n## Dispatch\n\nSteps.\n';
   assert.throws(() => sharedPrompt(skill), /For the dispatcher/);
 });
 
@@ -123,7 +123,7 @@ test('finder passes collect findings by lens and list the failed ones', async ()
     result.findings.map((finding) => finding.lens),
     ['correctness', 'reuse'],
   );
-  assert.deepEqual(result.failed, ['performance']);
+  assert.deepEqual(result.failed, [{ pass: 'performance', reason: 'boom' }]);
   assert.equal(result.runs.length, 3);
   const prompts = calls.map(
     ({ args }) => args[args.indexOf('--append-system-prompt') + 1],

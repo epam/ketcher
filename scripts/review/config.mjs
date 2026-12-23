@@ -7,7 +7,7 @@
 // runner, so that no change here can turn them off.
 
 /** Folder of the lens and role prompts, relative to the base checkout. */
-export const PROMPT_DIR = '.agents/skills/code-review';
+export const PROMPT_DIR = '.agents/skills/review-lenses';
 
 // The lenses of a review come from scripts/review-panel.mjs, so the hub,
 // /review-pr and ketcher-flow pick the same lenses for the same diff.
@@ -21,23 +21,27 @@ export const LINKED_ISSUE_ROLE = 'linked-issue';
 /** Prompt file of the duplicates role, in PROMPT_DIR. */
 export const DUPLICATES_ROLE = 'duplicates';
 
-/** Labels that start a review. The hub removes the one that started the run. */
+/**
+ * Labels of the review. `standard` and `opus` start a round, and the hub
+ * removes the one that started the run. `reviewed` stays: the hub adds it
+ * when a round posted its brief, so the pull request list shows and filters
+ * the pull requests the hub reviewed.
+ */
 export const LABELS = {
   standard: 'Run Claude Review',
   opus: 'Claude Review: Opus',
+  reviewed: 'Reviewed by agent',
 };
 
 /**
- * Model IDs per role. Opus for both roles: the maintainer asked for the
- * strongest review and set the cost aside, and the workflow this change
- * replaces runs on Opus too. `strong` and the `Claude Review: Opus` label
- * therefore change nothing now; they stay for a default that goes back to a
- * cheaper model. A repository variable lowers a role without a pull request,
- * and the evaluation (tasks 6.3, 6.4) can still change these.
+ * Model IDs per role. Sonnet for both roles: on the merged PRs of the review
+ * evaluation (#12904) it found as much as Opus at about a third of the cost.
+ * `strong` is the model the `Claude Review: Opus` label sets. A repository
+ * variable changes a role without a pull request.
  */
 export const MODELS = {
-  finder: 'claude-opus-5-5',
-  verifier: 'claude-opus-5-5',
+  finder: 'claude-sonnet-5-5',
+  verifier: 'claude-sonnet-5-5',
   strong: 'claude-opus-5-5',
 };
 

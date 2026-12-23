@@ -57,7 +57,7 @@ import { Command } from 'domain/entities/Command';
 import type { CoreEditor } from 'application/editor/Editor';
 import type { EditorSelection } from 'application/editor/editor.types';
 import {
-  type MonomerFactoryFn,
+  type MonomerFactoryFunction,
   createMonomersForVariantMonomer,
   monomerToDrawingEntity,
   templateToMonomerProps,
@@ -115,7 +115,7 @@ import {
   prepareStructForHapticKetSerialization,
 } from './hapticKet';
 
-import { MACROMOLECULES_BOND_TYPES } from 'application/editor/tools/types';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import type { KetFileImageNode } from 'domain/entities/image';
 import type { KetFileMultitailArrowNode } from 'domain/entities/multitailArrow';
 import type { KetFileNode } from 'domain/serializers/serializers.types';
@@ -175,6 +175,13 @@ interface IKetMicromoleculeSerializedResult {
   [key: string]: unknown;
 }
 
+export class MissingKetTemplateDefinitionError extends Error {
+  constructor(templateRef: string) {
+    super(`File doesn't contain definition for "${templateRef}" template`);
+    this.name = 'MissingKetTemplateDefinitionError';
+  }
+}
+
 function parseNode(node: KetMicromoleculeDefinition, struct: Struct) {
   const type = node.type;
   switch (type) {
@@ -225,13 +232,13 @@ function parseNode(node: KetMicromoleculeDefinition, struct: Struct) {
 }
 
 export class KetSerializer implements Serializer<Struct> {
-  private static _monomerFactory: MonomerFactoryFn | undefined;
+  private static _monomerFactory: MonomerFactoryFunction | undefined;
 
-  public static setMonomerFactory(factory: MonomerFactoryFn): void {
+  public static setMonomerFactory(factory: MonomerFactoryFunction): void {
     KetSerializer._monomerFactory = factory;
   }
 
-  private static getMonomerFactory(): MonomerFactoryFn {
+  private static getMonomerFactory(): MonomerFactoryFunction {
     if (!this._monomerFactory) {
       throw new Error(
         'KetSerializer: monomerFactory has not been initialized. Call KetSerializer.setMonomerFactory() before using serializer features that require it.',
@@ -258,7 +265,8 @@ export class KetSerializer implements Serializer<Struct> {
       const node = nodes[i];
       const nodeReference = '$ref' in node ? node.$ref : undefined;
       const nodeDefinition = (nodeReference ? ket[nodeReference] : node) as
-        KetMicromoleculeDefinition | undefined;
+        | KetMicromoleculeDefinition
+        | undefined;
 
       if (nodeDefinition?.type === 'molecule') {
         parseMoleculeNode(
@@ -279,7 +287,8 @@ export class KetSerializer implements Serializer<Struct> {
 
       getHapticConnectionMoleculeIds(connection).forEach((moleculeId) => {
         const nodeDefinition = ket[moleculeId] as
-          KetMicromoleculeDefinition | undefined;
+          | KetMicromoleculeDefinition
+          | undefined;
         if (nodeDefinition?.type === 'molecule') {
           parseMoleculeNode(
             nodeDefinition,
@@ -441,6 +450,13 @@ export class KetSerializer implements Serializer<Struct> {
       );
       return { error: true };
     }
+    const missingTemplate = parsedFileContent.root.templates?.find(
+      ({ $ref }) => !parsedFileContent[$ref],
+    );
+    if (missingTemplate) {
+      throw new MissingKetTemplateDefinitionError(missingTemplate.$ref);
+    }
+
     let hasError = false;
     parsedFileContent.root.nodes.forEach((node) => {
       const nodeDefinition = parsedFileContent[node.$ref];
@@ -539,7 +555,8 @@ export class KetSerializer implements Serializer<Struct> {
     if (!library) return;
 
     const libraryTemplate = library[setMonomerTemplatePrefix(template.id)] as
-      IKetMonomerTemplate | undefined;
+      | IKetMonomerTemplate
+      | undefined;
 
     if (!libraryTemplate) return;
 
@@ -833,7 +850,11 @@ export class KetSerializer implements Serializer<Struct> {
     );
     const templateNameWithPrefix = setMonomerTemplatePrefix(templateId);
 
-    if (fileContent[templateNameWithPrefix]) {
+    const existingTemplate = fileContent[templateNameWithPrefix];
+    if (
+      Object.hasOwn(fileContent, templateNameWithPrefix) &&
+      existingTemplate
+    ) {
       return;
     }
 
@@ -872,7 +893,11 @@ export class KetSerializer implements Serializer<Struct> {
     const templateNameWithPrefix =
       setAmbiguousMonomerTemplatePrefix(templateId);
 
-    if (fileContent[templateNameWithPrefix]) {
+    const existingTemplate = fileContent[templateNameWithPrefix];
+    if (
+      Object.hasOwn(fileContent, templateNameWithPrefix) &&
+      existingTemplate
+    ) {
       return;
     }
 

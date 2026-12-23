@@ -17,7 +17,28 @@ export type BondVectors = {
 export const BondWidth = 2;
 export const StereoBondWidth = 6;
 export const BondSpace = 6;
-export const LinesOffset = BondSpace / 2;
+/**
+Molecules mode's `hashSpacing` setting is a multiplier of the bond's line
+width, not an absolute pixel gap (`rebond.ts`'s `getBondSingleDownPath`
+multiplies the settings-derived value by `options.lineWidth`). `SingleDownBondPathRenderer`
+and `SingleUpDownBondPathRenderer` apply the same multiplication to
+`geometry.hashSpacing`; this constant is only the no-geometry fallback.
+*/
+export const HashSpacing = 1.2 * BondWidth;
+
+/**
+Settings-derived bond geometry, read once per `BondRenderer.show()` call and
+threaded into the path-renderer helpers below instead of each one reading
+`SettingsService` itself - keeps the live-settings seam confined to the one
+D3 renderer, and keeps these helpers testable without an editor singleton.
+Any field left `undefined` falls back to this file's constant.
+*/
+export interface BondGeometry {
+  bondWidth?: number;
+  stereoBondWidth?: number;
+  bondSpace?: number;
+  hashSpacing?: number;
+}
 
 export const BondDashArrayMap = {
   [BondType.Aromatic]: '6',

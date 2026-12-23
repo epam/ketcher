@@ -1,7 +1,7 @@
 import { Vec2 } from 'domain/entities/vec2';
 import type { BaseRenderer } from 'application/render/renderers/BaseRenderer';
 import { assert } from 'utilities';
-import { Coordinates } from 'application/editor/shared/coordinates';
+import { Coordinates } from 'domain/helpers/coordinates';
 let id = 0;
 
 export interface DrawingEntityConfig {
@@ -115,7 +115,7 @@ export abstract class DrawingEntity {
     isShiftKeyPressed = false,
   ) {
     assert(this.baseRenderer);
-    const prevSelectedValue = this.selected;
+    const previousSelectedValue = this.selected;
     const selectionPoints = this.baseRenderer.selectionPoints || [
       Coordinates.modelToCanvas(this.center),
     ];
@@ -138,7 +138,7 @@ export abstract class DrawingEntity {
       this.turnOffSelection();
     }
 
-    return prevSelectedValue !== this.selected;
+    return previousSelectedValue !== this.selected;
   }
 
   public selectIfLocatedInPolygon(
@@ -147,7 +147,7 @@ export abstract class DrawingEntity {
     isShiftKeyPressed = false,
   ) {
     assert(this.baseRenderer);
-    const prevSelectedValue = this.selected;
+    const previousSelectedValue = this.selected;
     const selectionPoints = this.baseRenderer.selectionPoints || [
       Coordinates.modelToCanvas(this.center),
     ];
@@ -166,7 +166,7 @@ export abstract class DrawingEntity {
       this.turnOffSelection();
     }
 
-    return prevSelectedValue !== this.selected;
+    return previousSelectedValue !== this.selected;
   }
 
   public setBaseRenderer(renderer: BaseRenderer) {

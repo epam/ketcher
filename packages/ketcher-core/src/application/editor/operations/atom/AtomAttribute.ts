@@ -73,6 +73,6 @@ export class AtomAttribute extends BaseOperation {
       return false;
     }
     const atom = restruct.molecule.atoms.get(aid);
-    return !atom ? false : Reflect.get(atom, attribute) === value;
+    return atom ? Reflect.get(atom, attribute) === value : false;
   }
 }

@@ -86,13 +86,20 @@ means check `dist/` by hand after changing it.
   `import`/`require` mappings stay the same across ordinary build changes. A correctness or consumer
   fix may change them when its scope and reason are written here. Guard: `check:package-metadata`,
   `check-standalone-consumer`. Current exceptions:
-  - `./dist/binaryWasm` and `./dist/binaryWasmNoRender` have no `require` condition, since their
-    targets are ESM-only. `./dist/jsNoRender` keeps its CJS target.
+  - `./dist/binaryWasm` and `./dist/binaryWasmNoRender` have no CJS build, since their targets are
+    ESM-only. A `default` condition points every non-`import` resolution, `require` included, at
+    the ESM file, so CommonJS bundler builds (webpack, rspack) still resolve them, as the Rollup
+    `require` mapping did. `./dist/jsNoRender` keeps its CJS target.
   - Worker and `.wasm` files have fixed `assets/` names instead of hashed ones.
   - The `exports` maps carry `types` conditions that point at emitted declarations, and expose
     `./package.json`.
   - `ketcher-standalone` `main` is `dist/cjs/main.js`, `module` is `dist/main.js`, matching the `.`
     export.
+- **The four packages share one version and pin each other to it.** Every `ketcher-*` dependency
+  of a package equals that version exactly. A range such as `*` lets a consumer's npm pair a new
+  package with an older published one (for example `ketcher-macromolecules@latest` next to a
+  prerelease `ketcher-core`), and the older code imports exports that no longer exist. Guard:
+  `check:package-metadata`.
 - **Every library build sets `build.lib`.** Without it Vite builds an app: standalone's public API is
   tree-shaken away, and dynamic `import()` is wrapped in a browser-only preload helper that breaks
   Node consumers (`example-ssr`). `modulePreload: false` goes with it. Guard: `example-ssr` build.
@@ -102,6 +109,13 @@ means check `dist/` by hand after changing it.
   cannot (the macromolecules CSS bundle, and Blob-inlined workers in standalone). Guard: none.
 - **`console.*` and `assert.*` are stripped** from each package's own `src/` in production; third-party
   glue (the Indigo worker) keeps its calls. Guard: none.
+- **Dependencies stay external, except `react-contexify` and `clsx`.** Every library leaves its
+  `dependencies` and `peerDependencies` to the consumer's bundler, deep imports included. react and
+  macromolecules bundle the JavaScript of these two, because clsx 1.x has a `module` field and no
+  `exports`: webpack and rspack hand `require('clsx')` its ES namespace, and the context menu then
+  throws in apps that load the CommonJS builds through `require()`. `react-contexify` stays in
+  `dependencies`, and `react-contexify/ReactContexify.css` stays an external import. The list is
+  `BUNDLED_DEPENDENCIES` in `build-config/external-predicate.mjs`. Guard: `test:build-config`.
 - **CJS output carries `__esModule`** (`esModule: true`); without it TypeScript and Babel interop
   build namespaces of non-configurable getters. Guard: none.
 - **`example` does not apply CSS in `dist/index.css` order.** It bundles the packages' styles from
@@ -126,11 +140,14 @@ script.
 
 - `npm run check:package-metadata` packs the four libraries and checks metadata, `exports`, and
   declaration resolution with publint and Are The Types Wrong. It fails when a runtime `.d.ts` has
-  lost its `.js`. See [testing/testing.md](./testing/testing.md).
+  lost its `.js`, and, before packing, when the packages' versions differ or a `ketcher-*`
+  dependency does not pin that version. See [testing/testing.md](./testing/testing.md).
 - `node scripts/check-standalone-consumer.mjs` installs packed `ketcher-core` and `ketcher-standalone`
   tarballs into Vite and webpack 5 consumers in an OS temp directory, asserts each emits a worker
   file and a matching `.wasm` for both binaryWasm variants, then loads each bundle in jsdom. The
+  webpack consumer builds twice: once through `import` and once through `require()`. The
   consumers live outside the repo so Node and npm cannot fall back to workspace links and hide
   undeclared dependencies.
 - The `example-ssr` build proves the entry points load through `exports` and are SSR-safe.
-- `npm run test:build-config` runs `node --test` suites for the `example` and `demo` Vite configs.
+- `npm run test:build-config` runs `node --test` suites for the `example` and `demo` Vite configs,
+  and checks which dependencies the react and macromolecules configs bundle.

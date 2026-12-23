@@ -115,7 +115,7 @@ function getRootReducer(
       }
 
       case 'UPDATE': {
-        const { type: _type, ...data } = action;
+        const { type: _type, openedVersion: _openedVersion, ...data } = action;
         updatedState = { ...updatedState, ...data };
         break;
       }
@@ -174,7 +174,7 @@ function sanitizeForDevTools(value: unknown): unknown {
 
   ['editor', 'server', 'functionalGroups', 'saltsAndSolvents'].forEach(
     (key) => {
-      if (key in sanitized) {
+      if (Object.hasOwn(sanitized, key)) {
         sanitized[key] = NOT_SERIALIZED;
       }
     },

@@ -117,33 +117,7 @@ export const IconButton = ({
   </button>
 );
 
-export const Button = ({
-  children,
-  testId,
-  testid,
-  dataTestId,
-  iconName: _iconName,
-  isActive: _isActive,
-  primary: _primary,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  testId?: string;
-  testid?: string;
-  dataTestId?: string;
-  iconName?: string;
-  isActive?: boolean;
-  primary?: boolean;
-}) => (
-  <button
-    type="button"
-    {...props}
-    {...(testId ? { 'data-testid': testId } : {})}
-    {...(testid ? { 'data-testid': testid } : {})}
-    {...(dataTestId ? { 'data-testid': dataTestId } : {})}
-  >
-    {children}
-  </button>
-);
+export const Button = IconButton;
 
 export const Input = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
   <input {...props} />
@@ -153,6 +127,34 @@ export const Accordion = ({
   children,
   ...props
 }: React.HTMLAttributes<HTMLElement>) => <div {...props}>{children}</div>;
+
+export type SettingsFieldLayout =
+  | 'toggle'
+  | 'measure'
+  | 'measure-stacked'
+  | 'select'
+  | 'color';
+
+export const SettingsFieldRow = ({
+  label,
+  hint,
+  children,
+  testId,
+}: {
+  label: string;
+  layout: SettingsFieldLayout;
+  hint?: string;
+  hintAlign?: 'left' | 'right';
+  children: React.ReactNode;
+  className?: string;
+  testId?: string;
+}) => (
+  <div data-testid={testId}>
+    <span>{label}</span>
+    {children}
+    {hint && <span>{hint}</span>}
+  </div>
+);
 
 export const IndigoProvider = {
   getIndigo: () => undefined,

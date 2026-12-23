@@ -9,8 +9,13 @@ import {
 import { isAmbiguousMonomerLibraryItem } from 'domain/helpers/monomers';
 import { SequenceType } from 'domain/entities/monomer-chains/types';
 
+export type RnaCanvasHost = Pick<
+  CoreEditor,
+  'monomersLibrary' | 'drawingEntitiesManager'
+>;
+
 export function getRnaPartLibraryItem(
-  editor: CoreEditor,
+  editor: Pick<CoreEditor, 'monomersLibrary'>,
   libraryItemLabel: string,
   monomerClass?: KetMonomerClass,
   isDna = false,
@@ -48,10 +53,10 @@ export function getPeptideLibraryItem(editor: CoreEditor, peptideName: string) {
   return editor.monomersLibrary.find((libraryItem) => {
     // Check for ambiguous peptides
     if (isAmbiguousMonomerLibraryItem(libraryItem)) {
-      return AmbiguousMonomer.getMonomerClass(libraryItem.monomers) !==
+      return AmbiguousMonomer.getMonomerClass(libraryItem.monomers) ===
         KetMonomerClass.AminoAcid
-        ? false
-        : libraryItem.label === peptideName;
+        ? libraryItem.label === peptideName
+        : false;
     }
 
     // Check for regular peptides

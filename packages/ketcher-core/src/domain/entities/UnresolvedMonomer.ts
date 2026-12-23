@@ -6,15 +6,15 @@ import { Peptide } from 'domain/entities/Peptide';
 
 export class UnresolvedMonomer extends BaseMonomer {
   public getValidSourcePoint(secondMonomer?: BaseMonomer) {
-    return !secondMonomer
-      ? this.firstFreeAttachmentPoint
-      : Peptide.prototype.getValidSourcePoint.call(this, secondMonomer);
+    return secondMonomer
+      ? Peptide.prototype.getValidSourcePoint.call(this, secondMonomer)
+      : this.firstFreeAttachmentPoint;
   }
 
   public getValidTargetPoint(firstMonomer: BaseMonomer) {
-    return !firstMonomer
-      ? this.firstFreeAttachmentPoint
-      : Peptide.prototype.getValidTargetPoint.call(this, firstMonomer);
+    return firstMonomer
+      ? Peptide.prototype.getValidTargetPoint.call(this, firstMonomer)
+      : this.firstFreeAttachmentPoint;
   }
 
   public get SubChainConstructor() {

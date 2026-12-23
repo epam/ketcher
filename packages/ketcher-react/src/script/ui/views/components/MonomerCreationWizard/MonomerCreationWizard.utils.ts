@@ -1,7 +1,7 @@
 import {
   AttachmentPointName,
   type BaseMonomer,
-  getMonomerTemplateRefFromMonomerItem,
+  getMonomerTemplateReferenceFromMonomerItem,
   type MonomerCreationInitialValues,
   type MonomerItemType,
   KetMonomerClass,
@@ -9,6 +9,10 @@ import {
   type MonomerMicromolecule,
   Vec2,
 } from 'ketcher-core';
+import type {
+  AssignedAttachmentPointsByMonomerType,
+  WizardState,
+} from './MonomerCreationWizard.types';
 import {
   getMonomerPropertyVisibility,
   isNaturalAnalogueRequired,
@@ -97,7 +101,8 @@ const getTemplateClass = (
   monomersLibraryParsedJson: MonomersLibraryParsedJson,
 ) => {
   const template = monomersLibraryParsedJson[templateRef.$ref ?? ''] as
-    MonomerTemplate | undefined;
+    | MonomerTemplate
+    | undefined;
 
   return templateRef.class ?? template?.class;
 };
@@ -163,7 +168,8 @@ const getPresetRequirements = (
   monomersLibraryParsedJson?.root?.templates?.forEach(
     (templateRef: { $ref?: string }) => {
       const template = monomersLibraryParsedJson[templateRef.$ref ?? ''] as
-        RnaPresetTemplate | undefined;
+        | RnaPresetTemplate
+        | undefined;
       const isRnaPreset =
         template?.type === KetTemplateType.MONOMER_GROUP_TEMPLATE &&
         template?.class === KetMonomerClass.RNA;
@@ -227,7 +233,7 @@ export const getLibraryEditInitialValues = (
   const initialValues = getInitialValues(libraryItem, false);
   const presetRequirements = getPresetRequirements(
     initialValues.type,
-    getMonomerTemplateRefFromMonomerItem(libraryItem),
+    getMonomerTemplateReferenceFromMonomerItem(libraryItem),
     monomersLibraryParsedJson,
   );
 
@@ -247,7 +253,7 @@ export const getEditAllInstancesInitialValues = (
   const initialValues = getInitialValues(monomer, true);
   const presetRequirements = getPresetRequirements(
     initialValues.type,
-    getMonomerTemplateRefFromMonomerItem(monomer.monomerItem),
+    getMonomerTemplateReferenceFromMonomerItem(monomer.monomerItem),
     monomersLibraryParsedJson,
   );
 
@@ -277,4 +283,52 @@ export const isSameMonomerType = (
     props.MonomerClass === primaryMonomer.monomerItem.props.MonomerClass &&
     symbol === primarySymbol
   );
+};
+
+/**
+ * Maps assigned attachment points to the corresponding monomer wizard states.
+ * For RNA presets, it splits the points among the components based on structure.
+ * For regular monomers, it assigns all points to the single wizard state.
+ */
+export const buildAssignedAttachmentPointsMap = (
+  monomersToSave: WizardState[],
+  assignedAttachmentPoints: Map<AttachmentPointName, [number, number]>,
+  isRnaPresetType: boolean,
+): AssignedAttachmentPointsByMonomerType => {
+  const assignedAttachmentPointsByMonomer: AssignedAttachmentPointsByMonomerType =
+    new Map();
+
+  if (isRnaPresetType) {
+    monomersToSave.forEach((componentWizardState) => {
+      const assignedAttachmentPointsForComponent = new Map<
+        AttachmentPointName,
+        [number, number]
+      >();
+
+      assignedAttachmentPoints.forEach(
+        ([attachmentAtomId, leavingGroupAtomId], attachmentPointName) => {
+          if (
+            componentWizardState.structure?.atoms?.includes(attachmentAtomId)
+          ) {
+            assignedAttachmentPointsForComponent.set(attachmentPointName, [
+              attachmentAtomId,
+              leavingGroupAtomId,
+            ]);
+          }
+        },
+      );
+
+      assignedAttachmentPointsByMonomer.set(
+        componentWizardState,
+        assignedAttachmentPointsForComponent,
+      );
+    });
+  } else if (monomersToSave.length > 0) {
+    assignedAttachmentPointsByMonomer.set(
+      monomersToSave[0],
+      new Map(assignedAttachmentPoints),
+    );
+  }
+
+  return assignedAttachmentPointsByMonomer;
 };

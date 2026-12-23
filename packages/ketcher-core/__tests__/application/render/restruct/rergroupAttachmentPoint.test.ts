@@ -446,7 +446,7 @@ describe('ReRGroupAttachmentPoint', () => {
     // --- Query-property aamPath ---
     // paper.text is called with the combined text; for this atom it is 'rb3;s2\n'.
     const aamCallIdx = paperTextSpy.mock.calls.findIndex(
-      (c) => typeof c[2] === 'string' && (c[2] as string).includes('rb3'),
+      (c) => typeof c[2] === 'string' && c[2].includes('rb3'),
     );
     expect(aamCallIdx).toBeGreaterThanOrEqual(0);
 

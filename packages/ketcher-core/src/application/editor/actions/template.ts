@@ -484,11 +484,9 @@ function placeTemplateBonds(
       previewBondId = bid;
     }
     action.addOp(
-      new BondAttribute(
-        previewBondId as number,
-        'isPreview',
-        isPreview,
-      ).perform(restruct),
+      new BondAttribute(previewBondId, 'isPreview', isPreview).perform(
+        restruct,
+      ),
     );
   });
 }

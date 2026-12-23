@@ -4,7 +4,6 @@ import { type Atom, AtomRadical } from 'domain/entities/CoreAtom';
 import { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { editorEvents } from 'application/editor/editorEvents';
-import { ketcherProvider } from 'application/ketcherProvider';
 import { AtomLabel, ElementColor, Elements } from 'domain/constants';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { VALENCE_MAP } from 'application/render/restruct/constants';
@@ -13,9 +12,11 @@ import { Vec2 } from 'domain/entities/vec2';
 import { StereoLabel } from 'domain/entities/atom';
 import { StereoLabelStyleType } from 'application/render/restruct/generalEnumTypes';
 import { StereoFlag } from 'domain/entities/fragment';
-import type { Settings } from 'application/settings';
+import { DEFAULT_SETTINGS, type Settings } from 'application/settings';
+import { getStereoCenterColor } from 'application/render/renderers/stereoCenterColor';
+import { getStereoLabelOpacity } from 'application/render/stereoLabelOpacity';
 import utility from '../util';
-import { assert } from 'utilities';
+import { assert, SettingsManager } from 'utilities';
 import {
   BAD_VALENCE_WARNING_COLOR,
   BAD_VALENCE_LINE_OFFSET,
@@ -29,6 +30,7 @@ import { getRGroupAtomLabel, isGenericAtom } from 'domain/helpers';
 const LABEL_CLEARANCE_OFFSET = 5;
 const STEREO_CIP_GAP = 2;
 const MAX_LABEL_LENGTH = 8;
+const MONOCHROME_LABEL_COLOR = '#000';
 
 export type AtomHoverContour =
   | {
@@ -67,6 +69,13 @@ export class AtomRenderer extends BaseRenderer {
 
   get scaledPosition() {
     return Coordinates.modelToCanvas(this.atom.position);
+  }
+
+  /**
+  TODO pass ketcherId for settings
+  */
+  private get settings(): Settings | undefined {
+    return SettingsManager.getLiveSettings();
   }
 
   get center() {
@@ -388,7 +397,13 @@ export class AtomRenderer extends BaseRenderer {
     const viewModel = editor.viewModel;
     const atomNeighborsHalfEdges = viewModel.atomsToHalfEdges.get(this.atom);
     const isCarbon = this.atom.label === AtomLabel.C;
-    const isTerminalVisible = true;
+    const settings = this.settings;
+    const showHydrogenLabels =
+      settings?.showHydrogenLabels ?? 'Terminal and Hetero';
+    const showValenceWarnings = settings?.showValenceWarnings ?? true;
+    const carbonExplicitly = settings?.carbonExplicitly ?? false;
+    const isTerminalVisible =
+      showHydrogenLabels !== 'off' && showHydrogenLabels !== 'Hetero';
     const isAtomTerminal = this.isAtomTerminal;
     const isAtomInMiddleOfChain = !isAtomTerminal;
     const hasCharge = this.atom.hasCharge;
@@ -396,7 +411,7 @@ export class AtomRenderer extends BaseRenderer {
     const hasAlias = this.atom.hasAlias;
     const hasExplicitValence = this.atom.hasExplicitValence;
     const hasExplicitIsotope = this.atom.hasExplicitIsotope;
-    const hasBadValence = this.atom.hasBadValence;
+    const hasBadValence = this.atom.hasBadValence && showValenceWarnings;
 
     if (isCarbon && this.hasRGroupAttachmentPoint) {
       return false;
@@ -410,7 +425,9 @@ export class AtomRenderer extends BaseRenderer {
       !hasAlias &&
       !hasExplicitValence &&
       !hasExplicitIsotope &&
-      !hasBadValence
+      !hasBadValence &&
+      !carbonExplicitly &&
+      showHydrogenLabels !== 'On'
     ) {
       // Show carbon label when bonds are collinear (180 degree angle),
       if (atomNeighborsHalfEdges?.length === 2) {
@@ -448,7 +465,15 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   private get labelColor() {
-    return this.atom.properties.alias ? 'black' : ElementColor[this.atom.label];
+    if (this.atom.properties.alias) {
+      return 'black';
+    }
+
+    const atomColoring = this.settings?.atomColoring ?? true;
+
+    return atomColoring
+      ? ElementColor[this.atom.label]
+      : MONOCHROME_LABEL_COLOR;
   }
 
   public get labelBBoxes() {
@@ -479,8 +504,29 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   public get shouldDisplayHydrogen() {
-    // Remove when rules for displaying hydrogen are implemented same as in molecules mode
-    return this.atom.label !== AtomLabel.C || this.isAtomTerminal;
+    const showHydrogenLabels =
+      this.settings?.showHydrogenLabels ?? 'Terminal and Hetero';
+    const isHetero =
+      this.atom.label !== AtomLabel.C && this.atom.label !== AtomLabel.H;
+
+    switch (showHydrogenLabels) {
+      case 'On': {
+        return true;
+      }
+      case 'off': {
+        return false;
+      }
+      case 'Terminal': {
+        return this.isAtomTerminal;
+      }
+      case 'Hetero': {
+        return isHetero;
+      }
+      case 'Terminal and Hetero':
+      default: {
+        return isHetero || this.isAtomTerminal;
+      }
+    }
   }
 
   private appendLabel() {
@@ -501,17 +547,22 @@ export class AtomRenderer extends BaseRenderer {
       hydrogenAmount += 1;
     }
 
+    const settings = this.settings;
+    const fontFamily = utility.getFontFamily(settings?.font);
+    const fontSize = settings?.fontsz ?? DEFAULT_SETTINGS.fontsz;
+    const subFontSize = settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub;
+
     const textElement = this.rootElement
       ?.append('text')
       .attr('y', 5)
       .attr('fill', this.labelColor)
       .attr(
         'style',
-        `user-select: none; font-family: Arial; letter-spacing: 1.2px;${
+        `user-select: none; font-family: ${fontFamily}; letter-spacing: 1.2px;${
           this.isItalicLabel ? ' font-style: italic;' : ''
         }`,
       )
-      .attr('font-size', '13px')
+      .attr('font-size', `${fontSize}px`)
       .attr('pointer-events', 'none');
 
     if (!shouldHydrogenBeOnLeft) {
@@ -531,10 +582,18 @@ export class AtomRenderer extends BaseRenderer {
         .text('H');
 
       if (hydrogenAmount > 1) {
-        textElement?.append('tspan').text(hydrogenAmount).attr('dy', 3);
+        textElement
+          ?.append('tspan')
+          .text(hydrogenAmount)
+          .attr('dy', 3)
+          .attr('font-size', `${subFontSize}px`);
       }
     } else if (isHydrogenLabel && hydrogenAmount > 0) {
-      textElement?.append('tspan').text(hydrogenAmount).attr('dy', 3);
+      textElement
+        ?.append('tspan')
+        .text(hydrogenAmount)
+        .attr('dy', 3)
+        .attr('font-size', `${subFontSize}px`);
     }
 
     if (shouldHydrogenBeOnLeft) {
@@ -594,6 +653,9 @@ export class AtomRenderer extends BaseRenderer {
     this.hoverElement = this.appendHover();
     this.appendAtomProperties();
     this.appendBadValenceWarning();
+    // Must come before appendCIPLabel: CIP positioning depends on the stereo bbox.
+    this.appendStereoLabel();
+    this.appendCIPLabel();
   }
 
   public appendSelection() {
@@ -633,7 +695,7 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   private appendCharge() {
-    if (!this.atom.hasCharge) {
+    if (!this.atom.hasCharge || !(this.settings?.showCharge ?? true)) {
       return;
     }
 
@@ -646,7 +708,11 @@ export class AtomRenderer extends BaseRenderer {
           (charge > 0 ? '+' : '–'),
       )
       .attr('fill', this.labelColor)
-      .attr('dy', -4);
+      .attr('dy', -4)
+      .attr(
+        'font-size',
+        `${this.settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub}px`,
+      );
   }
 
   private appendRadical() {
@@ -696,7 +762,10 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   private appendExplicitValence() {
-    if (!this.atom.hasExplicitValence) {
+    if (
+      !this.atom.hasExplicitValence ||
+      !(this.settings?.showValence ?? true)
+    ) {
       return;
     }
 
@@ -707,7 +776,11 @@ export class AtomRenderer extends BaseRenderer {
       .text(`(${VALENCE_MAP[explicitValence]})`)
       .attr('fill', this.labelColor)
       .attr('letter-spacing', 0.2)
-      .attr('dy', -4);
+      .attr('dy', -4)
+      .attr(
+        'font-size',
+        `${this.settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub}px`,
+      );
   }
 
   private appendExplicitIsotope() {
@@ -729,7 +802,11 @@ export class AtomRenderer extends BaseRenderer {
       .text(explicitIsotope)
       .attr('fill', this.labelColor)
       .attr('letter-spacing', 0.2)
-      .attr('dy', -4);
+      .attr('dy', -4)
+      .attr(
+        'font-size',
+        `${this.settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub}px`,
+      );
 
     // As in Molecules mode, the element letter stays on the atom point and
     // the isotope goes to its left, so the label is moved back by as much as
@@ -765,7 +842,11 @@ export class AtomRenderer extends BaseRenderer {
   }
 
   private appendBadValenceWarning() {
-    if (!this.atom.hasBadValence || !this.isLabelVisible) {
+    if (
+      !this.atom.hasBadValence ||
+      !this.isLabelVisible ||
+      !(this.settings?.showValenceWarnings ?? true)
+    ) {
       return;
     }
 
@@ -802,6 +883,16 @@ export class AtomRenderer extends BaseRenderer {
     this.drawSelection();
   }
 
+  // Matches micro mode's CIP label sizing (reatom.ts): a fraction of the
+  // atom-label font size (`fontsz`), not `fontszsub` - the CIP annotation is
+  // its own smaller text, unrelated to the hydrogen-count/charge/valence/
+  // isotope subscripts that `fontszsub` actually governs.
+  private getCIPLabelFontSize(): number {
+    const fontSize = this.settings?.fontsz ?? DEFAULT_SETTINGS.fontsz;
+
+    return Math.floor(fontSize * 0.8);
+  }
+
   private appendCIPLabel() {
     const cipValue = this.atom.properties.cip;
 
@@ -816,8 +907,8 @@ export class AtomRenderer extends BaseRenderer {
     const cipTextElement = this.cipLabelElement
       ?.append('text')
       .text(`(${cipValue})`)
-      .attr('font-family', 'Arial')
-      .attr('font-size', '10px')
+      .attr('font-family', utility.getFontFamily(this.settings?.font))
+      .attr('font-size', `${this.getCIPLabelFontSize()}px`)
       .attr('pointer-events', 'none');
 
     this.cipTextElementBBox = cipTextElement?.node()?.getBBox();
@@ -908,25 +999,29 @@ export class AtomRenderer extends BaseRenderer {
   private getStereoLabelColor(): string {
     const stereoLabel = this.atom.properties.stereoLabel;
     if (!stereoLabel) {
-      return '#000';
+      return MONOCHROME_LABEL_COLOR;
+    }
+
+    const settings = this.settings;
+    if (
+      settings?.colorStereogenicCenters === 'Off' ||
+      settings?.colorStereogenicCenters === 'BondsOnly'
+    ) {
+      return MONOCHROME_LABEL_COLOR;
     }
 
     const stereoLabelType = stereoLabel.match(/\D+/g)?.[0];
 
-    switch (stereoLabelType) {
-      case StereoLabel.And: {
-        return '#0000cd'; // Default AND Centers color
-      }
-      case StereoLabel.Or: {
-        return '#228b22'; // Default OR Centers color
-      }
-      case StereoLabel.Abs: {
-        return '#ff0000'; // Default Absolute Center color
-      }
-      default: {
-        return '#000';
-      }
-    }
+    return (
+      getStereoCenterColor(stereoLabelType, settings) ?? MONOCHROME_LABEL_COLOR
+    );
+  }
+
+  private getStereoLabelOpacity(): number {
+    return getStereoLabelOpacity(this.atom.properties.stereoLabel, {
+      autoFadeOfStereoLabels: this.settings?.autoFadeOfStereoLabels,
+      colorStereogenicCenters: this.settings?.colorStereogenicCenters,
+    });
   }
 
   private shouldDisplayStereoLabel(): boolean {
@@ -935,10 +1030,7 @@ export class AtomRenderer extends BaseRenderer {
       return false;
     }
 
-    const editor = provideEditorInstance();
-    const settings = ketcherProvider
-      .getKetcher(editor.ketcherId)
-      .settingsService?.getSettings();
+    const settings = this.settings;
     const labelStyle = getStereoLabelStyleType(settings?.stereoLabelStyle);
     const shouldIgnoreChiralFlag = settings?.ignoreChiralFlag ?? false;
     const enhancedStereoFlag = this.getEnhancedStereoFlag();
@@ -972,9 +1064,13 @@ export class AtomRenderer extends BaseRenderer {
     const stereoTextElement = this.stereoLabelElement
       ?.append('text')
       .text(stereoLabel)
-      .attr('font-family', 'Arial')
-      .attr('font-size', '13px')
+      .attr('font-family', utility.getFontFamily(this.settings?.font))
+      .attr(
+        'font-size',
+        `${this.settings?.fontszsub ?? DEFAULT_SETTINGS.fontszsub}px`,
+      )
       .attr('fill', this.getStereoLabelColor())
+      .attr('fill-opacity', this.getStereoLabelOpacity())
       .attr('pointer-events', 'none');
 
     this.stereoTextElementBBox = stereoTextElement?.node()?.getBBox();

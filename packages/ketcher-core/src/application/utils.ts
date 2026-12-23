@@ -10,7 +10,7 @@ import type { StructService } from 'domain/services';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { EditorHistory } from './editor/internal';
 import { KetSerializer } from 'domain/serializers';
-import { assert } from 'utilities';
+import { assert, SettingsManager } from 'utilities';
 
 export async function prepareStructToRender(
   structStr: string,
@@ -65,11 +65,17 @@ export async function parseAndAddMacromoleculesOnCanvas(
   const format = identifyStructFormat(struct, true);
   let ketStruct = struct;
   if (format !== SupportedFormat.ket) {
+    const dearomatizeOnLoad =
+      SettingsManager.getLiveSettings()?.['dearomatize-on-load'];
+
     ketStruct = (
-      await structService.convert({
-        struct,
-        output_format: ChemicalMimeType.KET,
-      })
+      await structService.convert(
+        {
+          struct,
+          output_format: ChemicalMimeType.KET,
+        },
+        { 'dearomatize-on-load': dearomatizeOnLoad },
+      )
     ).struct;
   }
 

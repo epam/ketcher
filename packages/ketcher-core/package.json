@@ -1,6 +1,6 @@
 {
   "name": "ketcher-core",
-  "version": "3.23.0-dev.3",
+  "version": "3.24.0-dev.2",
   "description": "Web-based molecule sketcher",
   "license": "Apache-2.0",
   "homepage": "https://lifescience.opensource.epam.com/ketcher/",
@@ -67,7 +67,7 @@
     "@types/node": "^20.0.0",
     "ajv": "^8.18.0",
     "cross-env": "^7.0.3",
-    "dpdm": "^4.3.0",
+    "dpdm-fast": "^2.0.1",
     "happy-dom": "^21.0.4",
     "npm-run-all2": "^9.0.3",
     "tsc-alias": "^1.8.17",

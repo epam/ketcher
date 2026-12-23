@@ -68,7 +68,7 @@ import {
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
 import { Nucleoside } from './Nucleoside';
 import { Nucleotide } from './Nucleotide';
-import { MACROMOLECULES_BOND_TYPES } from 'application/editor/tools/types';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { provideEditorSettings } from 'application/editor/editorSettings';
 import { CanvasMatrix } from 'domain/entities/canvas-matrix/CanvasMatrix';
 import { RecalculateCanvasMatrixOperation } from 'application/editor/operations/modes/snake';
@@ -114,7 +114,7 @@ import {
 } from './snake-layout-model/types';
 import { SugarWithBaseSnakeLayoutNode } from 'domain/entities/snake-layout-model/SugarWithBaseSnakeLayoutNode';
 import { SingleMonomerSnakeLayoutNode } from 'domain/entities/snake-layout-model/SingleMonomerSnakeLayoutNode';
-import { getRnaPartLibraryItem } from 'domain/helpers/rna';
+import { getRnaPartLibraryItem, type RnaCanvasHost } from 'domain/helpers/rna';
 import { isRGroupAttachmentPointNumberingRequired } from 'domain/helpers/rGroupAttachmentPointNumbering';
 import { assert, KetcherLogger, SettingsManager } from 'utilities';
 import { EmptyMonomer } from 'domain/entities/EmptyMonomer';
@@ -4292,6 +4292,7 @@ export class DrawingEntitiesManager {
   }
 
   public static createAntisenseNode(
+    editor: RnaCanvasHost,
     node: Nucleoside | Nucleotide | MonomerSequenceNode,
     isDnaAntisense: boolean,
   ) {
@@ -4307,6 +4308,7 @@ export class DrawingEntitiesManager {
       ? RNA_DNA_NON_MODIFIED_PART.SUGAR_DNA
       : RNA_DNA_NON_MODIFIED_PART.SUGAR_RNA;
     return Nucleoside.createOnCanvas(
+      editor,
       antisenseBaseLabel,
       node.monomer.position.add(new Vec2(0, 3)),
       sugarName,
@@ -4399,6 +4401,7 @@ export class DrawingEntitiesManager {
         ) {
           const antisenseNodeCreationResult =
             DrawingEntitiesManager.createAntisenseNode(
+              editor,
               senseNode,
               isDnaAntisense,
             );

@@ -9,6 +9,7 @@ import { RULE_FILE } from '../agent-docs/rules.mjs';
 import { panelFiles, pickPanel } from '../review-panel.mjs';
 import {
   DUPLICATES_ROLE,
+  LABELS,
   LINKED_ISSUE_ROLE,
   VERIFIER_ROLE,
 } from './config.mjs';
@@ -19,11 +20,13 @@ import {
   brief,
   inlineComment,
   limitComment,
+  reasonText,
   splitForPosting,
 } from './format.mjs';
 import { ranModels, reviewLabels } from './models.mjs';
 import { readRolePrompt, runFinderPasses } from './passes.mjs';
 import { prType } from './pr-type.mjs';
+import { redact, secretValues } from './redact.mjs';
 import { rulesText, selectRules } from './rules.mjs';
 import { DEEPENING_LENSES } from './schemas.mjs';
 import { filterDiff, reviewRange } from './scope.mjs';
@@ -36,6 +39,7 @@ import { runLinkedIssue, runVerification } from './verify.mjs';
 /** @typedef {import('./diff.mjs').DiffFile} DiffFile */
 /** @typedef {import('./passes.mjs').ReviewContext} ReviewContext */
 /** @typedef {import('./passes.mjs').RunSettings} RunSettings */
+/** @typedef {import('./runner.mjs').FailedPass} FailedPass */
 /** @typedef {import('./github.mjs').PullRequest} PullRequest */
 /** @typedef {ReturnType<import('./github.mjs').createGitHub>} GitHub */
 
@@ -54,6 +58,9 @@ import { runLinkedIssue, runVerification } from './verify.mjs';
  * @property {LensFinding[]} [savedFindings] finder output of an earlier run
  * @property {typeof import('./runner.mjs').runModel} [run] replaced in tests
  * @property {(text: string) => void} [print] where a dry run writes
+ * @property {(line: string) => void} [warn] where the job log gets each
+ *   failed pass
+ * @property {NodeJS.ProcessEnv} [env] its secret values stay out of the log
  * @property {Record<string, unknown>} [log] filled while the round runs
  */
 
@@ -64,6 +71,7 @@ import { runLinkedIssue, runVerification } from './verify.mjs';
  * @property {import('./scope.mjs').Range} range
  * @property {string} base the merge base
  * @property {DiffFile[]} files every file of the reviewed range
+ * @property {DiffFile[]} prFiles every file of the whole pull request
  * @property {ReturnType<typeof filterDiff>} diff the files the runs see
  * @property {string[]} lenses the panel
  * @property {ReviewContext} context
@@ -103,24 +111,31 @@ const fingerprints = (findings) =>
  * is still on the branch, and that the merge base is the one that round saw:
  * a base branch merged in since then moved the merge base, and its commits
  * are not this pull request's to review.
+ *
+ * The previous head comes from a comment, and a force push can drop it from
+ * the checkout, where every other git command on it fails. So it reaches git
+ * only through `isAncestor`, which never fails; after that only the checked
+ * `previousHead` is used, and without it the round reviews the whole pull
+ * request.
  * @param {GitHub} github
  * @param {PullRequest} pr
  * @param {{ round: number, previousHead?: string }} plan
  */
 async function roundRange(github, pr, plan) {
   const base = await github.mergeBase(pr.baseSha, pr.headSha);
-  const previousHeadIsAncestor = plan.previousHead
-    ? await github.isAncestor(plan.previousHead, pr.headSha)
-    : false;
-  const previousBase = plan.previousHead
-    ? await github.mergeBase(pr.baseSha, plan.previousHead)
+  const previousHead =
+    plan.previousHead &&
+    (await github.isAncestor(plan.previousHead, pr.headSha))
+      ? plan.previousHead
+      : undefined;
+  const previousBase = previousHead
+    ? await github.mergeBase(pr.baseSha, previousHead)
     : base;
   const range = reviewRange({
     round: plan.round,
     base,
     head: pr.headSha,
-    previousHead: plan.previousHead,
-    previousHeadIsAncestor,
+    previousHead,
     baseMoved: previousBase !== base,
   });
   return { base, range };
@@ -157,6 +172,20 @@ const panelLenses = (files) =>
   pickPanel(panelFiles(files)).map((item) => item.lens);
 
 /**
+ * The files of the whole pull request, for the PR type and the linked
+ * issue. A full round already has them, so the diff is not read twice.
+ * @param {GitHub} github
+ * @param {PullRequest} pr
+ * @param {{ base: string, range: import('./scope.mjs').Range, files: DiffFile[] }} round
+ */
+async function pullRequestFiles(github, pr, { base, range, files }) {
+  if (range.kind === 'full') {
+    return files;
+  }
+  return parseDiff(await github.diff(base, pr.headSha));
+}
+
+/**
  * Reads everything the round reviews: the range, the diff, the panel, the
  * context and the linked issues.
  * @param {ReviewOptions} options
@@ -167,6 +196,7 @@ const panelLenses = (files) =>
 async function readRound({ github, baseDir, prNumber }, pr, plan) {
   const { base, range } = await roundRange(github, pr, plan);
   const files = parseDiff(await github.diff(range.from, range.to));
+  const prFiles = await pullRequestFiles(github, pr, { base, range, files });
   const diff = filterDiff(files);
   const { context, ruleErrors } = reviewContext(baseDir, diff);
   const linkedIssues = await github.linkedIssues(prNumber);
@@ -176,6 +206,7 @@ async function readRound({ github, baseDir, prNumber }, pr, plan) {
     range,
     base,
     files,
+    prFiles,
     diff,
     lenses,
     context,
@@ -224,6 +255,20 @@ async function finderFindings(savedFindings, pass) {
 }
 
 /**
+ * What the linked-issue run reads: the diff of the whole pull request, not
+ * of the round. Whether the pull request fixes its issue is a question about
+ * all of its commits, and a later round's range can hold a single small
+ * commit, or none, which no issue is fixed by.
+ * @param {ReviewContext} context
+ * @param {DiffFile[]} prFiles
+ * @returns {ReviewContext}
+ */
+function linkedIssueContext(context, prFiles) {
+  const whole = filterDiff(prFiles);
+  return { ...context, files: whole.reviewed, diffText: whole.text };
+}
+
+/**
  * The linked-issue answer for the brief. The first linked issue is asked
  * about. A run without an answer still names the issue, so the brief says
  * that the check gave no answer.
@@ -250,7 +295,10 @@ async function linkedIssueStep({ github, baseDir }, step) {
  * @param {ReviewOptions} options
  * @param {RoundInput} input
  */
-async function runModels(options, { lenses, context, plan, linkedIssues }) {
+async function runModels(
+  options,
+  { lenses, context, plan, linkedIssues, prFiles },
+) {
   const settings = roleSettings(options);
   const prompts = lensPrompts(options.baseDir, lenses);
   const verifierPrompt = readRolePrompt(options.baseDir, VERIFIER_ROLE);
@@ -292,7 +340,7 @@ async function runModels(options, { lenses, context, plan, linkedIssues }) {
   const linked = await linkedIssueStep(options, {
     linkedIssues,
     confirmed,
-    context,
+    context: linkedIssueContext(context, prFiles),
     settings: settings.verifier,
   });
   const { duplicates } = prepared;
@@ -316,8 +364,10 @@ function allRuns({ finders, duplicates, verification, deepening, linked }) {
 }
 
 /**
- * The passes that gave no result, for the brief.
+ * The passes that gave no result, with the reason, for the log and the
+ * brief. Each failed pass is one run of `allRuns`.
  * @param {ModelResults} results
+ * @returns {FailedPass[]}
  */
 function failedPasses({
   finders,
@@ -336,17 +386,73 @@ function failedPasses({
 }
 
 /**
- * The files of the whole pull request, for the PR type. A full round already
- * has them, so the diff is not read twice.
- * @param {GitHub} github
- * @param {PullRequest} pr
- * @param {RoundInput} input
+ * Why the round has no result to post, or undefined when it has one.
+ *
+ * A round has no result when its finder passes ran and none answered, when
+ * findings went to verification and no verifier answered, or when it made
+ * model runs and none answered. A brief of such a round would read as a
+ * clean review of code that nobody reviewed, and an account out of usage
+ * fails every run the same way. A linked-issue answer alone is not a
+ * result: it says nothing about the code. A round that needed no model run,
+ * because no lens applies and no issue is linked, has nothing to miss.
+ * @param {ModelResults} results
  */
-async function pullRequestFiles(github, pr, { base, range, files }) {
-  if (range.kind === 'full') {
-    return files;
+function missingResult(results) {
+  const stages = [
+    ['no finder pass gave a result', results.finders],
+    ['no verifier run gave a verdict', results.verification],
+    [
+      'no model run gave a result',
+      { runs: allRuns(results), failed: failedPasses(results) },
+    ],
+  ];
+  const empty = stages.find(
+    ([, stage]) =>
+      stage.runs.length > 0 && stage.failed.length === stage.runs.length,
+  );
+  return empty?.[0];
+}
+
+/**
+ * The error of a round that has no result. The round posts nothing, so it
+ * writes no marker and does not count against the round limit, and the
+ * review labels stay on the pull request, since the review is still due.
+ * The message names each distinct reason, so the job log says why.
+ */
+export class NoResultError extends Error {
+  /**
+   * @param {number} round
+   * @param {string} why from missingResult
+   * @param {string[]} reasons the reasons of the failed passes, safe to log
+   */
+  constructor(round, why, reasons) {
+    super(
+      [
+        `Round ${round} has no result: ${why}. It posted no brief and is not counted, and the review label stays on the pull request. Take the label off and add it again to run the round once more.`,
+        `Reasons: ${unique(reasons).join('; ')}`,
+      ].join('\n'),
+    );
+    this.name = 'NoResultError';
   }
-  return parseDiff(await github.diff(base, pr.headSha));
+}
+
+/**
+ * Writes the reason of every failed pass to the job log: a round that
+ * failed only in part posts its brief, and the log is where a maintainer
+ * looks for the cause. Each line has the pass and the run's error, cut to
+ * one line and without a secret value; never the run's input or answer, so
+ * neither the pull request nor a finding reaches the log. Gives back the
+ * reasons as logged.
+ * @param {ReviewOptions & { warn: (line: string) => void }} options
+ * @param {FailedPass[]} failed
+ */
+function logFailedPasses({ warn, env = process.env }, failed) {
+  const secrets = secretValues(env);
+  return failed.map(({ pass, reason }) => {
+    const text = redact(reasonText(reason), secrets);
+    warn(`Pass without a result: ${pass}: ${text}`);
+    return text;
+  });
 }
 
 /**
@@ -358,7 +464,6 @@ async function pullRequestFiles(github, pr, { base, range, files }) {
  */
 async function roundOutput(options, pr, input, results) {
   const split = splitForPosting(results.confirmed, input.diff.reviewed);
-  const files = await pullRequestFiles(options.github, pr, input);
   const posted = unique([
     ...input.plan.posted,
     ...fingerprints(results.confirmed),
@@ -374,7 +479,7 @@ async function roundOutput(options, pr, input, results) {
     linkedIssue: results.linked.answer,
     prType: prType({
       linkedIssues: input.linkedIssues,
-      files,
+      files: input.prFiles,
       labels: pr.labels,
     }),
     panel: input.lenses,
@@ -404,6 +509,7 @@ async function roundOutput(options, pr, input, results) {
  * @param {ReviewOptions} options
  * @param {PullRequest} pr
  * @param {{ comments: { path: string, line: number, body: string }[], briefText: (inlineFailure?: string) => string }} output
+ * @returns {Promise<boolean>} whether the top-level comment was posted
  */
 async function publish({ github, prNumber, dryRun, print }, pr, output) {
   if (dryRun) {
@@ -411,10 +517,11 @@ async function publish({ github, prNumber, dryRun, print }, pr, output) {
       print(`--- ${comment.path}:${comment.line}\n${comment.body}\n`);
     }
     print(output.briefText());
-    return;
+    return false;
   }
   const failure = await postInline(github, prNumber, pr, output);
   await github.postComment(prNumber, output.briefText(failure));
+  return true;
 }
 
 /** @typedef {{ error: string, findings: MergedFinding[] }} InlineFailure */
@@ -516,9 +623,13 @@ function roundLog(input, results, models) {
 
 /**
  * The round between reading the pull request and removing the labels.
- * After the last round it posts the limit comment and runs no model.
- * @param {ReviewOptions & { log: Record<string, unknown> }} options
+ * After the last round it posts the limit comment and runs no model. The
+ * limit comment counts as posted like a brief: it follows only a brief of
+ * the hub, so the pull request was reviewed. A round without a result throws
+ * NoResultError before it posts anything.
+ * @param {ReviewOptions & { log: Record<string, unknown>, warn: (line: string) => void }} options
  * @param {PullRequest} pr
+ * @returns {Promise<boolean>} whether the brief or the limit comment was posted
  */
 async function reviewRound(options, pr) {
   const { github, prNumber, models, log } = options;
@@ -531,33 +642,43 @@ async function reviewRound(options, pr) {
   });
   if (plan.limitReached) {
     log.limitReached = true;
-    await publish(options, pr, {
+    return publish(options, pr, {
       comments: [],
       findings: [],
       briefText: () => limitComment(),
     });
-    return;
   }
   const input = await readRound(options, pr, plan);
   const results = await runModels(options, input);
-  const output = await roundOutput(options, pr, input, results);
   Object.assign(log, roundLog(input, results, models));
-  await publish(options, pr, output);
+  const reasons = logFailedPasses(options, failedPasses(results));
+  const missing = missingResult(results);
+  if (missing) {
+    log.noResult = missing;
+    throw new NoResultError(plan.round, missing, reasons);
+  }
+  const output = await roundOutput(options, pr, input, results);
+  return publish(options, pr, output);
 }
 
 /**
- * Removes the review labels. A failed removal goes to the log, so it does
- * not hide an error of the round itself.
+ * Removes the review labels and adds the given ones. A failed call goes to
+ * the log, so it does not hide an error of the round itself, and a label the
+ * repository does not have cannot fail a round that already posted.
  * @param {ReviewOptions & { log: Record<string, unknown> }} options
- * @param {string[]} labels
+ * @param {{ remove: string[], add: string[] }} labels
  */
-async function removeLabels({ github, prNumber, dryRun, log }, labels) {
+async function updateLabels(
+  { github, prNumber, dryRun, log },
+  { remove, add },
+) {
   if (dryRun) {
     return;
   }
-  const results = await Promise.allSettled(
-    labels.map((label) => github.removeLabel(prNumber, label)),
-  );
+  const results = await Promise.allSettled([
+    ...remove.map((label) => github.removeLabel(prNumber, label)),
+    ...add.map((label) => github.addLabel(prNumber, label)),
+  ]);
   log.labelErrors = results
     .filter((result) => result.status === 'rejected')
     .map((result) => String(result.reason));
@@ -565,17 +686,35 @@ async function removeLabels({ github, prNumber, dryRun, log }, labels) {
 
 /**
  * Runs one review round. The review labels come off at the end, also when
- * the round fails, so adding a label again starts the next round.
+ * the round fails, so adding a label again starts the next round. A round
+ * without a result leaves them on: nothing was reviewed, and the label shows
+ * that the review is still due. The reviewed label goes on only when the
+ * round posted: a run that fails before that reviewed nothing.
  * @param {ReviewOptions} options
  * @returns {Promise<Record<string, unknown>>} the run log
  */
 export async function runReview(options) {
   const log = options.log ?? {};
-  const settings = { ...options, print: options.print ?? console.log, log };
+  const settings = {
+    ...options,
+    print: options.print ?? console.log,
+    warn: options.warn ?? console.warn,
+    log,
+  };
+  let keepLabels = false;
+  let posted = false;
   try {
-    await reviewRound(settings, options.pr);
+    posted = await reviewRound(settings, options.pr);
+  } catch (error) {
+    keepLabels = error instanceof NoResultError;
+    throw error;
   } finally {
-    await removeLabels(settings, reviewLabels(options.pr.labels));
+    if (!keepLabels) {
+      await updateLabels(settings, {
+        remove: reviewLabels(options.pr.labels),
+        add: posted ? [LABELS.reviewed] : [],
+      });
+    }
   }
   return log;
 }

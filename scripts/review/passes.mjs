@@ -1,5 +1,5 @@
 // Runs the finder passes: one model run per lens on the panel, a few at a
-// time. Builds each run's role prompt from the code-review skill and its
+// time. Builds each run's role prompt from the review-lenses skill and its
 // input from the diff and the review documents, and collects the findings.
 
 import { readFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import pMap from 'p-map';
 import { CONCURRENCY, PROMPT_DIR, RUN_LIMITS } from './config.mjs';
 import { filePath } from './diff.mjs';
-import { buildArgs, runModel } from './runner.mjs';
+import { buildArgs, failedPass, runModel } from './runner.mjs';
 import { FINDINGS_SCHEMA } from './schemas.mjs';
 
 /** @typedef {import('./diff.mjs').DiffFile} DiffFile */
@@ -40,7 +40,7 @@ const DISPATCHER_HEADING = '\n## For the dispatcher';
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
 
 /**
- * The part of the code-review SKILL.md that every lens and role shares:
+ * The part of the review-lenses SKILL.md that every lens and role shares:
  * without the frontmatter and without the section for the dispatcher.
  * Throws when the dispatcher heading is missing: a renamed heading would
  * otherwise send the dispatcher's instructions to every model run.
@@ -51,7 +51,7 @@ export function sharedPrompt(skillText) {
   const end = body.indexOf(DISPATCHER_HEADING);
   if (end === -1) {
     throw new Error(
-      `The code-review SKILL.md has no "${DISPATCHER_HEADING.trim()}" heading, so the hub cannot cut the shared prompt from it.`,
+      `The review-lenses SKILL.md has no "${DISPATCHER_HEADING.trim()}" heading, so the hub cannot cut the shared prompt from it.`,
     );
   }
   return body.slice(0, end).trim();
@@ -190,7 +190,8 @@ async function runOnePass(lens, { prompt, context, settings }) {
 
 /**
  * Runs one finder pass per lens, at most CONCURRENCY at a time. A failed
- * pass does not stop the others; its lens is listed in `failed`.
+ * pass does not stop the others; its lens is named in `failed`, with the
+ * reason.
  * @param {object} options
  * @param {string[]} options.lenses the panel, or the lens of an extra pass
  * @param {Record<string, string>} options.prompts role prompt per lens
@@ -213,6 +214,6 @@ export async function runFinderPasses({
   const findings = runs.flatMap(lensFindings);
   const failed = runs
     .filter((result) => !result.ok)
-    .map((result) => result.lens);
+    .map((result) => failedPass(result.lens, result));
   return { findings, failed, runs };
 }

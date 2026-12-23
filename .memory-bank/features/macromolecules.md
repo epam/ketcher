@@ -189,6 +189,32 @@ The system SHALL ensure that _Create monomer_ appears above _Delete_ in Flex, Sn
 - **THEN** _Create monomer_ appears above _Delete_ in Flex, Snake, and Sequence modes
 - **AND** choosing it temporarily opens the structure in the molecules-mode wizard without retaining the selected monomers' library attributes
 
+### Requirement: Creating a monomer from a selection with S-groups
+
+The system SHALL enable _Create monomer_ when the selection contains S-groups that are each fully selected and are not monomers, and SHALL load only their chemical structure into the monomer creation wizard, with abbreviations expanded.
+
+#### Scenario: Selection holds a whole data S-group
+
+- **WHEN** the selection contains every atom of a data S-group
+- **THEN** _Create monomer_ is enabled
+- **AND** the wizard opens the atoms and bonds without the data S-group
+
+#### Scenario: Selection holds contracted abbreviations
+
+- **WHEN** the selection contains a contracted functional-group or salt/solvent abbreviation
+- **THEN** _Create monomer_ is enabled
+- **AND** the wizard opens the abbreviation expanded into its atoms
+
+#### Scenario: Selection holds part of an S-group
+
+- **WHEN** the selection contains only some atoms of an S-group
+- **THEN** _Create monomer_ is disabled
+
+#### Scenario: Selection holds a monomer
+
+- **WHEN** the selection contains a monomer
+- **THEN** _Create monomer_ is disabled
+
 ### Requirement: Editing canvas monomers
 
 The system SHALL ensure that _Edit Monomer_ and _Edit All [code] (count)_ appear above _Delete_; and hovering _Edit All_ highlights the affected instances; saving replaces those instances with the new library monomer; and both editing options remain visible but disabled for sequence symbols representing multiple monomers.
@@ -292,4 +318,4 @@ The system SHALL group monomers with no defined natural analogue under `X` in th
 ## Related
 
 - Library: [monomer-library](../modules/monomer-library.md) · UI: [ketcher-macromolecules](../modules/ketcher-macromolecules.md) · Bridge: [editor-engine](../modules/editor-engine.md)
-- See also: [import-export](./import-export.md), [clipboard](./clipboard.md), [monomer-replacement-drag-drop](../../openspec/changes/archive/2026-08-13-monomer-replacement-drag-drop/)
+- See also: [import-export](./import-export.md), [clipboard](./clipboard.md), [monomer-replacement-drag-drop](../../openspec/changes/archive/2026-08-13-monomer-replacement-drag-drop/), [settings](./settings.md)

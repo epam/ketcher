@@ -44,6 +44,13 @@ const isAsyncClipboardWriteAvailable = (): boolean =>
   typeof ClipboardItem === 'function' &&
   typeof navigator.clipboard?.write === 'function';
 
+// Safari only lets a page write to the clipboard inside the user action,
+// but it accepts a promise as the content, so the text can come later.
+const isDeferredClipboardWriteAvailable = (): boolean =>
+  isSecureClipboardContext() &&
+  typeof ClipboardItem === 'function' &&
+  typeof navigator.clipboard?.write === 'function';
+
 const isAsyncClipboardReadAvailable = (): boolean =>
   isClipboardAPIAvailable() &&
   isSecureClipboardContext() &&
@@ -160,6 +167,9 @@ class ClipArea extends Component<ClipAreaProps> {
             event.preventDefault();
             if (copied) notifyCopyCut();
           })();
+        } else if (isSafariBrowser() && isDeferredClipboardWriteAvailable()) {
+          event.preventDefault();
+          void copyDeferred(this.props.onCut());
         } else {
           const data = this.props.onLegacyCut();
           if (data && event.clipboardData) {
@@ -336,6 +346,29 @@ async function copy(data: ClipboardData): Promise<boolean> {
   }
 }
 
+// Must be called synchronously from the copy/cut event: clipboard.write is
+// started at once and the text is filled in when the data is ready.
+async function copyDeferred(
+  dataPromise: Promise<ClipboardData | null | undefined>,
+): Promise<boolean> {
+  try {
+    const text = dataPromise.then((data) => {
+      if (!data) {
+        throw new Error('Nothing to copy');
+      }
+      return new Blob([data['text/plain']], { type: 'text/plain' });
+    });
+    await navigator.clipboard.write([
+      new ClipboardItem({ 'text/plain': text }),
+    ]);
+    notifyCopyCut();
+    return true;
+  } catch (error) {
+    KetcherLogger.error('cliparea.tsx::copyDeferred', error);
+    return false;
+  }
+}
+
 function legacyCopy(clipboardData: DataTransfer, data: ClipboardData): void {
   if (!clipboardData && ieCb) {
     ieCb.setData('text', data['text/plain']);
@@ -405,6 +438,12 @@ function handleCopyEvent(
   }
 
   if (isSafariBrowser()) {
+    if (isDeferredClipboardWriteAvailable()) {
+      event.preventDefault();
+      void copyDeferred(onCopy());
+      return;
+    }
+
     applyLegacyCopy(event, onLegacyCopy);
     event.preventDefault();
     return;

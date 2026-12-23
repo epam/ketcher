@@ -215,7 +215,7 @@ function mapSelectionToProps(editor: Editor): Partial<TableStateProps> {
   ) {
     const struct = editor.struct();
     const atom = struct.atoms.get(selection.atoms[0]);
-    return !atom ? {} : ({ ...fromElement(atom) } as Partial<TableStateProps>);
+    return atom ? ({ ...fromElement(atom) } as Partial<TableStateProps>) : {};
   }
 
   return {};

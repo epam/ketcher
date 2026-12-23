@@ -3,13 +3,20 @@ import type { Vec2 } from 'domain/entities/vec2';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import { type Bond, BondType } from 'domain/entities/CoreBond';
 import type { BaseRenderer } from 'application/render';
-import { AtomLabel, type CoreAtomLabel, Elements } from 'domain/constants';
+import {
+  AtomLabel,
+  type CoreAtomLabel,
+  Elements,
+  isMetalElementType,
+} from 'domain/constants';
 import type { AtomRenderer } from 'application/render/renderers/AtomRenderer';
 import { isNumber } from 'lodash';
 import { MonomerToAtomBond } from './MonomerToAtomBond';
 import type { AtomCIP } from './types';
 import type { AtomList } from 'domain/entities/atomList';
 import { isGenericAtom } from 'domain/helpers/isGenericAtom';
+import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
+import { SettingsManager } from 'utilities';
 
 export enum AtomRadical {
   None,
@@ -27,11 +34,18 @@ export interface AtomProperties {
   cip?: AtomCIP | null;
   stereoLabel?: string | null;
   atomList?: AtomList | null;
+  rglabel?: number | null;
 }
 
 export class Atom extends DrawingEntity {
   public bonds: Array<Bond | MonomerToAtomBond> = [];
   public renderer: AtomRenderer | undefined = undefined;
+  // The R-group attachment point this atom hosts, if any - kept in sync by
+  // `DrawingEntitiesManager` (which owns `rgroupAttachmentPoints`) the same
+  // way it maintains `bonds` via `addBond`/`deleteBond`, so renderers can
+  // read it directly off the atom instead of reaching into the editor to
+  // search the model for it.
+  public rgroupAttachmentPoint?: RGroupAttachmentPointDrawingEntity;
 
   constructor(
     position: Vec2,
@@ -174,6 +188,16 @@ export class Atom extends DrawingEntity {
     this.bonds = this.bonds.filter((bond) => bond.id !== bondId);
   }
 
+  public setRGroupAttachmentPoint(
+    rgroupAttachmentPoint: RGroupAttachmentPointDrawingEntity,
+  ) {
+    this.rgroupAttachmentPoint = rgroupAttachmentPoint;
+  }
+
+  public clearRGroupAttachmentPoint() {
+    this.rgroupAttachmentPoint = undefined;
+  }
+
   public setRenderer(renderer: AtomRenderer) {
     this.renderer = renderer;
     super.setBaseRenderer(renderer as BaseRenderer);
@@ -256,6 +280,23 @@ export class Atom extends DrawingEntity {
       return {
         valence,
         hydrogenAmount,
+      };
+    }
+
+    // Per the 2017 BIOVIA Chemical Representation specification, metal
+    // atoms (alkali, alkaline-earth, transition, post-transition,
+    // lanthanide, actinide) are absent from the main-group valence table
+    // and therefore default to zero valence beyond their existing bonds,
+    // with zero implicit hydrogens, the same as molecules mode's
+    // `Atom.calcValence`. Explicit valence (checked above) still overrides
+    // this default.
+    if (
+      SettingsManager.valenceMode === 'biovia-2017' &&
+      isMetalElementType(element?.type)
+    ) {
+      return {
+        valence: connectionAmount,
+        hydrogenAmount: 0,
       };
     }
 

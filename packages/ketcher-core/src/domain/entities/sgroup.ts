@@ -26,7 +26,7 @@ import type { FunctionalGroup } from 'domain/entities/functionalGroup';
 import type { Pool } from 'domain/entities/pool';
 import type { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
 import type { ReSGroup } from 'application/render';
-import { SgContexts } from 'application/editor/shared/constants';
+import { SgContexts } from 'domain/constants/sgroup';
 import { assert } from 'utilities';
 import { isNumber } from 'lodash';
 import { geometricCenter, getAtomPositions } from 'domain/entities/geometry';
@@ -332,7 +332,8 @@ export class SGroup {
 
   addAttachmentPoints(
     attachmentPoints:
-      ReadonlyArray<SGroupAttachmentPoint> | SGroupAttachmentPoint[],
+      | ReadonlyArray<SGroupAttachmentPoint>
+      | SGroupAttachmentPoint[],
     shouldValidateUniqueness = true,
   ): void {
     for (const attachmentPoint of attachmentPoints) {
@@ -480,9 +481,7 @@ export class SGroup {
       this.isSaltOrSolvent(sgroup.data.name),
     );
     return onlySaltsOrSolvents.some(({ bonds }) =>
-      (bonds ?? []).some(
-        (bondIdInSaltOrSolvent) => bondIdInSaltOrSolvent === bondId,
-      ),
+      (bonds ?? []).includes(bondId),
     );
   }
 
@@ -753,7 +752,7 @@ export class SGroup {
     const atoms = this.getAtoms(mol, sg);
     const bonds: number[] = [];
     mol.bonds.forEach((bond, bid) => {
-      if (atoms.indexOf(bond.begin) >= 0 && atoms.indexOf(bond.end) >= 0) {
+      if (atoms.includes(bond.begin) && atoms.includes(bond.end)) {
         bonds.push(bid);
       }
     });
@@ -898,7 +897,7 @@ export class SGroup {
   }
 
   static isSuperAtom(sGroup?: SGroup): boolean {
-    return !sGroup ? false : sGroup?.type === this.TYPES.SUP;
+    return sGroup ? sGroup?.type === this.TYPES.SUP : false;
   }
 
   static isDataSGroup(sGroup: SGroup): boolean {

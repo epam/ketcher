@@ -13,10 +13,10 @@ import {
 } from '@utils/clicks';
 
 async function selectLineWithSelectionTool(page: Page) {
-  const point = { x: 97, y: 79 };
+  const point = { x: 110, y: 110 };
   const point1 = { x: 943, y: 114 };
   const point2 = { x: 844, y: 579 };
-  const point3 = { x: 66, y: 611 };
+  const point3 = { x: 110, y: 611 };
   await page.mouse.move(point.x, point.y);
   await page.mouse.down();
   await page.mouse.move(point1.x, point1.y);

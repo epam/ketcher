@@ -39,6 +39,15 @@ git status                 # must be clean before switching branches — stash/a
 git fetch --all --quiet
 ```
 
+To **bump** the four packages to a version, set it in each of
+`packages/ketcher-core/package.json`, `packages/ketcher-react/package.json`,
+`packages/ketcher-macromolecules/package.json` and
+`packages/ketcher-standalone/package.json`: the `version` field and every
+`ketcher-*` dependency, which pins that exact version. A range such as `*`
+lets a consumer's npm pair this release with an older published
+`ketcher-*` package. `npm run check:package-metadata` fails on any
+mismatch.
+
 Create the working branch as `bump-X.Y` off the mode's source branch. If
 `bump-X.Y` already exists (locally or on origin), it's likely a leftover
 from a prior bump on this same release that already merged — confirm with
@@ -51,10 +60,7 @@ content, stop and ask.
 git checkout -b bump-X.Y origin/master
 ```
 
-Set all four packages' `version` to `X.Y.0-rc.1`:
-`packages/ketcher-core/package.json`, `packages/ketcher-react/package.json`,
-`packages/ketcher-macromolecules/package.json`,
-`packages/ketcher-standalone/package.json`.
+Bump the four packages to `X.Y.0-rc.1`.
 
 `indigo-ketcher` also needs a **new minor version's** first candidate — a
 step up from whatever indigo version master currently pins, not a copy of
@@ -101,8 +107,8 @@ git checkout release/X.Y
 git checkout -b bump-X.Y
 ```
 
-Read the current version (`X.Y.0-rc.N`); strip the `-rc.N` suffix to
-`X.Y.0` in all four packages. In `ketcher-standalone/package.json`, also
+Read the current version (`X.Y.0-rc.N`); strip the `-rc.N` suffix and
+bump the four packages to `X.Y.0`. In `ketcher-standalone/package.json`, also
 strip the `-rc.N` suffix from `dependencies.indigo-ketcher` — verify the
 resulting public version exists on npm (`npm view indigo-ketcher versions
 --json`) before writing it in; if it hasn't been published yet, stop and
@@ -124,8 +130,8 @@ git checkout -b bump-X.Y
 ```
 
 Read the current version — it'll already be public, `X.Y.Z` with no `-rc`
-suffix. Bump the patch number directly: `X.Y.Z` → `X.Y.{Z+1}` in all four
-packages. This mode does **not** go through a candidate cycle — the fix
+suffix. Bump the four packages straight to the next patch: `X.Y.Z` →
+`X.Y.{Z+1}`. This mode does **not** go through a candidate cycle — the fix
 lands straight on the release branch with its own patch version.
 
 Ask the user whether `indigo-ketcher` needs bumping to a newer published

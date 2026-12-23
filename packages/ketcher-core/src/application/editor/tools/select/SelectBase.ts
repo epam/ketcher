@@ -19,6 +19,7 @@ import { HydrogenBond, PolymerBond, BaseMonomer, Vec2 } from 'domain/entities';
 import { getAllConnectedMonomersRecursively } from 'domain/helpers/monomers';
 import type { CoreEditor } from 'application/editor/Editor';
 import { EditorHistory } from 'application/editor/EditorHistory';
+import { SettingsManager } from 'utilities';
 import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
 import { Command } from 'domain/entities/Command';
 import type { BaseTool } from 'application/editor/tools/Tool';
@@ -84,8 +85,11 @@ abstract class SelectBase implements BaseTool {
   private readonly canvasResizeObserver?: ResizeObserver;
   private firstMonomerPositionBeforeMove: Vec2 | undefined;
   public mode:
-    'moving' | 'selecting' | 'standby' | 'rotating' | 'rotating-center' =
-    'standby';
+    | 'moving'
+    | 'selecting'
+    | 'standby'
+    | 'rotating'
+    | 'rotating-center' = 'standby';
   /**
   Controls whether auto-scroll is active during a selection drag.
   Override to `false` in subclasses that should not auto-scroll
@@ -96,7 +100,7 @@ abstract class SelectBase implements BaseTool {
   protected rotationStartAngle = 0;
   protected rotationCenter: Vec2 | undefined;
   protected currentRotationAngle = 0;
-  protected static readonly ROTATION_SNAP_ANGLE = 15; // Default 15 degrees
+  protected static readonly ROTATION_SNAP_ANGLE_DEFAULT = 15; // Default 15 degrees
   protected static readonly ROTATION_ANGLE_EPSILON = 0.001; // Threshold for angle comparison
   protected rotationStartPositions = new Map<number, Vec2>();
   protected userRotationCenter: Vec2 | undefined;
@@ -305,13 +309,7 @@ abstract class SelectBase implements BaseTool {
     const modelChanges = new Command();
     const drawingEntitiesToSelect: DrawingEntity[] = [];
     if (renderer instanceof BaseSequenceItemRenderer) {
-      const twoStrandedNode = renderer.twoStrandedNode;
-      if (twoStrandedNode.senseNode) {
-        drawingEntitiesToSelect.push(twoStrandedNode.senseNode.monomer);
-      }
-      if (twoStrandedNode.antisenseNode) {
-        drawingEntitiesToSelect.push(twoStrandedNode.antisenseNode.monomer);
-      }
+      drawingEntitiesToSelect.push(...renderer.twoStrandedMonomers);
     } else {
       drawingEntitiesToSelect.push(renderer.drawingEntity);
     }
@@ -868,18 +866,18 @@ abstract class SelectBase implements BaseTool {
       secondConnectedMonomer.center,
     );
 
-    return !alignment
-      ? this.calculateSideDistanceSnap(
-          cursorPosition,
-          initialMonomer,
-          connectedMonomer,
-        )
-      : this.calculateInBetweenDistanceSnap(
+    return alignment
+      ? this.calculateInBetweenDistanceSnap(
           cursorPosition,
           initialMonomer,
           connectedMonomer,
           secondConnectedMonomer,
           alignment,
+        )
+      : this.calculateSideDistanceSnap(
+          cursorPosition,
+          initialMonomer,
+          connectedMonomer,
         );
   }
 
@@ -1396,6 +1394,19 @@ abstract class SelectBase implements BaseTool {
     this.editor.transientDrawingView.update();
   }
 
+  /**
+  Mirrors micro mode's rotate tool, which snaps to `SettingsService`'s
+  `rotationStep` (see `utils.setFracAngle`/`fracAngle`). Falls back to the
+  schema default when no ketcher instance/settings service is registered
+  (e.g. in unit tests).
+  */
+  private getRotationSnapAngle(): number {
+    return (
+      SettingsManager.getLiveSettings(() => this.editor.ketcherId)
+        ?.rotationStep ?? SelectBase.ROTATION_SNAP_ANGLE_DEFAULT
+    );
+  }
+
   protected handleRotationMove(event: MouseEvent) {
     if (!this.rotationCenter) return;
 
@@ -1410,9 +1421,9 @@ abstract class SelectBase implements BaseTool {
     let angleDelta = currentAngle - this.rotationStartAngle;
     let angleDeltaDegrees = (angleDelta * 180) / Math.PI;
 
-    // Snap to 15 degree increments (the default rotation angle from requirements)
+    // Snap to the user's rotation-step increments, same as micro mode's rotate tool
     if (!event.ctrlKey) {
-      const snapAngle = SelectBase.ROTATION_SNAP_ANGLE;
+      const snapAngle = this.getRotationSnapAngle();
       angleDeltaDegrees = Math.round(angleDeltaDegrees / snapAngle) * snapAngle;
       angleDelta = (angleDeltaDegrees * Math.PI) / 180;
     }
@@ -1499,7 +1510,8 @@ abstract class SelectBase implements BaseTool {
     this.rotationCenterUnsubscribe?.();
     this.editor.events.selectEntities.remove(this.selectEntitiesHandler);
 
-    if (this.editor.selectedTool?.name === 'eraser-tool') {
+    const nextTool = this.editor.selectedTool;
+    if (nextTool?.name === 'eraser-tool' || this.editor.isHandToolSelected) {
       return;
     }
 

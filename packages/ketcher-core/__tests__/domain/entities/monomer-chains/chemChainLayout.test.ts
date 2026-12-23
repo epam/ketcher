@@ -1,9 +1,6 @@
 import { vi } from 'vitest';
-import {
-  CoreEditor,
-  MACROMOLECULES_BOND_TYPES,
-  SequenceMode,
-} from 'application/editor';
+import { CoreEditor, SequenceMode } from 'application/editor';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
 import type { Chain } from 'domain/entities/monomer-chains/Chain';
 import { Vec2, type BaseMonomer } from 'domain/entities';
@@ -19,7 +16,7 @@ import {
   createRenderersManager,
 } from '../../../helpers/dom';
 
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),

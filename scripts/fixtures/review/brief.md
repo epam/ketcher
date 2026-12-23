@@ -2,6 +2,8 @@
 
 ## Claude review: round 2 of 3
 
+A pull request gets at most 3 review rounds. The next round runs only when someone adds the `Run Claude Review` label again.
+
 **Linked issue:** #123: the diff fixes it in part. Undo is not fixed.
 **PR type:** Bug fix.
 **Reviewed:** the commits after `bbbbbbb`.
@@ -24,6 +26,6 @@
 
 ### Passes without a result
 
-- `performance`
+- `performance`: run ended with error_max_turns
 
 **Feedback:** 👎 an inline comment that is wrong. Better still, reply in its thread with `Dismissed: <why>` — one sentence. For a finding numbered here, comment on the pull request with `Dismissed <n>: <why>`, where `<n>` is its number. A reaction can only be counted, a reason can change a rule or add an accepted pattern. 👍 marks a good catch.

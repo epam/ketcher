@@ -93,12 +93,12 @@ export class HapticBondToolHelper {
     beginAtomOrProps: AtomValidationInput,
     endAtomOrProps: AtomValidationInput,
   ) {
-    return !this.isHapticBondType()
-      ? true
-      : isHapticBondPairAllowed(
+    return this.isHapticBondType()
+      ? isHapticBondPairAllowed(
           this.getAtomForValidation(molecule, beginAtomOrProps),
           this.getAtomForValidation(molecule, endAtomOrProps),
-        );
+        )
+      : true;
   }
 
   getBondPairValidationFailure(

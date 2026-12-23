@@ -24,9 +24,11 @@ const AmbiguousMonomerPreview = ({ className, preview, style }: Props) => {
     ? t('ambiguousMonomerPreview.alternatives')
     : t('ambiguousMonomerPreview.mixed');
   const aminoAcidFallback =
-    monomer.label === 'X' ? t('ambiguousMonomerPreview.anyAminoAcid') : null;
+    monomer.label === 'X'
+      ? t('ambiguousMonomerPreview.anyAminoAcid')
+      : undefined;
   const baseFallback =
-    monomer.label === 'N' ? t('ambiguousMonomerPreview.anyBase') : null;
+    monomer.label === 'N' ? t('ambiguousMonomerPreview.anyBase') : undefined;
   const fallback = aminoAcidFallback ?? baseFallback;
 
   const { monomers, options } = monomer;

@@ -187,8 +187,8 @@ function ActionButton({
 function findActiveMenuItem(
   menuItems: string[],
   status: StatusMap,
-): string | null {
-  let activeMenuItem: string | null = null;
+): string | undefined {
+  let activeMenuItem: string | undefined;
   for (const current of menuItems) {
     if (status[current]?.selected) {
       activeMenuItem = current;
@@ -212,7 +212,7 @@ function renderActiveMenuItem(
 ): JSX.Element | null {
   const menu = item.menu ?? [];
   const { opened, status } = props;
-  let activeMenuItem: string | null = null;
+  let activeMenuItem: string | undefined;
   if (isOpened(item, opened)) {
     if (isLeaf(menu)) {
       // All items are strings, safe to filter

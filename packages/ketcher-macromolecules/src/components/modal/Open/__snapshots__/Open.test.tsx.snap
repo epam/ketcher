@@ -10,7 +10,7 @@ exports[`Open component > should render correctly 1`] = `
       aria-hidden="true"
     />
     <div
-      class="MuiDialog-root e24zj2j0 evy8q2c0 MuiModal-root css-1gjtmjz-MuiModal-root-MuiDialog-root-StyledDialog-OpenModal"
+      class="MuiDialog-root e1e1ecwj0 evy8q2c0 MuiModal-root css-1gjtmjz-MuiModal-root-MuiDialog-root-StyledDialog-OpenModal"
       role="presentation"
     >
       <div
@@ -67,7 +67,7 @@ exports[`Open component > should render correctly 1`] = `
             class="MuiDialogContent-root evy8q2c4 css-1p0tn8w-MuiDialogContent-root-Content-scrollbarThin"
           >
             <div
-              class="css-g19x08-OpenFileWrapper eirroug0"
+              class="css-g19x08-OpenFileWrapper eyz30ga0"
             >
               <div
                 class="css-18k32lv-RootContainer emlg0ft0"

@@ -18,12 +18,11 @@ import Open, { type OpenProps, type OpenResult } from './Open';
 
 import type { BaseCallProps } from '../../../modal.types';
 import { connect } from 'react-redux';
-import { KetcherLogger } from 'ketcher-core';
+import { KetcherLogger, waitForPaint } from 'ketcher-core';
 import { canExecuteClipboardCommand } from '../../../../../component/cliparea/cliparea';
 import { load } from '../../../../../state';
 import { changeImage } from '../../../../../state/options';
 import { setAnalyzingFile } from '../../../../../state/request';
-import { waitForPaint } from '../../../../../utils';
 
 type StateProps = OpenProps;
 

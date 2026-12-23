@@ -12,9 +12,11 @@ vi.mock('../../../../../state/options', () => ({
 vi.mock('../../../../../component/cliparea/cliparea', () => ({
   canExecuteClipboardCommand: vi.fn(),
 }));
-vi.mock('ketcher-core', () => ({
-  KetcherLogger: { error: vi.fn() },
-}));
+vi.mock('ketcher-core', async (importOriginal) => {
+  const { waitForPaint } =
+    await importOriginal<typeof import('ketcher-core')>();
+  return { KetcherLogger: { error: vi.fn() }, waitForPaint };
+});
 // Keep the connected component out of the test: only the dispatch mapping is checked.
 vi.mock('./Open', () => ({ default: () => null }));
 

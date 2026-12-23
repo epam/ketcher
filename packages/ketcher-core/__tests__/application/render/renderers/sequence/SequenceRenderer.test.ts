@@ -8,6 +8,7 @@ import { notifyRenderComplete } from 'application/render/notifyRenderComplete';
 import { getSvgFromDrawnStructures } from '../../../../../src/utilities/getSvgFromDrawnStructures';
 import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
 import { Vec2 } from 'domain/entities';
+import { Nucleotide } from 'domain/entities/Nucleotide';
 import { AttachmentPointName } from 'domain/types';
 import {
   coreEditorTheme,
@@ -122,6 +123,157 @@ describe('SequenceRenderer', () => {
     SequenceRenderer.startNewSequence(0);
 
     expect(getSequenceBondPaths()).toHaveLength(1);
+  });
+
+  describe('counter visibility next to the sync edit caret (#8960)', () => {
+    beforeEach(async () => {
+      await editor.ensureDefaultMonomersLibraryLoaded();
+    });
+
+    afterEach(() => {
+      // Remove the own-property overrides so the SVG prototype getters apply again
+      for (const dimension of ['width', 'height']) {
+        Reflect.deleteProperty(canvas, dimension);
+      }
+    });
+
+    const getCounterText = (renderer: unknown) =>
+      renderer instanceof BaseSequenceItemRenderer
+        ? renderer.counterElement?.text()
+        : undefined;
+
+    // Antisense nodes are looked up by column (overall node index)
+    const antisenseCounter = (columnIndex: number) => {
+      let text: string | undefined;
+      SequenceRenderer.forEachNode(({ twoStrandedNode, nodeIndexOverall }) => {
+        if (nodeIndexOverall === columnIndex) {
+          text = getCounterText(twoStrandedNode.antisenseNode?.renderer);
+        }
+      });
+      return text;
+    };
+
+    const setupDuplex = (length: number, withAntisense = true) => {
+      for (const dimension of ['width', 'height']) {
+        Object.defineProperty(canvas, dimension, {
+          configurable: true,
+          value: { baseVal: { value: 500 } },
+        });
+      }
+      const nucleotides = Array.from({ length }, (_, index) => {
+        const created = Nucleotide.createOnCanvas(
+          editor,
+          'A',
+          new Vec2(index * 1.6, 0),
+        );
+        if (!created) throw new Error('Failed to create nucleotide');
+        return created.node;
+      });
+      nucleotides.slice(1).forEach((node, index) => {
+        editor.drawingEntitiesManager.createPolymerBond(
+          nucleotides[index].phosphate,
+          node.sugar,
+          AttachmentPointName.R2,
+          AttachmentPointName.R1,
+        );
+      });
+      editor.drawingEntitiesManager.selectDrawingEntities([
+        ...editor.drawingEntitiesManager.monomers.values(),
+      ]);
+      if (withAntisense) {
+        editor.drawingEntitiesManager.createAntisenseChain(false);
+      }
+      editor.drawingEntitiesManager.unselectAllDrawingEntities();
+      const mode = editor.mode as SequenceMode;
+      mode.turnOnEditMode();
+      if (withAntisense) {
+        mode.turnOnSyncEditMode();
+      }
+
+      // Renderers are recreated on re-render, so always read them lazily.
+      const senseCounter = (nodeIndex: number) =>
+        getCounterText(nucleotides[nodeIndex].rnaBase.renderer);
+
+      return { mode, senseCounter, antisenseCounter };
+    };
+
+    it('hides the counter of the last symbol when the caret is next to it', () => {
+      const { senseCounter } = setupDuplex(10);
+
+      SequenceRenderer.setCaretPosition(10);
+      expect(senseCounter(9)).toBeUndefined();
+
+      SequenceRenderer.setCaretPosition(9);
+      expect(senseCounter(9)).toBeUndefined();
+
+      SequenceRenderer.setCaretPosition(0);
+      expect(senseCounter(9)).toBe('10');
+    });
+
+    it('shows the counter again when sync edit mode is turned off', () => {
+      const { mode, senseCounter } = setupDuplex(10);
+
+      SequenceRenderer.setCaretPosition(10);
+      expect(senseCounter(9)).toBeUndefined();
+
+      mode.turnOffSyncEditMode();
+      expect(senseCounter(9)).toBe('10');
+    });
+
+    it('always shows the counter when the number is not greater than 9', () => {
+      const { senseCounter } = setupDuplex(9);
+
+      for (const position of [0, 8, 9]) {
+        SequenceRenderer.setCaretPosition(position);
+        expect(senseCounter(8)).toBe('9');
+      }
+    });
+
+    it('hides the counter of the 20th symbol in a longer chain', () => {
+      const { senseCounter } = setupDuplex(25);
+
+      SequenceRenderer.setCaretPosition(20);
+      expect(senseCounter(19)).toBeUndefined();
+
+      SequenceRenderer.setCaretPosition(19);
+      expect(senseCounter(19)).toBeUndefined();
+
+      SequenceRenderer.setCaretPosition(0);
+      expect(senseCounter(19)).toBe('20');
+    });
+
+    it('does not hide the counter when the caret is farther than one symbol away', () => {
+      const { senseCounter } = setupDuplex(25);
+
+      SequenceRenderer.setCaretPosition(11);
+      expect(senseCounter(9)).toBe('10');
+    });
+
+    it('hides the antisense counter in the caret column and restores it after the caret moves away', () => {
+      const { antisenseCounter } = setupDuplex(10);
+
+      // The antisense counter of the first column is the last number (10)
+      SequenceRenderer.setCaretPosition(5);
+      expect(antisenseCounter(0)).toBe('10');
+
+      SequenceRenderer.setCaretPosition(0);
+      expect(antisenseCounter(0)).toBeUndefined();
+
+      SequenceRenderer.setCaretPosition(1);
+      expect(antisenseCounter(0)).toBeUndefined();
+
+      SequenceRenderer.setCaretPosition(5);
+      expect(antisenseCounter(0)).toBe('10');
+    });
+
+    it('keeps the counter visible in plain edit mode of a single chain', () => {
+      const { senseCounter } = setupDuplex(10, false);
+
+      for (const position of [9, 10]) {
+        SequenceRenderer.setCaretPosition(position);
+        expect(senseCounter(9)).toBe('10');
+      }
+    });
   });
 
   it('removes sequence bond paths created across multiple renders when ClearTool runs', () => {

@@ -160,6 +160,25 @@ The system SHALL ensure that the complementary strand is updated to match; when 
 - **WHEN** the sync toggle is on and the user edits one strand of a double-stranded sequence
 - **THEN** the complementary strand is updated to match; **WHEN** the toggle is off, the other strand is left unchanged
 
+### Requirement: Sequence position numbers next to the caret
+
+The system SHALL hide a position number greater than 9 while the sync edit caret is placed directly before or after its symbol, and SHALL show it again once the caret moves away. In the antisense row, the number of the paired symbol in the same column is hidden only if it is also greater than 9.
+
+#### Scenario: Caret next to a numbered symbol in sync edit mode
+
+- **WHEN** a double-stranded sequence is in sync edit mode and the caret is immediately left or right of a symbol numbered 10 or more
+- **THEN** that number is hidden, and the number of the paired symbol in the antisense row of the same column is hidden too, if it is greater than 9
+
+#### Scenario: Caret moves away
+
+- **WHEN** the caret moves away from that symbol, or sync edit mode is turned off
+- **THEN** the hidden numbers are shown again
+
+#### Scenario: Plain edit mode
+
+- **WHEN** the user edits a single chain, or a double-stranded sequence outside sync edit mode
+- **THEN** position numbers stay visible
+
 ### Requirement: Snake-mode auto-layout
 
 The system SHALL ensure that monomers and small molecules on the canvas are automatically laid out; entering flex mode applies no layout.

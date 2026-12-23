@@ -131,6 +131,8 @@
     "helmSmilesExportNotice": "La molécula se exportará usando SMILES en línea y, al cargarla, aparecerá como un monómero CHEM",
     "helmAliasExportNotice": "Algunos monómeros no tienen alias en la biblioteca principal de HELM; se exportan usando los alias de Ketcher.",
     "sequenceTypeRecognitionError": "Error al reconocer el tipo de secuencia (ARN, ADN o péptido)",
+    "sequenceModifiedMonomersExportNotice": "El formato elegido no admite monómeros modificados; se sustituirán por sus versiones sin modificar.",
+    "sequenceSideChainsExportNotice": "El formato elegido no admite conexiones de cadena lateral. Estas conexiones se perderán.",
     "formats": {
       "sequence1Letter": "Secuencia (código de 1 letra)",
       "sequence3Letter": "Secuencia (código de 3 letras)",

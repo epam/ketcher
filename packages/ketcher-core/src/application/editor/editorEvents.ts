@@ -72,6 +72,7 @@ export interface IEditorEvents {
   mouseDownOnSequenceItem: Subscription;
   doubleClickOnSequenceItem: Subscription;
   openConfirmationDialog: Subscription;
+  openTextEditor: Subscription;
   mouseUpAtom: Subscription;
   updateMonomersLibrary: Subscription;
   createAntisenseChain: Subscription;
@@ -156,6 +157,7 @@ export const editorEvents: IEditorEvents = {
   mouseDownOnSequenceItem: new Subscription(),
   doubleClickOnSequenceItem: new Subscription(),
   openConfirmationDialog: new Subscription(),
+  openTextEditor: new Subscription(),
   mouseUpAtom: new Subscription(),
   updateMonomersLibrary: new Subscription(),
   createAntisenseChain: new Subscription(),

@@ -64,11 +64,14 @@ vi.mock('ketcher-macromolecules', () => ({
   default: ({
     onInit,
     togglerComponent,
+    buttons,
   }: {
     onInit: (editor: unknown) => void;
     togglerComponent: React.ReactNode;
+    buttons?: unknown;
   }) => (
     <>
+      <output data-testid="macro-buttons">{JSON.stringify(buttons)}</output>
       <button data-testid="init-macro" onClick={() => onInit(mockMacroEditor)}>
         Init macro
       </button>
@@ -108,6 +111,19 @@ const initialize = async () => {
   );
   vi.clearAllMocks();
 };
+
+describe('Editor buttons config', () => {
+  it('passes the buttons config to the macromolecules editor', async () => {
+    const buttons = { text: { hidden: true }, images: { hidden: true } };
+    const props = { buttons } as unknown as ComponentProps<typeof Editor>;
+    render(<Editor {...props} />);
+    fireEvent.click(screen.getByText('Init micro'));
+
+    expect(await screen.findByTestId('macro-buttons')).toHaveTextContent(
+      JSON.stringify(buttons),
+    );
+  });
+});
 
 describe('Editor monomer wizard mode bridge', () => {
   it('announces canvas mode switches after the editor transition completes', async () => {

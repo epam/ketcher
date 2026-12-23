@@ -10,7 +10,9 @@ test.describe('Verifying buttons on Simple Objects', () => {
 
   test('Shape Ellipse tooltip', async ({ page }) => {
     // test case: EPMLSOPKET-1949
-    const button = page.getByTestId(ShapeType.Ellipse);
+    const button = page
+      .getByTestId(ShapeType.Ellipse)
+      .filter({ has: page.locator(':visible') });
     await expect(button).toHaveAttribute('title', 'Shape Ellipse');
   });
 

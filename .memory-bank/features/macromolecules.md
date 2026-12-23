@@ -189,6 +189,20 @@ The system SHALL ensure that _Create monomer_ appears above _Delete_ in Flex, Sn
 - **THEN** _Create monomer_ appears above _Delete_ in Flex, Snake, and Sequence modes
 - **AND** choosing it temporarily opens the structure in the molecules-mode wizard without retaining the selected monomers' library attributes
 
+### Requirement: Creating a monomer from a continuous selection
+
+The system SHALL enable _Create monomer_ in molecules mode for a whole structure or a part of it only when the selected atoms are connected by the selected bonds. With nothing selected, it stays enabled for a structure on the canvas.
+
+#### Scenario: Selection is not continuous
+
+- **WHEN** the selected atoms are not all connected by selected bonds
+- **THEN** _Create monomer_ is disabled
+
+#### Scenario: Selection holds only bonds
+
+- **WHEN** the selection contains bonds and no atoms
+- **THEN** _Create monomer_ is disabled
+
 ### Requirement: Creating a monomer from a selection with S-groups
 
 The system SHALL enable _Create monomer_ when the selection contains S-groups that are each fully selected and are not monomers, and SHALL load only their chemical structure into the monomer creation wizard, with abbreviations expanded.

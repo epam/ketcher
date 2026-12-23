@@ -135,7 +135,9 @@ const createMockEditorForRGroupBond = (
     isMonomerCreationWizardActive: false,
     struct: () => currentStruct,
     selection: () =>
-      selectionAtoms === null ? null : { atoms: [...selectionAtoms] },
+      selectionAtoms === null
+        ? null
+        : { atoms: [...selectionAtoms], bonds: [...bondMap.keys()] },
   } as unknown as Editor;
 
   return editor;

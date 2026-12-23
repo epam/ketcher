@@ -224,6 +224,7 @@ function createTimeoutWrapper<T>(
   reject: (reason: Error) => void,
   timeout: number = DEFAULT_WORKER_TIMEOUT,
   requestId?: number,
+  shouldConsume?: (data: OutputMessageWrapper<T>) => boolean,
 ): {
   setup: () => void;
 } {
@@ -234,15 +235,24 @@ function createTimeoutWrapper<T>(
   pendingTimeouts.set(eventEmitter, timers);
 
   const wrappedAction = (data: OutputMessageWrapper<T>) => {
+    if (shouldConsume && !shouldConsume(data)) {
+      return;
+    }
+
     if (timeoutId) {
       clearTimeout(timeoutId);
       timers.delete(timeoutId);
     }
+    eventEmitter.off(eventName, wrappedAction);
     action(data);
   };
 
   const setup = () => {
-    eventEmitter.once(eventName, wrappedAction);
+    if (shouldConsume) {
+      eventEmitter.on(eventName, wrappedAction);
+    } else {
+      eventEmitter.once(eventName, wrappedAction);
+    }
 
     if (timeout !== 0) {
       const id = setTimeout(() => {
@@ -930,6 +940,8 @@ class IndigoService implements StructService {
         action,
         reject,
         timeout,
+        undefined,
+        ({ data }) => data.inputData === inputData,
       );
 
       const commandOptions: CommandOptions = {

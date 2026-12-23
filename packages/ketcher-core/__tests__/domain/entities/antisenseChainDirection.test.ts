@@ -1,3 +1,4 @@
+import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { CoreEditor, SequenceMode } from 'application/editor';
 import { EditorHistory } from 'application/editor/EditorHistory';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
@@ -30,7 +31,11 @@ import {
 // that inverting a command that deletes-and-recreates a sugar/phosphate
 // (e.g. undoing a library replacement) can render the recreated monomers.
 const createNucleotideNode = (base: string, position: Vec2) => {
-  const created = Nucleotide.createOnCanvas(base, position);
+  const created = Nucleotide.createOnCanvas(
+    provideEditorInstance(),
+    base,
+    position,
+  );
 
   if (!created) {
     throw new Error(`Fixture setup failed: nucleotide ${base} not created`);
@@ -49,7 +54,7 @@ const testRenderTheme = {
   },
 };
 
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
@@ -350,9 +355,7 @@ describe('antisense chain direction', () => {
     // (Comparing .id rather than the monomer objects themselves: an object
     // equality failure prints BaseMonomer's Pool-backed internal fields and
     // buries the real difference in a very long diff.)
-    expect(visitedChain[visitedChain.length - 1].id).toBe(
-      antisenseNucleotides[0].sugar.id,
-    );
+    expect(visitedChain.at(-1)?.id).toBe(antisenseNucleotides[0].sugar.id);
     expect(visitedSugarIds).toEqual([
       antisenseNucleotides[3].sugar.id,
       antisenseNucleotides[2].sugar.id,
@@ -405,9 +408,7 @@ describe('antisense chain direction', () => {
     // chain-end sugar, with only those two original sugars surviving in
     // between (both replaced positions are gone). (Comparing .id rather
     // than the monomer objects themselves for the same reason as above.)
-    expect(visitedChain[visitedChain.length - 1].id).toBe(
-      antisenseNucleotides[0].sugar.id,
-    );
+    expect(visitedChain.at(-1)?.id).toBe(antisenseNucleotides[0].sugar.id);
     expect(visitedSugarIds).toEqual([
       antisenseNucleotides[3].sugar.id,
       antisenseNucleotides[0].sugar.id,
@@ -744,7 +745,7 @@ describe('antisense chain direction', () => {
 
     const antisenseFirstPhosphate = getAntisenseChainStartPhosphate(editor);
     const chem = editor.drawingEntitiesManager.createMonomer(
-      chemItem as MonomerItemType,
+      chemItem,
       new Vec2(-2, 3),
     );
 

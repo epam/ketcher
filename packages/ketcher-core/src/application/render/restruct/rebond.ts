@@ -327,7 +327,7 @@ class ReBond extends ReObject {
     }
 
     const rect = this.getSelectionContour(restruct.render, false);
-    return !rect ? null : rect.attr(options.selectionStyle);
+    return rect ? rect.attr(options.selectionStyle) : null;
   }
 
   private readonly isPlateShouldBeHidden = (
@@ -377,7 +377,7 @@ class ReBond extends ReObject {
     }
 
     const rect = this.getSelectionContour(restruct.render, true);
-    return !rect ? null : rect.attr(highlightStyle);
+    return rect ? rect.attr(highlightStyle) : null;
   }
 
   show(restruct: ReStruct, bid: number, options: RenderOptions): void {
@@ -1629,10 +1629,8 @@ function getBondMark(
   const p = c.add(new Vec2(n.x * (s.x + fixed), n.y * (s.y + fixed)));
   const path = draw.bondMark(render.paper, p, mark, options);
   if (tooltip) {
-    path.node.firstChild.setAttribute(
-      'data-tooltip',
-      utility.escapeHtml(tooltip),
-    );
+    (path.node.firstChild as SVGElement).dataset.tooltip =
+      utility.escapeHtml(tooltip);
   }
 
   return path;

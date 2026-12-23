@@ -40,13 +40,14 @@ import type { RGroupAttachmentPoint } from './rgroupAttachmentPoint';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import { isNumber } from 'lodash';
 import type { Image } from './image';
-import { getStereoAtomsMap } from 'application/editor/actions/helpers';
+import { getStereoAtomsMap } from 'domain/helpers/getStereoAtomsMap';
 import type { MultitailArrow } from './multitailArrow';
-import {
-  flipPointByCenter,
-  rotateDelta,
-} from 'application/editor/shared/utils';
+import { flipPointByCenter, rotateDelta } from 'domain/helpers/pointTransforms';
 import { getAttachmentPointStereoBond } from 'domain/helpers/getAttachmentPointStereoBond';
+import {
+  findAttachmentPointForBond,
+  getOppositeStereoForBondEnds,
+} from 'domain/helpers/monomerAttachmentPointStereo';
 import { isAllowedNonAttachmentGroupHapticBondMetal } from 'domain/helpers/hapticBond';
 
 export type Neighbor = {
@@ -1040,9 +1041,7 @@ export class Struct {
 
   /**
   A scale factor outside [0.01, 100] means the source geometry is degenerate;
-  normalizing it would distort the drawing more than leaving it alone. Shared
-  with rescaleMolecules() in serializers/mol/utils.js so the reaction-merge
-  path applies the same rule rather than a copy of these bounds.
+  normalizing it would distort the drawing more than leaving it alone.
   */
   static isRescaleFactorSane(scale: number): boolean {
     return (
@@ -1265,8 +1264,7 @@ export class Struct {
 
   /**
   Normalizes coordinates so the median bond length becomes 1 (Ketcher's canvas
-  unit). Applied identically to every input format; rescaleMolecules() in
-  serializers/mol/utils.js follows the same rule for the reaction-merge path.
+  unit). Applied identically to every input format.
 
   The median rather than the mean: a handful of distorted bonds used to drag the
   average far from 1, shrinking the whole drawing — shapes, texts and images
@@ -1331,7 +1329,7 @@ export class Struct {
         assert(hb, `HalfBond ${hbid} not found`);
         const aid1 = hb.begin;
         const aid2 = hb.end;
-        if (aid2 in atomToHalfBond) {
+        if (Object.hasOwn(atomToHalfBond, aid2)) {
           // subloop found
           const s = atomToHalfBond[aid2]; // where the subloop begins
           const subloop = loop.slice(s, index + 1);
@@ -1948,12 +1946,16 @@ export class Struct {
             : bond.end;
 
           const firstMonomerAttachmentPointInConnection =
-            firstMonomerAttachmentPoints.find(
-              (attachmentPoint) => attachmentPoint.atomId === firstMonomerAtom,
+            findAttachmentPointForBond(
+              firstMonomerAttachmentPoints,
+              bond,
+              firstMonomerAtom,
             );
           const secondMonomerAttachmentPointInConnection =
-            secondMonomerAttachmentPoints.find(
-              (attachmentPoint) => attachmentPoint.atomId === secondMonomerAtom,
+            findAttachmentPointForBond(
+              secondMonomerAttachmentPoints,
+              bond,
+              secondMonomerAtom,
             );
 
           if (
@@ -1981,37 +1983,61 @@ export class Struct {
             secondMonomerAttachmentPointBondStereo !== null &&
             secondMonomerAttachmentPointBondStereo !== Bond.PATTERN.STEREO.NONE;
 
+          const setStereoWithNarrowEndAtAtom = (
+            atomId: number,
+            stereo: number,
+          ) => {
+            if (bond.begin !== atomId) {
+              this.flipBondAndSetStereo(bondId, bond, stereo);
+            } else {
+              bond.stereo = stereo;
+            }
+          };
+
           if (
             hasStereoBondOnFirstMonomerAttachmentPoint &&
             !hasStereoBondOnSecondMonomerAttachmentPoint
           ) {
-            if (bond.begin === firstMonomerAtom) {
-              bond.stereo = firstMonomerAttachmentPointBondStereo;
-            } else {
-              this.flipBondAndSetStereo(
-                bondId,
-                bond,
-                firstMonomerAttachmentPointBondStereo,
-              );
-            }
+            setStereoWithNarrowEndAtAtom(
+              firstMonomerAtom,
+              firstMonomerAttachmentPointBondStereo,
+            );
           } else if (
             !hasStereoBondOnFirstMonomerAttachmentPoint &&
             hasStereoBondOnSecondMonomerAttachmentPoint
           ) {
-            if (bond.begin === secondMonomerAtom) {
-              bond.stereo = secondMonomerAttachmentPointBondStereo;
-            } else {
-              this.flipBondAndSetStereo(
-                bondId,
-                bond,
-                secondMonomerAttachmentPointBondStereo,
-              );
-            }
+            setStereoWithNarrowEndAtAtom(
+              secondMonomerAtom,
+              secondMonomerAttachmentPointBondStereo,
+            );
           } else if (
             hasStereoBondOnFirstMonomerAttachmentPoint &&
             hasStereoBondOnSecondMonomerAttachmentPoint
           ) {
             bond.stereo = Bond.PATTERN.STEREO.NONE;
+          } else {
+            // Neither attachment point is marked, but a chiral phosphate marks
+            // only one of the two attachment points it keeps on the same atom,
+            // so the other bond is drawn with the opposite wedge.
+            const oppositeStereo = getOppositeStereoForBondEnds(
+              {
+                sGroup: firstMonomer,
+                attachmentPoint: firstMonomerAttachmentPointInConnection,
+                atomId: firstMonomerAtom,
+              },
+              {
+                sGroup: secondMonomer,
+                attachmentPoint: secondMonomerAttachmentPointInConnection,
+                atomId: secondMonomerAtom,
+              },
+            );
+
+            if (oppositeStereo) {
+              setStereoWithNarrowEndAtAtom(
+                oppositeStereo.atomId,
+                oppositeStereo.stereo,
+              );
+            }
           }
         });
       }

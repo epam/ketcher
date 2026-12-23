@@ -122,7 +122,7 @@ const initialWizardState: WizardState = getInitialWizardState();
 const formatAttachmentPoints = (points: AttachmentPointName[]): string => {
   return points.length <= 1
     ? (points[0] ?? '')
-    : `${points.slice(0, -1).join(', ')} and ${points[points.length - 1]}`;
+    : `${points.slice(0, -1).join(', ')} and ${points.at(-1)}`;
 };
 
 /**
@@ -2163,10 +2163,7 @@ const MonomerCreationWizardInternal = ({
         aliasHELM: valuesToSave.aliasHELM,
         aliasBILN: valuesToSave.aliasBILN,
         structure,
-        attachmentPoints: remappedAttachmentPoints as Map<
-          AttachmentPointName,
-          [number, number]
-        >,
+        attachmentPoints: remappedAttachmentPoints,
         // Mark monomers as hidden when they are part of a preset and don't have all properties filled
         hidden: shouldBeHidden,
       });
@@ -2188,15 +2185,13 @@ const MonomerCreationWizardInternal = ({
 
     dispatch(onAction(selectRectangleAction));
     resetWizard();
-    dispatch(
-      showSnackbarNotification(
-        isRnaPresetType
-          ? NotificationMessages.creationRNASuccessful
-          : originalMonomerItem
-            ? 'The monomer was successfully updated in the library.'
-            : NotificationMessages.creationSuccessful,
-      ),
-    );
+    let successMessage = NotificationMessages.creationSuccessful;
+    if (isRnaPresetType) {
+      successMessage = NotificationMessages.creationRNASuccessful;
+    } else if (originalMonomerItem) {
+      successMessage = 'The monomer was successfully updated in the library.';
+    }
+    dispatch(showSnackbarNotification(successMessage));
   };
 
   const ketcherEditorRootElement = document.querySelector(

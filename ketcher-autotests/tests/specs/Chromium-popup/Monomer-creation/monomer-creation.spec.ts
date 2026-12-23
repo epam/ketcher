@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Page, expect } from '@playwright/test';
 import { test } from '@fixtures';
 import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
@@ -9,6 +10,7 @@ import {
 } from '@utils/files/readFile';
 import {
   MacroFileType,
+  selectAllStructuresOnCanvas,
   takeEditorScreenshot,
   takeElementScreenshot,
 } from '@utils/canvas';
@@ -170,6 +172,11 @@ const eligableMolecules: IMoleculesForMonomerCreation[] = [
       '[#6]-[#6](-[#6])-[#6](-[#6])-[#6](-[#6])-[#6](-[#6])-[#6](-[#6])-[#6](-[#6])-[#6]-[#6]',
     AtomIDsToExclude: ['0', '2', '4', '6', '8', '10', '12', '14'],
   },
+  {
+    testDescription: '4. Chemical structure contains a whole data S-group',
+    MoleculeSMARTS: 'CCCC |SgD:1,2:aaa:aaa::: :|',
+    AtomIDsToExclude: ['0'],
+  },
 ];
 
 for (const eligableMolecule of eligableMolecules) {
@@ -280,14 +287,9 @@ const nonEligableMolecules: IMoleculesForMonomerCreation[] = [
     AtomIDsToExclude: ['2'],
   },
   {
-    testDescription: '17. Chemical structure contain any S-groups',
+    testDescription: '17. Chemical structure contains part of an S-group',
     MoleculeSMARTS: 'CCCC |SgD:1,2:aaa:aaa::: :|',
-    AtomIDsToExclude: ['0'],
-  },
-  {
-    testDescription: '18. Chemical structure contain any S-groups',
-    MoleculeSMARTS: 'CCCC |SgD:1,2:aaa:aaa::: :|',
-    AtomIDsToExclude: ['0'],
+    AtomIDsToExclude: ['0', '1'],
   },
   {
     testDescription: '19. Chemical structure contain any R-groups',
@@ -354,6 +356,63 @@ test(`4. Check that when user clicks on the "Create monomer" button the structur
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
   await takeEditorScreenshot(page);
+  await CreateMonomerDialog(page).discard();
+});
+
+test(`4.1 Check that a contracted abbreviation is loaded expanded in the monomer creation wizard`, async () => {
+  /*
+   * Test task: https://github.com/epam/ketcher/issues/7637
+   * Description: Check that when the selection contains a contracted functional group,
+   *              only its chemical structure is loaded into the wizard, expanded
+   *
+   * Case:
+   *      1. Open Molecules canvas
+   *      2. Load CH3 bonded to a contracted Tos abbreviation
+   *      3. Select whole structure
+   *      4. Press "Create monomer" button
+   *      5. Validate that the wizard shows the atoms of Tos instead of the abbreviation
+   *
+   * Version 3.23
+   */
+  await openFileAndAddToCanvasAsNewProject(
+    page,
+    'KET/Chromium-popup/Create-monomer/methyl-tosyl-contracted.ket',
+  );
+  await selectAllStructuresOnCanvas(page);
+
+  await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
+  await LeftToolbar(page).createMonomer();
+  await expect(getAbbreviationLocator(page, { name: 'Tos' })).toHaveCount(0);
+  await expect(getAtomLocator(page, { atomLabel: 'S' })).toHaveCount(1);
+  await CreateMonomerDialog(page).discard();
+});
+
+test(`4.2 Check that several contracted abbreviations are loaded expanded in the monomer creation wizard`, async () => {
+  /*
+   * Test task: https://github.com/epam/ketcher/issues/7637
+   * Description: Check that when the selection contains several contracted functional groups,
+   *              only their chemical structure is loaded into the wizard, expanded
+   *
+   * Case:
+   *      1. Open Molecules canvas
+   *      2. Load aspirin drawn with contracted OAc and CO2H abbreviations
+   *      3. Select whole structure
+   *      4. Press "Create monomer" button
+   *      5. Validate that the wizard shows the atoms of OAc and CO2H instead of the abbreviations
+   *
+   * Version 3.23
+   */
+  await openFileAndAddToCanvasAsNewProject(
+    page,
+    'KET/Chromium-popup/Create-monomer/aspirin-with-abbreviations.ket',
+  );
+  await selectAllStructuresOnCanvas(page);
+
+  await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
+  await LeftToolbar(page).createMonomer();
+  await expect(getAbbreviationLocator(page, { name: 'OAc' })).toHaveCount(0);
+  await expect(getAbbreviationLocator(page, { name: 'CO2H' })).toHaveCount(0);
+  await expect(getAtomLocator(page, { atomLabel: 'O' })).toHaveCount(4);
   await CreateMonomerDialog(page).discard();
 });
 
@@ -440,7 +499,7 @@ test.fail(
         expect(leftToolbar.createMonomerButton).toBeDisabled(),
         expect(leftToolbar.reactionPlusToolButton).toBeDisabled(),
         expect(leftToolbar.arrowToolsButton).toBeDisabled(),
-        expect(leftToolbar.reactionMappingToolsButton).toBeDisabled(),
+        expect(leftToolbar.reactionMappingToolButton).toBeDisabled(),
         expect(leftToolbar.shapeToolsButton).toBeDisabled(),
         expect(leftToolbar.addTextButton).toBeDisabled(),
         expect(leftToolbar.addImageButton).toBeDisabled(),
@@ -1784,8 +1843,9 @@ for (const monomerToCreate of monomersToCreate25) {
       ...monomerToCreate,
     });
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }), {
+      clickFirst: true,
+    });
 
     const monomerOnMicro = getAbbreviationLocator(page, {
       name: monomerToCreate.code,
@@ -3438,8 +3498,9 @@ for (const monomerToCreate of monomersToCreate48) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }), {
+      clickFirst: true,
+    });
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
@@ -3508,8 +3569,9 @@ for (const monomerToCreate of monomersToCreate49) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }), {
+      clickFirst: true,
+    });
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
@@ -3578,8 +3640,9 @@ for (const monomerToCreate of monomersToCreate50) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }), {
+      clickFirst: true,
+    });
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
@@ -3676,8 +3739,9 @@ for (const monomerToCreate of monomersToCreate51) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }), {
+      clickFirst: true,
+    });
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await CommonTopLeftToolbar(page).saveFile();
@@ -3839,8 +3903,9 @@ test.describe('', () => {
       await createMonomer(page, {
         ...monomerToCreate,
       });
-      await getAtomLocator(page, { atomId: 0 }).click();
-      await CommonLeftToolbar(page).erase();
+      await erase(page, getAtomLocator(page, { atomId: 0 }), {
+        clickFirst: true,
+      });
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
       if (monomerToCreate.helm) {
@@ -3935,8 +4000,7 @@ for (const monomerToCreate of monomersToCreate54) {
     });
     await expect(monomerOnMicro).toBeVisible();
 
-    await CommonLeftToolbar(page).erase();
-    await monomerOnMicro.click();
+    await erase(page, monomerOnMicro);
     await expect(monomerOnMicro).not.toBeVisible();
   });
 }
@@ -4015,8 +4079,7 @@ for (const monomerToCreate of monomersToCreate55) {
     });
     await expect(monomerOnMacro).toBeVisible();
 
-    await CommonLeftToolbar(page).erase();
-    await monomerOnMacro.click();
+    await erase(page, monomerOnMacro);
     await expect(monomerOnMacro).not.toBeVisible();
   });
 }
@@ -4089,8 +4152,9 @@ for (const monomerToCreate of monomersToCreate56) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await getAtomLocator(page, { atomId: 0 }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getAtomLocator(page, { atomId: 0 }), {
+      clickFirst: true,
+    });
 
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
@@ -4175,8 +4239,9 @@ for (const monomerToCreate of monomersToCreate) {
         await createMonomer(page, {
           ...monomerToCreate,
         });
-        await getAtomLocator(page, { atomId: 0 }).click();
-        await CommonLeftToolbar(page).erase();
+        await erase(page, getAtomLocator(page, { atomId: 0 }), {
+          clickFirst: true,
+        });
       }
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
@@ -4236,8 +4301,9 @@ for (const monomerToCreate of monomersToCreate) {
         await createMonomer(page, {
           ...monomerToCreate,
         });
-        await getAtomLocator(page, { atomId: 0 }).click();
-        await CommonLeftToolbar(page).erase();
+        await erase(page, getAtomLocator(page, { atomId: 0 }), {
+          clickFirst: true,
+        });
       }
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
@@ -4297,8 +4363,9 @@ for (const monomerToCreate of monomersToCreate) {
         await createMonomer(page, {
           ...monomerToCreate,
         });
-        await getAtomLocator(page, { atomId: 0 }).click();
-        await CommonLeftToolbar(page).erase();
+        await erase(page, getAtomLocator(page, { atomId: 0 }), {
+          clickFirst: true,
+        });
       }
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
@@ -4364,8 +4431,9 @@ for (const monomerToCreate of monomersToCreate) {
         await createMonomer(page, {
           ...monomerToCreate,
         });
-        await getAtomLocator(page, { atomId: 0 }).click();
-        await CommonLeftToolbar(page).erase();
+        await erase(page, getAtomLocator(page, { atomId: 0 }), {
+          clickFirst: true,
+        });
       }
 
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(

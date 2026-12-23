@@ -91,10 +91,10 @@ export class ChainsCollection {
           X_COORDINATE_REDUCTION_FACTOR +
         (chain2.firstNode?.monomer.position.y ?? 0);
 
-      return chain1Weight !== chain2Weight
-        ? chain1Weight - chain2Weight
-        : (chain1.firstNode?.monomer.id ?? 0) -
-            (chain2.firstNode?.monomer.id ?? 0);
+      return chain1Weight === chain2Weight
+        ? (chain1.firstNode?.monomer.id ?? 0) -
+            (chain2.firstNode?.monomer.id ?? 0)
+        : chain1Weight - chain2Weight;
     });
 
     const reorderedChains = new Set<Chain>();

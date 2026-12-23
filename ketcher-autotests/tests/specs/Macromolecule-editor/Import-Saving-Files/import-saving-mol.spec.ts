@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { test, expect, Page } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
@@ -232,8 +233,7 @@ test.describe('Import-Saving .mol Files', () => {
         'Molfiles-V3000/monomers-connected-with-bonds.mol',
         MacroFileType.MOLv3000,
       );
-      await CommonLeftToolbar(page).erase();
-      await getMonomerLocator(page, monomer.monomer).click({ force: true });
+      await erase(page, getMonomerLocator(page, monomer.monomer));
       await takeEditorScreenshot(page);
     });
   }

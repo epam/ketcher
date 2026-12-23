@@ -1,6 +1,6 @@
 // lint-staged config for the pre-push hook (.husky/pre-push). The hook runs it
 // on the files the branch changes against origin/master, and it runs the Vitest
-// tests related to them, one Vitest run per package.
+// tests related to them, grouped by package and command-line-sized chunks.
 import path from 'node:path';
 
 const root = import.meta.dirname;

@@ -8,9 +8,7 @@
     "costUsd": 1.3566694000000001,
     "durationMs": 171091,
     "turns": 29,
-    "models": [
-      "claude-opus-5-5"
-    ],
+    "models": ["claude-opus-5-5"],
     "testDataReport": ""
   },
   "files": [

@@ -17,7 +17,9 @@ Convert domain entities into SVG without ever mutating the model. A renderer onl
 | Z-order        | a fixed layer map (Raphael rect anchors)        | D3 append order + raise-to-front              |
 | Modes          | single                                          | Flex / Snake / Sequence                       |
 
-Both dispatch a debounced (~250 ms) `renderComplete` window event.
+Both dispatch a debounced (~250 ms) `renderComplete` window event. In micro mode,
+the editor also dispatches it after drawing an S-group or data-label hover. In
+macro mode, the S-group renderer dispatches it after drawing the hover.
 
 ## Micromolecules rendering (Raphael)
 
@@ -54,6 +56,8 @@ There is an abstract base renderer, an abstract base for monomer renderers, and 
 2. Execute the Command: each operation's `execute` calls the matching manager method (add/move/delete monomer, add polymer bond, add atom, and so on).
 3. Run post-render methods — recompute monomer enumeration when flagged and render aromatic circles e t c.
 4. Notify that rendering is complete.
+
+Atom, bond, and stereo-flag renderers also read settings (display, font, geometry, stereo, validation) live at render time, the same seam micromolecules mode's own render options use. Since a settings change is not a Command, it does not go through this cycle on its own: applying settings triggers a dedicated redraw of every already-rendered atom label, bond, and stereo flag, so the canvas reflects the new values immediately rather than waiting for the next model-driven update.
 
 Convex aromatic circles use the shared `BondWidth` from `BondPathRenderer/constants`, matching the surrounding atomic bond paths.
 

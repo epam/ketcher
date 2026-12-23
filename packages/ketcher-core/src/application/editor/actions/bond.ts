@@ -239,12 +239,14 @@ export function fromBondsAttributes(
       return;
     }
 
-    const resultingType =
-      'type' in attributes
-        ? attributes.type
-        : shouldReset
-          ? Bond.attrGetDefault('type')
-          : bond.type;
+    let resultingType: number | undefined;
+    if ('type' in attributes) {
+      resultingType = attributes.type;
+    } else if (shouldReset) {
+      resultingType = Bond.attrGetDefault('type');
+    } else {
+      resultingType = bond.type;
+    }
     if (
       typeof resultingType === 'number' &&
       !isBondTypeAllowedForEndpoints(struct, bond, resultingType)
@@ -256,10 +258,10 @@ export function fromBondsAttributes(
     let shouldUpdateStereo = false;
 
     Object.keys(Bond.attrlist).forEach((key) => {
-      if (!(key in attributes) && !shouldReset) return;
+      const hasAttribute = Object.hasOwn(attributes, key);
+      if (!hasAttribute && !shouldReset) return;
 
-      const value =
-        key in attributes ? attributes[key] : Bond.attrGetDefault(key);
+      const value = hasAttribute ? attributes[key] : Bond.attrGetDefault(key);
 
       action.addOp(
         new BondAttribute(
@@ -271,7 +273,7 @@ export function fromBondsAttributes(
       if (key === 'type') {
         shouldRecalculateImplicitH = true;
       }
-      if (key !== 'stereo' || !(key in attributes)) {
+      if (key !== 'stereo' || !hasAttribute) {
         return;
       }
 
@@ -432,6 +434,23 @@ const plainBondTypes = [
   Bond.PATTERN.TYPE.TRIPLE,
 ];
 
+/**
+ * A stereo (wedge/hash) or dative bond is chosen again with its own type:
+ * the request is to reverse its direction
+ */
+export function isBondFlipRequested(
+  bond: Bond,
+  bondProps: Partial<BondAttributes>,
+): boolean {
+  return (
+    ((bondProps.stereo !== Bond.PATTERN.STEREO.NONE &&
+      bondProps.type === Bond.PATTERN.TYPE.SINGLE) ||
+      bond.type === Bond.PATTERN.TYPE.DATIVE) &&
+    bond.type === bondProps.type &&
+    bond.stereo === bondProps.stereo
+  );
+}
+
 export function bondChangingAction(
   restruct: ReStruct,
   itemID: number,
@@ -440,13 +459,7 @@ export function bondChangingAction(
 ): Action {
   const action = new Action();
   let newItemId = itemID;
-  if (
-    ((bondProps.stereo !== Bond.PATTERN.STEREO.NONE && //
-      bondProps.type === Bond.PATTERN.TYPE.SINGLE) ||
-      bond.type === Bond.PATTERN.TYPE.DATIVE) &&
-    bond.type === bondProps.type &&
-    bond.stereo === bondProps.stereo
-  ) {
+  if (isBondFlipRequested(bond, bondProps)) {
     action.mergeWith(fromBondFlipping(restruct, itemID));
     newItemId = (action.operations[1] as BondAdd).data.bid as number;
   }
@@ -474,7 +487,7 @@ function addAttachmentPointToSuperatom(
   beginAtomId: number,
   endAtomId: number,
 ) {
-  (sgroup.item?.atoms as number[]).forEach((atomId) => {
+  (sgroup.item?.atoms ?? []).forEach((atomId) => {
     if (beginAtomId === atomId || endAtomId === atomId) {
       if (
         !(sgroup.item as SGroup)
@@ -496,7 +509,7 @@ export function removeAttachmentPointFromSuperatom(
   action: Action,
   restruct: ReStruct,
 ) {
-  (sgroup.item?.atoms as number[]).forEach((atomId) => {
+  (sgroup.item?.atoms ?? []).forEach((atomId) => {
     if (beginAtomId !== atomId && endAtomId !== atomId) {
       return;
     }

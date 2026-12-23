@@ -7,9 +7,9 @@ export const INSTRUCTIONS_DIR = '.github/instructions';
 
 const SEVERITIES = ['blocker', 'major', 'nit'];
 const STATUSES = ['proposed', 'approved', 'active', 'moved-to-lint', 'retired'];
-const EMITTED_STATUSES = ['approved', 'active'];
-const MACHINE_ENFORCERS = ['lint', 'tsc', 'Danger'];
-const PLAIN_ENFORCERS = ['tsc', 'test', 'Danger', 'AI', 'human'];
+const EMITTED_STATUSES = new Set(['approved', 'active']);
+const MACHINE_ENFORCERS = new Set(['lint', 'tsc', 'Danger']);
+const PLAIN_ENFORCERS = new Set(['tsc', 'test', 'Danger', 'AI', 'human']);
 const REQUIRED_FIELDS = [
   'Scope',
   'Severity',
@@ -96,8 +96,8 @@ export function renderInstructions(rules, rulesPath) {
 
 function isEmitted(rule) {
   return (
-    EMITTED_STATUSES.includes(rule.status) &&
-    !MACHINE_ENFORCERS.includes(rule.enforcedBy.kind)
+    EMITTED_STATUSES.has(rule.status) &&
+    !MACHINE_ENFORCERS.has(rule.enforcedBy.kind)
   );
 }
 
@@ -108,15 +108,15 @@ function scopeSlug(sortedGlobs) {
     sortedGlobs
       .join(',')
       .toLowerCase()
-      .replace(/\*/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'all'
+      .replaceAll('*', '')
+      .replaceAll(/[^a-z0-9]+/g, '-')
+      .replaceAll(/^-+|-+$/g, '') || 'all'
   );
 }
 
 function renderFile({ globs, rules }, rulesPath) {
-  // Single quotes and the blank line after the front matter are what Prettier
-  // writes under this repo's config, so generated files pass `prettier --check`.
+  // Single quotes and the blank line after the front matter are what Oxfmt
+  // writes under this repo's config, so generated files pass `oxfmt --check`.
   const out = [
     '---',
     `applyTo: '${globs.join(',')}'`,
@@ -126,8 +126,12 @@ function renderFile({ globs, rules }, rulesPath) {
     '',
   ];
   for (const rule of rules) {
-    out.push(`## ${rule.id}: ${rule.title} (${rule.severity})`, '');
-    out.push(`Why: ${rule.why}`, '');
+    out.push(
+      `## ${rule.id}: ${rule.title} (${rule.severity})`,
+      '',
+      `Why: ${rule.why}`,
+      '',
+    );
     if (rule.bad !== undefined)
       out.push(`Bad: ${rule.bad}`, '', `Good: ${rule.good}`, '');
   }
@@ -293,13 +297,13 @@ function toRule(block, file, findings) {
     const value = text('Enforced by');
     const lint = LINT_ENFORCER.exec(value);
     if (lint) enforcedBy = { kind: 'lint', rule: lint[1] };
-    else if (PLAIN_ENFORCERS.includes(value)) enforcedBy = { kind: value };
+    else if (PLAIN_ENFORCERS.has(value)) enforcedBy = { kind: value };
     else
       fail(
         'rule-bad-value',
         at('Enforced by'),
         `${id} Enforced by "${value}" is not a known enforcer`,
-        'write `lint(<eslint-rule-id>)`, `tsc`, `test`, `AI`, or `human`',
+        'write `lint(<rule-id>)`, `tsc`, `test`, `AI`, or `human`',
       );
   }
 

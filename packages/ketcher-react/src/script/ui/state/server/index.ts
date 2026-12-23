@@ -209,7 +209,6 @@ export function serverTransform(
           load(loadedStruct, {
             preserveViewport:
               method === 'aromatize' || method === 'dearomatize',
-            reactionRelayout: method === 'clean',
             method,
           }),
         );
@@ -300,7 +299,7 @@ export async function serverCall<T>(
       ? {}
       : { output_format: ChemicalMimeType.KET }),
     ...(selectedAtoms.length > 0 ? { selected: selectedAtoms } : {}),
-    ...(options.data ?? {}),
+    ...options.data,
   };
 
   await server;

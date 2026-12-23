@@ -17,12 +17,40 @@
 import { Vec2 } from 'domain/entities/vec2';
 import utils from '../editor/shared/utils';
 import { ShowHydrogenLabels } from './restruct/showHydrogenLabels';
-import type { RenderOptions } from './render.types';
+import { type RenderOptions } from './render.types';
+import type { CssLengthUnit } from 'application/settings';
 import {
   SELECTION_COLOR,
   SELECTION_HOVERED_COLOR,
   SELECTION_OUTLINE_COLOR,
 } from 'application/render/renderers/constants';
+
+/**
+`RenderOptions`'s unit fields are typed as the `MeasurementUnits` enum, but
+`Settings`'s matching fields (`CssLengthUnit`, read live from
+`SettingsService`) carry the same literal values as plain strings. An enum
+value widens to a plain string literal for free, but not the other way
+around, so callers that convert `Settings` would otherwise need an `as`
+cast per field. Accepting either shape here keeps both call sites cast-free.
+*/
+type UnitConvertibleOptions = Partial<
+  Omit<
+    RenderOptions,
+    | 'fontszUnit'
+    | 'fontszsubUnit'
+    | 'bondLengthUnit'
+    | 'bondThicknessUnit'
+    | 'stereoBondWidthUnit'
+    | 'hashSpacingUnit'
+  >
+> & {
+  fontszUnit?: CssLengthUnit;
+  fontszsubUnit?: CssLengthUnit;
+  bondLengthUnit?: CssLengthUnit;
+  bondThicknessUnit?: CssLengthUnit;
+  stereoBondWidthUnit?: CssLengthUnit;
+  hashSpacingUnit?: CssLengthUnit;
+};
 
 function defaultOptions(renderOptions: Partial<RenderOptions>): RenderOptions {
   const options = getOptionsWithConvertedUnits(renderOptions);
@@ -166,7 +194,7 @@ function convertHashSpacingToPx(
 }
 
 export function getOptionsWithConvertedUnits(
-  options: Partial<RenderOptions>,
+  options: UnitConvertibleOptions,
 ): RenderOptions {
   const convertedOptions: Partial<
     Pick<

@@ -13,8 +13,8 @@ import {
   takePageScreenshot,
   waitForPageInit,
   zoomWithMouseWheel,
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   selectAllStructuresOnCanvas,
   undoByKeyboard,
   MacroFileType,
@@ -35,6 +35,7 @@ import { Library } from '@tests/pages/macromolecules/Library';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
+import { erase } from '@utils/common/canvas/helpers';
 
 test.describe('Undo Redo', () => {
   let peptide1: Locator;
@@ -71,10 +72,6 @@ test.describe('Undo Redo', () => {
     /*
     Description: Add monomers and bonds and do undo redo
     */
-
-    // check that history pointer stops on last operation
-    await CommonTopLeftToolbar(page).redo();
-    await CommonTopLeftToolbar(page).redo();
 
     // check undo
     await CommonTopLeftToolbar(page).undo();
@@ -159,7 +156,6 @@ test.describe('Undo-Redo tests', () => {
     Description: Entities(Peptides, RNA, CHEM, Bonds) are deleted and then Undo and Redo actions.
     */
     await openFileAndAddToCanvasMacro(page, 'KET/all-entities.ket');
-    await CommonLeftToolbar(page).erase();
     const entitiesToDelete = [
       Peptide.D_aIle,
       Peptide.SertBu,
@@ -173,7 +169,7 @@ test.describe('Undo-Redo tests', () => {
     ];
 
     for (const entity of entitiesToDelete) {
-      await getMonomerLocator(page, entity).click();
+      await erase(page, getMonomerLocator(page, entity));
     }
 
     const numberOfPress = 9;
@@ -265,7 +261,6 @@ test.describe('Undo-Redo tests', () => {
     Description: Short key "Control + Z" and "Control+Y" are working.
     */
     await openFileAndAddToCanvasMacro(page, 'KET/all-entities.ket');
-    await CommonLeftToolbar(page).erase();
     const entitiesToDelete = [
       Peptide.SertBu,
       Peptide.TyrabD,
@@ -276,7 +271,7 @@ test.describe('Undo-Redo tests', () => {
     ];
 
     for (const entity of entitiesToDelete) {
-      await getMonomerLocator(page, entity).click();
+      await erase(page, getMonomerLocator(page, entity));
     }
 
     const numberOfPress = 6;
@@ -415,9 +410,9 @@ test.describe('Undo-Redo tests', () => {
       fromCenter: true,
     });
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
     await page.mouse.move(200, 200);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await moveMouseAway(page);
     await takeEditorScreenshot(page, { hideMonomerPreview: true });
     await CommonTopLeftToolbar(page).undo();

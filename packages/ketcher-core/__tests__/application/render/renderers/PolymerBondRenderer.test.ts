@@ -8,7 +8,8 @@ import { createPolymerEditorCanvas } from '../../../helpers/dom';
 import { getFinishedPolymerBond } from '../../../mock-data';
 
 type FlexModeOrSnakeModePolymerBondRenderer =
-  FlexModePolymerBondRenderer | SnakeModePolymerBondRenderer;
+  | FlexModePolymerBondRenderer
+  | SnakeModePolymerBondRenderer;
 
 // TODO: Split to two test files.
 describe('Polymer Bond Renderer', () => {
@@ -18,8 +19,8 @@ describe('Polymer Bond Renderer', () => {
     polymerBond.moveToLinkedEntities();
     const polymerBondRenderer =
       polymerBond.renderer as FlexModeOrSnakeModePolymerBondRenderer;
-    global.SVGElement.prototype.getBBox = vi.fn();
-    vi.spyOn(global.SVGElement.prototype, 'getBBox').mockImplementation(
+    globalThis.SVGElement.prototype.getBBox = vi.fn();
+    vi.spyOn(globalThis.SVGElement.prototype, 'getBBox').mockImplementation(
       () => ({ width: 30, height: 20 }) as DOMRect,
     );
     polymerBondRenderer.show();

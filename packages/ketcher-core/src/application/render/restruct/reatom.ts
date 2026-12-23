@@ -39,7 +39,11 @@ import ReObject from './reobject';
 import type ReStruct from './restruct';
 import type { Render } from '../raphaelRender';
 import type { Element, RaphaelSet } from 'raphael';
-import { Scale, isAttachmentGroupWithHapticBond } from 'domain/helpers';
+import {
+  Scale,
+  isAttachmentGroupWithHapticBond,
+  getRGroupAtomLabel,
+} from 'domain/helpers';
 import draw, {
   AP_PATH_SCALE,
   AP_WAVE_HALF_PERP,
@@ -61,6 +65,7 @@ import { VALENCE_MAP } from 'application/render/restruct/constants';
 import { getAttachmentPointTooltip } from 'domain/helpers/attachmentPointTooltips';
 import { ShowHydrogenLabels } from './showHydrogenLabels';
 import type { ReBondEndpoint } from './rebondEndpoint';
+import { getStereoLabelOpacity } from 'application/render/stereoLabelOpacity';
 
 interface ElementAttribute {
   text: string;
@@ -69,7 +74,6 @@ interface ElementAttribute {
   background?: Element;
 }
 
-const StereoLabelMinOpacity = 0.3;
 const DEFAULT_ATOM_COLOR = '#000';
 const DEFAULT_STEREO_COLOR = '#000';
 const MAX_LABEL_LENGTH = 8;
@@ -437,13 +441,6 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     return invisibleAtomTarget;
   }
 
-  private isNeedShiftForCharge(shouldShowCharge: boolean, bondLength: number) {
-    const MIN_BOND_LENGTH = 24;
-    const isBondLengthTooShort = bondLength <= MIN_BOND_LENGTH;
-    const hasCharge = this.a.charge !== null && this.a.charge !== 0;
-    return shouldShowCharge && isBondLengthTooShort && hasCharge;
-  }
-
   private getRatio(
     renderOptions: RenderOptions,
     bondLength: number | null,
@@ -452,18 +449,11 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     const DEFAULT_SUB_FONT_SIZE = 13;
     const subFontSize = renderOptions.fontszsubInPx ?? DEFAULT_SUB_FONT_SIZE;
     if (!bondLength) return 1;
-    const shouldShowCharge = renderOptions.showCharge;
-
-    const isNeedShift = this.isNeedShiftForCharge(shouldShowCharge, bondLength);
-
-    if (!isNeedShift) {
-      return 1;
-    }
 
     const DEFAULT_PROPORTION = DEFAULT_BOND_LENGTH / DEFAULT_SUB_FONT_SIZE;
     const currentProportion = bondLength / subFontSize;
-    const ratio = currentProportion / DEFAULT_PROPORTION;
-    return ratio;
+
+    return Math.min(currentProportion / DEFAULT_PROPORTION, 1);
   }
 
   /**
@@ -546,10 +536,7 @@ class ReAtom extends ReObject implements ReBondEndpoint {
             contractedPosition,
             render.options,
           );
-          const fontFamily = options.font.substr(
-            options.font.indexOf(' ') + 1,
-            options.font.length,
-          );
+          const fontFamily = utility.getFontFamily(options.font);
           const sGroupName = sgroup.superatomLabel;
           const path = render.paper
             .text(position.x, position.y, sGroupName)
@@ -1478,14 +1465,10 @@ export function getColorFromStereoLabel(
 }
 
 function getStereoAtomOpacity(options: RenderOptions, stereoLabel: string) {
-  const stereoLabelType = stereoLabel.match(/\D+/g)?.[0] ?? '';
-  const stereoLabelNumber = +stereoLabel.replace(stereoLabelType, '');
-  return !options.autoFadeOfStereoLabels ||
-    stereoLabelType === StereoLabel.Abs ||
-    options.colorStereogenicCenters === StereoColoringType.Off ||
-    options.colorStereogenicCenters === StereoColoringType.BondsOnly
-    ? 1
-    : Math.max(1 - (stereoLabelNumber - 1) / 10, StereoLabelMinOpacity);
+  return getStereoLabelOpacity(stereoLabel, {
+    autoFadeOfStereoLabels: options.autoFadeOfStereoLabels,
+    colorStereogenicCenters: options.colorStereogenicCenters,
+  });
 }
 
 function shouldDisplayStereoLabel(
@@ -1667,10 +1650,7 @@ function getOnlyQueryAttributesCustomQuery(atom: Atom) {
 
 function addTooltip(node: SVGElement, text: string) {
   const tooltip = text.split(/(?<=[;,])/).join(' ');
-  (node.firstChild as SVGElement).setAttribute(
-    'data-tooltip',
-    utility.escapeHtml(tooltip),
-  );
+  (node.firstChild as SVGElement).dataset.tooltip = utility.escapeHtml(tooltip);
 }
 
 // Below 100% zoom, browsers round text metrics to whole screen pixels, which
@@ -1753,7 +1733,7 @@ function buildLabel(
     font,
     'font-size': fontszInPx,
     fill: atom.color,
-    'font-style': atom.a.pseudo ? 'italic' : '',
+    'font-style': atom.a.pseudo || atom.a.alias ? 'italic' : '',
     'fill-opacity': atom.a.isPreview ? previewOpacity : 1,
   });
 
@@ -1780,7 +1760,7 @@ function buildLabel(
   let rightMargin = rbb.width / 2;
   let leftMargin = -rbb.width / 2;
 
-  if (atom.a.atomList !== null) {
+  if (atom.a.atomList !== null && !atom.a.alias) {
     const xShift =
       ((atom.hydrogenOnTheLeft ? -1 : 1) * (rbb.width - rbb.height)) / 2;
     pathAndRBoxTranslate(path, rbb, xShift, 0);
@@ -1814,11 +1794,11 @@ function getLabelText(
     }
   }
 
+  if (atom.alias) return atom.alias;
+
   if (atom.atomList !== null) return atom.atomList.label();
 
   if (atom.pseudo) return atom.pseudo;
-
-  if (atom.alias) return atom.alias;
 
   if (
     atom.label &&
@@ -1834,13 +1814,8 @@ function getLabelText(
   }
 
   if (atom.label && atom.rglabel !== null) {
-    let text = '';
     const rglabelNumber = atom.rglabel as unknown as number;
-    for (let rgi = 0; rgi < 32; rgi++) {
-      if (rglabelNumber & (1 << rgi)) {
-        text += 'R' + (rgi + 1).toString();
-      }
-    }
+    let text = getRGroupAtomLabel(rglabelNumber);
     if (
       sgroup instanceof MonomerMicromolecule &&
       Atom.isSuperatomLeavingGroupAtom(sgroup, atomId)
@@ -2484,12 +2459,14 @@ function countExtensionOverlaps(
   let count = 0;
   for (const extension of extensions) {
     const ab = extension.translate(atomPos);
-    if (!(
-      box.p1.x <= ab.p0.x ||
-      box.p0.x >= ab.p1.x ||
-      box.p1.y <= ab.p0.y ||
-      box.p0.y >= ab.p1.y
-    )) {
+    if (
+      !(
+        box.p1.x <= ab.p0.x ||
+        box.p0.x >= ab.p1.x ||
+        box.p1.y <= ab.p0.y ||
+        box.p0.y >= ab.p1.y
+      )
+    ) {
       count++;
     }
   }

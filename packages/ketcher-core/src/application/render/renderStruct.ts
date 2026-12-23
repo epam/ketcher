@@ -4,7 +4,6 @@ import { isEqual } from 'lodash';
 import { getOrThrow } from '../../utilities';
 import { Render } from './raphaelRender';
 import { MeasurementUnits, type RenderOptions } from './render.types';
-import type ReAtom from './restruct/reatom';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { Scale } from 'domain/helpers';
 import {
@@ -29,8 +28,6 @@ let previousOptions: RenderStructOptions | undefined;
 // Fixed bond length keeps the monomer tooltip size independent of canvas zoom
 const MONOMER_PREVIEW_PX_PER_ANGSTROM = 45;
 const DEFAULT_MICRO_MODE_SCALE = 100;
-const MIN_ATTACHMENT_POINT_SIZE = 8;
-const attachmentPointRegExp = /^R[1-8]$/;
 
 export class RenderStruct {
   /**
@@ -47,34 +44,6 @@ export class RenderStruct {
       return newStruct;
     }
     return struct;
-  }
-
-  static removeSmallAttachmentPointLabelsInModal(
-    render: Render,
-    options: RenderStructOptions = {},
-  ) {
-    if (!options.labelInMonomerConnectionsModal) {
-      return;
-    }
-
-    render.ctab.atoms.forEach((atom: ReAtom) => {
-      if (!atom.label) {
-        return;
-      }
-      const isAttachmentPointAtom = attachmentPointRegExp.test(atom.label.text);
-
-      if (!isAttachmentPointAtom) {
-        return;
-      }
-
-      const isSmall =
-        atom.label.path.node.getBoundingClientRect().width <
-        MIN_ATTACHMENT_POINT_SIZE;
-
-      if (isSmall) {
-        atom.label.path.node.remove();
-      }
-    });
   }
 
   private static getPolymerPxPerAngstrom(
@@ -193,8 +162,6 @@ export class RenderStruct {
       // can paint the few pixels beyond the viewBox that they need.
       (rnd.paper.canvas as SVGSVGElement).style.overflow = 'visible';
     }
-
-    this.removeSmallAttachmentPointLabelsInModal(rnd, options);
 
     if (shouldCache) {
       renderCache.set(cacheKey, rnd.clientArea.innerHTML);

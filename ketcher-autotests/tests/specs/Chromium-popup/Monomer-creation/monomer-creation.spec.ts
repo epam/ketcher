@@ -447,6 +447,7 @@ test.fail(
     await deselectAtomAndBonds(page, ['0']);
 
     await leftToolbar.createMonomer();
+    await indigoFunctionsToolbar.expandCollapsedButtons();
     try {
       await Promise.all([
         expect(commonTopLeftToolbar.clearCanvasButton).toBeDisabled(),

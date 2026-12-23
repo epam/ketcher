@@ -3,21 +3,20 @@ import { editorEvents } from 'application/editor/editorEvents';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import type { PolymerBondRendererStartAndEndPositions } from 'application/render/renderers/PolymerBondRenderer/PolymerBondRenderer.types';
-import { SideChainConnectionBondRendererUtility } from 'application/render/renderers/PolymerBondRenderer/SideChainConnectionBondRendererUtility';
+import {
+  buildSideChainBondWaypoints,
+  getPolylineEndpointAngle,
+} from 'application/render/renderers/PolymerBondRenderer/buildSideChainBondWaypoints';
+import { pointsToRoundedSvgPath } from 'application/render/renderers/PolymerBondRenderer/pointsToRoundedSvgPath';
+import type { SideChainRoutePlan } from 'domain/entities/canvas-matrix/sideChainRoutePlanner';
+import type { BaseMonomerRenderer } from 'application/render/renderers/BaseMonomerRenderer';
 import { SVGPathDAttributeUtility } from 'application/render/renderers/PolymerBondRenderer/SVGPathDAttributeUtility';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { assert } from 'utilities';
 import type { BaseMonomer, Vec2 } from 'domain/entities';
-import type { Cell } from 'domain/entities/canvas-matrix/Cell';
-import {
-  type Connection,
-  type ConnectionDirectionInDegrees,
-  type ConnectionDirectionOfLastCell,
-} from 'domain/entities/canvas-matrix/Connection';
 import { HydrogenBond } from 'domain/entities/HydrogenBond';
 import type { PolymerBond } from 'domain/entities/PolymerBond';
 import { getSugarFromRnaBase } from 'domain/helpers/monomers';
-import { isNumber } from 'lodash';
 import { BaseRenderer } from '../BaseRenderer';
 import {
   SELECTION_COLOR,
@@ -46,7 +45,6 @@ const VERTICAL_LINE_LENGTH = 21;
 const RNA_ANTISENSE_CHAIN_VERTICAL_LINE_LENGTH = 20;
 const RNA_SENSE_CHAIN_VERTICAL_LINE_LENGTH = 210;
 
-// TODO?: Can it be moved to `SideChainConnectionBondRendererUtility`?
 const SIDE_CONNECTION_BODY_ELEMENT_CLASS = 'polymer-bond-body';
 
 // TODO: Need to split the class by three:
@@ -60,7 +58,6 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   private selectionElement;
   private path = '';
   private previousStateOfIsMonomersOnSameHorizontalLine = false;
-  private sideConnectionBondTurnPoint?: number;
   private hoverLineAreaElement?: D3SvgElementSelection<SVGLineElement, void>;
   declare public bodyElement?: D3SvgElementSelection<SVGLineElement, this>;
 
@@ -111,46 +108,91 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   public getSideConnectionEndpointAngle(monomer: BaseMonomer): number {
-    const editor = provideEditorInstance();
-    const matrix = editor.drawingEntitiesManager.canvasMatrix;
-    const cells = matrix?.polymerBondToCells.get(this.polymerBond);
-    const startCellDirection = cells?.[0].connections?.find(
-      (connection) => connection.polymerBond === this.polymerBond,
-    )?.direction;
-    const endCellDirection = cells
-      ?.at(-1)
-      ?.connections?.find(
-        (connection) => connection.polymerBond === this.polymerBond,
-      )?.direction;
-    const startCellMonomer = cells?.[0].monomer;
-    const endpointDirection =
-      monomer === startCellMonomer ? startCellDirection : endCellDirection;
-    const startCellNormalizedDirection = isNumber(startCellDirection)
-      ? startCellDirection
-      : startCellDirection?.y;
-    const endCellNormalizedDirection = isNumber(endCellDirection)
-      ? endCellDirection
-      : endCellDirection?.y;
-    const normalizedDirection = isNumber(endpointDirection)
-      ? endpointDirection
-      : endpointDirection?.y;
-    const endpointAngle =
-      normalizedDirection === 0 ? -Math.PI / 2 : Math.PI / 2;
-
-    if (startCellDirection === 90 && endCellDirection === 90) {
-      // Vertical bond. need to check is it right that angles 90 and 90
-      return monomer === startCellMonomer ? -Math.PI / 2 : Math.PI / 2;
-    }
-
-    if (
-      startCellNormalizedDirection === 0 &&
-      endCellNormalizedDirection === 270
-    ) {
-      // Horizontal bond.
+    const routePlan = this.getRoutePlan();
+    if (!routePlan) {
       return Math.PI / 2;
     }
+    const waypoints = this.buildCurrentSideConnectionWaypoints(routePlan);
+    return getPolylineEndpointAngle(
+      waypoints,
+      monomer === routePlan.startMonomer,
+    );
+  }
 
-    return endpointAngle;
+  private getRoutePlan(): SideChainRoutePlan | undefined {
+    const editor = provideEditorInstance();
+    return editor?.drawingEntitiesManager?.canvasMatrix?.polymerBondToRoutePlan?.get(
+      this.polymerBond,
+    );
+  }
+
+  private getMonomerSize(monomer: BaseMonomer) {
+    const fallbackSize = { width: 32, height: 32 };
+    const size = (monomer.renderer as BaseMonomerRenderer | undefined)
+      ?.monomerSize;
+    return size && size.width > 0 && size.height > 0 ? size : fallbackSize;
+  }
+
+  private buildCurrentSideConnectionWaypoints(
+    plan: SideChainRoutePlan,
+  ): Vec2[] {
+    const { startPosition, endPosition } = this.scaledPosition;
+    const startIsFirst = plan.startMonomer === this.polymerBond.firstMonomer;
+    const matrix =
+      provideEditorInstance()?.drawingEntitiesManager?.canvasMatrix;
+    const excludedMonomers = [plan.startMonomer, plan.endMonomer];
+
+    let verticalCorridorColumnCenterX: number | undefined;
+    if (plan.verticalCorridorColumn !== undefined) {
+      const corridorMonomer = matrix?.getColumnMonomer?.(
+        plan.verticalCorridorColumn,
+        excludedMonomers,
+      );
+      if (corridorMonomer) {
+        verticalCorridorColumnCenterX = Coordinates.modelToCanvas(
+          corridorMonomer.position,
+        ).x;
+      }
+    }
+
+    let topGapNextRowY: number | undefined;
+    let topGapNextRowHeight: number | undefined;
+    let bottomGapPreviousRowY: number | undefined;
+    let bottomGapPreviousRowHeight: number | undefined;
+    if (plan.verticalLane) {
+      const nextRowMonomer = matrix?.getRowMonomer?.(
+        plan.startCell.y + 1,
+        excludedMonomers,
+      );
+      if (nextRowMonomer) {
+        topGapNextRowY = Coordinates.modelToCanvas(nextRowMonomer.position).y;
+        topGapNextRowHeight = this.getMonomerSize(nextRowMonomer).height;
+      }
+      const previousRowMonomer = matrix?.getRowMonomer?.(
+        plan.endCell.y - 1,
+        excludedMonomers,
+      );
+      if (previousRowMonomer) {
+        bottomGapPreviousRowY = Coordinates.modelToCanvas(
+          previousRowMonomer.position,
+        ).y;
+        bottomGapPreviousRowHeight =
+          this.getMonomerSize(previousRowMonomer).height;
+      }
+    }
+
+    return buildSideChainBondWaypoints({
+      plan,
+      startPosition: startIsFirst ? startPosition : endPosition,
+      endPosition: startIsFirst ? endPosition : startPosition,
+      startMonomerSize: this.getMonomerSize(plan.startMonomer),
+      endMonomerSize: this.getMonomerSize(plan.endMonomer),
+      verticalCorridorColumnCenterX,
+      topGapNextRowY,
+      topGapNextRowHeight,
+      bottomGapPreviousRowY,
+      bottomGapPreviousRowHeight,
+    });
   }
 
   public moveSelection(): void {
@@ -173,15 +215,15 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   public appendBond(rootElement) {
     const editor = provideEditorInstance();
     const matrix = editor.drawingEntitiesManager.canvasMatrix;
-    const cells = matrix?.polymerBondToCells.get(this.polymerBond);
+    const routePlan = matrix?.polymerBondToRoutePlan.get(this.polymerBond);
 
     if (
-      cells &&
+      routePlan &&
       (this.polymerBond.isSideChainConnection ||
         this.isSideChainLikeBackbone) &&
       (!this.isHydrogenBond || editor.mode instanceof SnakeMode)
     ) {
-      this.appendSideConnectionBond(rootElement, cells);
+      this.appendSideConnectionBond(rootElement, routePlan);
     } else if (
       this.isSnakeBond &&
       this.polymerBond.finished &&
@@ -230,231 +272,9 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   // TODO: Specify the types.
-  private appendSideConnectionBond(rootElement, cells: Cell[]) {
-    // The turn point is shared only between the segments of a single draw.
-    // Reusing the value from a previous draw (e.g. after dragging monomers)
-    // makes the path follow stale geometry and breaks the rounded corners.
-    this.sideConnectionBondTurnPoint = undefined;
-
-    const firstCell = cells[0];
-    const firstCellConnection = firstCell.connections.find(
-      (connection: Connection): boolean => {
-        return connection.polymerBond === this.polymerBond;
-      },
-    ) as Connection;
-    const isVerticalConnection = firstCellConnection.isVertical;
-    const isStraightVerticalConnection =
-      (cells.length === 2 ||
-        cells.reduce(
-          (isStraight: boolean, cell: Cell, index: number): boolean => {
-            return !isStraight || index === 0 || index === cells.length - 1
-              ? isStraight
-              : cell.x === firstCell.x && !cell.monomer;
-          },
-          true,
-        )) &&
-      isVerticalConnection;
-    const isFirstMonomerOfBondInFirstCell = firstCell.node?.monomers.includes(
-      this.polymerBond.firstMonomer,
-    );
-    const isTwoNeighborRowsConnection = cells.every(
-      (cell) => cell.y === firstCell.y || cell.y === firstCell.y + 1,
-    );
-    const startPosition = isFirstMonomerOfBondInFirstCell
-      ? this.scaledPosition.startPosition
-      : this.scaledPosition.endPosition;
-    const endPosition = isFirstMonomerOfBondInFirstCell
-      ? this.scaledPosition.endPosition
-      : this.scaledPosition.startPosition;
-    const xDirection =
-      startPosition.x >= (this.sideConnectionBondTurnPoint ?? endPosition.x)
-        ? 180
-        : 0;
-    let pathDAttributeValue =
-      SVGPathDAttributeUtility.generateMoveTo(
-        startPosition.x,
-        startPosition.y,
-      ) + ' ';
-
-    const cos = Math.cos((xDirection * Math.PI) / 180);
-
-    let previousConnection: Connection;
-    let previousCell: Cell;
-
-    const horizontalPartIntersectionsOffset = firstCellConnection.xOffset;
-
-    const isEveryCellOnSameRow = cells.every((cell) => {
-      return cell.y === firstCell.y;
-    });
-    const isSecondCellEmpty = cells[1].node === null;
-
-    if (isEveryCellOnSameRow) {
-      {
-        const absoluteLineY =
-          startPosition.y -
-          SideChainConnectionBondRendererUtility.bondEndLength -
-          horizontalPartIntersectionsOffset * 3;
-        pathDAttributeValue +=
-          SVGPathDAttributeUtility.generateAbsoluteLine(
-            startPosition.x,
-            absoluteLineY,
-          ) + ' ';
-      }
-      pathDAttributeValue +=
-        SideChainConnectionBondRendererUtility.generateBend(0, -1, cos, -1) +
-        ' ';
-    } else {
-      {
-        const absoluteLineY =
-          startPosition.y +
-          SideChainConnectionBondRendererUtility.bondEndLength +
-          horizontalPartIntersectionsOffset * 3;
-        pathDAttributeValue +=
-          SVGPathDAttributeUtility.generateAbsoluteLine(
-            startPosition.x,
-            absoluteLineY,
-          ) + ' ';
-      }
-      if (
-        !isStraightVerticalConnection &&
-        !isSecondCellEmpty &&
-        !isTwoNeighborRowsConnection
-      ) {
-        pathDAttributeValue +=
-          SideChainConnectionBondRendererUtility.generateBend(0, 1, cos, 1) +
-          ' ';
-      }
-    }
-
-    if (isVerticalConnection && !isStraightVerticalConnection) {
-      const direction =
-        this.sideConnectionBondTurnPoint &&
-        startPosition.x < this.sideConnectionBondTurnPoint
-          ? 0
-          : 180;
-      const result =
-        SideChainConnectionBondRendererUtility.calculatePathPartAndTurnPoint({
-          cell: firstCell,
-          connection: firstCellConnection,
-          direction,
-          horizontal: true,
-          turnPoint: this.sideConnectionBondTurnPoint ?? 0,
-          turnPointIsUsed: this.sideConnectionBondTurnPoint !== undefined,
-        });
-      pathDAttributeValue += result.pathPart;
-      this.sideConnectionBondTurnPoint = result.turnPoint;
-    }
-
-    let maxHorizontalOffset = 0;
-
-    cells.forEach((cell: Cell, cellIndex: number): void => {
-      const cellConnection = cell.connections.find(
-        (connection: Connection): boolean => {
-          return connection.polymerBond === this.polymerBond;
-        },
-      ) as Connection;
-      const isLastCell = cellIndex === cells.length - 1;
-      let _xDirection = xDirection;
-      if (this.sideConnectionBondTurnPoint) {
-        _xDirection =
-          endPosition.x < this.sideConnectionBondTurnPoint ? 180 : 0;
-      }
-      const maxXOffset = cell.connections.reduce(
-        (max: number, connection: Connection): number => {
-          return connection.isVertical || max > connection.xOffset
-            ? max
-            : connection.xOffset;
-        },
-        0,
-      );
-
-      maxHorizontalOffset = Math.max(maxHorizontalOffset, maxXOffset);
-
-      if (isLastCell) {
-        if (isStraightVerticalConnection) {
-          return;
-        }
-
-        const directionObject =
-          cellConnection.direction as ConnectionDirectionOfLastCell;
-        const yDirection = isVerticalConnection ? 90 : directionObject.y;
-        const sin = Math.sin((yDirection * Math.PI) / 180);
-        const cos = Math.cos((_xDirection * Math.PI) / 180);
-
-        if (!isEveryCellOnSameRow) {
-          {
-            const absoluteLineY =
-              endPosition.y -
-              SideChainConnectionBondRendererUtility.cellHeight / 2 -
-              SideChainConnectionBondRendererUtility.smoothCornerSize -
-              sin * (cellConnection.yOffset ?? 0) * 3 -
-              (isTwoNeighborRowsConnection
-                ? maxHorizontalOffset - cellConnection.xOffset
-                : cellConnection.xOffset) *
-                3;
-            pathDAttributeValue +=
-              SVGPathDAttributeUtility.generateVerticalAbsoluteLine(
-                absoluteLineY,
-              ) + ' ';
-          }
-          pathDAttributeValue +=
-            SideChainConnectionBondRendererUtility.generateBend(
-              0,
-              sin,
-              cos,
-              1,
-            ) + ' ';
-        }
-        pathDAttributeValue +=
-          SVGPathDAttributeUtility.generateHorizontalAbsoluteLine(
-            endPosition.x -
-              SideChainConnectionBondRendererUtility.smoothCornerSize * cos,
-          ) + ' ';
-        pathDAttributeValue +=
-          SideChainConnectionBondRendererUtility.generateBend(cos, 0, cos, 1) +
-          ' ';
-        return;
-      }
-
-      // Empty cells.
-      if (cell.node === null) {
-        return;
-      }
-
-      // Other cells.
-      if (
-        previousConnection &&
-        previousConnection.direction !== cellConnection.direction
-      ) {
-        // TODO?: Check. I am not sure about `as ConnectionDirectionInDegrees`.
-        const isHorizontal = new Set([0, 180]).has(
-          previousConnection.direction as ConnectionDirectionInDegrees,
-        );
-        const direction = isHorizontal
-          ? xDirection
-          : // TODO?: Check. I am not sure about `as ConnectionDirectionInDegrees`.
-            (previousConnection.direction as ConnectionDirectionInDegrees);
-        const result =
-          SideChainConnectionBondRendererUtility.calculatePathPartAndTurnPoint({
-            cell: previousCell,
-            connection: previousConnection,
-            direction,
-            horizontal: isHorizontal,
-            turnPoint: this.sideConnectionBondTurnPoint ?? 0,
-            turnPointIsUsed: this.sideConnectionBondTurnPoint !== undefined,
-          });
-        pathDAttributeValue += result.pathPart;
-        this.sideConnectionBondTurnPoint = result.turnPoint;
-      }
-      previousCell = cell;
-      previousConnection = cellConnection;
-    });
-
-    pathDAttributeValue +=
-      SVGPathDAttributeUtility.generateAbsoluteLine(
-        endPosition.x,
-        endPosition.y,
-      ) + ' ';
+  private appendSideConnectionBond(rootElement, routePlan: SideChainRoutePlan) {
+    const waypoints = this.buildCurrentSideConnectionWaypoints(routePlan);
+    const pathDAttributeValue = pointsToRoundedSvgPath(waypoints);
 
     this.bodyElement = rootElement
       .append('path')
@@ -863,10 +683,7 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
       ) as never as D3SvgElementSelection<SVGGElement, void>;
   }
 
-  public show(_theme?: unknown, shouldForce = false): void {
-    if (shouldForce) {
-      this.sideConnectionBondTurnPoint = undefined;
-    }
+  public show(_theme?: unknown, _shouldForce = false): void {
     this.rootElement = this.rootElement ?? this.appendRootElement();
     this.appendBond(this.rootElement);
     this.appendHoverAreaElement();
@@ -912,7 +729,9 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   public moveEnd(): void {
-    if (
+    if (this.isSideConnectionBondDrawn) {
+      this.moveSideConnectionBond();
+    } else if (
       this.isSnakeBond &&
       !this.polymerBond.isHorizontal &&
       this.polymerBond.finished
@@ -921,6 +740,18 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
     } else {
       this.moveGraphBondEnd();
     }
+  }
+
+  private moveSideConnectionBond(): void {
+    const routePlan = this.getRoutePlan();
+    if (routePlan) {
+      this.path = pointsToRoundedSvgPath(
+        this.buildCurrentSideConnectionWaypoints(routePlan),
+      );
+    }
+    this.bodyElement?.attr('d', this.path);
+    this.hoverAreaElement?.attr('d', this.path);
+    this.selectionElement?.attr('d', this.path);
   }
 
   private moveSnakeBond(): void {
@@ -961,7 +792,9 @@ export class SnakeModePolymerBondRenderer extends BaseRenderer {
   }
 
   public moveStart(): void {
-    if (this.isSnakeBond && !this.polymerBond.isHorizontal) {
+    if (this.isSideConnectionBondDrawn) {
+      this.moveSideConnectionBond();
+    } else if (this.isSnakeBond && !this.polymerBond.isHorizontal) {
       this.moveSnakeBondStart();
     } else {
       this.moveGraphBondStart();

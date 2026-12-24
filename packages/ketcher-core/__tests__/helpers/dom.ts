@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { RenderersManager } from 'application/render/renderers/RenderersManager';
 
 export const createSvgElement = (qualifiedName: string): SVGElement => {
@@ -38,4 +39,29 @@ export const createPolymerEditorCanvas = (): SVGSVGElement => {
 
 export const createRenderersManager = (theme = {}): RenderersManager => {
   return new RenderersManager({ theme });
+};
+
+// jsdom has no ResizeObserver and no SVG layout, so the editor needs these stubs
+export const mockEditorDomApis = () => {
+  globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+    observe: vi.fn(),
+    unobserve: vi.fn(),
+    disconnect: vi.fn(),
+  }));
+
+  SVGElement.prototype.getBBox = vi.fn().mockReturnValue({
+    x: 0,
+    y: 0,
+    width: 12,
+    height: 12,
+  });
+};
+
+export const stubCanvasDimensions = (canvas: SVGSVGElement, size = 500) => {
+  for (const dimension of ['width', 'height']) {
+    Object.defineProperty(canvas, dimension, {
+      configurable: true,
+      value: { baseVal: { value: size } },
+    });
+  }
 };

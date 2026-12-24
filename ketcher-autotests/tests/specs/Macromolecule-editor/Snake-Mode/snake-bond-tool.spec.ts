@@ -810,6 +810,7 @@ test.describe('Snake Bond Tool', () => {
     await getMonomerLocator(page, Peptide.DHis1B).hover();
     await dragMouseTo(page, 450, 650);
     await clickOnCanvas(page, 110, 110, { from: 'pageTopLeft' });
+    await moveMouseAway(page);
     await takeEditorScreenshot(page);
   });
 

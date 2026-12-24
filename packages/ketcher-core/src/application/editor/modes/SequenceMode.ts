@@ -553,6 +553,7 @@ export class SequenceMode extends BaseMode {
     const editor = provideEditorInstance();
     const history = EditorHistory.getInstance(editor);
     const modelChanges = new Command();
+    const selectionAnchors: BaseMonomer[] = [];
     // Update Nucleotides one by one
     for (const labeledNucleoelement of updatedSelection) {
       const nodeIndexOverall = labeledNucleoelement.nodeIndexOverall;
@@ -569,6 +570,15 @@ export class SequenceMode extends BaseMode {
         labeledNucleoelement,
         nodeIndexOverall,
       );
+
+      if (nodeToModify) {
+        selectionAnchors.push(
+          nodeToModify instanceof Nucleotide ||
+            nodeToModify instanceof Nucleoside
+            ? nodeToModify.sugar
+            : nodeToModify.monomer,
+        );
+      }
 
       if (
         nodeToModify instanceof Nucleotide ||
@@ -674,8 +684,23 @@ export class SequenceMode extends BaseMode {
     }
 
     // Refresh UI
-    modelChanges.addOperation(new ReinitializeModeOperation());
+    modelChanges.addOperation(new ReinitializeModeOperation(false, false));
     editor.renderersContainer.update(modelChanges);
+    // A terminal phosphate can add a sequence position. Use each surviving
+    // monomer's refreshed renderer to find its node on the edited strand.
+    const resultingMonomers = new Set<BaseMonomer>();
+    for (const { renderer } of selectionAnchors) {
+      if (renderer instanceof BaseSequenceItemRenderer) {
+        renderer.node.monomers.forEach((monomer) =>
+          resultingMonomers.add(monomer),
+        );
+      }
+    }
+    const selectionChanges =
+      editor.drawingEntitiesManager.addDrawingEntitiesToSelection(
+        [...resultingMonomers].filter((monomer) => !monomer.selected),
+      );
+    editor.renderersContainer.update(selectionChanges);
     history.update(modelChanges);
   }
 

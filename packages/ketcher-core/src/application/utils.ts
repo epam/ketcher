@@ -19,6 +19,24 @@ export type MacromoleculesImportFormat =
   | 'HELM'
   | 'KET'
   | 'MOLV3000';
+
+export type SelfDescribingMacromoleculesImportFormat =
+  | 'HELM'
+  | 'KET'
+  | 'MOLV3000';
+
+/**
+Formats that need no polymerType/letterCode hint because the content
+identifies itself (KET and Molfile V3000 are recognized by
+`identifyStructFormat`/Indigo, HELM by Indigo). Shared by
+`resolveMacromoleculesImportFormat` and `Ketcher.getDuplex`, which both
+reject `polymerType`/`letterCode` alongside one of these formats.
+*/
+export function isSelfDescribingMacromoleculesFormat(
+  format: MacromoleculesImportFormat | undefined,
+): format is SelfDescribingMacromoleculesImportFormat {
+  return format === 'HELM' || format === 'KET' || format === 'MOLV3000';
+}
 export type MacromoleculesImportPolymerType = 'RNA' | 'DNA' | 'Peptide';
 export type MacromoleculesImportLetterCode = '1-letter' | '3-letter';
 
@@ -75,7 +93,7 @@ export function resolveMacromoleculesImportFormat(
     return undefined;
   }
 
-  if (format === 'HELM' || format === 'KET' || format === 'MOLV3000') {
+  if (isSelfDescribingMacromoleculesFormat(format)) {
     if (polymerType !== undefined || letterCode !== undefined) {
       throw new Error(
         `setMolecule/addFragment: "polymerType"/"letterCode" are not used with format "${format}", which is self-describing.`,

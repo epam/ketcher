@@ -41,8 +41,6 @@ import {
   Indigo,
   type CalculateMacromoleculePropertiesOptions,
 } from 'application/indigo';
-import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
-import { getAllConnectedMonomersRecursively } from 'domain/helpers/monomers';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
 import type { MolfileFormat } from 'domain/serializers/serializers.types';
 import { SGroup } from 'domain/entities/sgroup';
@@ -62,6 +60,7 @@ import { ketcherProvider } from './ketcherProvider';
 import {
   deleteAllEntitiesOnCanvas,
   convertMacromoleculesStringToKet,
+  isSelfDescribingMacromoleculesFormat,
   parseAndAddMacromoleculesOnCanvas,
   prepareStructToRender,
   resolveMacromoleculesImportFormat,
@@ -541,7 +540,7 @@ export class Ketcher {
         `getDuplex: unsupported antisenseType "${options.antisenseType}". Use "RNA" or "DNA".`,
       );
     }
-    if (!(options.outputFormat in DUPLEX_OUTPUT_FORMAT)) {
+    if (!Object.hasOwn(DUPLEX_OUTPUT_FORMAT, options.outputFormat)) {
       throw new Error(
         `getDuplex: unsupported outputFormat "${options.outputFormat}". Use "KET", "MOLV3000", or "HELM".`,
       );
@@ -555,9 +554,7 @@ export class Ketcher {
     const formatOverride = resolveMacromoleculesImportFormat(
       options.format === undefined
         ? undefined
-        : options.format === 'HELM' ||
-            options.format === 'KET' ||
-            options.format === 'MOLV3000'
+        : isSelfDescribingMacromoleculesFormat(options.format)
           ? { format: options.format }
           : { format: options.format, polymerType: options.antisenseType },
     );
@@ -598,9 +595,10 @@ export class Ketcher {
   }
 
   /**
-  Mirrors useRecalculateMacromoleculeProperties's own eligibility rule
-  exactly: the current selection (or the whole canvas, when nothing is
-  selected) only gates whether the call proceeds at all. The KET string
+  Eligibility (the current selection, or the whole canvas when nothing is
+  selected, only gates whether the call proceeds at all) is shared with
+  useRecalculateMacromoleculeProperties via
+  DrawingEntitiesManager.canCalculateMacromoleculeProperties. The KET string
   submitted for calculation is always the whole canvas, same as the
   "Calculate properties" window the UI already ships.
   */
@@ -614,41 +612,7 @@ export class Ketcher {
     const editor = provideEditorInstance();
     assert(editor);
 
-    const selectionDrawingEntitiesManager =
-      editor.drawingEntitiesManager.filterSelection();
-    const hasNoSelection = !selectionDrawingEntitiesManager.hasDrawingEntities;
-    const drawingEntitiesManagerToCalculateProperties =
-      selectionDrawingEntitiesManager.hasDrawingEntities
-        ? selectionDrawingEntitiesManager
-        : editor.drawingEntitiesManager;
-
-    const chainsCollection = ChainsCollection.fromMonomers([
-      ...drawingEntitiesManagerToCalculateProperties.monomers.values(),
-    ]);
-    const firstMonomer = chainsCollection.firstNode?.monomer;
-    const allowedMonomers = new Set(
-      drawingEntitiesManagerToCalculateProperties.monomers.values(),
-    );
-    const areAllMonomersConnectedByCovalentOrHydrogenBonds =
-      !firstMonomer ||
-      chainsCollection.chains.reduce(
-        (totalMonomerCount, chain) => totalMonomerCount + chain.monomers.length,
-        0,
-      ) <=
-        getAllConnectedMonomersRecursively(firstMonomer, allowedMonomers)
-          .length;
-
-    const hasNoChainsButMultipleFragments =
-      chainsCollection.chains.length === 0 &&
-      [...drawingEntitiesManagerToCalculateProperties.monomers.values()].filter(
-        (monomer) => monomer.monomerItem.props.isMicromoleculeFragment,
-      ).length > 1;
-
-    if (
-      !areAllMonomersConnectedByCovalentOrHydrogenBonds ||
-      !drawingEntitiesManagerToCalculateProperties.hasDrawingEntities ||
-      (hasNoSelection && hasNoChainsButMultipleFragments)
-    ) {
+    if (!editor.drawingEntitiesManager.canCalculateMacromoleculeProperties()) {
       throw new Error(
         'Macromolecule properties cannot be calculated for the current structure.',
       );
@@ -675,25 +639,21 @@ export class Ketcher {
       ? JSON.parse(properties)
       : [];
 
-    const hasAnyComputedProperty = rawChainProperties.some(
-      (chainProperties) =>
-        chainProperties.mass !== undefined ||
-        chainProperties.grossFormula !== undefined ||
-        chainProperties.pKa !== undefined ||
-        chainProperties.extinctionCoefficient !== undefined ||
-        chainProperties.Tm !== undefined ||
-        chainProperties.hydrophobicity !== undefined ||
-        chainProperties.monomerCount.nucleotides !== undefined ||
-        chainProperties.monomerCount.peptides !== undefined,
+    const chainProperties = rawChainProperties.map(
+      mapSingleChainMacromoleculeProperties,
     );
 
-    if (rawChainProperties.length === 0 || !hasAnyComputedProperty) {
+    const hasAnyComputedProperty = chainProperties.some((singleChain) =>
+      Object.values(singleChain).some((result) => 'value' in result),
+    );
+
+    if (!hasAnyComputedProperty) {
       throw new Error(
         'Macromolecule properties cannot be calculated for the current structure.',
       );
     }
 
-    return rawChainProperties.map(mapSingleChainMacromoleculeProperties);
+    return chainProperties;
   }
 
   /**

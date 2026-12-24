@@ -23,7 +23,7 @@ import {
   selectTool,
 } from 'state/common';
 import { openErrorModal, openErrorTooltip, openModal } from 'state/modal';
-import { LIBRARY_TAB_INDEX } from 'src/constants';
+import { LIBRARY_TAB_INDEX_BY_NAME } from 'src/constants';
 import {
   ConfirmationDialogOnlyProps,
   InsertionConnectionOnlyProps,
@@ -73,13 +73,6 @@ import {
 import { useIndigoVersionToRedux } from './hooks/useIndigoVersionToRedux';
 
 const noPreviewTools = new Set([ToolName.bondSingle, ToolName.selectRectangle]);
-
-const LIBRARY_TAB_INDEX_BY_NAME: Record<MonomerLibraryTab, number> = {
-  Favorites: LIBRARY_TAB_INDEX.FAVORITES,
-  Peptide: LIBRARY_TAB_INDEX.PEPTIDES,
-  RNA: LIBRARY_TAB_INDEX.RNA,
-  CHEM: LIBRARY_TAB_INDEX.CHEM,
-};
 
 export const EditorEvents = () => {
   const editor = useAppSelector(selectEditor);

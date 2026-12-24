@@ -54,6 +54,7 @@ import {
 import { monomerEntityFactory } from 'domain/helpers/monomerEntityFactory';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import {
+  getAllConnectedMonomersRecursively,
   isAmbiguousMonomerLibraryItem,
   isRnaBaseOrAmbiguousRnaBase,
   isPhosphateOrAmbiguousPhosphate,
@@ -2813,6 +2814,49 @@ export class DrawingEntitiesManager {
     });
 
     return filteredDrawingEntitiesManager;
+  }
+
+  /**
+  Whether `calculateMacromoleculeProperties` (the public `Ketcher` API and
+  the macromolecule properties panel) can run for the current canvas
+  selection, or the whole canvas when nothing is selected. Shared so the
+  API and the UI never disagree about which structures are eligible.
+  */
+  public canCalculateMacromoleculeProperties(): boolean {
+    const selectionDrawingEntitiesManager = this.filterSelection();
+    const hasNoSelection = !selectionDrawingEntitiesManager.hasDrawingEntities;
+    const targetDrawingEntitiesManager =
+      selectionDrawingEntitiesManager.hasDrawingEntities
+        ? selectionDrawingEntitiesManager
+        : this;
+
+    const chainsCollection = ChainsCollection.fromMonomers([
+      ...targetDrawingEntitiesManager.monomers.values(),
+    ]);
+    const firstMonomer = chainsCollection.firstNode?.monomer;
+    const allowedMonomers = new Set(
+      targetDrawingEntitiesManager.monomers.values(),
+    );
+    const areAllMonomersConnectedByCovalentOrHydrogenBonds =
+      !firstMonomer ||
+      chainsCollection.chains.reduce(
+        (totalMonomerCount, chain) => totalMonomerCount + chain.monomers.length,
+        0,
+      ) <=
+        getAllConnectedMonomersRecursively(firstMonomer, allowedMonomers)
+          .length;
+
+    const hasNoChainsButMultipleFragments =
+      chainsCollection.chains.length === 0 &&
+      [...targetDrawingEntitiesManager.monomers.values()].filter(
+        (monomer) => monomer.monomerItem.props.isMicromoleculeFragment,
+      ).length > 1;
+
+    return (
+      areAllMonomersConnectedByCovalentOrHydrogenBonds &&
+      targetDrawingEntitiesManager.hasDrawingEntities &&
+      !(hasNoSelection && hasNoChainsButMultipleFragments)
+    );
   }
 
   public centerMacroStructure() {

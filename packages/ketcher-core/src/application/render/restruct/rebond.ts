@@ -46,6 +46,12 @@ type FragmentSelectionPreviewOptions = {
   disabled?: boolean;
 };
 
+// The drawn selection and hover plate is half as wide as the click hit area.
+const DRAWN_PLATE_WIDTH_SCALE = 0.5;
+// The drawn plate stops this share of the bond length short of each end, so
+// two plates that meet at an unselected atom leave a visible gap.
+const DRAWN_PLATE_END_INSET_RATIO = 0.1;
+
 class ReBond extends ReObject {
   static isSelectable() {
     return true;
@@ -152,6 +158,14 @@ class ReBond extends ReObject {
   }
 
   getSelectionPoints(render: Render, isHighlight = false) {
+    return this.getContourPoints(render, isHighlight, false);
+  }
+
+  private getContourPoints(
+    render: Render,
+    isHighlight: boolean,
+    trimEnds: boolean,
+  ) {
     // please refer to: ketcher-core/docs/data/hover_selection_1.png
     const bond: Bond = this.b;
     const { ctab: restruct, options } = render;
@@ -179,43 +193,67 @@ class ReBond extends ReObject {
 
     const highlightPadding = isHighlight ? -1 : 0;
     const stereoPadding = isStereoBond ? 0 : -2;
-    const addPadding = highlightPadding + stereoPadding;
+    const addPadding = trimEnds
+      ? -DRAWN_PLATE_END_INSET_RATIO * Vec2.dist(halfBondStart, halfBondEnd)
+      : highlightPadding + stereoPadding;
+
+    const widthScale = trimEnds ? DRAWN_PLATE_WIDTH_SCALE : 1;
+    const stereoBondStartHeightCoef = 0.5;
+    const bondPadding = 0.5;
+    const highlightBondPadding = isHighlight ? 0 : 2;
+    const addStart =
+      widthScale *
+      ((isStereoBond
+        ? stereoBondWidth * stereoBondStartHeightCoef
+        : regularSelectionThikness + bondPadding) +
+        highlightBondPadding);
+    const stereoBondEndHeightCoef = 1;
+    const addEnd =
+      widthScale *
+      ((isStereoBond
+        ? stereoBondWidth +
+          (regularSelectionThikness * stereoBondEndHeightCoef) / stereoBondWidth
+        : regularSelectionThikness + bondPadding) +
+        highlightBondPadding);
+
+    // The rounded end cap reaches 0.75 * its depth beyond the contour point
+    // (the Bezier midpoint). Moving the point inwards by that much puts the
+    // cap tip on the bond end, so the plate does not cover the atom. On a
+    // short bond (e.g. between two wide labels) both caps are made shallower
+    // so they fit, leaving 10% of the span between the two contour points.
+    const span = Math.max(
+      0,
+      Vec2.dist(halfBondStart, halfBondEnd) + 2 * addPadding,
+    );
+    const capScale = trimEnds
+      ? Math.min(1, (0.9 * span) / (0.75 * (addEnd + addStart)))
+      : 1;
+    const depthStart = addEnd * capScale;
+    const depthEnd = addStart * capScale;
+    const trimStart = trimEnds ? 0.75 * depthStart : 0;
+    const trimEnd = trimEnds ? 0.75 * depthEnd : 0;
 
     // find the points on the line where we will be drawing the curves
     const contourStart = Vec2.getLinePoint(
       halfBondEnd,
       halfBondStart,
-      addPadding,
+      addPadding - trimStart,
     );
     const contourEnd = Vec2.getLinePoint(
       halfBondStart,
       halfBondEnd,
-      addPadding,
+      addPadding - trimEnd,
     );
-
-    const stereoBondStartHeightCoef = 0.5;
-    const bondPadding = 0.5;
-    const highlightBondPadding = isHighlight ? 0 : 2;
-    const addStart =
-      (isStereoBond
-        ? stereoBondWidth * stereoBondStartHeightCoef
-        : regularSelectionThikness + bondPadding) + highlightBondPadding;
-    const stereoBondEndHeightCoef = 1;
-    const addEnd =
-      (isStereoBond
-        ? stereoBondWidth +
-          (regularSelectionThikness * stereoBondEndHeightCoef) / stereoBondWidth
-        : regularSelectionThikness + bondPadding) + highlightBondPadding;
 
     const contourPaddedStart = Vec2.getLinePoint(
       contourStart,
       contourEnd,
-      addEnd,
+      depthStart,
     );
     const contourPaddedEnd = Vec2.getLinePoint(
       contourEnd,
       contourStart,
-      addStart,
+      depthEnd,
     );
 
     // we need four points for each bezier curve
@@ -274,7 +312,11 @@ class ReBond extends ReObject {
 
   getSelectionContour(render: Render, isHighlight: boolean) {
     const { paper } = render;
-    const selectionPoints = this.getSelectionPoints(render, isHighlight);
+    const selectionPoints = this.getContourPoints(
+      render,
+      isHighlight,
+      !isHighlight,
+    );
     if (selectionPoints.length === 0) return null;
     const [
       startPadTop,
@@ -322,12 +364,35 @@ class ReBond extends ReObject {
     _paper: RaphaelPaper,
     options: RenderOptions,
   ) {
+    return this.makeSelectionShape(restruct, options, {
+      ...options.selectionStyle,
+      stroke: 'none',
+    });
+  }
+
+  makeSelectionOutline(
+    restruct: ReStruct,
+    _paper: RaphaelPaper,
+    options: RenderOptions,
+  ) {
+    return this.makeSelectionShape(
+      restruct,
+      options,
+      options.selectionOutlineStyle,
+    );
+  }
+
+  private makeSelectionShape(
+    restruct: ReStruct,
+    options: RenderOptions,
+    style: RenderOptionStyles,
+  ) {
     if (this.isPlateShouldBeHidden(restruct, options)) {
       return null;
     }
 
     const rect = this.getSelectionContour(restruct.render, false);
-    return rect ? rect.attr(options.selectionStyle) : null;
+    return rect ? rect.attr(style) : null;
   }
 
   private readonly isPlateShouldBeHidden = (

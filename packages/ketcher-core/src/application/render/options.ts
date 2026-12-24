@@ -20,6 +20,7 @@ import { ShowHydrogenLabels } from './restruct/showHydrogenLabels';
 import { type RenderOptions } from './render.types';
 import type { CssLengthUnit } from 'application/settings';
 import {
+  ATOM_BOND_SELECTION_OUTLINE_COLOR,
   SELECTION_COLOR,
   SELECTION_HOVERED_COLOR,
   SELECTION_OUTLINE_COLOR,
@@ -129,6 +130,13 @@ function defaultOptions(renderOptions: Partial<RenderOptions>): RenderOptions {
     selectionStyle: {
       fill: SELECTION_COLOR,
       stroke: SELECTION_COLOR,
+    },
+    // twice the visible 1 px: the stroke is centred, so half of it is hidden
+    // under the fill of the selection plate
+    selectionOutlineStyle: {
+      fill: ATOM_BOND_SELECTION_OUTLINE_COLOR,
+      stroke: ATOM_BOND_SELECTION_OUTLINE_COLOR,
+      'stroke-width': scaleFactorMicro / 20,
     },
     hoverStyle: {
       stroke: '#0097A8',

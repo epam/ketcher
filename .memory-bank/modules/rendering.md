@@ -38,7 +38,9 @@ The render object owns the paper, viewBox, zoom, and connection table. There are
 7. Run the "show" pass that draws all entities.
 8. Clear the marks.
 
-Selection is drawn on dedicated selection/info layers. The layer map fixes z-order from low to high: background, images, selection plate, selection points, hovering, atoms, bond skeleton, warnings, data, additional info, indices.
+Selection is drawn on dedicated selection/info layers. The layer map fixes z-order from low to high: background, images, selection outline, selection plate, selection points, hovering, atoms, bond skeleton, warnings, data, additional info, indices.
+
+The selection plate and the hover plate of a bond are half as wide as the bond's click hit area and stop a tenth of the bond's drawn length short of each end point (the edge of the label at a labelled atom), so the rounded end of a selected region comes only from the plate of a selected atom. The circle of an unlabelled atom is scaled down to about two thirds of its hit radius. Only atoms and bonds get a darker outline, because the selection style is shared with other objects. The outline is a second, wider shape in its own layer under the selection plates, so every outline lies under every fill and only the outer edge of the joined highlight shows. The bond's click hit area (its selection points), the colour highlight, and the highlight outline of an RNA preset keep the full, untrimmed contour. A selection plate is built when it is missing and then shown or hidden; its shape depends only on its own bond, never on the selection state of other items.
 
 ### Editor integration
 

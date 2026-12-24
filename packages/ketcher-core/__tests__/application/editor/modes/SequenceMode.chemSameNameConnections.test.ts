@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { CoreEditor, EditorHistory, SequenceMode } from 'application/editor';
 import { SequenceRenderer } from 'application/render/renderers/sequence/SequenceRenderer';
 import { ChemSequenceItemRenderer } from 'application/render/renderers/sequence/ChemSequenceItemRenderer';
-import type { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
+import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
 import { ChainsCollection } from 'domain/entities/monomer-chains/ChainsCollection';
 import { KetSerializer } from 'domain/serializers';
 import {
@@ -49,8 +49,9 @@ describe('Sequence mode: CHEMs connected through same-name attachment points (#4
     canvas.remove();
   });
 
-  // d3 binds each sequence item element to its renderer through __data__.
-  type SequenceItemElement = Element & { __data__: BaseSequenceItemRenderer };
+  // d3 binds each sequence item element to the renderer that drew it.
+  const rendererOf = (element: Element): unknown =>
+    '__data__' in element ? element.__data__ : undefined;
 
   const sequenceItems = () =>
     canvas.querySelectorAll('[data-testid="sequence-item"]');
@@ -70,8 +71,15 @@ describe('Sequence mode: CHEMs connected through same-name attachment points (#4
 
     // Each chain also renders a trailing empty item, so count CHEM items by
     // the monomer they draw: every CHEM must be drawn exactly once.
-    const renderedChems = [...sequenceItems()]
-      .map((element) => (element as SequenceItemElement).__data__)
+    const renderers = [...sequenceItems()].map(rendererOf);
+    // Every sequence item must carry its renderer; fail clearly if d3 stops binding it.
+    expect(
+      renderers.every(
+        (renderer) => renderer instanceof BaseSequenceItemRenderer,
+      ),
+    ).toBe(true);
+
+    const renderedChems = renderers
       .filter((renderer) => renderer instanceof ChemSequenceItemRenderer)
       .map((renderer) => renderer.node.monomer);
     const monomers = [...editor.drawingEntitiesManager.monomers.values()];

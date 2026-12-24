@@ -12,6 +12,7 @@ import type {
   CreateInsertionBondsViaModalPayload,
   SelectLayoutModePayload,
   MonomerCreationWizardRequest,
+  MonomerLibraryTab,
 } from './editor.types';
 import type { HistoryOperationType } from './EditorHistory';
 import type { AmbiguousMonomerType, MonomerItemType } from 'domain/types';
@@ -97,6 +98,8 @@ export interface IEditorEvents {
   layoutCircular: Subscription;
   flipHorizontal: Subscription;
   flipVertical: Subscription;
+  setLibraryTab: Subscription<MonomerLibraryTab>;
+  hideLibrary: Subscription;
 }
 
 export const editorEvents: IEditorEvents = {
@@ -183,6 +186,8 @@ export const editorEvents: IEditorEvents = {
   layoutCircular: new Subscription(),
   flipHorizontal: new Subscription(),
   flipVertical: new Subscription(),
+  setLibraryTab: new Subscription<MonomerLibraryTab>(),
+  hideLibrary: new Subscription(),
 };
 export function resetEditorEvents() {
   const events: Record<keyof IEditorEvents, Subscription> = editorEvents;

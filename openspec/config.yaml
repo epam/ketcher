@@ -17,6 +17,7 @@ context: |
 
   ### Additional rules for openspec-propose
   - End `tasks.md` with a "Memory Bank (at archive)" section. List the feature file the change's deltas fold into, plus every other `.memory-bank/` owner file (from AGENTS.md's table) that the proposal expects to change — modules, `domain.md`, `glossary.md`, `invariants.md`, `formats/`, an ADR — by name, not just "update the memory bank". If none beyond the feature file look likely yet, say so explicitly rather than omitting the section, since the actual set is re-checked against the diff at archive time regardless of what this section predicted.
+  - For every owner file in that list other than the feature file (whose delta already lives in `specs/<capability-path>/spec.md`), write the actual proposed delta now, not just a named mention in `tasks.md`: one file per owner file, at `memory-bank/<same-relative-path-as-the-owner-file>` inside the change root (e.g. `memory-bank/modules/ketcher-core.md`, `memory-bank/glossary.md`), containing only the new or changed text to fold into that owner file at archive time, written in that owner file's own format (per AGENTS.md's table) — not a bullet list describing the change. Skip a file only when the proposal expects no change to it, and keep the `tasks.md` list in sync with whichever delta files you actually wrote.
 
   ### Additional rules for openspec-apply-change
   - Do not update the memory bank while the change is in progress. Update it when archiving, as AGENTS.md describes.
@@ -26,4 +27,5 @@ context: |
 
   ### Additional rules for openspec-archive-change
   - Edit each memory-bank file in the format AGENTS.md gives for it.
+  - Fold in every delta the change wrote under its `memory-bank/` folder at propose time (in addition to the `specs/` deltas), re-checking each against the actual diff rather than copying it verbatim; then remove those files from the change folder as part of archiving.
   - Archive with `openspec archive <change> --skip-specs`: there is no `openspec/specs/` folder. Fold each delta into `.memory-bank/features/<capability>.md` by hand, in the same commit.

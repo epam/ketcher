@@ -702,15 +702,9 @@ test.describe('Snake Bond Tool', () => {
         LayoutMode.Flex,
       );
       await openFileAndAddToCanvasAsNewProject(page, testCase.filename);
-
-      // Workaround against fake scroll bars that sometimes shown even if they are not intended to
-      await page.mouse.wheel(400, 0);
-      await page.mouse.wheel(-400, 0);
-
-      if (testCase.waitForMonomerPreview) {
-        await MonomerPreviewTooltip(page).waitForBecomeVisible();
-      }
+      await moveMouseAway(page);
       await takeEditorScreenshot(page);
+
       await MacromoleculesTopToolbar(page).selectLayoutModeTool(
         LayoutMode.Snake,
       );

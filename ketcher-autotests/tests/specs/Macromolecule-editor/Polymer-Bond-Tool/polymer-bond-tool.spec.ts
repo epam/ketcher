@@ -683,9 +683,16 @@ test('Edit long bonds connections by Edit attachment point menu', async () => {
     AttachmentPoint.R1,
     AttachmentPoint.R3,
   );
-  await ContextMenu(page, { x: 517, y: 364 }).click(
-    MacroBondOption.EditAttachmentPoints,
-  );
+  const bondLocator = getBondLocator(page, { bondId: 19 });
+  await bondLocator.click({
+    force: true,
+    button: 'right',
+    position: { x: 0, y: 0 },
+  });
+  await page
+    .getByTestId(MacroBondOption.EditAttachmentPoints)
+    .click({ force: true });
+
   await AttachmentPointsDialog(page).selectAttachmentPoints({
     leftMonomer: AttachmentPoint.R3,
     rightMonomer: AttachmentPoint.R2,

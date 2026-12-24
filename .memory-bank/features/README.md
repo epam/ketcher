@@ -40,3 +40,7 @@ The main features, distilled from [documentation/help.md](../../documentation/he
 13. [Import, Export & Structure Checking](./import-export.md) — file formats, open/save, structure check, calculated values
 14. [Localization (i18n)](./localization.md) — language switcher, persistence, what translates vs. what stays as chemistry data
 15. [Settings](./settings.md) — Settings window: rendering, validation, and editor-behavior options, persisted and shared by both editing modes
+
+### Integrator-facing
+
+16. [Ketcher Public API](./ketcher-public-api.md) — the programmatic `ketcher.*` surface host apps embed; defers to [documentation/api.md](../../documentation/api.md) for per-method detail

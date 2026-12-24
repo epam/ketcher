@@ -4316,12 +4316,36 @@ export class DrawingEntitiesManager {
   }
 
   public createAntisenseChain(isDnaAntisense: boolean) {
-    const editor = provideEditorInstance();
-    const command = new Command();
     const selectedMonomers = this.selectedEntities
       .filter(([, drawingEntity]) => drawingEntity instanceof BaseMonomer)
       .map(([, monomer]) => monomer as BaseMonomer);
-    const chainsCollection = ChainsCollection.fromMonomers(selectedMonomers);
+
+    return this.createAntisenseChainForMonomers(
+      selectedMonomers,
+      isDnaAntisense,
+    );
+  }
+
+  public createAntisenseChainForMonomers(
+    monomers: BaseMonomer[],
+    isDnaAntisense: boolean,
+    options?: { isLiveCanvas?: boolean },
+  ) {
+    const isLiveCanvas = options?.isLiveCanvas ?? true;
+    const editor = provideEditorInstance();
+    // Nucleoside.createOnCanvas adds monomers via `editor.drawingEntitiesManager`,
+    // not via `this`. On the live canvas those are the same object; for an
+    // off-canvas manager they are not, so a host pointed at `this` keeps new
+    // antisense monomers off the live canvas.
+    const monomerHost: RnaCanvasHost = {
+      monomersLibrary: editor.monomersLibrary,
+      drawingEntitiesManager: this,
+    };
+    const command = new Command();
+    const includedMonomerIds = new Set(monomers.map((monomer) => monomer.id));
+    const isIncluded = (monomer: BaseMonomer) =>
+      includedMonomerIds.has(monomer.id);
+    const chainsCollection = ChainsCollection.fromMonomers(monomers);
     const chainsForAntisenseCreation = chainsCollection.chains.filter(
       (chain) => {
         return chain.subChains.some((subChain) =>
@@ -4332,7 +4356,7 @@ export class DrawingEntitiesManager {
                   node,
                   isDnaAntisense,
                 ),
-              ) && node.monomer.selected,
+              ) && isIncluded(node.monomer),
           ),
         );
       },
@@ -4344,8 +4368,8 @@ export class DrawingEntitiesManager {
       let hasRnaInPiece = false;
 
       chain.nodes.forEach((node) => {
-        const hasSelectedMonomerInNode = node.monomers.some(
-          (monomer) => monomer.selected,
+        const hasSelectedMonomerInNode = node.monomers.some((monomer) =>
+          isIncluded(monomer),
         );
 
         if (hasSelectedMonomerInNode) {
@@ -4382,12 +4406,12 @@ export class DrawingEntitiesManager {
       [...selectedPiece].reverse().forEach((nodeToHandle) => {
         const senseNode =
           nodeToHandle instanceof Nucleotide &&
-          nodeToHandle.phosphate.selected &&
-          !nodeToHandle.monomer.selected
+          isIncluded(nodeToHandle.phosphate) &&
+          !isIncluded(nodeToHandle.monomer)
             ? new MonomerSequenceNode(nodeToHandle.phosphate)
             : nodeToHandle;
 
-        if (!senseNode.monomer.selected) {
+        if (!isIncluded(senseNode.monomer)) {
           lastAddedMonomer = undefined;
           lastAddedNode = undefined;
 
@@ -4401,7 +4425,7 @@ export class DrawingEntitiesManager {
         ) {
           const antisenseNodeCreationResult =
             DrawingEntitiesManager.createAntisenseNode(
-              editor,
+              monomerHost,
               senseNode,
               isDnaAntisense,
             );
@@ -4421,7 +4445,8 @@ export class DrawingEntitiesManager {
           let addedPhosphate: BaseMonomer | undefined;
 
           if (
-            (senseNode instanceof Nucleotide && senseNode.phosphate.selected) ||
+            (senseNode instanceof Nucleotide &&
+              isIncluded(senseNode.phosphate)) ||
             isUnsplitNucleotideNode(senseNode)
           ) {
             const phosphateLibraryItem = getRnaPartLibraryItem(
@@ -4496,7 +4521,7 @@ export class DrawingEntitiesManager {
             lastAddedMonomer || lastAddedNode?.lastMonomerInNode;
 
           [...senseNode.monomers].reverse().forEach((monomer) => {
-            if (!monomer.selected) {
+            if (!isIncluded(monomer)) {
               lastAddedMonomer = undefined;
               lastAddedNode = undefined;
 
@@ -4573,9 +4598,9 @@ export class DrawingEntitiesManager {
       lastAddedMonomer = undefined;
     });
 
-    command.merge(this.applySnakeLayout(true, true));
+    command.merge(this.applySnakeLayout(isLiveCanvas, true));
 
-    if (editor.mode.modeName === 'sequence-layout-mode') {
+    if (isLiveCanvas && editor.mode.modeName === 'sequence-layout-mode') {
       command.addOperation(new ReinitializeModeOperation());
     }
 

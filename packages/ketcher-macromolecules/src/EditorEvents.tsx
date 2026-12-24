@@ -23,6 +23,7 @@ import {
   selectTool,
 } from 'state/common';
 import { openErrorModal, openErrorTooltip, openModal } from 'state/modal';
+import { LIBRARY_TAB_INDEX } from 'src/constants';
 import {
   ConfirmationDialogOnlyProps,
   InsertionConnectionOnlyProps,
@@ -46,6 +47,7 @@ import {
   SGroupRenderer,
   SettingsManager,
   guardForMacromoleculesEditor,
+  type MonomerLibraryTab,
 } from 'ketcher-core';
 import { selectAllPresets } from 'state/rna-builder';
 import {
@@ -59,7 +61,11 @@ import {
   TextPreviewState,
 } from 'state/types';
 import { calculateBondPreviewPosition } from 'ketcher-react';
-import { loadDefaultPresets, loadMonomerLibrary } from 'state/library';
+import {
+  loadDefaultPresets,
+  loadMonomerLibrary,
+  setSelectedTabIndex,
+} from 'state/library';
 import {
   isMacroSelectionTool,
   MACRO_SELECTION_TOOL_OPTIONS,
@@ -67,6 +73,13 @@ import {
 import { useIndigoVersionToRedux } from './hooks/useIndigoVersionToRedux';
 
 const noPreviewTools = new Set([ToolName.bondSingle, ToolName.selectRectangle]);
+
+const LIBRARY_TAB_INDEX_BY_NAME: Record<MonomerLibraryTab, number> = {
+  Favorites: LIBRARY_TAB_INDEX.FAVORITES,
+  Peptide: LIBRARY_TAB_INDEX.PEPTIDES,
+  RNA: LIBRARY_TAB_INDEX.RNA,
+  CHEM: LIBRARY_TAB_INDEX.CHEM,
+};
 
 export const EditorEvents = () => {
   const editor = useAppSelector(selectEditor);
@@ -93,6 +106,21 @@ export const EditorEvents = () => {
       editor?.events.updateMonomersLibrary.remove(handleMonomersLibraryUpdate);
     };
   }, [editor, handleMonomersLibraryUpdate]);
+
+  const handleSetLibraryTab = useCallback(
+    (tab: MonomerLibraryTab) => {
+      dispatch(setSelectedTabIndex(LIBRARY_TAB_INDEX_BY_NAME[tab]));
+    },
+    [dispatch],
+  );
+
+  useEffect(() => {
+    editor?.events.setLibraryTab.add(handleSetLibraryTab);
+
+    return () => {
+      editor?.events.setLibraryTab.remove(handleSetLibraryTab);
+    };
+  }, [editor, handleSetLibraryTab]);
 
   useEffect(() => {
     const onSelectSelectionTool = () => {

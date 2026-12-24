@@ -3,6 +3,7 @@ import {
   Atom,
   Bond,
   Box2Abs,
+  KetSerializer,
   Render,
   ReStruct,
   Scale,
@@ -145,23 +146,25 @@ function setLabelBox(
   item.cip = { box: new Box2Abs(x0, y0, x0 + 0.5, y0 + 0.3) };
 }
 
+// CIP labels come from KET, as they do after Calculate CIP.
+const KET_WITH_CIP_LABELS = JSON.stringify({
+  root: { nodes: [{ $ref: 'mol0' }] },
+  mol0: {
+    type: 'molecule',
+    atoms: [
+      { label: 'C', location: [0, 0, 0], cip: 'R' },
+      { label: 'C', location: [2, 0, 0] },
+    ],
+    bonds: [{ type: 2, atoms: [0, 1], cip: 'E' }],
+  },
+});
+
 // Real ReStruct; the drawn label boxes are set by hand (jsdom can't lay
 // out text), in model units as the renderer records them.
 function buildWithLabels() {
-  const struct = new Struct();
-  const a1 = struct.atoms.add(
-    new Atom({
-      label: 'C',
-      pp: new Vec2(0, 0),
-      cip: 'R' as unknown as Atom['cip'],
-    }),
-  );
-  const a2 = struct.atoms.add(new Atom({ label: 'C', pp: new Vec2(2, 0) }));
-  const bid = struct.bonds.add(
-    new Bond({ type: Bond.PATTERN.TYPE.DOUBLE, begin: a1, end: a2 }),
-  );
-  const bond = struct.bonds.get(bid);
-  if (bond) bond.cip = 'E' as unknown as Bond['cip'];
+  const struct = new KetSerializer().deserialize(KET_WITH_CIP_LABELS);
+  const [a1, a2] = [...struct.atoms.keys()];
+  const [bid] = [...struct.bonds.keys()];
   const restruct = new ReStruct(
     struct,
     new Render(document as unknown as HTMLElement, {

@@ -95,7 +95,7 @@ New `editor/tool/select/stereoLabelMoveTool.ts`. It is wired in by a subclass, `
 ### 7. Delivery in two PRs
 
 - **PR 1**: decisions 1–3, 5 and 6, plus CIP rendering, for atom and bond CIP labels. Refs #3672.
-- **PR 2**: decision 4 and enhanced-label hit-testing. Closes #3672.
+- **PR 2**: `Atom.stereoLabelOffset?` and the `'enhanced'` kind (decisions 1 and 3), decision 4, and enhanced-label hit-testing. Closes #3672.
 
 Each PR stays under the 400-line review limit that sank #12590.
 

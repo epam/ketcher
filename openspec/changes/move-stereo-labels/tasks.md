@@ -4,8 +4,8 @@ PR 1 covers groups 1–4 (CIP labels). PR 2 covers groups 5–6 (enhanced-stereo
 
 ## 1. Model and operation (ketcher-core)
 
-- [x] 1.1 Add `cipLabelOffset?` and `stereoLabelOffset?` to `Atom`, and `cipLabelOffset?` to `Bond`. Copy them in both constructors, so `clone()` and `AtomAdd`/`BondAdd` keep them. Verify: unit tests cover clone and construction from attributes, and the KET and MOL serializer tests show no new output field.
-- [x] 1.2 Add the `StereoLabelMove` operation (`owner`, `id`, `kind`, `delta`; invertible; `isDummy` on zero delta; invalidates the owner). Register it in `OperationType` and the operations index. Verify: unit tests cover atom CIP, bond CIP and enhanced moves, invert, dummy, and a missing owner.
+- [x] 1.1 Add `cipLabelOffset?` to `Atom` and `Bond`. Copy it in both constructors, so `clone()` and `AtomAdd`/`BondAdd` keep it. Verify: unit tests cover clone and construction from attributes, and the KET output shows no new field.
+- [x] 1.2 Add the `StereoLabelMove` operation (`owner`, `id`, `kind`, `delta`; invertible; `isDummy` on zero delta; invalidates the owner). Register it in `OperationType` and the operations index. Verify: unit tests cover atom CIP and bond CIP moves, invert, dummy, and a missing owner.
 - [x] 1.3 Add a unit test for move → delete atom → undo → undo: the offset is restored, then cleared. Do the same for a bond. Verify: both tests pass.
 
 ## 2. CIP label rendering and hit boxes (ketcher-core)
@@ -35,6 +35,7 @@ PR 1 covers groups 1–4 (CIP labels). PR 2 covers groups 5–6 (enhanced-stereo
 
 ## 5. Enhanced-stereo labels (PR 2)
 
+- [ ] 5.0 Add `stereoLabelOffset?` to `Atom` (copied in the constructor) and the `'enhanced'` kind to `StereoLabelMove`, which moves it; a bond has no enhanced label. Verify: unit tests for the enhanced move, clone, KET output, and delete-then-undo.
 - [ ] 5.1 In `ReAtom.show`, when `stereoLabelOffset` is set:
   - Keep the stereo line in the combined text block but do not paint it.
   - Draw the label as its own text element at that line's place plus the offset, without adding it to the visel extents.

@@ -58,10 +58,13 @@ describe('StereoLabelSelectTool', () => {
     vi.spyOn(closest, 'stereoLabel').mockReturnValue(ATOM_LABEL);
 
     editor = createEditor();
-    selectTool = editor.tool(
-      'select',
-      'rectangle',
-    ) as unknown as StereoLabelSelectTool;
+    const tool = editor.tool('select', 'rectangle');
+    if (!(tool instanceof StereoLabelSelectTool)) {
+      throw new TypeError(
+        'Expected the editor to create a StereoLabelSelectTool',
+      );
+    }
+    selectTool = tool;
     undoBefore = editor.historySize().undo;
   });
 
@@ -163,5 +166,18 @@ describe('StereoLabelSelectTool', () => {
     expect([atomOffset()?.x, atomOffset()?.y]).toEqual([2, 1]);
     expect(addedSteps()).toBe(1);
     expect(selectTool.isMouseDown).toBe(false);
+  });
+
+  it('ends the drag on mouseleave and hovers labels again afterwards', () => {
+    selectTool.mousedown(pointer(0, 0));
+    selectTool.mousemove(pointer(2, 1));
+
+    selectTool.mouseleave();
+    const selectMousemove = vi.spyOn(SelectTool.prototype, 'mousemove');
+
+    expect(selectTool.mousemove(pointer(0, 0))).toBe(true);
+    expect(selectMousemove).not.toHaveBeenCalled();
+    expect([atomOffset()?.x, atomOffset()?.y]).toEqual([2, 1]);
+    expect(addedSteps()).toBe(1);
   });
 });

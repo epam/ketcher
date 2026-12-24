@@ -1,4 +1,11 @@
-import { Atom, Bond, ketcherProvider, Struct, Vec2 } from 'ketcher-core';
+import {
+  Atom,
+  Bond,
+  Box2Abs,
+  ketcherProvider,
+  Struct,
+  Vec2,
+} from 'ketcher-core';
 import Editor from '../../Editor';
 import closest from '../../shared/closest';
 import type { StereoLabelTarget } from '../../shared/closest.types';
@@ -34,18 +41,17 @@ function drag(tool: StereoLabelMoveTool, ...points: Vec2[]) {
   points.forEach((point) => tool.mousemove(point));
 }
 
-function fakeRectangle() {
-  const attrs: Record<string, unknown> = {
-    stroke: 'none',
-    'stroke-width': 1,
-  };
+// A CIP label drawn on the editor's own paper, with only its rectangle
+// styled; jsdom can't lay out text, so the box is set by hand.
+function drawCipLabel(editor: Editor) {
+  const paper = editor.render.paper;
   return {
-    attrs,
-    attr(arg: string | Record<string, unknown>) {
-      if (typeof arg === 'string') return attrs[arg];
-      Object.assign(attrs, arg);
-      return this;
-    },
+    path: paper.set(),
+    text: paper.text(0, 0, '(R)'),
+    rectangle: paper
+      .rect(0, 0, 10, 10)
+      .attr({ stroke: 'none', 'stroke-width': 1 }),
+    box: new Box2Abs(0, 0, 1, 1),
   };
 }
 
@@ -157,23 +163,23 @@ describe('StereoLabelMoveTool', () => {
 
   describe('hover', () => {
     it('highlights the label and shows the move cursor, then restores both', () => {
-      const rectangle = fakeRectangle();
       const reAtom = editor.render.ctab.atoms.get(0);
       if (!reAtom) throw new Error('Expected a ReAtom');
-      reAtom.cip = { rectangle } as never;
+      reAtom.cip = drawCipLabel(editor);
+      const { rectangle } = reAtom.cip;
       const canvas = editor.render.paper.canvas;
       const hit = labelUnderPointer(ATOM_LABEL);
 
       expect(tool.mousemove(new Vec2(0, 0))).toBe(true);
-      expect(rectangle.attrs.stroke).toBe(
+      expect(rectangle.attr('stroke')).toBe(
         editor.render.options.hoverStyle.stroke,
       );
       expect(canvas.getAttribute('cursor')).toBe('move');
 
       hit.mockReturnValue(null);
       expect(tool.mousemove(new Vec2(3, 3))).toBe(false);
-      expect(rectangle.attrs.stroke).toBe('none');
-      expect(rectangle.attrs['stroke-width']).toBe(1);
+      expect(rectangle.attr('stroke')).toBe('none');
+      expect(rectangle.attr('stroke-width')).toBe(1);
       expect(canvas.getAttribute('cursor')).toBeNull();
     });
   });

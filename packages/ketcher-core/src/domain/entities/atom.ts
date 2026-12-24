@@ -76,8 +76,6 @@ export interface AtomAttributes {
   stereoLabel?: string | null;
   /** Editor-only shift of the CIP label from its default place (not serialized). */
   cipLabelOffset?: Vec2;
-  /** Editor-only shift of the enhanced-stereo label from its default place (not serialized). */
-  stereoLabelOffset?: Vec2;
   exactChangeFlag?: number;
   rxnFragmentType?: number;
   invRet?: number;
@@ -258,7 +256,6 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
   stereoLabel?: string | null;
   stereoParity: number;
   cipLabelOffset?: Vec2;
-  stereoLabelOffset?: Vec2;
   hasImplicitH?: boolean;
   pseudo!: string;
 
@@ -338,9 +335,6 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
     // Copied here so clone() and undo of a deletion (AtomAdd) keep a moved label.
     if (attributes.cipLabelOffset) {
       this.cipLabelOffset = new Vec2(attributes.cipLabelOffset);
-    }
-    if (attributes.stereoLabelOffset) {
-      this.stereoLabelOffset = new Vec2(attributes.stereoLabelOffset);
     }
 
     this.atomList = attributes.atomList

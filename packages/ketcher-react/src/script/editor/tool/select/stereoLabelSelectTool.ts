@@ -67,7 +67,7 @@ export class StereoLabelSelectTool extends SelectTool {
   }
 
   mouseleave() {
-    this.stereoLabelMoveTool.mouseLeaveClientArea();
+    this.mouseLeaveClientArea();
     super.mouseleave();
   }
 

@@ -4,6 +4,7 @@ import { ReStruct } from 'application/render/restruct';
 import type { RenderOptions } from 'application/render/render.types';
 import { StereoColoringType } from 'application/render/restruct/generalEnumTypes';
 import utility from 'application/render/util';
+import Visel from 'application/render/restruct/visel';
 import { Atom, Bond, Struct, Vec2 } from 'domain/entities';
 import { AtomCIP, BondCIP } from 'domain/entities/types';
 
@@ -183,7 +184,7 @@ describe('bond CIP label box', () => {
       atomOrBond: bond,
       position: anchor,
       restruct: createRestruct(molecule),
-      visel: { add: vi.fn() } as never,
+      visel: new Visel('bond'),
     });
 
     expect(label.box.centre().x).toBeCloseTo(anchor.x);

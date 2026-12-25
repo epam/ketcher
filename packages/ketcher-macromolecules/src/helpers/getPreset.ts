@@ -17,8 +17,11 @@ import { getMonomerUniqueKey } from 'state/library';
 
 interface RnaPresetsTemplatesType
   extends
-    Pick<IKetMonomerGroupTemplate, 'templates' | 'idtAliases' | 'aliasAxoLabs'>,
-    Partial<Pick<IKetMonomerGroupTemplate, 'connections'>>,
+    Pick<
+      IKetMonomerGroupTemplate,
+      'templates' | 'idtAliases' | 'aliasAxoLabs' | 'tags'
+    >,
+    Partial<Pick<IKetMonomerGroupTemplate, 'id' | 'connections'>>,
     Pick<IRnaLabeledPreset, 'default' | 'favorite' | 'name'> {
   connections?: IKetTemplateConnection[];
 }
@@ -92,6 +95,7 @@ export const getPresets = (
         });
 
       const result: IRnaPreset = {
+        id: rnaPresetsTemplate.id,
         base: rnaBase ? { ...rnaBase, label: rnaBase.label } : undefined,
         name: rnaPresetsTemplate.name,
         phosphate: phosphate
@@ -115,6 +119,9 @@ export const getPresets = (
         }),
         ...(rnaPresetsTemplate.aliasAxoLabs && {
           aliasAxoLabs: rnaPresetsTemplate.aliasAxoLabs,
+        }),
+        ...(rnaPresetsTemplate.tags && {
+          tags: rnaPresetsTemplate.tags,
         }),
       };
 

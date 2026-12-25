@@ -19,6 +19,7 @@ import {
 import { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
 import type { IRnaPreset } from 'application/editor/tools/Tool';
 import type { Phosphate } from 'domain/entities/Phosphate';
+import { NO_NATURAL_ANALOGUE } from 'domain/constants/monomers';
 
 /**
 Structural equivalent of AmbiguousMonomer used locally to avoid importing the class
@@ -682,6 +683,65 @@ export const getAminoAcidsToModify = (
 
   return aminoAcidsToModify;
 };
+
+/**
+Pure, template-level extraction of `BaseMonomer.isModification`'s rule: a
+monomer is a modification of its natural analogue when neither its label nor
+its `MonomerName` matches that analogue's code (three-letter code preferred,
+falling back to the short code), ignoring a trailing `*` (R-group-variant
+monomers like `D*` are not modifications of `D`).
+*/
+export function isMonomerItemModification(
+  label: string,
+  props: Pick<
+    MonomerItemType['props'],
+    | 'MonomerNaturalAnalogThreeLettersCode'
+    | 'MonomerNaturalAnalogCode'
+    | 'MonomerName'
+  >,
+): boolean {
+  const naturalAnalogThreeLettersCode =
+    props.MonomerNaturalAnalogThreeLettersCode;
+  const naturalAnalogCode = props.MonomerNaturalAnalogCode;
+  const namesToCompareNaturalAnalog = [label, props.MonomerName];
+  const naturalAnaloguesToCompare = [
+    ...(naturalAnalogThreeLettersCode ? [naturalAnalogThreeLettersCode] : []),
+    naturalAnalogCode,
+  ];
+  const naturalAnaloguesToCompareSet = new Set(naturalAnaloguesToCompare);
+
+  return namesToCompareNaturalAnalog.every((nameToCompare) => {
+    if (naturalAnaloguesToCompareSet.has(nameToCompare)) {
+      return false;
+    }
+    // Check if the name is a variation with asterisk (e.g., D* for D)
+    // These are the same monomers with different R groups and should not be marked as modified
+    const nameWithoutAsterisk = nameToCompare.replace(/\*$/, '');
+    return !naturalAnaloguesToCompareSet.has(nameWithoutAsterisk);
+  });
+}
+
+/**
+A monomer is "natural" when it has a natural analogue at all
+(`MonomerNaturalAnalogCode !== NO_NATURAL_ANALOGUE`) and is not itself a
+modification of that analogue (`isMonomerItemModification`).
+*/
+export function isNaturalMonomerItem(monomerItem: MonomerItemType): boolean {
+  return (
+    monomerItem.props.MonomerNaturalAnalogCode !== NO_NATURAL_ANALOGUE &&
+    !isMonomerItemModification(monomerItem.label, monomerItem.props)
+  );
+}
+
+/**
+An RNA preset is "natural" only if every one of its present member monomers
+(base, sugar, phosphate) is natural.
+*/
+export function isNaturalRnaPreset(preset: IRnaPreset): boolean {
+  return [preset.base, preset.sugar, preset.phosphate]
+    .filter((monomer): monomer is MonomerItemType => Boolean(monomer))
+    .every(isNaturalMonomerItem);
+}
 
 export const isHelmCompatible = (
   monomers: BaseMonomer[],

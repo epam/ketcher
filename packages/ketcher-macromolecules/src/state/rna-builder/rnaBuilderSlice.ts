@@ -17,13 +17,13 @@
 import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { IRnaPreset } from 'components/monomerLibrary/RnaBuilder/types';
 import { RootState } from 'state';
+import { selectEditor } from 'state/common';
 import {
   getRnaPresetPhosphatePosition,
   LabeledNodesWithPositionInSequence,
   MONOMER_CONST,
   MonomerOrAmbiguousType,
   RnaPhosphatePosition,
-  RnaPresetWithOptionalFields,
 } from 'ketcher-core';
 import { localStorageWrapper } from 'helpers/localStorage';
 import {
@@ -39,8 +39,11 @@ import {
 import { transformRnaPresetToRnaLabeledPreset } from './rnaBuilderSlice.helper';
 import { getValidations } from 'helpers/rnaValidations';
 import {
+  buildPresetFilterableItem,
   isShortNameOnlySearch,
+  matchesMonomerLibraryFilter,
   selectAxoLabsAliasesByPresetName,
+  selectMonomerLibraryFilter,
   selectSearchFilter,
 } from 'state/library';
 import { castDraft } from 'immer';
@@ -537,16 +540,32 @@ export const selectAllPresets = createSelector(
   },
 );
 
+// Distinct tag values across the currently loaded presets, for the filter
+// panel's tag multi-select (combined with `selectAvailableMonomerTags` from
+// `state/library` by the panel itself).
+export const selectAvailablePresetTags = createSelector(
+  selectAllPresets,
+  (presets): string[] => {
+    const tags = new Set<string>();
+    presets.forEach((preset) => preset.tags?.forEach((tag) => tags.add(tag)));
+    return Array.from(tags).sort();
+  },
+);
+
 export const selectFilteredPresets = createSelector(
   selectAllPresets,
   selectSearchFilter,
   selectAxoLabsAliasesByPresetName,
   selectPresetPhosphateFilter,
+  selectMonomerLibraryFilter,
+  selectEditor,
   (
     presetsAll,
     searchFilter,
     axoLabsAliasesByPresetName,
     phosphateFilter,
+    monomerLibraryFilter,
+    editor,
   ): Array<IRnaPreset & { favorite?: boolean }> => {
     const searchText = searchFilter.toLowerCase();
     // See isShortNameOnlySearch for why '-' and '_' bypass multi-field matching.
@@ -624,41 +643,17 @@ export const selectFilteredPresets = createSelector(
               transformedIdtText?.toLowerCase().includes(searchText) ||
               axoLabsAlias.includes(searchText);
       })
-      .filter((item: IRnaPreset) => {
-        // Apply the phosphate-position filter selected via the preset toolbar.
-        // Per spec 7.4, "all on" and "all off" are equivalent: both states
-        // mean "no filtering", so every preset passes. If the filter is not
-        // present in the store (e.g. in tests with a partial initial state),
-        // treat it as "no filtering" as well.
-        if (!phosphateFilter) {
-          return true;
-        }
-        const {
-          fivePrime: shouldIncludeFivePrime,
-          threePrime: shouldIncludeThreePrime,
-          noPhosphate: shouldIncludeNoPhosphate,
-        } = phosphateFilter;
-        const isAllOn =
-          shouldIncludeFivePrime &&
-          shouldIncludeThreePrime &&
-          shouldIncludeNoPhosphate;
-        const isAllOff =
-          !shouldIncludeFivePrime &&
-          !shouldIncludeThreePrime &&
-          !shouldIncludeNoPhosphate;
-        if (isAllOn || isAllOff) {
-          return true;
-        }
-        if (!item.phosphate) {
-          return shouldIncludeNoPhosphate;
-        }
-        const position = getRnaPresetPhosphatePosition(
-          item as RnaPresetWithOptionalFields,
-        );
-        return position === 'left'
-          ? shouldIncludeFivePrime
-          : shouldIncludeThreePrime;
-      });
+      .filter((item: IRnaPreset) =>
+        // Applies the "Filter library" panel's combined predicate: the
+        // presets-only phosphate-position filter (from the preset toolbar)
+        // plus origin/tags/properties/attachment-points, all AND-combined.
+        // See `monomerLibraryFilterPredicate.ts` for the shared rule.
+        matchesMonomerLibraryFilter(
+          buildPresetFilterableItem(item, editor),
+          monomerLibraryFilter,
+          phosphateFilter,
+        ),
+      );
   },
 );
 

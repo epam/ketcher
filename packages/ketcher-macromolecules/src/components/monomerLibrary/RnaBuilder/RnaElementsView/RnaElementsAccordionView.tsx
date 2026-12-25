@@ -6,7 +6,7 @@ import {
 import { MonomerGroups } from '../../../../constants';
 import { resolveLocalizedTitle } from 'helpers/resolveLocalizedTitle';
 import { Summary } from './Summary';
-import { Icon, IconName } from 'ketcher-react';
+import { IconName } from 'ketcher-react';
 import {
   recalculateRnaBuilderValidations,
   RnaBuilderItem,
@@ -15,7 +15,6 @@ import {
   selectFilteredPresets,
   isActiveRnaPresetNewAndEmpty,
   isRnaBuilderEditMode,
-  selectPresetPhosphateFilter,
 } from 'state/rna-builder';
 import {
   DetailsContainer,
@@ -25,9 +24,7 @@ import {
   NewPresetButton,
   PresetToolbar,
   PresetsScrollArea,
-  FilterIconButton,
 } from './styles';
-import { PresetPhosphateFilterPopup } from './PresetPhosphateFilterPopup';
 import { groupNameToTabLabelKey } from './groupNameToTabLabelKey';
 import { RnaPresetGroup } from 'components/monomerLibrary/RnaPresetGroup/RnaPresetGroup';
 import { MonomerGroup } from 'components/monomerLibrary/monomerLibraryGroup';
@@ -60,21 +57,12 @@ const RnaElementsAccordionView = ({
     isActiveRnaPresetNewAndEmpty,
   );
   const activeMonomerKey = useAppSelector(selectActiveMonomerKey);
-  const presetPhosphateFilter = useAppSelector(selectPresetPhosphateFilter);
-  // The filter icon shows a small indicator dot whenever the current filter
-  // state differs from the default ("all options off"), per spec.
-  const isFilterActive = Boolean(
-    presetPhosphateFilter?.fivePrime ||
-    presetPhosphateFilter?.threePrime ||
-    presetPhosphateFilter?.noPhosphate,
-  );
 
   const [expandedAccordion, setExpandedAccordion] = useState<
     RnaBuilderItem | null | undefined
   >(activeRnaBuilderItem);
   const [prevActiveRnaBuilderItem, setPrevActiveRnaBuilderItem] =
     useState(activeRnaBuilderItem);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   if (activeRnaBuilderItem !== prevActiveRnaBuilderItem) {
     setPrevActiveRnaBuilderItem(activeRnaBuilderItem);
@@ -123,24 +111,6 @@ const RnaElementsAccordionView = ({
                 >
                   {t('monomerLibrary.addNewPreset')}
                 </NewPresetButton>
-                <FilterIconButton
-                  type="button"
-                  active={isFilterOpen}
-                  hasIndicator={isFilterActive}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setIsFilterOpen((prev) => !prev);
-                  }}
-                  aria-label={t('monomerLibrary.filterPresetsAriaLabel')}
-                  data-testid="preset-filter-button"
-                >
-                  <Icon name="filter" />
-                </FilterIconButton>
-                {isFilterOpen && (
-                  <PresetPhosphateFilterPopup
-                    onClose={() => setIsFilterOpen(false)}
-                  />
-                )}
               </PresetToolbar>
               <PresetsScrollArea>
                 <RnaPresetGroup

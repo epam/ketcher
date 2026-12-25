@@ -547,7 +547,8 @@ export class KetSerializer implements Serializer<Struct> {
       template.idtAliases &&
       template.aliasAxoLabs &&
       template.aliasBILN &&
-      template.modificationTypes
+      template.modificationTypes &&
+      template.tags
     ) {
       return;
     }
@@ -571,6 +572,9 @@ export class KetSerializer implements Serializer<Struct> {
     }
     if (!template.modificationTypes && libraryTemplate.modificationTypes) {
       template.modificationTypes = libraryTemplate.modificationTypes;
+    }
+    if (!template.tags && libraryTemplate.tags) {
+      template.tags = libraryTemplate.tags;
     }
   }
 
@@ -875,6 +879,7 @@ export class KetSerializer implements Serializer<Struct> {
       idtAliases: monomer.monomerItem.props.idtAliases,
       unresolved: monomer.monomerItem.props.unresolved ? true : undefined,
       modificationTypes: monomer.monomerItem.props.modificationTypes,
+      tags: monomer.monomerItem.props.tags,
     };
     // CHEMs do not have natural analog
     if (monomer.monomerItem.props.MonomerType !== 'CHEM') {

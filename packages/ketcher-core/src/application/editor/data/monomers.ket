@@ -54976,7 +54976,7 @@
     ],
     "class": "CHEM",
     "classHELM": "CHEM",
-    "id": "Cy55___Cy55 dye",
+    "id": "Cy55___Cy5.5 dye",
     "fullName": "Cy55 dye",
     "alias": "Cy55",
     "idtAliases": {
@@ -232428,7 +232428,7 @@
   },
   "monomerTemplate-InvdG___Inverted dG": {
     "type": "monomerTemplate",
-    "id": "InvdG___3Inverted dG",
+    "id": "InvdG___Inverted dG",
     "fullName": "Inverted dGn",
     "alias": "InvdG",
     "naturalAnalogShort": "G",

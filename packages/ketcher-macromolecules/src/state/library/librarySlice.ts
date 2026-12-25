@@ -45,7 +45,18 @@ import {
   AMINO_ACID_ONE_TO_THREE_LETTER_CODE,
 } from 'src/constants';
 import { RootState } from 'state';
+import { selectEditor } from 'state/common';
 import { localStorageWrapper } from 'helpers/localStorage';
+import {
+  buildMonomerFilterableItem,
+  matchesMonomerLibraryFilter,
+} from './monomerLibraryFilterPredicate';
+import {
+  defaultMonomerLibraryFilter,
+  type MonomerLibraryFilterState,
+} from './monomerLibraryFilterState';
+
+export * from './monomerLibraryFilterState';
 
 interface LibraryState {
   monomers: Group[];
@@ -53,6 +64,7 @@ interface LibraryState {
   favorites: { [key: string]: Group };
   searchFilter: string;
   selectedTabIndex: number;
+  monomerLibraryFilter: MonomerLibraryFilterState;
 }
 
 export type GroupedAmbiguousMonomerLibraryItemType = {
@@ -102,6 +114,7 @@ const initialState: LibraryState = {
   favorites: {},
   searchFilter: '',
   selectedTabIndex: LIBRARY_TAB_INDEX.RNA,
+  monomerLibraryFilter: defaultMonomerLibraryFilter,
 };
 
 export function getMonomerUniqueKey(monomer: MonomerOrAmbiguousType) {
@@ -217,6 +230,15 @@ export const librarySlice: Slice = createSlice({
     setSelectedTabIndex: (state, action: PayloadAction<number>) => {
       state.selectedTabIndex = action.payload;
     },
+    setMonomerLibraryFilter: (
+      state,
+      action: PayloadAction<MonomerLibraryFilterState>,
+    ) => {
+      state.monomerLibraryFilter = action.payload;
+    },
+    resetMonomerLibraryFilter: (state: RootState) => {
+      state.monomerLibraryFilter = defaultMonomerLibraryFilter;
+    },
   },
 });
 
@@ -228,6 +250,8 @@ export const {
   toggleMonomerFavorites,
   setSearchFilter,
   setSelectedTabIndex,
+  setMonomerLibraryFilter,
+  resetMonomerLibraryFilter,
 } = librarySlice.actions;
 
 export const selectAxoLabsAliasesByPresetName = createSelector(
@@ -255,6 +279,10 @@ export const selectLibrarySlice = (state: RootState): LibraryState =>
 export const selectSearchFilter = (state: RootState): string => {
   return state.library.searchFilter;
 };
+
+export const selectMonomerLibraryFilter = (
+  state: RootState,
+): MonomerLibraryFilterState => state.library.monomerLibraryFilter;
 
 export const selectMonomersInCategory = (
   items: MonomerOrAmbiguousType[],
@@ -410,8 +438,9 @@ export const selectAmbiguousMonomersInFavorites = (
 
 export const selectFilteredMonomers = createSelector(
   (state: RootState) => state.library,
-  (state): Array<MonomerOrAmbiguousType & { favorite: boolean }> => {
-    const { searchFilter, monomers, favorites } = state;
+  selectEditor,
+  (state, editor): Array<MonomerOrAmbiguousType & { favorite: boolean }> => {
+    const { searchFilter, monomers, favorites, monomerLibraryFilter } = state;
     const normalizedSearchFilter = searchFilter.toLowerCase();
     const isShortNameOnly = isShortNameOnlySearch(normalizedSearchFilter);
     const checkMonomerMatch = (
@@ -667,6 +696,36 @@ export const selectFilteredMonomers = createSelector(
           });
         }
       })
+      .filter((item: MonomerOrAmbiguousType) => {
+        // The "Filter library" panel's structured filter narrows the result
+        // alongside the free-text search above. An ambiguous (variant)
+        // monomer matches if any of its component monomers does, mirroring
+        // the OR-across-components convention the search filter above
+        // already uses for ambiguous monomers.
+        if (item.isAmbiguous) {
+          // Natural monomers requires a single, unambiguous natural
+          // analogue; an ambiguous (variant) monomer represents a mix of
+          // options by definition, so it can never itself be "natural" -
+          // excluded outright rather than falling back to the
+          // any-component-matches rule used by every other dimension.
+          if (monomerLibraryFilter.naturalMonomers) {
+            return false;
+          }
+          const { monomers: components } = item as AmbiguousMonomerType;
+          return components.some((component) =>
+            matchesMonomerLibraryFilter(
+              buildMonomerFilterableItem(component.monomerItem, editor),
+              monomerLibraryFilter,
+              undefined,
+            ),
+          );
+        }
+        return matchesMonomerLibraryFilter(
+          buildMonomerFilterableItem(item as MonomerItemType, editor),
+          monomerLibraryFilter,
+          undefined,
+        );
+      })
       .map((item: MonomerOrAmbiguousType) => {
         const key = getMonomerUniqueKey(item);
         const favorite = Object.hasOwn(favorites, key)
@@ -683,6 +742,28 @@ export const selectFilteredMonomers = createSelector(
 export const selectMonomers = (state: RootState) => {
   return state.library.monomers;
 };
+
+// Distinct tag values across the currently loaded monomers, for the filter
+// panel's tag multi-select. Not a separate registry - scanning the loaded
+// library directly means a tag that no longer appears on any monomer simply
+// disappears from the options on the next recompute.
+export const selectAvailableMonomerTags = createSelector(
+  (state: RootState) =>
+    state.library.monomers as unknown as MonomerOrAmbiguousType[],
+  (monomers): string[] => {
+    const tags = new Set<string>();
+    monomers.forEach((item) => {
+      if (item.isAmbiguous) {
+        (item as AmbiguousMonomerType).monomers.forEach((component) => {
+          component.monomerItem.props.tags?.forEach((tag) => tags.add(tag));
+        });
+      } else {
+        (item as MonomerItemType).props.tags?.forEach((tag) => tags.add(tag));
+      }
+    });
+    return Array.from(tags).sort();
+  },
+);
 
 export const selectMonomerGroups = (monomers: MonomerItemType[]) => {
   const preparedData: Record<string, MonomerItemType[]> = monomers.reduce(

@@ -656,7 +656,7 @@
         "id": "0",
         "position": {
             "x": 4.984410572100273,
-            "y": -7.5747360816738
+            "y": -7.4247360816737995
         },
         "alias": "N",
         "templateId": "alternatives__A___Adenine__C___Cytosine__G___Guanine__T___Thymine_"
@@ -1426,7 +1426,7 @@
         "id": "1",
         "position": {
             "x": 6.434410572100271,
-            "y": -7.574736081673798
+            "y": -7.424736081673798
         },
         "alias": "B",
         "templateId": "alternatives__C___Cytosine__G___Guanine__T___Thymine_"
@@ -1453,7 +1453,7 @@
         "id": "2",
         "position": {
             "x": 7.919653667075389,
-            "y": -7.707226217352543
+            "y": -7.557226217352543
         },
         "alias": "D",
         "templateId": "alternatives__A___Adenine__G___Guanine__T___Thymine_"
@@ -1480,7 +1480,7 @@
         "id": "3",
         "position": {
             "x": 9.486394789186258,
-            "y": -7.658218325895543
+            "y": -7.508218325895543
         },
         "alias": "H",
         "templateId": "alternatives__A___Adenine__C___Cytosine__T___Thymine_"
@@ -1507,7 +1507,7 @@
         "id": "4",
         "position": {
             "x": 10.92615169421113,
-            "y": -7.6739673394634185
+            "y": -7.523967339463418
         },
         "alias": "K",
         "templateId": "alternatives__G___Guanine__T___Thymine_"
@@ -1531,7 +1531,7 @@
         "id": "5",
         "position": {
             "x": 12.348398734914754,
-            "y": -7.67121438016704
+            "y": -7.52121438016704
         },
         "alias": "W",
         "templateId": "alternatives__A___Adenine__T___Thymine_"
@@ -1555,7 +1555,7 @@
         "id": "6",
         "position": {
             "x": 13.945645775618376,
-            "y": -7.67297523092042
+            "y": -7.522975230920419
         },
         "alias": "Y",
         "templateId": "alternatives__C___Cytosine__T___Thymine_"
@@ -1579,7 +1579,7 @@
         "id": "7",
         "position": {
             "x": 4.999167477125152,
-            "y": -9.847751864587789
+            "y": -9.697751864587788
         },
         "alias": "N",
         "templateId": "alternatives__A___Adenine__C___Cytosine__G___Guanine__U___Uracil_"
@@ -1768,7 +1768,7 @@
         "id": "8",
         "position": {
             "x": 6.483418463557268,
-            "y": -9.854249891723539
+            "y": -9.704249891723538
         },
         "alias": "B",
         "templateId": "alternatives__C___Cytosine__G___Guanine__U___Uracil_"
@@ -1795,7 +1795,7 @@
         "id": "9",
         "position": {
             "x": 8.025159585668147,
-            "y": -9.907994959562911
+            "y": -9.757994959562911
         },
         "alias": "D",
         "templateId": "alternatives__A___Adenine__G___Guanine__U___Uracil_"
@@ -1822,7 +1822,7 @@
         "id": "10",
         "position": {
             "x": 9.50390465350752,
-            "y": -9.942245945995039
+            "y": -9.792245945995038
         },
         "alias": "H",
         "templateId": "alternatives__A___Adenine__C___Cytosine__U___Uracil_"
@@ -1849,7 +1849,7 @@
         "id": "11",
         "position": {
             "x": 10.872406626371772,
-            "y": -10.00524200026654
+            "y": -9.85524200026654
         },
         "alias": "K",
         "templateId": "alternatives__G___Guanine__U___Uracil_"
@@ -1873,7 +1873,7 @@
         "id": "12",
         "position": {
             "x": 12.359410572100275,
-            "y": -10.036740027402287
+            "y": -9.886740027402286
         },
         "alias": "W",
         "templateId": "alternatives__A___Adenine__U___Uracil_"
@@ -1897,7 +1897,7 @@
         "id": "13",
         "position": {
             "x": 13.974167477125155,
-            "y": -10.023743973130786
+            "y": -9.873743973130786
         },
         "alias": "Y",
         "templateId": "alternatives__C___Cytosine__U___Uracil_"
@@ -1921,7 +1921,7 @@
         "id": "14",
         "position": {
             "x": 15.146269391218835,
-            "y": -8.942988608297867
+            "y": -8.792988608297867
         },
         "alias": "M",
         "templateId": "alternatives__A___Adenine__C___Cytosine_"
@@ -1945,7 +1945,7 @@
         "id": "15",
         "position": {
             "x": 16.41278714699709,
-            "y": -8.927239594729993
+            "y": -8.777239594729993
         },
         "alias": "R",
         "templateId": "alternatives__A___Adenine__G___Guanine_"
@@ -1969,7 +1969,7 @@
         "id": "16",
         "position": {
             "x": 17.579304902775355,
-            "y": -8.92448663543362
+            "y": -8.77448663543362
         },
         "alias": "S",
         "templateId": "alternatives__C___Cytosine__G___Guanine_"
@@ -1993,7 +1993,7 @@
         "id": "17",
         "position": {
             "x": 18.75606575352873,
-            "y": -8.899486635433618
+            "y": -8.749486635433618
         },
         "alias": "V",
         "templateId": "alternatives__A___Adenine__C___Cytosine__G___Guanine_"
@@ -2020,7 +2020,7 @@
         "id": "18",
         "position": {
             "x": 4.997902180643269,
-            "y": -8.640757783180556
+            "y": -8.490757783180555
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__C___Cytosine__G___Guanine__T___Thymine_"
@@ -2050,7 +2050,7 @@
         "id": "19",
         "position": {
             "x": 6.459906126371772,
-            "y": -8.653753837452042
+            "y": -8.503753837452042
         },
         "alias": "%",
         "templateId": "mixture__C___Cytosine__G___Guanine__T___Thymine_"
@@ -2077,7 +2077,7 @@
         "id": "20",
         "position": {
             "x": 7.964419936421519,
-            "y": -8.795494959562921
+            "y": -8.645494959562921
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__G___Guanine__T___Thymine_"
@@ -2104,7 +2104,7 @@
         "id": "21",
         "position": {
             "x": 9.468165004260891,
-            "y": -8.833491013834417
+            "y": -8.683491013834416
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__C___Cytosine__T___Thymine_"
@@ -2131,7 +2131,7 @@
         "id": "22",
         "position": {
             "x": 10.918165004260894,
-            "y": -8.901992986698671
+            "y": -8.75199298669867
         },
         "alias": "%",
         "templateId": "mixture__G___Guanine__T___Thymine_"
@@ -2155,7 +2155,7 @@
         "id": "23",
         "position": {
             "x": 12.36067486858216,
-            "y": -8.943734108809542
+            "y": -8.793734108809542
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__T___Thymine_"
@@ -2179,7 +2179,7 @@
         "id": "24",
         "position": {
             "x": 13.956930800742755,
-            "y": -9.000232135945284
+            "y": -8.850232135945284
         },
         "alias": "%",
         "templateId": "mixture__C___Cytosine__T___Thymine_"
@@ -2203,7 +2203,7 @@
         "id": "25",
         "position": {
             "x": 5.006161058532397,
-            "y": -11.00452257966243
+            "y": -10.85452257966243
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__C___Cytosine__G___Guanine__U___Uracil_"
@@ -2233,7 +2233,7 @@
         "id": "26",
         "position": {
             "x": 6.499663031396647,
-            "y": -11.013773566094553
+            "y": -10.863773566094553
         },
         "alias": "%",
         "templateId": "mixture__C___Cytosine__G___Guanine__U___Uracil_"
@@ -2260,7 +2260,7 @@
         "id": "27",
         "position": {
             "x": 8.034682760039155,
-            "y": -11.130514688205421
+            "y": -10.980514688205421
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__G___Guanine__U___Uracil_"
@@ -2287,7 +2287,7 @@
         "id": "28",
         "position": {
             "x": 9.531929800742775,
-            "y": -11.130514688205428
+            "y": -10.980514688205428
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__C___Cytosine__U___Uracil_"
@@ -2314,7 +2314,7 @@
         "id": "29",
         "position": {
             "x": 10.919925855014279,
-            "y": -11.126769620366057
+            "y": -10.976769620366056
         },
         "alias": "%",
         "templateId": "mixture__G___Guanine__U___Uracil_"
@@ -2338,7 +2338,7 @@
         "id": "30",
         "position": {
             "x": 12.392941637928283,
-            "y": -11.171263701773299
+            "y": -11.021263701773298
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__U___Uracil_"
@@ -2362,7 +2362,7 @@
         "id": "31",
         "position": {
             "x": 14.038428827878535,
-            "y": -11.168510742476922
+            "y": -11.018510742476922
         },
         "alias": "%",
         "templateId": "mixture__C___Cytosine__U___Uracil_"
@@ -2386,7 +2386,7 @@
         "id": "32",
         "position": {
             "x": 15.181785174132843,
-            "y": -10.018261296236757
+            "y": -9.868261296236756
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__C___Cytosine_"
@@ -2410,7 +2410,7 @@
         "id": "33",
         "position": {
             "x": 16.452047997750476,
-            "y": -10.097006364076124
+            "y": -9.947006364076124
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__G___Guanine_"
@@ -2434,7 +2434,7 @@
         "id": "34",
         "position": {
             "x": 17.636298984182595,
-            "y": -10.11275537764399
+            "y": -9.96275537764399
         },
         "alias": "%",
         "templateId": "mixture__C___Cytosine__G___Guanine_"
@@ -2458,7 +2458,7 @@
         "id": "35",
         "position": {
             "x": 18.815589427899724,
-            "y": -10.065508336940372
+            "y": -9.915508336940372
         },
         "alias": "%",
         "templateId": "mixture__A___Adenine__C___Cytosine__G___Guanine_"
@@ -2485,7 +2485,7 @@
         "id": "36",
         "position": {
             "x": 7.827541213813097,
-            "y": -5.478736298226704
+            "y": -5.328736298226704
         },
         "alias": "X",
         "templateId": "alternatives__A___Alanine__C___Cysteine__D___Aspartic acid__E___Glutamic acid__F___Phenylalanine__G___Glycine__H___Histidine__I___Isoleucine__K___Lysine__L___Leucine__M___Methionine__N___Asparagine__O___Pyrrolysine__P___Proline__Q___Glutamine__R___Arginine__S___Serine__T___Threonine__U___Selenocysteine__V___Valine__W___Tryptophan__Y___Tyrosine_"
@@ -7084,7 +7084,7 @@
         "id": "37",
         "position": {
             "x": 9.32754121381309,
-            "y": -5.478736298226704
+            "y": -5.328736298226704
         },
         "alias": "B",
         "templateId": "alternatives__D___Aspartic acid__N___Asparagine_"
@@ -7108,7 +7108,7 @@
         "id": "38",
         "position": {
             "x": 10.827541213813104,
-            "y": -5.478736298226704
+            "y": -5.328736298226704
         },
         "alias": "J",
         "templateId": "alternatives__L___Leucine__I___Isoleucine_"
@@ -7132,7 +7132,7 @@
         "id": "39",
         "position": {
             "x": 12.327541213813097,
-            "y": -5.478736298226704
+            "y": -5.328736298226704
         },
         "alias": "Z",
         "templateId": "alternatives__E___Glutamic acid__Q___Glutamine_"
@@ -7156,7 +7156,7 @@
         "id": "40",
         "position": {
             "x": 7.831010755504741,
-            "y": -6.502422180138554
+            "y": -6.352422180138554
         },
         "alias": "%",
         "templateId": "mixture__A___Alanine__C___Cysteine__D___Aspartic acid__E___Glutamic acid__F___Phenylalanine__G___Glycine__H___Histidine__I___Isoleucine__K___Lysine__L___Leucine__M___Methionine__N___Asparagine__O___Pyrrolysine__P___Proline__Q___Glutamine__R___Arginine__S___Serine__T___Threonine__U___Selenocysteine__V___Valine__W___Tryptophan__Y___Tyrosine_"
@@ -7240,7 +7240,7 @@
         "id": "41",
         "position": {
             "x": 9.331010755504737,
-            "y": -6.502422180138554
+            "y": -6.352422180138554
         },
         "alias": "%",
         "templateId": "mixture__D___Aspartic acid__N___Asparagine_"
@@ -7264,7 +7264,7 @@
         "id": "42",
         "position": {
             "x": 10.831010755504737,
-            "y": -6.502422180138554
+            "y": -6.352422180138554
         },
         "alias": "%",
         "templateId": "mixture__L___Leucine__I___Isoleucine_"
@@ -7288,7 +7288,7 @@
         "id": "43",
         "position": {
             "x": 12.33101075550473,
-            "y": -6.502422180138554
+            "y": -6.352422180138554
         },
         "alias": "%",
         "templateId": "mixture__E___Glutamic acid__Q___Glutamine_"
@@ -7312,7 +7312,7 @@
         "id": "44",
         "position": {
             "x": 13.83101075550473,
-            "y": -6.502422180138554
+            "y": -6.352422180138554
         },
         "alias": "%",
         "templateId": "mixture__G___Glycine__H___Histidine__I___Isoleucine__K___Lysine__L___Leucine__M___Methionine__N___Asparagine__O___Pyrrolysine__P___Proline__Q___Glutamine_"
@@ -7360,7 +7360,7 @@
         "id": "45",
         "position": {
             "x": 13.827541213813097,
-            "y": -5.478736298226704
+            "y": -5.328736298226704
         },
         "alias": "%",
         "templateId": "alternatives__G___Glycine__H___Histidine__I___Isoleucine__K___Lysine__L___Leucine__M___Methionine__N___Asparagine__O___Pyrrolysine__P___Proline__Q___Glutamine_"

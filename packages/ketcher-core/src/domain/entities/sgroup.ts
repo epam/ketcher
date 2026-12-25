@@ -581,7 +581,7 @@ export class SGroup {
 
   static bracketPos(
     sGroup: SGroup,
-    mol: StructAtomsAccess,
+    mol: Struct,
     remol?: ReStruct,
     render?: Render,
   ): void {
@@ -590,6 +590,9 @@ export class SGroup {
       ? new Vec2(1.2, 1.2)
       : new Vec2(0.2, 0.4);
     const atoms = sGroup.atoms;
+    const visibleAtoms = atoms.filter(
+      (aid) => !mol.isHiddenLeavingGroupAtom(aid),
+    );
     let braketBox: Box2Abs | null = null;
     const contentBoxes: Box2Abs[] = [];
     const getAtom = (aid: number): RenderableSGroupAtom | undefined => {
@@ -598,7 +601,7 @@ export class SGroup {
 
     sGroup.bracketDirection = new Vec2(1, 0);
 
-    atoms.forEach((aid) => {
+    visibleAtoms.forEach((aid) => {
       const atom = getAtom(aid);
       if (!atom) return;
 
@@ -620,7 +623,7 @@ export class SGroup {
     const currentRender = render ?? globalThis.ketcher?.editor?.render;
     assert(currentRender, 'SGroup.bracketPos: render instance is required');
     let attachmentPointsVBox =
-      currentRender?.ctab.getRGroupAttachmentPointsVBoxByAtomIds(atoms);
+      currentRender?.ctab.getRGroupAttachmentPointsVBoxByAtomIds(visibleAtoms);
     attachmentPointsVBox = attachmentPointsVBox
       ? attachmentPointsVBox.extend(BORDER_EXT, BORDER_EXT)
       : attachmentPointsVBox;

@@ -7,6 +7,7 @@ import {
   KetMonomerClass,
   KetTemplateType,
   type MonomerMicromolecule,
+  type Struct,
   Vec2,
 } from 'ketcher-core';
 import type {
@@ -331,4 +332,51 @@ export const buildAssignedAttachmentPointsMap = (
   }
 
   return assignedAttachmentPointsByMonomer;
+};
+
+const STANDARD_BOND_LENGTH = 1;
+
+export const normalizeLeavingGroupAtomPositions = (
+  struct: Struct,
+  attachmentPoints: Map<AttachmentPointName, [number, number]>,
+): Struct => {
+  const atomIdMap = new Map<number, number>();
+  const normalizedStruct = struct.clone(
+    undefined,
+    undefined,
+    undefined,
+    atomIdMap,
+  );
+
+  attachmentPoints.forEach(([attachmentAtomId, leavingAtomId]) => {
+    const mappedAttachmentAtomId = atomIdMap.get(attachmentAtomId);
+    const mappedLeavingAtomId = atomIdMap.get(leavingAtomId);
+
+    if (
+      mappedAttachmentAtomId === undefined ||
+      mappedLeavingAtomId === undefined
+    ) {
+      return;
+    }
+
+    const attachmentAtom = normalizedStruct.atoms.get(mappedAttachmentAtomId);
+    const leavingAtom = normalizedStruct.atoms.get(mappedLeavingAtomId);
+
+    if (!attachmentAtom?.pp || !leavingAtom?.pp) {
+      return;
+    }
+
+    const direction = Vec2.diff(leavingAtom.pp, attachmentAtom.pp);
+    const distance = direction.length();
+
+    if (distance <= STANDARD_BOND_LENGTH) {
+      return;
+    }
+
+    leavingAtom.pp = attachmentAtom.pp.add(
+      direction.scaled(STANDARD_BOND_LENGTH / distance),
+    );
+  });
+
+  return normalizedStruct;
 };

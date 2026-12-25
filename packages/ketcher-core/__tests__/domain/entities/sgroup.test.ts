@@ -2,7 +2,8 @@ import { vi } from 'vitest';
 import type { ReStruct } from 'application/render/restruct';
 import { restruct } from '../../mock-data';
 import { Bond, SGroup } from 'domain/entities';
-import type { Render } from 'src';
+import { Render } from 'application/render';
+import { createExpandedMonomerSGroupFixture } from '../../helpers/expandedMonomerSGroup';
 import { Atom } from 'domain/entities/atom';
 import { Box2Abs } from 'domain/entities/box2Abs';
 import type {
@@ -25,8 +26,46 @@ describe('sgroup should calculate S-Group bounding box correctly', () => {
       render.ctab,
       'getRGroupAttachmentPointsVBoxByAtomIds',
     );
-    SGroup.bracketPos(sGroup, restruct.molecule, undefined, render);
+    SGroup.bracketPos(sGroup, new Struct(), undefined, render);
     expect(attachmentsSpy).toHaveBeenCalled();
+  });
+
+  it('excludes hidden leaving-group atoms from expanded monomer bracketBox', () => {
+    const { struct, sGroup, visibleAtomId } =
+      createExpandedMonomerSGroupFixture({
+        leavingAtomPosition: new Vec2(0, -10),
+        connectToNeighbor: true,
+      });
+
+    const render = new Render(document.createElement('div'), {});
+    const attachmentsSpy = vi
+      .spyOn(render.ctab, 'getRGroupAttachmentPointsVBoxByAtomIds')
+      .mockReturnValue(null);
+
+    SGroup.bracketPos(sGroup, struct, undefined, render);
+
+    expect(sGroup.bracketBox).not.toBeNull();
+    // Should wrap only visibleAtomId at (10, 0), not the leaving atom at (0, -10).
+    expect(sGroup.bracketBox?.p0.x).toBeGreaterThan(9);
+    expect(sGroup.bracketBox?.p0.y).toBeGreaterThan(-1);
+    expect(sGroup.bracketBox?.p1.x).toBeLessThan(11);
+    expect(sGroup.bracketBox?.p1.y).toBeLessThan(1);
+    expect(attachmentsSpy).toHaveBeenCalledWith([visibleAtomId]);
+  });
+
+  it('keeps visible (unconnected) leaving-group atoms in expanded monomer bracketBox', () => {
+    const { struct, sGroup } = createExpandedMonomerSGroupFixture({
+      leavingAtomPosition: new Vec2(9, 0),
+    });
+
+    const render = new Render(document.createElement('div'), {});
+
+    SGroup.bracketPos(sGroup, struct, undefined, render);
+
+    expect(sGroup.bracketBox).not.toBeNull();
+    // Should include the leaving atom at (9, 0) as well as visibleAtomId at (10, 0).
+    expect(sGroup.bracketBox?.p0.x).toBeLessThan(9);
+    expect(sGroup.bracketBox?.p1.x).toBeGreaterThan(10);
   });
 });
 

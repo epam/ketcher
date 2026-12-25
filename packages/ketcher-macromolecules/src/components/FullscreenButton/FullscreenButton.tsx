@@ -14,7 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { IconButton, getFullscreenElement } from 'ketcher-react';
+import { IconButton } from 'ketcher-react';
 import styled from '@emotion/styled';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -90,11 +90,11 @@ export const FullscreenButton = (props) => {
   }, []);
 
   const toggleFullscreen = () => {
-    const fullscreenElement = getFullscreenElement();
     if (isFullScreen()) {
       exitFullscreen();
-    } else if (fullscreenElement) {
-      requestFullscreen(fullscreenElement);
+    } else {
+      // The whole page goes fullscreen, as with F11 (#13063, #7553).
+      requestFullscreen(document.documentElement);
     }
   };
   return (

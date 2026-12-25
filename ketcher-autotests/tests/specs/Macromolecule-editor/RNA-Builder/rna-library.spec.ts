@@ -1177,9 +1177,16 @@ test.describe('RNA Library', () => {
       page,
       'KET/chain-with-unsplit-nucleotides.ket',
     );
-    await erase(page, getMonomerLocator(page, Nucleotide.AmMC6T));
-    await erase(page, getMonomerLocator(page, { monomerAlias: 'Super G' }));
-    await erase(page, getMonomerLocator(page, { monomerAlias: '5-Bromo dU' }));
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
+    for (const nucleotide of [
+      Nucleotide.AmMC6T,
+      { monomerAlias: 'Super G' },
+      { monomerAlias: '5-Bromo dU' },
+    ]) {
+      const monomer = getMonomerLocator(page, nucleotide);
+      await monomer.click();
+      await expect(monomer).toHaveCount(0);
+    }
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,

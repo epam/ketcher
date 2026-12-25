@@ -14,7 +14,12 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit';
+import {
+  createSelector,
+  createSlice,
+  current,
+  PayloadAction,
+} from '@reduxjs/toolkit';
 import { IRnaPreset } from 'components/monomerLibrary/RnaBuilder/types';
 import { RootState } from 'state';
 import {
@@ -36,7 +41,10 @@ import {
   setCachedCustomRnaPreset,
   toggleCachedCustomRnaPresetFavorites,
 } from 'helpers/manipulateCachedRnaPresets';
-import { transformRnaPresetToRnaLabeledPreset } from './rnaBuilderSlice.helper';
+import {
+  deriveIdtAliasFromDefaults,
+  transformRnaPresetToRnaLabeledPreset,
+} from './rnaBuilderSlice.helper';
 import { getValidations } from 'helpers/rnaValidations';
 import {
   isShortNameOnlySearch,
@@ -250,7 +258,14 @@ export const rnaBuilderSlice = createSlice({
     },
     savePreset: (state, action: PayloadAction<IRnaPreset>) => {
       const preset = action.payload;
-      const newPreset = { ...preset };
+      const idtAliases = deriveIdtAliasFromDefaults(
+        preset,
+        current(state.presetsDefault),
+      );
+      const newPreset = {
+        ...preset,
+        ...(idtAliases && { idtAliases }),
+      };
 
       setCachedCustomRnaPreset(transformRnaPresetToRnaLabeledPreset(newPreset));
 

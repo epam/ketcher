@@ -91,6 +91,15 @@ test('a run does not get tokens that can write to GitHub', () => {
   assert.deepEqual(env, { PATH: '/bin', CLAUDE_CODE_OAUTH_TOKEN: 'oauth' });
 });
 
+test('a run started from a Claude Code session does not inherit its markers', () => {
+  const env = runEnv({
+    PATH: '/bin',
+    CLAUDECODE: '1',
+    CLAUDE_CODE_ENTRYPOINT: 'cli',
+  });
+  assert.deepEqual(env, { PATH: '/bin' });
+});
+
 test('a successful run gives the structured output, cost and model', () => {
   const result = parseResult({
     exitCode: 0,

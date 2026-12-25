@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Picks the review lenses that apply to a diff: the review panel.
-// /review-pr and the ketcher-flow review rounds both run it, so one diff
-// always gets the same panel. Each lens's trigger is a list of path patterns
-// and, for some lenses, a pattern over the lines the diff adds to source code.
+// The review hub (so also /review-pr) and the ketcher-flow review rounds
+// both run it, so one diff always gets the same panel. Each lens's trigger
+// is a list of path patterns and, for some lenses, a pattern over the lines
+// the diff adds to source code.
 // Owner doc: .agents/skills/review-lenses/SKILL.md (Panel).
 //
 // Usage:

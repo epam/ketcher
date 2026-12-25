@@ -288,7 +288,6 @@ export class CoreEditor {
     isUserCreated?: boolean;
   }> = [];
   private _recentlyAddedTemplateRefs?: Set<string>;
-  private isApplyingStoredMonomerLibraryUpdates = false;
 
   /*
   Template refs (monomer and preset/group) added or upserted via a live
@@ -659,56 +658,57 @@ export class CoreEditor {
   }
 
   private applyStoredMonomerLibraryUpdates() {
-    this.isApplyingStoredMonomerLibraryUpdates = true;
-    try {
-      const storedMonomerLibraryUpdates = SettingsManager.monomerLibraryUpdates;
-      storedMonomerLibraryUpdates.forEach((update) => {
-        const parsedUpdate = JSON.parse(update);
+    const storedMonomerLibraryUpdates = SettingsManager.monomerLibraryUpdates;
+    storedMonomerLibraryUpdates.forEach((update) => {
+      const parsedUpdate = JSON.parse(update);
 
-        if (parsedUpdate.removedMonomerRef) {
-          const ref = parsedUpdate.removedMonomerRef;
-          const monomer = this._monomersLibrary.find(
-            (item) =>
-              !isAmbiguousMonomerLibraryItem(item) &&
-              getMonomerTemplateReferenceFromMonomerItem(item) === ref,
-          );
-          if (monomer) {
-            this.removeMonomerFromLibrary(monomer, false);
-          } else if (
-            this._monomersLibraryParsedJson?.[ref]?.type ===
-            KetTemplateType.MONOMER_GROUP_TEMPLATE
-          ) {
-            // `removedMonomerRef` is reused for preset removal (see
-            // `removePresetFromLibrary`) since both are persisted the same way.
-            this.removePresetFromLibrary(ref, false);
-          }
-        } else if (parsedUpdate.replacement) {
-          this.clearMonomersLibrary();
-          this.updateMonomersLibrary(parsedUpdate.data, undefined, true);
-        } else {
-          // Every entry in localStorage was placed there by user action
-          // (MCW create/edit, or ketcher.updateMonomersLibrary with shouldPersist).
-          this.updateMonomersLibrary(
-            parsedUpdate.data || update,
-            parsedUpdate.editedMonomerRef,
-            true,
-          );
+      if (parsedUpdate.removedMonomerRef) {
+        const ref = parsedUpdate.removedMonomerRef;
+        const monomer = this._monomersLibrary.find(
+          (item) =>
+            !isAmbiguousMonomerLibraryItem(item) &&
+            getMonomerTemplateReferenceFromMonomerItem(item) === ref,
+        );
+        if (monomer) {
+          this.removeMonomerFromLibrary(monomer, false);
+        } else if (
+          this._monomersLibraryParsedJson?.[ref]?.type ===
+          KetTemplateType.MONOMER_GROUP_TEMPLATE
+        ) {
+          // `removedMonomerRef` is reused for preset removal (see
+          // `removePresetFromLibrary`) since both are persisted the same way.
+          this.removePresetFromLibrary(ref, false);
         }
-      });
-    } finally {
-      this.isApplyingStoredMonomerLibraryUpdates = false;
-    }
+      } else if (parsedUpdate.replacement) {
+        this.clearMonomersLibrary();
+        this.updateMonomersLibrary(parsedUpdate.data, undefined, true, false);
+      } else {
+        // Every entry in localStorage was placed there by user action
+        // (MCW create/edit, or ketcher.updateMonomersLibrary with shouldPersist).
+        this.updateMonomersLibrary(
+          parsedUpdate.data || update,
+          parsedUpdate.editedMonomerRef,
+          true,
+          false,
+        );
+      }
+    });
   }
 
   /**
   Upserts the provided monomer definitions into the in-memory library.
   Invalid items are reported via `KetcherLogger` and skipped; valid items
   from the same payload are still committed.
+
+  `markAsRecentlyAdded` is internal: `applyStoredMonomerLibraryUpdates`
+  passes `false` when replaying a prior session's persisted updates at
+  startup, since those are not newly added from the user's perspective.
   */
   public updateMonomersLibrary(
     monomersDataRaw: string | JSON,
     editedMonomerRef?: string,
     isUserCreated?: boolean,
+    markAsRecentlyAdded = true,
   ) {
     // The library starts empty before defaults are loaded, so synchronous
     // consumers can update it immediately.
@@ -988,7 +988,7 @@ export class CoreEditor {
       const newMonomerTemplateRef =
         getMonomerTemplateReferenceFromMonomerItem(newMonomer);
 
-      if (!this.isApplyingStoredMonomerLibraryUpdates) {
+      if (markAsRecentlyAdded) {
         this.recentlyAddedTemplateRefs.add(newMonomerTemplateRef);
       }
 
@@ -1137,7 +1137,7 @@ export class CoreEditor {
       ) {
         monomersLibraryParsedJson.root.templates.push(templateRef);
       }
-      if (!this.isApplyingStoredMonomerLibraryUpdates) {
+      if (markAsRecentlyAdded) {
         this.recentlyAddedTemplateRefs.add(templateRef.$ref);
       }
     });

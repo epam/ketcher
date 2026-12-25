@@ -57,6 +57,7 @@ export const Peptide = createMonomerGroup(MonomerType.Peptide, {
   meC: { alias: 'meC', testId: 'meC___N-Methyl-Cysteine' },
   meD: { alias: 'meD', testId: 'meD___N-Methyl-Aspartic acid' },
   meE: { alias: 'meE', testId: 'meE___N-Methyl-Glutamic acid' },
+  meK: { alias: 'meK', testId: 'meK___N-Methyl-Lysine' },
   meM: { alias: 'meM', testId: 'meM___N-Methyl-Methionine' },
   meR: { alias: 'meR', testId: 'meR___N-Methyl-Arginine' },
   meS: { alias: 'meS', testId: 'meS___N-Methyl-Serine' },

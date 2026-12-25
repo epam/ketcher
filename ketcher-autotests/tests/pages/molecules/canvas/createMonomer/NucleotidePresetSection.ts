@@ -15,6 +15,7 @@ type PresetTabLocators = {
 
 type BaseTabLocators = {
   maskAsBaseButton: Locator;
+  componentHint: Locator;
   codeEditbox: Locator;
   nameEditbox: Locator;
   naturalAnalogueCombobox: Locator;
@@ -23,6 +24,7 @@ type BaseTabLocators = {
 
 type SugarTabLocators = {
   maskAsSugarButton: Locator;
+  componentHint: Locator;
   codeEditbox: Locator;
   nameEditbox: Locator;
   aliasesSection: Locator & AliasesSectionLocators;
@@ -30,6 +32,7 @@ type SugarTabLocators = {
 
 type PhosphateTabLocators = {
   maskAsPhosphateButton: Locator;
+  componentHint: Locator;
   codeEditbox: Locator;
   nameEditbox: Locator;
   aliasesSection: Locator & AliasesSectionLocators;
@@ -54,6 +57,12 @@ export const NucleotidePresetSection = (page: Page) => {
 
     baseTab: Object.assign(page.getByTestId(NucleotidePresetTab.Base), {
       maskAsBaseButton: page.getByTestId('Mark-as-base-button'),
+      // The hint has no test id; it is the first div of the wrapper that holds the Mark-as button
+      componentHint: page
+        .locator('div', { has: page.getByTestId('Mark-as-base-button') })
+        .last()
+        .locator('div')
+        .first(),
       codeEditbox: page.getByTestId('symbol-input'),
       nameEditbox: page.getByTestId('name-input'),
       naturalAnalogueCombobox: page.getByTestId('natural-analogue-picker'),
@@ -67,6 +76,12 @@ export const NucleotidePresetSection = (page: Page) => {
 
     sugarTab: Object.assign(page.getByTestId(NucleotidePresetTab.Sugar), {
       maskAsSugarButton: page.getByTestId('Mark-as-sugar-button'),
+      // The hint has no test id; it is the first div of the wrapper that holds the Mark-as button
+      componentHint: page
+        .locator('div', { has: page.getByTestId('Mark-as-sugar-button') })
+        .last()
+        .locator('div')
+        .first(),
       codeEditbox: page.getByTestId('symbol-input'),
       nameEditbox: page.getByTestId('name-input'),
       aliasesSection: Object.assign(page.getByTestId('aliases-accordion'), {
@@ -81,6 +96,12 @@ export const NucleotidePresetSection = (page: Page) => {
       page.getByTestId(NucleotidePresetTab.Phosphate),
       {
         maskAsPhosphateButton: page.getByTestId('Mark-as-phosphate-button'),
+        // The hint has no test id; it is the first div of the wrapper that holds the Mark-as button
+        componentHint: page
+          .locator('div', { has: page.getByTestId('Mark-as-phosphate-button') })
+          .last()
+          .locator('div')
+          .first(),
         codeEditbox: page.getByTestId('symbol-input'),
         nameEditbox: page.getByTestId('name-input'),
         aliasesSection: Object.assign(page.getByTestId('aliases-accordion'), {

@@ -221,6 +221,13 @@ class BondTool implements Tool {
       // ci.type == 'Canvas' when item is absent
       this.dragCtx.item = item;
     }
+    // Haptic tool: pressing an unoccupied AG shows the teal target highlight.
+    if (
+      this.hapticBond.isHapticBondType() &&
+      item?.map === 'attachmentGroups'
+    ) {
+      this.updateHapticAttachmentGroupTarget(item.id);
+    }
     return true;
   }
 
@@ -390,7 +397,9 @@ class BondTool implements Tool {
 
     this.hapticAttachmentGroupTargetId = targetId;
     if (targetId !== null) {
-      render.ctab.attachmentGroups.get(targetId)?.setHover(true, render);
+      render.ctab.attachmentGroups
+        .get(targetId)
+        ?.setHover(true, render, true, true);
     }
   }
 

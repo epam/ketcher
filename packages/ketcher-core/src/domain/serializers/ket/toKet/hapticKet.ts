@@ -21,9 +21,11 @@ import {
 } from 'application/formatters/types/ket';
 import { Bond, Pile, type Struct } from 'domain/entities';
 import { isAllowedNonAttachmentGroupHapticBondMetal } from 'domain/helpers/hapticBond';
+import { ifDef } from 'utilities';
 import type {
   AttachmentGroupLocation,
   KetAtomLocation,
+  KetAttachmentGroup,
   KetMolecule,
 } from '../hapticKet.types';
 
@@ -63,7 +65,23 @@ export function prepareStructForHapticKetSerialization(struct: Struct) {
   return { structForKet, originalToKetStructAtomIdMap };
 }
 
-function getOrCreateAttachmentGroup(molecule: KetMolecule, atoms: number[]) {
+function applyAttachmentGroupChargeAndRadical(
+  group: KetAttachmentGroup,
+  charge: number,
+  radical: number,
+) {
+  delete group.charge;
+  delete group.radical;
+  ifDef(group, 'charge', charge, 0);
+  ifDef(group, 'radical', radical, 0);
+}
+
+function getOrCreateAttachmentGroup(
+  molecule: KetMolecule,
+  atoms: number[],
+  charge: number,
+  radical: number,
+) {
   molecule.attachmentGroups ??= [];
 
   const existingAttachmentGroup = molecule.attachmentGroups.find((group) => {
@@ -74,14 +92,21 @@ function getOrCreateAttachmentGroup(molecule: KetMolecule, atoms: number[]) {
   });
 
   if (existingAttachmentGroup) {
+    applyAttachmentGroupChargeAndRadical(
+      existingAttachmentGroup,
+      charge,
+      radical,
+    );
     return existingAttachmentGroup.id;
   }
 
   const attachmentGroupId = molecule.attachmentGroups.length.toString();
-  molecule.attachmentGroups.push({
+  const ketAttachmentGroup: KetAttachmentGroup = {
     id: attachmentGroupId,
     atoms,
-  });
+  };
+  applyAttachmentGroupChargeAndRadical(ketAttachmentGroup, charge, radical);
+  molecule.attachmentGroups.push(ketAttachmentGroup);
 
   return attachmentGroupId;
 }
@@ -120,6 +145,8 @@ export function buildAttachmentGroupsForKet(
     const ketAttachmentGroupId = getOrCreateAttachmentGroup(
       molecule as KetMolecule,
       attachmentAtomLocations.map((location) => Number(location?.atomId)),
+      attachmentGroup.charge,
+      attachmentGroup.radical,
     );
     attachmentGroupLocations.set(attachmentGroupId, {
       moleculeId,

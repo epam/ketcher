@@ -16,7 +16,11 @@ A single atom in a 2D chemical structure. It carries an element symbol, charge, 
 
 ### Bond (micromolecules)
 
-A connection between two atoms. It has a bond type (single, double, triple, aromatic, and others), a stereo direction (up, down, either), and optional query flags.
+A connection between two atoms. It has a bond type (single, double, triple, aromatic, haptic, and others), a stereo direction (up, down, either), and optional query flags. A haptic bond may terminate on an attachment group instead of an atom.
+
+### Attachment Group (micromolecules)
+
+A set of atoms that together form the π system of a haptic ligand. Membership is the atom set; the group center is derived from those atoms. The group may carry a charge and a radical that belong to the π system as a whole, independent of any member atom’s charge or radical. Those properties take no part in gross formula, molecular weight, or valence. An unoccupied group has no haptic bond; an occupied group is an endpoint of one or more haptic bonds.
 
 ### Struct
 
@@ -124,13 +128,14 @@ Via the formatter factory and the Indigo service:
 
 **Struct** (micromolecules root entity)
 
-| Member    | Type / Notes                                                             |
-| --------- | ------------------------------------------------------------------------ |
-| `atoms`   | `Pool<Atom>`                                                             |
-| `bonds`   | `Pool<Bond>`                                                             |
-| `sgroups` | `Pool<SGroup>` — `MonomerMicromolecule` (SUP type) bridges macro ↔ micro |
-| `frags`   | `Pool<Fragment>`                                                         |
-| `rgroups` | `Pool<RGroup>`                                                           |
+| Member              | Type / Notes                                                             |
+| ------------------- | ------------------------------------------------------------------------ |
+| `atoms`             | `Pool<Atom>`                                                             |
+| `bonds`             | `Pool<Bond>`                                                             |
+| `attachmentGroups`  | `Pool<AttachmentGroup>` — π-system endpoints for haptic bonds; optional charge/radical |
+| `sgroups`           | `Pool<SGroup>` — `MonomerMicromolecule` (SUP type) bridges macro ↔ micro |
+| `frags`             | `Pool<Fragment>`                                                         |
+| `rgroups`           | `Pool<RGroup>`                                                           |
 
 **DrawingEntitiesManager** (macromolecules root entity)
 

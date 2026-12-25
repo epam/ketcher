@@ -3,8 +3,10 @@ import type { RenderOptions } from 'application/render/render.types';
 import type { Render } from '../raphaelRender';
 import type ReStruct from './restruct';
 import {
+  ATTACHMENT_GROUP_HIGHLIGHT_COLOR,
   drawAttachmentGroupMarker,
   drawAttachmentGroupHover,
+  drawAttachmentGroupChargeAndRadical,
 } from './attachmentGroupRender';
 import { LayerMap } from './generalEnumTypes';
 import { isAttachmentGroupWithHapticBond, Scale } from 'domain/helpers';
@@ -19,6 +21,7 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
   }
 
   private centerMarkerHovered = false;
+  private hapticTargeted = false;
   a: AttachmentGroup;
   showLabel = false;
 
@@ -41,18 +44,48 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
   }
 
   drawHover(render: Render, shouldDrawOutline = true) {
-    const markerState = this.shouldShowMarker(render)
-      ? 'hovered'
-      : 'connectedHovered';
+    const isUnoccupied = this.shouldShowMarker(render);
+    // Plain unoccupied hover does not re-draw the marker; selected /
+    // haptic-targeted / occupied still overlay one.
+    const shouldShowMarker =
+      !isUnoccupied || this.hapticTargeted || this.selected;
+    const markerState = !shouldShowMarker
+      ? undefined
+      : isUnoccupied
+        ? this.hapticTargeted
+          ? 'hapticTargeted'
+          : 'selected'
+        : 'connectedHovered';
 
-    return drawAttachmentGroupHover(
+    const hoverPath = drawAttachmentGroupHover(
       this,
       render,
       shouldDrawOutline,
-      true,
+      shouldShowMarker,
       markerState,
       this.getMarkerBackgroundColor(render),
     );
+
+    // Teal marker highlight also tints charge/radical labels.
+    if (
+      markerState === 'connectedHovered' ||
+      markerState === 'hapticTargeted'
+    ) {
+      const id = render.ctab.molecule.attachmentGroups.keyOf(this.a);
+      if (id !== null) {
+        drawAttachmentGroupChargeAndRadical(
+          render,
+          render.ctab.molecule,
+          id,
+          this.a,
+          this.visel,
+          !isUnoccupied,
+          ATTACHMENT_GROUP_HIGHLIGHT_COLOR,
+        );
+      }
+    }
+
+    return hoverPath;
   }
 
   getVBoxObj(render: Render): Box2Abs | null {
@@ -112,9 +145,11 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
     isHovered: boolean,
     render: Render,
     shouldDrawOutline = true,
+    isHapticTarget = false,
   ): boolean {
     this.hover = isHovered;
     this.centerMarkerHovered = isHovered;
+    this.hapticTargeted = isHovered && isHapticTarget;
     this.redrawHover(render, shouldDrawOutline);
 
     return this.hover;
@@ -145,6 +180,15 @@ export class ReAttachmentGroup extends ReObject implements ReBondEndpoint {
         true,
       );
     }
+
+    drawAttachmentGroupChargeAndRadical(
+      restruct.render,
+      restruct.molecule,
+      id,
+      this.a,
+      this.visel,
+      isConnected,
+    );
 
     this.redrawHover(restruct.render);
   }

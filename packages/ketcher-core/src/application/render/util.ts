@@ -221,6 +221,20 @@ function escapeHtml(string_) {
   return string_.replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
+/**
+`Settings.font`/`RenderOptions.font` carry a full CSS font shorthand (e.g.
+'30px Arial', the value the Settings panel's font picker stores), used as-is
+wherever the `font` shorthand attribute is set. Call sites that set
+`font-family` separately from `font-size` (micro mode's superatom label,
+macro mode's atom label) need just the family name, extracted here.
+*/
+function getFontFamily(font: string | undefined): string {
+  if (!font) {
+    return 'Arial';
+  }
+  return font.substr(font.indexOf(' ') + 1, font.length);
+}
+
 function useLabelStyles(
   isAttachmentPointSelected: boolean,
   isAttachmentPointUsed: boolean,
@@ -281,6 +295,7 @@ const util = {
   updateHalfBondCoordinates,
   escapeHtml,
   useLabelStyles,
+  getFontFamily,
 };
 
 export default util;

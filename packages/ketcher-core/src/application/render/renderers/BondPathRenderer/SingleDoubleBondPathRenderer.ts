@@ -1,21 +1,27 @@
 import {
   type SVGPathAttributes,
   type BondVectors,
+  type BondGeometry,
   BondDashArrayMap,
   BondSpace,
   BondWidth,
-  LinesOffset,
 } from 'application/render/renderers/BondPathRenderer/constants';
 import { Vec2 } from 'domain/entities/vec2';
 import { BondType } from 'domain/entities/CoreBond';
 
 class SingleDoubleBondPathRenderer {
-  static preparePaths(bondVectors: BondVectors): SVGPathAttributes[] {
+  static preparePaths(
+    bondVectors: BondVectors,
+    geometry?: BondGeometry,
+  ): SVGPathAttributes[] {
     const { startPosition, endPosition, firstHalfEdge } = bondVectors;
+    const bondWidth = geometry?.bondWidth ?? BondWidth;
+    const bondSpace = geometry?.bondSpace ?? BondSpace;
+    const linesOffset = bondSpace / 2;
 
     let sectionsNumber =
       Vec2.dist(startPosition, endPosition) /
-      Number((BondSpace + BondWidth).toFixed());
+      Number((bondSpace + bondWidth).toFixed());
     if (!(sectionsNumber & 1)) {
       sectionsNumber += 1;
     }
@@ -37,19 +43,19 @@ class SingleDoubleBondPathRenderer {
       } else {
         const topLineStartPosition = midLineStartPosition.addScaled(
           firstHalfEdge.leftNormal,
-          LinesOffset,
+          linesOffset,
         );
         const topLineEndPosition = midLineEndPosition.addScaled(
           firstHalfEdge.leftNormal,
-          LinesOffset,
+          linesOffset,
         );
         const bottomLineStartPosition = midLineStartPosition.addScaled(
           firstHalfEdge.leftNormal,
-          -LinesOffset,
+          -linesOffset,
         );
         const bottomLineEndPosition = midLineEndPosition.addScaled(
           firstHalfEdge.leftNormal,
-          -LinesOffset,
+          -linesOffset,
         );
         path += `
           M${topLineStartPosition.x},${topLineStartPosition.y}
@@ -65,7 +71,7 @@ class SingleDoubleBondPathRenderer {
       d: path,
       attrs: {
         'stroke-dasharray': BondDashArrayMap[BondType.SingleDouble],
-        'stroke-width': `${BondWidth}`,
+        'stroke-width': `${bondWidth}`,
       },
     };
 

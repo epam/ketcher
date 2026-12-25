@@ -31,7 +31,6 @@ import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar
 import { Library } from '@tests/pages/macromolecules/Library';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
-import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { NotificationBannerOnMacro } from '@tests/pages/macromolecules/canvas/NotificationBannerOnMacro';
 
 async function createBondedMonomers(page: Page) {
@@ -702,15 +701,9 @@ test.describe('Snake Bond Tool', () => {
         LayoutMode.Flex,
       );
       await openFileAndAddToCanvasAsNewProject(page, testCase.filename);
-
-      // Workaround against fake scroll bars that sometimes shown even if they are not intended to
-      await page.mouse.wheel(400, 0);
-      await page.mouse.wheel(-400, 0);
-
-      if (testCase.waitForMonomerPreview) {
-        await MonomerPreviewTooltip(page).waitForBecomeVisible();
-      }
+      await moveMouseAway(page);
       await takeEditorScreenshot(page);
+
       await MacromoleculesTopToolbar(page).selectLayoutModeTool(
         LayoutMode.Snake,
       );
@@ -810,6 +803,7 @@ test.describe('Snake Bond Tool', () => {
     await getMonomerLocator(page, Peptide.DHis1B).hover();
     await dragMouseTo(page, 450, 650);
     await clickOnCanvas(page, 110, 110, { from: 'pageTopLeft' });
+    await moveMouseAway(page);
     await takeEditorScreenshot(page);
   });
 

@@ -77,6 +77,12 @@ type GenerateImageOptions = {
   backgroundColor?: string;
   bondThickness?: number;
 };
+export type CalculateMacromoleculePropertiesOptions = {
+  // Unipositive ion concentration, mol/L.
+  upc?: number;
+  // Oligonucleotide concentration, mol/L.
+  nac?: number;
+};
 
 function convertStructToString(
   struct: StructOrString,
@@ -245,9 +251,11 @@ export class Indigo {
 
   calculateMacromoleculeProperties(
     struct: string,
+    options?: CalculateMacromoleculePropertiesOptions,
   ): Promise<CalculateMacromoleculePropertiesResult> {
-    return this.#structService.calculateMacromoleculeProperties({
-      struct,
-    });
+    return this.#structService.calculateMacromoleculeProperties(
+      { struct },
+      options,
+    );
   }
 }

@@ -25,7 +25,7 @@ import { AmbiguousMonomer } from 'domain/entities/AmbiguousMonomer';
 import {
   getMonomerSize,
   setMonomerSize,
-} from 'application/render/renderers/monomerSizeState';
+} from 'domain/helpers/monomerSizeState';
 import {
   type HighlightPathData,
   createRectHighlightPath,
@@ -51,7 +51,6 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
   private freeSectorsList: number[] = sectorsList;
 
   private attachmentPoints: AttachmentPoint[] | [] = [];
-  private hoveredAttachmentPoint: AttachmentPointName | undefined;
   private _dragTargetAttachmentPoint: AttachmentPointName | null = null;
   private _dragCircleHoverAttachmentPoint: AttachmentPointName | null = null;
 
@@ -166,7 +165,6 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
   }
 
   public redrawAttachmentPoints(): void {
-    this.hoveredAttachmentPoint = undefined;
     if (!this.rootElement) return;
     if (this.monomer.attachmentPointsVisible) {
       this.removeAttachmentPoints();
@@ -177,7 +175,6 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
   }
 
   public updateAttachmentPoints(): void {
-    this.hoveredAttachmentPoint = undefined;
     if (!this.rootElement) return;
     if (this.attachmentPoints.length > 0) {
       this.attachmentPoints.forEach((point) => {
@@ -312,9 +309,6 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
       canvas: this.canvasWrapper,
       attachmentPointName,
       isUsed: this.monomer.isAttachmentPointUsed(attachmentPointName),
-      isPotentiallyUsed:
-        this.monomer.isAttachmentPointPotentiallyUsed(attachmentPointName) ||
-        this.hoveredAttachmentPoint === attachmentPointName,
       angle: customAngle ?? rotation,
       applyZoomForPositionCalculation: true,
       // FIXME: `BaseMonomerRenderer` should not know about `isSnake`.
@@ -322,6 +316,9 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
       isDragTarget: this._dragTargetAttachmentPoint === attachmentPointName,
       isDragCircleHover:
         this._dragCircleHoverAttachmentPoint === attachmentPointName,
+      editorEvents: this.editorEvents,
+      isSnakeLayoutMode: () =>
+        provideEditorInstance().mode.modeName === 'snake-layout-mode',
     };
   }
 
@@ -345,8 +342,8 @@ export abstract class BaseMonomerRenderer extends BaseRenderer {
     this.freeSectorsList = sectorsList;
   }
 
-  public hoverAttachmentPoint(attachmentPointName: AttachmentPointName): void {
-    this.hoveredAttachmentPoint = attachmentPointName;
+  public hoverAttachmentPoint(_attachmentPointName: AttachmentPointName): void {
+    // No-op: the hover flag was reset by updateAttachmentPoints before any redraw read it. Kept for RenderersManager.
   }
 
   public setDragTargetAttachmentPoint(

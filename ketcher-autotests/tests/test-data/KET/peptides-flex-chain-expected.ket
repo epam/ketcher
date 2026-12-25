@@ -744,7 +744,7 @@
         "id": "0",
         "position": {
             "x": 7.262500000000001,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "meC",
         "templateId": "meC___N-Methyl-Cysteine"
@@ -946,7 +946,7 @@
         "id": "1",
         "position": {
             "x": 10.262500000000001,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "dD",
         "templateId": "dD___D-Aspartic acid"
@@ -1163,7 +1163,7 @@
         "id": "2",
         "position": {
             "x": 11.762500000000001,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "Ggu",
         "templateId": "Ggu___gamma-glutamic acid"
@@ -1374,7 +1374,7 @@
         "id": "3",
         "position": {
             "x": 13.262500000000001,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "dF",
         "templateId": "dF___D-Phenylalanine"
@@ -1619,7 +1619,7 @@
         "id": "4",
         "position": {
             "x": 8.9,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "DHis1B",
         "templateId": "DHis1B___(2R)-2-amino-3-(1-benzyl-1H-imidazol-4-yl)propanoic acid"
@@ -1956,7 +1956,7 @@
         "id": "5",
         "position": {
             "x": 10.4,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "dI",
         "templateId": "dI___D-Isoleucine"
@@ -2152,7 +2152,7 @@
         "id": "6",
         "position": {
             "x": 4.262500000000001,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "aIle",
         "templateId": "aIle___L-allo-Isoleucine"
@@ -2345,7 +2345,7 @@
         "id": "7",
         "position": {
             "x": 2.9000000000000004,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "Pyl",
         "templateId": "Pyl___Pyl"
@@ -2677,7 +2677,7 @@
         "id": "8",
         "position": {
             "x": 19.262500000000003,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "Pyl",
         "templateId": "Pyl___Pyl"
@@ -2687,7 +2687,7 @@
         "id": "9",
         "position": {
             "x": 14.9,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "Pyl",
         "templateId": "Pyl___Pyl"
@@ -2697,7 +2697,7 @@
         "id": "10",
         "position": {
             "x": 17.9,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "Pyl",
         "templateId": "Pyl___Pyl"
@@ -2707,7 +2707,7 @@
         "id": "11",
         "position": {
             "x": 7.4,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "Pyl",
         "templateId": "Pyl___Pyl"
@@ -2717,7 +2717,7 @@
         "id": "12",
         "position": {
             "x": 19.4,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "Leu-ol",
         "templateId": "Leu-ol___(2S)-2-amino-4-methylpentan-1-ol"
@@ -2882,7 +2882,7 @@
         "id": "13",
         "position": {
             "x": 16.262500000000003,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "dQ",
         "templateId": "dQ___D-Glutamine"
@@ -3114,7 +3114,7 @@
         "id": "14",
         "position": {
             "x": 11.9,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "dQ",
         "templateId": "dQ___D-Glutamine"
@@ -3124,7 +3124,7 @@
         "id": "15",
         "position": {
             "x": 4.4,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "dQ",
         "templateId": "dQ___D-Glutamine"
@@ -3134,7 +3134,7 @@
         "id": "16",
         "position": {
             "x": 16.4,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "meS",
         "templateId": "meS___N-Methyl-Serine"
@@ -3312,7 +3312,7 @@
         "id": "17",
         "position": {
             "x": 13.4,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "DSerBn",
         "templateId": "DSerBn___O-Benzyl-D-serine"
@@ -3582,7 +3582,7 @@
         "id": "18",
         "position": {
             "x": 2.9000000000000004,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "DSerBn",
         "templateId": "DSerBn___O-Benzyl-D-serine"
@@ -3592,7 +3592,7 @@
         "id": "19",
         "position": {
             "x": 8.9,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "DSerBn",
         "templateId": "DSerBn___O-Benzyl-D-serine"
@@ -3602,7 +3602,7 @@
         "id": "20",
         "position": {
             "x": 5.9,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "Nva",
         "templateId": "Nva___norvaline"
@@ -3777,7 +3777,7 @@
         "id": "21",
         "position": {
             "x": 20.762500000000003,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "Nva",
         "templateId": "Nva___norvaline"
@@ -3787,7 +3787,7 @@
         "id": "22",
         "position": {
             "x": 11.9,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "Nva",
         "templateId": "Nva___norvaline"
@@ -3797,7 +3797,7 @@
         "id": "23",
         "position": {
             "x": 4.4,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "Val3OH",
         "templateId": "Val3OH___(2S)-2-amino-3-hydroxy-3-methylbutanoic acid"
@@ -3986,7 +3986,7 @@
         "id": "24",
         "position": {
             "x": 19.4,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "Val3OH",
         "templateId": "Val3OH___(2S)-2-amino-3-hydroxy-3-methylbutanoic acid"
@@ -3996,7 +3996,7 @@
         "id": "25",
         "position": {
             "x": 16.4,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "Val3OH",
         "templateId": "Val3OH___(2S)-2-amino-3-hydroxy-3-methylbutanoic acid"
@@ -4006,7 +4006,7 @@
         "id": "26",
         "position": {
             "x": 17.9,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "Trp5OH",
         "templateId": "Trp5OH___(2S)-2-amino-3-(5-hydroxy-1H-indol-3-yl)propanoic acid"
@@ -4314,7 +4314,7 @@
         "id": "27",
         "position": {
             "x": 5.9,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "Trp5OH",
         "templateId": "Trp5OH___(2S)-2-amino-3-(5-hydroxy-1H-indol-3-yl)propanoic acid"
@@ -4324,7 +4324,7 @@
         "id": "28",
         "position": {
             "x": 17.9,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "Trp5OH",
         "templateId": "Trp5OH___(2S)-2-amino-3-(5-hydroxy-1H-indol-3-yl)propanoic acid"
@@ -4334,7 +4334,7 @@
         "id": "29",
         "position": {
             "x": 16.4,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "Aib",
         "templateId": "Aib___alpha-aminoisobutyric acid (2-aminoalanine)"
@@ -4490,7 +4490,7 @@
         "id": "30",
         "position": {
             "x": 5.9,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "Tyr3NO",
         "templateId": "Tyr3NO___(2S)-2-amino-3-(4-hydroxy-3-nitrophenyl)propanoic acid"
@@ -4793,7 +4793,7 @@
         "id": "31",
         "position": {
             "x": 2.9000000000000004,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "SertBu",
         "templateId": "SertBu___O-tert-Butyl-L-serine"
@@ -5013,7 +5013,7 @@
         "id": "32",
         "position": {
             "x": 20.9,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "meR",
         "templateId": "meR___N-Methyl-Arginine"
@@ -5266,7 +5266,7 @@
         "id": "33",
         "position": {
             "x": 7.4,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "D-Hyp",
         "templateId": "D-Hyp___D-4-Hydroxyproline"
@@ -5465,7 +5465,7 @@
         "id": "34",
         "position": {
             "x": 4.4,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "Met_O",
         "templateId": "Met_O___(2S)-2-amino-4-methanesulfinylbutanoic acid"
@@ -5669,7 +5669,7 @@
         "id": "35",
         "position": {
             "x": 8.9,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "meL",
         "templateId": "meL___N-Methyl-Leucine"
@@ -5877,7 +5877,7 @@
         "id": "36",
         "position": {
             "x": 10.4,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "Hyl5xi",
         "templateId": "Hyl5xi___(2S)-2,6-diamino-5-hydroxyhexanoic acid"
@@ -6096,7 +6096,7 @@
         "id": "37",
         "position": {
             "x": 13.4,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "dI",
         "templateId": "dI___D-Isoleucine"
@@ -6106,7 +6106,7 @@
         "id": "38",
         "position": {
             "x": 14.9,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "meH",
         "templateId": "meH___N-Methyl-Histidine"
@@ -6351,7 +6351,7 @@
         "id": "39",
         "position": {
             "x": 11.9,
-            "y": -10.59375
+            "y": -10.443750000000001
         },
         "alias": "meH",
         "templateId": "meH___N-Methyl-Histidine"
@@ -6361,7 +6361,7 @@
         "id": "40",
         "position": {
             "x": 14.762500000000001,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "dN",
         "templateId": "dN___D-Asparagine"
@@ -6578,7 +6578,7 @@
         "id": "41",
         "position": {
             "x": 17.762500000000003,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "dN",
         "templateId": "dN___D-Asparagine"
@@ -6588,7 +6588,7 @@
         "id": "42",
         "position": {
             "x": 10.4,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "dN",
         "templateId": "dN___D-Asparagine"
@@ -6598,7 +6598,7 @@
         "id": "43",
         "position": {
             "x": 13.4,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "dN",
         "templateId": "dN___D-Asparagine"
@@ -6608,7 +6608,7 @@
         "id": "44",
         "position": {
             "x": 20.9,
-            "y": -7.5687500000000005
+            "y": -7.41875
         },
         "alias": "dN",
         "templateId": "dN___D-Asparagine"
@@ -6618,7 +6618,7 @@
         "id": "45",
         "position": {
             "x": 7.4,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "dN",
         "templateId": "dN___D-Asparagine"
@@ -6628,7 +6628,7 @@
         "id": "46",
         "position": {
             "x": 14.9,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "dN",
         "templateId": "dN___D-Asparagine"
@@ -6638,7 +6638,7 @@
         "id": "47",
         "position": {
             "x": 19.4,
-            "y": -9.08125
+            "y": -8.93125
         },
         "alias": "dN",
         "templateId": "dN___D-Asparagine"
@@ -6648,7 +6648,7 @@
         "id": "48",
         "position": {
             "x": 2.9000000000000004,
-            "y": -6.05625
+            "y": -5.90625
         },
         "alias": "Test-6-Ch",
         "templateId": "Test-6-Ch___Test-6-AP-Chem"

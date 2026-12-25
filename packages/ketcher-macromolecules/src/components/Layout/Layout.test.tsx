@@ -91,4 +91,24 @@ describe('Layout', () => {
     expect(leftElement).toBeVisible();
     expect(rightElement).toBeVisible();
   });
+
+  it('should leave a 12px gap below the canvas, the same as next to the monomer library', () => {
+    render(
+      withThemeProvider(
+        <Layout>
+          <Layout.Left>
+            <LeftElementMock />
+          </Layout.Left>
+          <Layout.Main>
+            <MainElementMock />
+          </Layout.Main>
+        </Layout>,
+      ),
+    );
+
+    const canvasRow = screen.getByText('main element').parentElement
+      ?.parentElement as HTMLElement;
+
+    expect(canvasRow).toHaveStyle({ paddingBottom: '12px' });
+  });
 });

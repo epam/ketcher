@@ -58,7 +58,17 @@ export const SettingsFieldControl = ({
   onUnitChange,
 }: SettingsFieldControlProps) => {
   const { t } = useTranslation();
-  const { name, labelKey, control, options, min, max, step, hintKey } = field;
+  const {
+    name,
+    labelKey,
+    control,
+    options,
+    min,
+    max,
+    step,
+    hintKey,
+    disabled,
+  } = field;
   const testId = `setting-${name}`;
 
   const stringValue = typeof value === 'string' ? value : undefined;
@@ -72,6 +82,7 @@ export const SettingsFieldControl = ({
             type="checkbox"
             checked={Boolean(value)}
             onChange={(event) => onChange(event.target.checked)}
+            disabled={disabled}
             data-testid={testId}
           />
         );
@@ -86,12 +97,14 @@ export const SettingsFieldControl = ({
               min={min}
               max={max}
               step={step ?? 1}
+              disabled={disabled}
               data-testid={testId}
             />
             {field.unitName && (
               <select
                 value={String(unitValue ?? '')}
                 onChange={(event) => onUnitChange?.(event.target.value)}
+                disabled={disabled}
                 data-testid={`${testId}-unit`}
               >
                 {UNIT_OPTIONS.map((unit) => (
@@ -114,6 +127,7 @@ export const SettingsFieldControl = ({
               );
               onChange(option?.value ?? event.target.value);
             }}
+            disabled={disabled}
             data-testid={testId}
           >
             {options?.map((option) => (
@@ -130,6 +144,7 @@ export const SettingsFieldControl = ({
             type="color"
             value={stringValue ?? '#000000'}
             onChange={(event) => onChange(event.target.value)}
+            disabled={disabled}
             data-testid={testId}
           />
         );
@@ -141,6 +156,7 @@ export const SettingsFieldControl = ({
             type="text"
             value={stringValue ?? ''}
             onChange={(event) => onChange(event.target.value)}
+            disabled={disabled}
             data-testid={testId}
           />
         );

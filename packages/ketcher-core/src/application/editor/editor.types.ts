@@ -34,6 +34,21 @@ import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import type { LayoutMode } from 'application/editor/modes/types';
 import type { PolymerBond } from 'domain/entities/PolymerBond';
 
+// The macromolecules monomer library's tab names, used by Ketcher.setLibraryTab
+// to bridge into ketcher-macromolecules's own Redux-indexed tabs without
+// ketcher-core depending on Redux.
+export type MonomerLibraryTab = 'Favorites' | 'Peptide' | 'RNA' | 'CHEM';
+
+// Runtime-checkable list of MonomerLibraryTab's values, since
+// Ketcher.setLibraryTab is callable from plain JS, where the type alias
+// above cannot reject an invalid value before it reaches Redux.
+export const MONOMER_LIBRARY_TABS: readonly MonomerLibraryTab[] = [
+  'Favorites',
+  'Peptide',
+  'RNA',
+  'CHEM',
+];
+
 export type MonomerCreationWizardRequest = {
   mode: 'create' | 'instance' | 'all' | 'library' | 'duplicate';
   monomer?: BaseMonomer;
@@ -62,7 +77,8 @@ export type CreateInsertionBondsViaModalPayload = {
 };
 
 export type SelectLayoutModePayload =
-  LayoutMode | { mode: LayoutMode; mergeWithLatestHistoryCommand: boolean };
+  | LayoutMode
+  | { mode: LayoutMode; mergeWithLatestHistoryCommand: boolean };
 
 export type EditMonomerVariant = 'single' | 'identical' | 'non-identical';
 

@@ -36,7 +36,7 @@
         "id": "0",
         "position": {
             "x": 6.275,
-            "y": -8.200000000000001
+            "y": -8.05
         },
         "alias": "12ddR",
         "templateId": "12ddR___1',2'-dideoxyribose"
@@ -236,7 +236,7 @@
         "id": "1",
         "position": {
             "x": 7.775,
-            "y": -8.200000000000001
+            "y": -8.05
         },
         "alias": "P",
         "templateId": "P___Phosphate"

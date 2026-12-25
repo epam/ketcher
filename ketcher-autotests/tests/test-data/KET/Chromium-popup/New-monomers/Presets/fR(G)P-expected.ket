@@ -53,7 +53,7 @@
         "id": "0",
         "position": {
             "x": 6.275,
-            "y": -9.700000000000001
+            "y": -9.55
         },
         "alias": "G",
         "templateId": "G___Guanine"
@@ -275,7 +275,7 @@
         "id": "1",
         "position": {
             "x": 6.275,
-            "y": -8.200000000000001
+            "y": -8.05
         },
         "alias": "fR",
         "templateId": "fR___2'-Fluoro-Ribose"
@@ -520,7 +520,7 @@
         "id": "2",
         "position": {
             "x": 7.775,
-            "y": -8.200000000000001
+            "y": -8.05
         },
         "alias": "P",
         "templateId": "P___Phosphate"

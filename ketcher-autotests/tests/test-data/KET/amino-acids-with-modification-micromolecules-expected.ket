@@ -70,7 +70,7 @@
         "id": "0",
         "position": {
             "x": 3.6500000000000004,
-            "y": -7.825
+            "y": -7.675000000000001
         },
         "alias": "dA",
         "templateId": "dA___D-Alanine"
@@ -219,7 +219,7 @@
         "id": "1",
         "position": {
             "x": 5.15,
-            "y": -7.825
+            "y": -7.675000000000001
         },
         "alias": "SerPO3",
         "templateId": "SerPO3___O-phospho-L-serine"
@@ -443,7 +443,7 @@
         "id": "2",
         "position": {
             "x": 6.65,
-            "y": -7.825
+            "y": -7.675000000000001
         },
         "alias": "Cit",
         "templateId": "Cit___Citrulline"
@@ -682,7 +682,7 @@
         "id": "3",
         "position": {
             "x": 8.15,
-            "y": -7.825
+            "y": -7.675000000000001
         },
         "alias": "meC",
         "templateId": "meC___N-Methyl-Cysteine"

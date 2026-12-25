@@ -147,7 +147,10 @@ Returns SDF (Structure-Data File) format.
 **Parameters:**
 - `molfileFormat` (optional) - Version (default: `'v2000'`)
 
-**Throws:** Error in macromolecules mode
+**In macromolecules mode**, `molfileFormat` is ignored and the molfile block
+is always serialized as V3000 (the same format `getMolfile('v3000')` uses),
+since a macromolecules structure cannot be represented as an MDL V2000
+Molfile.
 
 ---
 
@@ -276,6 +279,32 @@ Returns AxoLabs format.
 
 ---
 
+### getHELM
+
+```typescript
+getHELM(): Promise<string>
+```
+
+Returns HELM (Hierarchical Editing Language for Macromolecules) notation.
+
+**Only available in macromolecules mode** — rejects with "HELM format export
+is available only in macromolecules mode" otherwise.
+
+---
+
+### getBILN
+
+```typescript
+getBILN(): Promise<string>
+```
+
+Returns BILN (Binary Informatics Linear Notation) representation.
+
+**Only available in macromolecules mode** — rejects with "BILN format export
+is available only in macromolecules mode" otherwise.
+
+---
+
 ## Structure Import Methods
 
 ### setMolecule
@@ -295,6 +324,17 @@ Loads structure onto canvas, **replacing existing structure**.
 interface SetMoleculeOptions {
   position?: { x: number; y: number };  // Top-left corner in Angstroms (Y increases upward)
   needZoom?: boolean;                   // Zoom to fit (default: true)
+
+  // Macromolecules mode only: disambiguates a plain, polymer-type-ambiguous
+  // Sequence/FASTA string that auto-detection alone cannot resolve.
+  // 'HELM'/'KET'/'MOLV3000' are self-describing and auto-detected either
+  // way, so polymerType/letterCode are rejected with them. format and
+  // polymerType must be given together for 'Sequence'/'FASTA'; letterCode
+  // only applies to format: 'Sequence'. Omitting all three preserves
+  // today's auto-detection behavior.
+  format?: 'Sequence' | 'FASTA' | 'HELM' | 'KET' | 'MOLV3000' | 'BILN';
+  polymerType?: 'RNA' | 'DNA' | 'Peptide';  // not used, and rejected, with format: 'HELM'/'KET'/'MOLV3000'
+  letterCode?: '1-letter' | '3-letter';     // only valid with format: 'Sequence' and polymerType: 'Peptide'
 }
 ```
 
@@ -311,13 +351,31 @@ await ketcher.setMolecule('CCO', {
   needZoom: false
 });
 
-// Load MOL file
-const molfile = `...`;
+// Load MOL file 
 await ketcher.setMolecule(molfile);
+
+// Load HELM
+await ketcher.setMolecule(helmString);
+// or
+await ketcher.setMolecule(helmString, { format: 'HELM' });
+
+// Load BILN
+await ketcher.setMolecule(bilnString);
+// or
+await ketcher.setMolecule(bilnString, { format: 'BILN' });
 
 // Load KET
 const ket = JSON.stringify({ root: { nodes: [...] } });
 await ketcher.setMolecule(ket);
+
+// Macromolecules mode: disambiguate a plain sequence/FASTA string instead of
+// relying on auto-detection
+await ketcher.setMolecule('ACGT', { format: 'Sequence', polymerType: 'RNA' });
+await ketcher.setMolecule('AlaAla', {
+  format: 'Sequence',
+  polymerType: 'Peptide',
+  letterCode: '3-letter',
+});
 ```
 
 ---
@@ -347,6 +405,8 @@ setHelm(helmStr: string): Promise<void>
 ```
 
 Loads HELM (Hierarchical Editing Language for Macromolecules) notation structure.
+
+> **Deprecated:** use `setMolecule(helmStr, { format: 'HELM' })` instead.
 
 **Example:**
 ```javascript
@@ -991,15 +1051,137 @@ await ketcher.replaceMonomersLibrary(monomersKet, {
 
 ---
 
+### Duplex Creation
+
+```typescript
+getDuplex(senseStrand: string, options: GetDuplexOptions): Promise<string>
+```
+
+Builds the sense/antisense duplex for `senseStrand` and returns it in the
+requested output format, **without mutating the live canvas, its selection,
+or its undo history**.
+
+**GetDuplexOptions:**
+```typescript
+interface GetDuplexOptions {
+  antisenseType: 'RNA' | 'DNA';
+  outputFormat: 'KET' | 'MOLV3000' | 'HELM';
+  format?: 'Sequence' | 'FASTA' | 'HELM' | 'KET' | 'MOLV3000';
+}
+```
+
+**Only available in macromolecules mode** — rejects with "Sense/antisense
+duplex creation is available only in macromolecules mode" otherwise, with
+"Sense/antisense duplex cannot be created for the input structure." when no
+antisense partner can be formed for the input, and with an error naming the
+value when `antisenseType`/`outputFormat` is anything other than the exact
+strings listed above (for example `outputFormat: 'MOL'` instead of
+`'MOLV3000'`).
+
+**Example:**
+```javascript
+const duplexKet = await ketcher.getDuplex('ACGT', {
+  antisenseType: 'RNA',
+  outputFormat: 'KET',
+  format: 'Sequence',
+});
+```
+
+---
+
+### Macromolecule Property Calculation
+
+```typescript
+calculateMacromoleculeProperties(
+  options?: CalculateMacromoleculePropertiesOptions
+): Promise<MacromoleculeChainProperties[]>
+```
+
+Calculates macromolecule properties (molecular weight, formula, isoelectric
+point, extinction coefficient, monomer composition, hydrophobicity, melting
+temperature) for the current selection, or the whole canvas when nothing is
+selected. Returns one result per chain.
+
+**CalculateMacromoleculePropertiesOptions:**
+```typescript
+interface CalculateMacromoleculePropertiesOptions {
+  upc?: number;  // Unipositive ion concentration, mol/L (default: 0.14, i.e. 140 mM)
+  nac?: number;  // Oligonucleotide concentration, mol/L (default: 0.0002, i.e. 200 µM)
+}
+```
+
+Each property in the result is `{ value: T }` on success or `{ error: string }`
+when it could not be computed for the input (for example, isoelectric point
+for a non-peptide chain). The call rejects outright only when every property
+is missing for every chain, or when nothing on the canvas is eligible for
+calculation.
+
+**Only available in macromolecules mode.**
+
+**Example:**
+```javascript
+const [chainProperties] = await ketcher.calculateMacromoleculeProperties();
+if ('value' in chainProperties.molecularWeight) {
+  console.log('MW:', chainProperties.molecularWeight.value);
+}
+```
+
+---
+
+### Layout and Library UI Control
+
+```typescript
+setLibraryTab(tab: 'Favorites' | 'Peptide' | 'RNA' | 'CHEM'): Promise<void>
+setPolymerType(type: 'Peptide' | 'RNA' | 'DNA'): Promise<void>
+hideLibrary(): Promise<void>
+setMonomersInLine(mode: 'snake' | 'sequence', count: number): Promise<void>
+```
+
+- `setLibraryTab` switches the monomer library's active tab. **Macro mode
+  only** — rejects with "Library tabs can be set only in macromolecules
+  mode." otherwise, or with "Library tab must be one of Favorites, Peptide,
+  RNA, CHEM." for any other value.
+- `setPolymerType` switches the sequence layout mode's typing-type switcher.
+  **Sequence layout mode only** — rejects with "Polymer type switcher can be
+  set only in sequence layout mode." otherwise.
+- `hideLibrary` hides the monomer library panel. **Macro mode only** —
+  rejects with "Hiding the library is available only in macromolecules
+  mode." otherwise.
+- `setMonomersInLine` sets the monomers-per-line count for snake or sequence
+  layout mode (sequence mode requires a positive multiple of ten; snake mode
+  requires a positive integer), writing through the same setting the Ruler
+  input edits. **Snake or sequence layout mode only** — rejects with
+  "Setting monomers in a line is available in snake and sequence layout
+  modes." otherwise, or with "The inputted value cannot be set for
+  [snake/sequence] layout mode." for an invalid count.
+
+**Example:**
+```javascript
+await ketcher.setLibraryTab('RNA');
+await ketcher.setPolymerType('Peptide');
+await ketcher.hideLibrary();
+await ketcher.setMonomersInLine('sequence', 40);
+```
+
+---
+
 ### Macromolecules-Specific Methods
 
 - **`getFasta()`** - Export FASTA format
 - **`getSequence(format)`** - Export sequence (1-letter or 3-letter)
 - **`getIdt()`** - Export IDT format
 - **`getAxoLabs()`** - Export AxoLabs format
-- **`setHelm(helmStr)`** - Import HELM notation
+- **`getHELM()`** - Export HELM notation
+- **`getBILN()`** - Export BILN notation
+- **`getDuplex(senseStrand, options)`** - Build a sense/antisense duplex
+- **`setHelm(helmStr)`** - Import HELM notation (deprecated, use `setMolecule(helmStr, { format: 'HELM' })`)
+- **`calculateMacromoleculeProperties(options)`** - Calculate macromolecule properties
 - **`circularLayoutMonomers()`** - Circular layout
 - **`setMode(mode)`** - Set layout mode ('flex', 'snake', 'sequence')
+- **`setMonomersInLine(mode, count)`** - Set monomers-per-line for snake/sequence layout
+- **`setLibraryTab(tab)`** - Switch the monomer library's active tab
+- **`setPolymerType(type)`** - Switch the sequence mode typing-type switcher
+- **`hideLibrary()`** - Hide the monomer library panel
 
 ---
 

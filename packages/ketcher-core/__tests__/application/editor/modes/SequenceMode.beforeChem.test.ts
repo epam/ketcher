@@ -187,7 +187,7 @@ describe('Sequence insertion before CHEM (#6529)', () => {
     editor.drawingEntitiesManager = loaded.drawingEntitiesManager;
     const manager = editor.drawingEntitiesManager;
     const chem = [...manager.monomers.values()].find((m) => m instanceof Chem)!;
-    const previous = Nucleotide.createOnCanvas('A', new Vec2())!.node;
+    const previous = Nucleotide.createOnCanvas(editor, 'A', new Vec2())!.node;
     manager.createPolymerBond(
       previous.phosphate,
       chem,
@@ -237,7 +237,7 @@ describe('Sequence insertion before CHEM (#6529)', () => {
         successor === 'phosphate'
           ? (manager.addMonomer(getRnaPartLibraryItem(editor, 'P')!, new Vec2())
               .operations[0].monomer as BaseMonomer)
-          : Nucleoside.createOnCanvas('A', new Vec2())!.node.sugar;
+          : Nucleoside.createOnCanvas(editor, 'A', new Vec2())!.node.sugar;
       mode.initialize();
       mode.mousedownBetweenSequenceItems({
         target: { __data__: existing.renderer },

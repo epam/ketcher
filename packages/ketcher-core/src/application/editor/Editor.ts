@@ -48,6 +48,7 @@ import {
   SequenceRenderer,
 } from 'application/render/renderers/sequence/SequenceRenderer';
 import { ketcherProvider } from 'application/ketcherProvider';
+import type { Ketcher } from '../ketcher';
 import {
   type MonomerToAtomBond,
   type SubChainNode,
@@ -300,6 +301,7 @@ export class CoreEditor {
   private keydownEventHandler: (event: KeyboardEvent) => void = () => {};
   private contextMenuEventHandler: (event: MouseEvent) => void = () => {};
   private readonly cleanupsForDomEvents: Array<() => void> = [];
+  private unsubscribeFromSettingsChanges?: () => void;
   private readonly handleVisibilityChange = (): void => {
     if (document.hidden) {
       this.cancelActiveDrag();
@@ -415,6 +417,30 @@ export class CoreEditor {
     setEditorInstance(this);
     this.micromoleculesEditor = ketcher?.editor;
     this.initializeGlobalEventListeners();
+    this.subscribeToSettingsChanges(ketcher);
+  }
+
+  /**
+  Macro mode's renderers already read `SettingsService` live at render time
+  (see `AtomRenderer`/`BondRenderer`/`StereoFlagRenderer`), but that only
+  picks up the new value on the next Command-driven redraw - already-rendered
+  atom labels (text, color, font), bonds (geometry, stereo wedges/hashes,
+  aromatic circles), and stereo flags (ABS/AND/OR/Mixed box visibility and
+  label text) never get touched by a settings change alone. Subscribing here
+  forces that redraw on every settings change.
+  */
+  private subscribeToSettingsChanges(ketcher?: Ketcher) {
+    if (!ketcher?.settingsService) {
+      return;
+    }
+
+    this.unsubscribeFromSettingsChanges = ketcher.settingsService.subscribe(
+      () => {
+        this.renderersContainer.redrawAtomLabels();
+        this.renderersContainer.redrawBonds();
+        this.renderersContainer.redrawStereoFlags();
+      },
+    );
   }
 
   private resetCanvasOffset() {
@@ -1474,6 +1500,61 @@ export class CoreEditor {
     document.addEventListener('keydown', this.hotKeyEventHandler);
   }
 
+  private isSequenceItemSelected(
+    sequenceItemRenderer: BaseSequenceItemRenderer,
+  ) {
+    return sequenceItemRenderer.twoStrandedMonomers.some(
+      (monomer) => monomer.selected,
+    );
+  }
+
+  private selectSequenceItem(sequenceItemRenderer: BaseSequenceItemRenderer) {
+    const modelChanges =
+      this.drawingEntitiesManager.unselectAllDrawingEntities();
+
+    modelChanges.merge(
+      SequenceRenderer.unselectEmptyAndBackboneSequenceNodes(),
+    );
+    modelChanges.merge(
+      this.drawingEntitiesManager.getAllSelectedEntitiesForEntities(
+        sequenceItemRenderer.twoStrandedMonomers,
+      ).command,
+    );
+    this.renderersContainer.update(modelChanges);
+    this.events.selectEntities.dispatch(
+      this.drawingEntitiesManager.selectedEntities.map((entity) => entity[1]),
+    );
+  }
+
+  private getSequenceSelections(): NodesSelection {
+    return SequenceRenderer.selections.map((selectionRange) =>
+      selectionRange.flatMap((twoStrandedNodeSelection) => {
+        const result: NodeSelection[] = [];
+        const { senseNode, antisenseNode } = twoStrandedNodeSelection.node;
+
+        // Add sense node if it's selected
+        if (senseNode && senseNode.monomer.selected) {
+          result.push({
+            ...twoStrandedNodeSelection,
+            node: senseNode as SubChainNode,
+            twoStrandedNode: twoStrandedNodeSelection.node,
+          });
+        }
+
+        // Add antisense node if it's selected
+        if (antisenseNode && antisenseNode.monomer.selected) {
+          result.push({
+            ...twoStrandedNodeSelection,
+            node: antisenseNode as SubChainNode,
+            twoStrandedNode: twoStrandedNodeSelection.node,
+          });
+        }
+
+        return result;
+      }),
+    );
+  }
+
   private setupContextMenuEvents() {
     this.contextMenuEventHandler = (event) => {
       const target = event.target as Node | null;
@@ -1509,33 +1590,7 @@ export class CoreEditor {
         event.clientX <= canvasBoundingClientRect.right &&
         event.clientY >= canvasBoundingClientRect.top &&
         event.clientY <= canvasBoundingClientRect.bottom;
-      const sequenceSelections: NodesSelection =
-        SequenceRenderer.selections.map((selectionRange) =>
-          selectionRange.flatMap((twoStrandedNodeSelection) => {
-            const result: NodeSelection[] = [];
-            const { senseNode, antisenseNode } = twoStrandedNodeSelection.node;
 
-            // Add sense node if it's selected
-            if (senseNode && senseNode.monomer.selected) {
-              result.push({
-                ...twoStrandedNodeSelection,
-                node: senseNode as SubChainNode,
-                twoStrandedNode: twoStrandedNodeSelection.node,
-              });
-            }
-
-            // Add antisense node if it's selected
-            if (antisenseNode && antisenseNode.monomer.selected) {
-              result.push({
-                ...twoStrandedNodeSelection,
-                node: antisenseNode as SubChainNode,
-                twoStrandedNode: twoStrandedNodeSelection.node,
-              });
-            }
-
-            return result;
-          }),
-        );
       const selectedMonomers = this.drawingEntitiesManager.selectedEntities
         .filter(([, drawingEntity]) => drawingEntity instanceof BaseMonomer)
         .map(([, drawingEntity]) => drawingEntity as BaseMonomer);
@@ -1543,7 +1598,17 @@ export class CoreEditor {
         this.drawingEntitiesManager.selectedEntitiesArr.length > 0;
 
       if (eventData instanceof BaseSequenceItemRenderer) {
-        this.events.rightClickSequence.dispatch([event, sequenceSelections]);
+        // As in Flex and Snake modes, an item outside the selection is selected
+        // the way a click selects it, so the menu is offered for it. Without
+        // any selection the menu keeps Copy and Delete disabled (#6472).
+        if (hasSelectedEntities && !this.isSequenceItemSelected(eventData)) {
+          this.selectSequenceItem(eventData);
+        }
+
+        this.events.rightClickSequence.dispatch([
+          event,
+          this.getSequenceSelections(),
+        ]);
       } else if (
         eventData instanceof FlexModePolymerBondRenderer ||
         (eventData instanceof SnakeModePolymerBondRenderer &&
@@ -3233,6 +3298,7 @@ export class CoreEditor {
     }
     EditorHistory.getInstance(this).destroy();
     this.unsubscribeEvents();
+    this.unsubscribeFromSettingsChanges?.();
     resetEditorInstance();
   }
 }

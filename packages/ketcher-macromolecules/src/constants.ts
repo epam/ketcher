@@ -14,6 +14,8 @@
  * limitations under the License.
  ***************************************************************************/
 
+import type { MonomerLibraryTab } from 'ketcher-core';
+
 export const MONOMER_LIBRARY_FAVORITES = 'FAVORITES';
 export const MONOMER_LIBRARY_PEPTIDES = 'PEPTIDE';
 
@@ -23,7 +25,8 @@ export const MONOMER_TYPES = {
   RNA: 'RNA',
 } as const;
 export type LibraryNameType =
-  typeof MONOMER_LIBRARY_FAVORITES | keyof typeof MONOMER_TYPES;
+  | typeof MONOMER_LIBRARY_FAVORITES
+  | keyof typeof MONOMER_TYPES;
 
 export enum MonomerGroups {
   SUGARS = 'Sugars',
@@ -101,5 +104,12 @@ export const LIBRARY_TAB_INDEX = {
   RNA: 2,
   CHEM: 3,
 } as const;
+
+export const LIBRARY_TAB_INDEX_BY_NAME: Record<MonomerLibraryTab, number> = {
+  Favorites: LIBRARY_TAB_INDEX.FAVORITES,
+  Peptide: LIBRARY_TAB_INDEX.PEPTIDES,
+  RNA: LIBRARY_TAB_INDEX.RNA,
+  CHEM: LIBRARY_TAB_INDEX.CHEM,
+};
 
 export const FavoriteStarSymbol = '★';

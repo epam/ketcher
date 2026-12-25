@@ -33,7 +33,7 @@
         "id": "0",
         "position": {
             "x": 9.55,
-            "y": -10.149999999999999
+            "y": -10
         },
         "alias": "A",
         "templateId": "A___Alanine"
@@ -177,7 +177,7 @@
         "id": "1",
         "position": {
             "x": 14.25,
-            "y": -6.499999999999998
+            "y": -6.35
         },
         "alias": "A",
         "templateId": "A___Alanine"

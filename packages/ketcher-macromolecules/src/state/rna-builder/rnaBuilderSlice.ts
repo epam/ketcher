@@ -14,7 +14,12 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit';
+import {
+  createSelector,
+  createSlice,
+  current,
+  PayloadAction,
+} from '@reduxjs/toolkit';
 import { IRnaPreset } from 'components/monomerLibrary/RnaBuilder/types';
 import { RootState } from 'state';
 import {
@@ -251,12 +256,9 @@ export const rnaBuilderSlice = createSlice({
     },
     savePreset: (state, action: PayloadAction<IRnaPreset>) => {
       const preset = action.payload;
-      // state.presetsDefault is an IRnaPreset[], but Immer's draft type nests
-      // Draft<Struct> on each monomer's struct, which isn't assignable back
-      // to Struct. The cast is read-only: the helper never mutates it.
       const idtAliases = deriveIdtAliasFromDefaults(
         preset,
-        state.presetsDefault as IRnaPreset[],
+        current(state.presetsDefault),
       );
       const newPreset = {
         ...preset,

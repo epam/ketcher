@@ -328,6 +328,7 @@ describe('macro monomer wizard bridge', () => {
     const editor = createEditor(struct);
     (editor.selection as Mock).mockImplementation(() => ({
       atoms: Array.from(selected),
+      bonds: Array.from(struct.bonds.keys()),
     }));
     Reflect.get(editor, 'prepareMacroMonomersForCreation').call(
       editor,

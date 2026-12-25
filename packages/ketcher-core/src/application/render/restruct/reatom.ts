@@ -101,6 +101,8 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     path: RaphaelSet;
     text: Element;
     rectangle: Element;
+    // Drawn label box in model units, for hit-testing.
+    box: Box2Abs;
   };
 
   static isSelectable(): boolean {
@@ -507,6 +509,8 @@ class ReAtom extends ReObject implements ReBondEndpoint {
   }
 
   show(restruct: ReStruct, aid: number, options: RenderOptions): void {
+    // Drop the last label so an atom drawn without one has no box to hit.
+    this.cip = undefined;
     const struct = restruct.molecule;
     const atom = struct.atoms.get(aid);
     if (!atom) {
@@ -1242,13 +1246,19 @@ class ReAtom extends ReObject implements ReBondEndpoint {
           direction.negated(),
           Box2Abs.fromRelBox(cipTextBBox),
         );
-      const shiftVector = direction.scaled(3 + shiftDistance);
+      const shiftVector = utility.addLabelOffset(
+        direction.scaled(3 + shiftDistance),
+        atom.cipLabelOffset,
+        options.microModeScale,
+      );
       pathAndRBoxTranslate(
         cipGroup,
         cipGroupRelativeBox,
         shiftVector.x,
         shiftVector.y,
       );
+      // Read before addReObjectPath shifts the path by the scroll offset.
+      const cipBox = utility.canvasBoxToModel(cipGroup.getBBox(), options);
 
       render.ctab.addReObjectPath(
         LayerMap.additionalInfo,
@@ -1258,7 +1268,13 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         false,
       );
 
-      this.cip = { path: cipGroup, text: cipText, rectangle: rect };
+      this.cip = {
+        path: cipGroup,
+        text: cipText,
+        rectangle: rect,
+        box: cipBox,
+      };
+      utility.setCipLabelTestIds(cipText, 'data-atom-id', aid);
     }
 
     if (this.showLabel && this.showInfoLabel) {

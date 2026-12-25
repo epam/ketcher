@@ -15,7 +15,9 @@
  ***************************************************************************/
 
 import {
+  type Box2Abs,
   type ReStruct,
+  type StereoLabelOwner,
   type ImageReferencePositionInfo,
   type RenderOptions,
   Fragment,
@@ -36,6 +38,7 @@ import type {
   MergeResult,
   SelectedItems,
   SkipItem,
+  StereoLabelTarget,
 } from './closest.types';
 
 type ClosestFunctionOptions = RenderOptions & { showStereoFlags?: boolean };
@@ -367,6 +370,38 @@ function findClosestEnhancedFlag(
     ret = { id, dist: minDist };
   });
   return ret;
+}
+
+/**
+ * Finds the stereo label whose drawn box contains the pointer. Not one of
+ * findMaps: only the select tool asks for it, before any atom or bond.
+ */
+function findClosestStereoLabel(
+  restruct: ReStruct,
+  pos: Vec2,
+): StereoLabelTarget | null {
+  let closest: StereoLabelTarget | null = null;
+  let minDist = Number.POSITIVE_INFINITY;
+  const check = (
+    owner: StereoLabelOwner,
+    id: number,
+    box: Box2Abs | undefined,
+  ) => {
+    if (!box?.contains(pos)) return;
+    const dist = Vec2.dist(box.centre(), pos);
+    if (dist >= minDist) return;
+    minDist = dist;
+    closest = { owner, id, kind: 'cip' };
+  };
+
+  // The model check skips a label whose CIP value is gone but not redrawn yet.
+  restruct.atoms.forEach((reAtom, id) => {
+    if (reAtom.a.cip) check('atoms', id, reAtom.cip?.box);
+  });
+  restruct.bonds.forEach((reBond, id) => {
+    if (reBond.b.cip) check('bonds', id, reBond.cip?.box);
+  });
+  return closest;
 }
 
 function findClosestDataSGroupData(restruct: ReStruct, pos: Vec2) {
@@ -893,4 +928,5 @@ export default {
   atom: findClosestAtom, // used in Actions
   item: findClosestItem,
   merge: findCloseMerge,
+  stereoLabel: findClosestStereoLabel,
 };

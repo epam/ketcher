@@ -74,6 +74,8 @@ export interface AtomQueryProperties {
 export interface AtomAttributes {
   stereoParity?: number;
   stereoLabel?: string | null;
+  /** Editor-only shift of the CIP label from its default place (not serialized). */
+  cipLabelOffset?: Vec2;
   exactChangeFlag?: number;
   rxnFragmentType?: number;
   invRet?: number;
@@ -253,6 +255,7 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
   rxnFragmentType: number;
   stereoLabel?: string | null;
   stereoParity: number;
+  cipLabelOffset?: Vec2;
   hasImplicitH?: boolean;
   pseudo!: string;
 
@@ -329,6 +332,10 @@ export class Atom extends BaseMicromoleculeEntity implements BondEndpoint {
       attributes.stereoParity,
       Atom.attrlist.stereoParity,
     );
+    // Copied here so clone() and undo of a deletion (AtomAdd) keep a moved label.
+    if (attributes.cipLabelOffset) {
+      this.cipLabelOffset = new Vec2(attributes.cipLabelOffset);
+    }
 
     this.atomList = attributes.atomList
       ? new AtomList(attributes.atomList)

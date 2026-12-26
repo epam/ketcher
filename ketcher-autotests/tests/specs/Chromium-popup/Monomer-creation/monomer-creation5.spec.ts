@@ -6,7 +6,12 @@ import {
   selectAllStructuresOnCanvas,
   takeElementScreenshot,
 } from '@utils/canvas';
-import { clickOnCanvas, dragMouseTo, moveMouseAway } from '@utils/index';
+import {
+  clickOnCanvas,
+  dragMouseTo,
+  moveMouseAway,
+  resetZoomLevelToDefault,
+} from '@utils/index';
 import {
   createMonomer,
   CreateMonomerDialog,
@@ -108,7 +113,7 @@ test(`1. Check that the user can set one modification type for amino acids by cl
       },
     ],
   });
-
+  await resetZoomLevelToDefault(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Peptide.Peptide);
   await expect(monomerOnCanvas).toBeVisible();
@@ -162,7 +167,7 @@ test(`2. Check that the user can set few modification types for amino acids by c
       },
     ],
   });
-
+  await resetZoomLevelToDefault(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Peptide.Peptide2);
   await expect(monomerOnCanvas).toBeVisible();
@@ -351,7 +356,7 @@ test(`6. Check that if the user changes the monomer type after they've entered a
   expect(createMonomerDialog.modificationSection).not.toBeVisible();
 
   await createMonomerDialog.submit({ ignoreWarning: true });
-
+  await resetZoomLevelToDefault(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Base.Base);
   await expect(monomerOnCanvas).toBeVisible();
@@ -531,7 +536,7 @@ test(`10. Check that the user can set a HELM alias for amino acids by clicking o
     naturalAnalogue: AminoAcidNaturalAnalogue.A,
     HELMAlias: 'CustomHELMAliasPeptide',
   });
-
+  await resetZoomLevelToDefault(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Peptide.Peptide3);
   await expect(monomerOnCanvas).toBeVisible();
@@ -574,7 +579,7 @@ test(`11. Check that the user can set a HELM alias for sugars by clicking on + A
     name: 'Sugar Test monomer',
     HELMAlias: 'CustomHELMAliasSugar',
   });
-
+  await resetZoomLevelToDefault(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Sugar.Sugar);
   await expect(monomerOnCanvas).toBeVisible();
@@ -619,6 +624,7 @@ test(`12. Check that the user can set a HELM alias for bases by clicking on + Ad
     HELMAlias: 'CustomHELMAliasBase',
   });
 
+  await resetZoomLevelToDefault(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Base.Base);
   await expect(monomerOnCanvas).toBeVisible();
@@ -661,7 +667,7 @@ test(`13. Check that the user can set a HELM alias for  phosphates by clicking o
     name: 'Phosphate Test monomer',
     HELMAlias: 'CustomHELMAliasPhosphate',
   });
-
+  await resetZoomLevelToDefault(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Phosphate.Phosphate);
   await expect(monomerOnCanvas).toBeVisible();
@@ -741,7 +747,7 @@ test(`15. Check that the HELM symbol must be a string of uppercase and lowercase
     name: 'Phosphate Test monomer',
     HELMAlias: 'ABCdef-123_*',
   });
-
+  await resetZoomLevelToDefault(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Phosphate.Phosphate2);
   await expect(monomerOnCanvas).toBeVisible();
@@ -880,7 +886,7 @@ test(`18. Check when the HELM alias string NOT unique for one HELM class (peptid
     naturalAnalogue: NucleotideNaturalAnalogue.A,
     HELMAlias: '1Nal',
   });
-
+  await resetZoomLevelToDefault(page);
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   const monomerOnCanvas = getMonomerLocator(page, Base.Base);
   await expect(monomerOnCanvas).toBeVisible();
@@ -982,6 +988,7 @@ test(`20. Check that the user can remove a HELM alias after it is set`, async ()
     naturalAnalogue: AminoAcidNaturalAnalogue.A,
     HELMAlias: '1Nal',
   });
+  await resetZoomLevelToDefault(page);
   expect(
     await NotificationMessageBanner(
       page,

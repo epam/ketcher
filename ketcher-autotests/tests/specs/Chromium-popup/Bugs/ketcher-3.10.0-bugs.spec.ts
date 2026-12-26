@@ -58,6 +58,7 @@ import {
   clickOnCanvas,
   dragMouseTo,
   getCoordinatesOfTheMiddleOfTheScreen,
+  resetZoomLevelToDefault,
 } from '@utils/index';
 import { updateMonomersLibrary } from '@utils/library/updateLibrary';
 import { Mode } from '@tests/pages/constants/commonTopRightToolbar/Constants';
@@ -367,6 +368,7 @@ test.describe('Ketcher-3.10 Bugs', () => {
     );
     await createMonomerDialog.discard();
   });
+
   test('8.Modification list overflows tooltip boundaries when three or more modification types are added.', async () => {
     /*
      * Test case:https://github.com/epam/ketcher/issues/7633
@@ -411,6 +413,7 @@ test.describe('Ketcher-3.10 Bugs', () => {
       ConnectionPointOption.MarkAsConnectionPoint,
     );
     await createMonomerDialog.submit();
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
     );
@@ -647,6 +650,7 @@ test.describe('Ketcher-3.10 Bugs', () => {
       code: 'LongName',
       name: monomerName,
     });
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
     );

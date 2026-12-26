@@ -647,6 +647,7 @@ test.describe('Ketcher bugs in 3.7.0', () => {
       'Molfiles-V3000/Bugs/4aPEGMal-expected.mol',
     );
     await takeEditorScreenshot(page);
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,

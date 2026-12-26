@@ -1118,6 +1118,7 @@ for (const [index, eligableName] of eligableNames.entries()) {
       code: `Test11-${index}`,
       name: eligableName.value,
     });
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
     );
@@ -1626,7 +1627,7 @@ for (const monomerToCreate of monomersToCreate) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
     );
@@ -3329,49 +3330,46 @@ const monomersToCreate46 = [
 ];
 
 for (const monomerToCreate of monomersToCreate46) {
-  test.fail(
-    `46. Check that created ${monomerToCreate.description} monomer can be saved/opened to/from KET in Macro mode`,
-    async () => {
-      // Bug: https://github.com/epam/ketcher/issues/7769
-      /*
-       * Test task: https://github.com/epam/ketcher/issues/7657
-       * Description: Check that created ${monomerToCreate.description} monomer can be saved/opened to/from KET in Macro mode
-       *
-       * Case:
-       *      1. Open Molecules canvas
-       *      2. Load molecule on canvas
-       *      3. Select whole molecule and deselect atoms/bonds that not needed for monomer
-       *      4. Create monomer with given attributes
-       *      5. Switch to Macro mode
-       *      6. Save it to KET and validate the result
-       *      7. Load saved monomer from KET as New Project
-       *      8. Take screenshot to validate monomer got loaded
-       *
-       * Version 3.7
-       */
-      await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
-      await deselectAtomAndBonds(page, ['0']);
+  test(`46. Check that created ${monomerToCreate.description} monomer can be saved/opened to/from KET in Macro mode`, async () => {
+    /*
+     * Test task: https://github.com/epam/ketcher/issues/7657
+     * Description: Check that created ${monomerToCreate.description} monomer can be saved/opened to/from KET in Macro mode
+     *
+     * Case:
+     *      1. Open Molecules canvas
+     *      2. Load molecule on canvas
+     *      3. Select whole molecule and deselect atoms/bonds that not needed for monomer
+     *      4. Create monomer with given attributes
+     *      5. Switch to Macro mode
+     *      6. Save it to KET and validate the result
+     *      7. Load saved monomer from KET as New Project
+     *      8. Take screenshot to validate monomer got loaded
+     *
+     * Version 3.7
+     */
+    await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
+    await deselectAtomAndBonds(page, ['0']);
 
-      await createMonomer(page, {
-        ...monomerToCreate,
-      });
-      await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-      await verifyFileExport(
-        page,
-        `KET/Chromium-popup/Create-monomer/${monomerToCreate.description}-macro-expected.ket`,
-        FileType.KET,
-      );
-      await openFileAndAddToCanvasAsNewProjectMacro(
-        page,
-        `KET/Chromium-popup/Create-monomer/${monomerToCreate.description}-macro-expected.ket`,
-        MacroFileType.KetFormat,
-      );
-      await takeEditorScreenshot(page, {
-        hideMacromoleculeEditorScrollBars: true,
-        hideMonomerPreview: true,
-      });
-    },
-  );
+    await createMonomer(page, {
+      ...monomerToCreate,
+    });
+    await resetZoomLevelToDefault(page);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
+    await verifyFileExport(
+      page,
+      `KET/Chromium-popup/Create-monomer/${monomerToCreate.description}-macro-expected.ket`,
+      FileType.KET,
+    );
+    await openFileAndAddToCanvasAsNewProjectMacro(
+      page,
+      `KET/Chromium-popup/Create-monomer/${monomerToCreate.description}-macro-expected.ket`,
+      MacroFileType.KetFormat,
+    );
+    await takeEditorScreenshot(page, {
+      hideMacromoleculeEditorScrollBars: true,
+      hideMonomerPreview: true,
+    });
+  });
 }
 
 const monomersToCreate47 = [
@@ -3440,6 +3438,7 @@ for (const monomerToCreate of monomersToCreate47) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
       page,
@@ -3504,7 +3503,7 @@ for (const monomerToCreate of monomersToCreate48) {
     await erase(page, getAtomLocator(page, { atomId: 0 }), {
       clickFirst: true,
     });
-
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
       page,
@@ -3575,7 +3574,7 @@ for (const monomerToCreate of monomersToCreate49) {
     await erase(page, getAtomLocator(page, { atomId: 0 }), {
       clickFirst: true,
     });
-
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
       page,
@@ -3646,7 +3645,7 @@ for (const monomerToCreate of monomersToCreate50) {
     await erase(page, getAtomLocator(page, { atomId: 0 }), {
       clickFirst: true,
     });
-
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifyFileExport(
       page,
@@ -3745,7 +3744,7 @@ for (const monomerToCreate of monomersToCreate51) {
     await erase(page, getAtomLocator(page, { atomId: 0 }), {
       clickFirst: true,
     });
-
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await CommonTopLeftToolbar(page).saveFile();
     await SaveStructureDialog(page).chooseFileFormat(
@@ -3822,6 +3821,7 @@ for (const monomerToCreate of monomersToCreate52) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await verifySVGExport(page);
   });
@@ -3911,7 +3911,7 @@ test.describe('', () => {
       await erase(page, getAtomLocator(page, { atomId: 0 }), {
         clickFirst: true,
       });
-
+      await resetZoomLevelToDefault(page);
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
       if (monomerToCreate.helm) {
         await verifyHELMExport(page, monomerToCreate.helm);
@@ -4003,7 +4003,7 @@ for (const monomerToCreate of monomersToCreate54) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-    await clickOnCanvas(page, 0, 0);
+    await resetZoomLevelToDefault(page);
     await collapseMonomer(page, getAtomLocator(page, { atomId: 2 }));
     const monomerOnMicro = getAbbreviationLocator(page, {
       name: monomerToCreate.code,
@@ -4082,7 +4082,7 @@ for (const monomerToCreate of monomersToCreate55) {
     await createMonomer(page, {
       ...monomerToCreate,
     });
-
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     const monomerOnMacro = getMonomerLocator(page, {
       monomerAlias: monomerToCreate.code,
@@ -4165,7 +4165,7 @@ for (const monomerToCreate of monomersToCreate56) {
     await erase(page, getAtomLocator(page, { atomId: 0 }), {
       clickFirst: true,
     });
-
+    await resetZoomLevelToDefault(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
     );
@@ -4253,7 +4253,7 @@ for (const monomerToCreate of monomersToCreate) {
           clickFirst: true,
         });
       }
-
+      await resetZoomLevelToDefault(page);
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Flex,
       );
@@ -4315,7 +4315,7 @@ for (const monomerToCreate of monomersToCreate) {
           clickFirst: true,
         });
       }
-
+      await resetZoomLevelToDefault(page);
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Snake,
       );
@@ -4377,7 +4377,7 @@ for (const monomerToCreate of monomersToCreate) {
           clickFirst: true,
         });
       }
-
+      await resetZoomLevelToDefault(page);
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Flex,
       );
@@ -4445,7 +4445,7 @@ for (const monomerToCreate of monomersToCreate) {
           clickFirst: true,
         });
       }
-
+      await resetZoomLevelToDefault(page);
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Snake,
       );

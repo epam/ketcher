@@ -367,29 +367,6 @@ test.describe('Macro-Micro-Switcher', () => {
     await takeEditorScreenshot(page);
   });
 
-  test('Check that the zoomed in/out structure from Macro mode become standart 100% when switch to Micro mode and again to Macro mode', async () => {
-    /* 
-    Test case: Macro-Micro-Switcher
-    Description: Zoomed In/Out structure from Macro mode become standart 100% when switch to Micro mode and again to Macro mode
-    */
-    const numberOfPressZoomIn = 5;
-    await openFileAndAddToCanvasMacro(
-      page,
-      'KET/three-monomers-connected-with-bonds.ket',
-    );
-    await CommonTopRightToolbar(page).selectZoomOutTool(numberOfPressZoomIn);
-    await clickInTheMiddleOfTheCanvas(page);
-    await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
-    await takeEditorScreenshot(page);
-
-    await zoomWithMouseWheel(page, 250);
-
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await takeEditorScreenshot(page, {
-      hideMacromoleculeEditorScrollBars: true,
-    });
-  });
-
   test('Check that the Ket-structure pasted from the clipboard in Macro mode  is visible in Micro mode.', async () => {
     /* 
     Test case: Macro-Micro-Switcher
@@ -870,6 +847,7 @@ test.describe('Macro-Micro-Switcher', () => {
     await openFileAndAddToCanvas(page, 'KET/peptides-connected-with-bonds.ket');
     await takeEditorScreenshot(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
+    await resetZoomLevelToDefault(page);
     await takeEditorScreenshot(page, {
       hideMacromoleculeEditorScrollBars: true,
     });

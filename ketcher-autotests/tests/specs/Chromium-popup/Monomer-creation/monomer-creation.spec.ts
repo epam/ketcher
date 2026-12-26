@@ -23,6 +23,7 @@ import {
 import {
   dragTo,
   MolFileFormat,
+  resetZoomLevelToDefault,
   SdfFileFormat,
   SequenceFileFormat,
   shiftCanvas,
@@ -738,6 +739,7 @@ test(`10. Check that monomer can be created with empty name using symbol as fall
     AminoAcidNaturalAnalogue.A,
   );
   await CreateMonomerDialog(page).submit();
+  await resetZoomLevelToDefault(page);
 
   // Verify monomer was created successfully by switching to macromolecules mode
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);

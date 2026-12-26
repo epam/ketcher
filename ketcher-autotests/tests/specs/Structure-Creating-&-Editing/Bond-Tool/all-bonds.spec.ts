@@ -641,7 +641,6 @@ test.describe('Bond Tool', () => {
       padding: 240,
     });
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await CommonTopRightToolbar(page).setZoomInputValue('50');
     await takeElementScreenshot(
       page,
       getMonomerLocator(page, { monomerId: 467 }),

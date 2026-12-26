@@ -934,6 +934,7 @@ test(`19. Check if an issue with the HELM alias exists the HELM alias field is h
     naturalAnalogue: AminoAcidNaturalAnalogue.A,
     HELMAlias: '1Nal',
   });
+  await resetZoomLevelToDefault(page);
   expect(
     await NotificationMessageBanner(
       page,

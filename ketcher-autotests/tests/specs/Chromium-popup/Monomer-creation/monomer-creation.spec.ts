@@ -4009,7 +4009,7 @@ for (const monomerToCreate of monomersToCreate54) {
     });
     await expect(monomerOnMicro).toBeVisible();
 
-    await erase(page, monomerOnMicro);
+    await CommonLeftToolbar(page).erase();
     await expect(monomerOnMicro).not.toBeVisible();
   });
 }

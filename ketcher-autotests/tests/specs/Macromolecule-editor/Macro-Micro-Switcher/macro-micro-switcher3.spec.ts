@@ -1576,6 +1576,7 @@ test.describe('Check that when going back to macromolecules mode, the monomer is
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
         LayoutMode.Flex,
       );
+      await resetZoomLevelToDefault(page);
       await takeEditorScreenshot(page, {
         hideMonomerPreview: true,
         hideMacromoleculeEditorScrollBars: true,

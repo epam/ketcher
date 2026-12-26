@@ -43,7 +43,10 @@ import { Dialog } from '../../views/components';
 import Input from '../../component/form/Input/Input';
 import { SaveButton } from '../../component/view/savebutton';
 import { KetcherLogger, type RenderOptions } from 'ketcher-core';
-import { getTemplateLibrarySdf } from './templateLibrarySdf';
+import {
+  getSkippedTemplatesWarning,
+  getTemplateLibrarySdf,
+} from './templateLibrarySdf';
 import classes from './template-lib.module.less';
 import accordionClasses from '../../../../components/Accordion/Accordion.module.less';
 import { createSelector } from 'reselect';
@@ -257,14 +260,34 @@ export const TemplateDialog: FC<Props> = (props) => {
     onTabChange(value);
   };
 
-  const getData = useCallback(() => {
+  const getData = useCallback(async () => {
     const serializerMapper = {
       [TemplateTabs.TemplateLibrary]: templateLib,
       [TemplateTabs.FunctionalGroupLibrary]: functionalGroups,
       [TemplateTabs.SaltsAndSolvents]: saltsAndSolvents,
     };
-    return getTemplateLibrarySdf(ketcherId, serializerMapper[activeTab]);
-  }, [activeTab, ketcherId, templateLib, functionalGroups, saltsAndSolvents]);
+    const items = serializerMapper[activeTab];
+    const { sdf, skipped } = await getTemplateLibrarySdf(ketcherId, items);
+
+    if (skipped.length > 0) {
+      dispatch(
+        showSnackbarNotification(
+          getSkippedTemplatesWarning(t, skipped, items.length),
+        ),
+      );
+    }
+
+    // Empty when every item was skipped, so no empty file is saved
+    return sdf;
+  }, [
+    activeTab,
+    ketcherId,
+    templateLib,
+    functionalGroups,
+    saltsAndSolvents,
+    dispatch,
+    t,
+  ]);
 
   const onSaveError = useCallback(
     (err: unknown) => {
@@ -273,9 +296,7 @@ export const TemplateDialog: FC<Props> = (props) => {
         err,
       );
       dispatch(
-        showSnackbarNotification(
-          t('toolbox.templateLibrary.exportPartialFailure'),
-        ),
+        showSnackbarNotification(t('toolbox.templateLibrary.exportFailed')),
       );
     },
     [dispatch, t],

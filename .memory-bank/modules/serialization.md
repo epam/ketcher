@@ -29,7 +29,7 @@ The **central** serializer — the only one that handles **both** micro `Struct`
 
 ### MOL and SDF
 
-Ketcher has no MOL or SDF serializer of its own: MOL and SDF, V2000 and V3000, are read and written by Indigo through the server formatter. The bundled libraries (templates, functional groups, salts and solvents, toolbar templates) are KET files in `ketcher-react` and load through the KET serializer. The Structure Library SDF export is written through `FormatterFactory`, record by record. See [invariants.md#a7](../invariants.md).
+Ketcher has no MOL or SDF serializer of its own: MOL and SDF, V2000 and V3000, are read and written by Indigo through the server formatter. The bundled libraries (templates, functional groups, salts and solvents, toolbar templates) are KET files in `ketcher-react` and load through the KET serializer. The Structure Library SDF export (`getTemplateLibrarySdf` in `ketcher-react`) is written through `FormatterFactory`, record by record: a record Indigo cannot convert is skipped and returned with its name and Indigo's reason, and `TemplateDialog` shows them in the snackbar. See [invariants.md#a7](../invariants.md).
 
 ## 2. Formatters
 

@@ -84,6 +84,22 @@ The system SHALL show the standard label of an S-group type next to its name in 
 - **WHEN** a Copolymer is saved to KET or a molfile and opened again
 - **THEN** its subtype is still written as `RAN`, `BLO` or `ALT`, and after reopening the bracket and the dialog show the same subtype
 
+### Requirement: Saving a library tab to SDF skips the templates that cannot be exported
+
+The system SHALL write every template of the active Structure Library tab that can be converted to a molfile as one SDF record, SHALL leave out each template that cannot be converted without losing the others, and SHALL tell the user which templates were left out and why.
+
+#### Scenario: Some templates cannot be exported
+
+- **WHEN** the user clicks _Save to SDF_ and at least one template of the tab, but not every one, cannot be converted to a molfile (for example one that holds an unresolved or ambiguous monomer)
+- **THEN** the SDF file is saved with a record for each template that converted
+- **AND** a notification names the templates that were left out, each with the reason the conversion gave, listing the first three and counting the rest
+
+#### Scenario: No template can be exported
+
+- **WHEN** the user clicks _Save to SDF_ and no template of the tab can be converted
+- **THEN** no file is saved
+- **AND** a notification says that no templates could be exported and names them with their reasons
+
 ## User interaction
 
 - **Templates** — the _Templates_ toolbar and the _Structure Library_ (`Shift+t`) provide rings and predefined structures. Click canvas to place, click an atom for a fused structure, or click/drag on a bond for bond-to-bond fusion. Users can save custom templates (name + default attachment atom/bond) into _User Templates_.

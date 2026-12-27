@@ -51,6 +51,8 @@ import type { Loop } from '../view-model/Loop';
 import type { DeepPartial } from 'types';
 import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import { SGroupRenderer } from 'application/render/renderers/SGroupRenderer';
+import { MacroTextRenderer } from 'application/render/renderers/MacroTextRenderer';
+import type { Text } from 'domain/entities/text';
 import type { RGroupDrawingEntity } from 'domain/entities/RGroupDrawingEntity';
 import { RGroupRenderer } from 'application/render/renderers/RGroupRenderer';
 import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
@@ -80,13 +82,13 @@ export class RenderersManager {
 
   public sgroups = new Map<number, SGroupRenderer>();
 
+  public texts = new Map<number, MacroTextRenderer>();
   public rgroups = new Map<number, RGroupRenderer>();
 
   public rgroupAttachmentPoints = new Map<
     number,
     RGroupAttachmentPointRenderer
   >();
-
   constructor({ theme }: { theme: ThemeType }) {
     this.theme = theme;
   }
@@ -174,6 +176,10 @@ export class RenderersManager {
     this.sgroups.forEach((sgroupRenderer) => {
       sgroupRenderer.remove();
     });
+    this.texts.forEach((textRenderer) => {
+      textRenderer.remove();
+    });
+    this.texts.clear();
   }
 
   public deleteMonomer(monomer: BaseMonomer) {
@@ -420,9 +426,40 @@ export class RenderersManager {
 
   public update(modelChanges?: Command) {
     this.reinitializeViewModel();
+    this.syncTexts();
     modelChanges?.execute(this);
     this.runPostRenderMethods();
     notifyRenderComplete();
+  }
+
+  private syncTexts() {
+    const editor = provideEditorInstance();
+    const texts =
+      editor.drawingEntitiesManager.micromoleculesHiddenEntities.texts;
+    const canvas = ZoomTool.instance?.canvas;
+
+    if (!texts || !canvas) {
+      return;
+    }
+
+    const textIds = new Set<number>();
+    texts.forEach((text, id) => {
+      textIds.add(id);
+      if (this.texts.has(id)) {
+        return;
+      }
+
+      const renderer = new MacroTextRenderer(text as Text, id);
+      this.texts.set(id, renderer);
+      renderer.show(canvas);
+    });
+
+    this.texts.forEach((renderer, id) => {
+      if (!textIds.has(id)) {
+        renderer.remove();
+        this.texts.delete(id);
+      }
+    });
   }
 
   public addAtom(atom: Atom) {
@@ -801,7 +838,7 @@ export class RenderersManager {
       );
       center = center.add(atomPos);
     });
-    center = center.scaled(1 / loop.halfEdges.length);
+    center = center.scaled(1.0 / loop.halfEdges.length);
 
     // Calculate the radius as the minimum distance from center to any bond
     let radius = -1;

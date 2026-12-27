@@ -15,6 +15,7 @@ export const GroupBlockCompact = ({
   groupName,
   iconName,
   monomerName,
+  multiple,
   selected: isSelected,
   onClick,
   testid,
@@ -34,7 +35,12 @@ export const GroupBlockCompact = ({
     >
       <>
         <CompactGroupConnection />
-        <GroupIcon name={iconName} selected={isSelected} empty={isEmpty} />
+        <GroupIcon
+          name={iconName}
+          selected={isSelected}
+          empty={isEmpty}
+          multiple={multiple}
+        />
         <CompactGroupText selected={isSelected} empty={isEmpty}>
           {monomerName ?? t(groupNameToRnaEditorItemLabelKey[groupName])}
         </CompactGroupText>

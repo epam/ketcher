@@ -78,6 +78,7 @@ import {
 import {
   generateSequenceSelectionGroupNames,
   generateSequenceSelectionName,
+  MULTIPLE_MONOMERS_LABEL,
   resetRnaBuilder,
   isUpdateSequenceConfirmationNeeded,
   resetRnaBuilderAfterSequenceUpdate,
@@ -790,17 +791,17 @@ export const RnaEditorExpanded = ({
       <GroupsContainer compact={isCompactView}>
         {groupsData.map(({ groupName, iconName, testId }) => {
           const isPhosphateGroup = groupName === MonomerGroups.PHOSPHATES;
+          const monomerName = isSequenceEditInRNABuilderMode
+            ? getMonomersName(groupName)
+            : getMonomerName(groupName);
 
           return (
             <GroupBlock
               selected={activeMonomerGroup === groupName}
               groupName={groupName}
               key={groupName}
-              monomerName={
-                isSequenceEditInRNABuilderMode
-                  ? getMonomersName(groupName)
-                  : getMonomerName(groupName)
-              }
+              monomerName={monomerName}
+              multiple={monomerName === MULTIPLE_MONOMERS_LABEL}
               iconName={iconName}
               testid={testId}
               onClick={() => selectGroup(groupName)}

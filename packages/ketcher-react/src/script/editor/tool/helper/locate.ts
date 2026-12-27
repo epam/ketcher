@@ -95,6 +95,23 @@ function getElementsInRectangle(restruct: ReStruct, p0: Vec2, p1: Vec2) {
         atomList.push(aid);
       }
     } else if (
+      sGroup &&
+      FunctionalGroup.isContractedFunctionalGroup(
+        sGroup,
+        struct.functionalGroups,
+      )
+    ) {
+      const { atomId, position } = sGroup.getContractedPosition(struct);
+      if (
+        aid === atomId &&
+        position.x > x0 &&
+        position.x < x1 &&
+        position.y > y0 &&
+        position.y < y1
+      ) {
+        atomList.push(aid);
+      }
+    } else if (
       atom.a.pp.x > x0 &&
       atom.a.pp.x < x1 &&
       atom.a.pp.y > y0 &&
@@ -282,14 +299,17 @@ function getElementsInPolygon(restruct: ReStruct, r: Vec2[]) {
         atomList.push(aid);
       }
     } else if (
-      isPointInPolygon(r, atom.a.pp) &&
-      (!FunctionalGroup.isAtomInContractedFunctionalGroup(
-        atom.a,
-        sGroups,
-        functionalGroups,
-      ) ||
-        aid === sGroup?.atoms[0])
+      sGroup &&
+      FunctionalGroup.isContractedFunctionalGroup(
+        sGroup,
+        struct.functionalGroups,
+      )
     ) {
+      const { atomId, position } = sGroup.getContractedPosition(struct);
+      if (aid === atomId && isPointInPolygon(r, position)) {
+        atomList.push(aid);
+      }
+    } else if (isPointInPolygon(r, atom.a.pp)) {
       atomList.push(aid);
     }
   });

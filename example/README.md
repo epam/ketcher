@@ -1,5 +1,7 @@
 This example is a [Vite](https://vite.dev) app. It is linked to the @ketcher/react package in the parent directory for development purposes.
 
+Vite is the official build. The same application can also be built with Rollup, Webpack, or Webpack + SWC; those alternative builds are kept apart in [alternative-builds/](alternative-builds/README.md).
+
 To run application for development purposes, please check instructions:
 [DEVNOTES.md](https://github.com/epam/ketcher/blob/master/DEVNOTES.md)
 

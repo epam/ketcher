@@ -20,18 +20,23 @@
  * this repo's own copy of the package.
  *
  * This script packs `ketcher-standalone` (and `ketcher-core`, its only
- * workspace dependency) with `npm pack`, installs the tarballs into two
- * throwaway consumer projects - one built with Vite, one with webpack 5 -
- * each importing and instantiating the default entry plus BOTH fetch-based
- * variants (`binaryWasm`, `binaryWasmNoRender`), and fails if either
- * consumer's build output is missing a worker chunk or a .wasm file for
- * either fetch-based variant.
+ * workspace dependency) with `npm pack`, installs the tarballs into throwaway
+ * consumer projects built with Vite, webpack 5 and Rspack, each importing and
+ * instantiating the self-contained entries (the default one and `jsNoRender`)
+ * plus BOTH fetch-based variants (`binaryWasm`, `binaryWasmNoRender`), and
+ * fails if a consumer's build output is missing a worker chunk or a .wasm
+ * file for either fetch-based variant.
  *
- * The webpack consumer also builds a CommonJS entry that loads the same
- * modules with `require()`. A bundler resolves `require()` with the `require`
- * export condition, so a subpath with only an `import` target fails there with
- * "Package subpath ... is not defined by exports" (rspack and webpack apps
- * whose TypeScript compiles to CommonJS hit this).
+ * The webpack and Rspack consumers also build a CommonJS entry that loads the
+ * same modules with `require()`. A bundler resolves `require()` with the
+ * `require` export condition, so a subpath with only an `import` target fails
+ * there with "Package subpath ... is not defined by exports" (rspack and
+ * webpack apps whose TypeScript compiles to CommonJS hit this).
+ *
+ * A plain esbuild consumer (no plugins) bundles only the self-contained
+ * entries. esbuild leaves `new URL('./assets/...', import.meta.url)` as it is
+ * and emits no worker or .wasm, so the fetch-based variants need the app to
+ * copy `dist/<variant>/assets` next to its bundle (or an esbuild plugin).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -64,6 +69,9 @@ const INDIGO_VERSION = readJson(
 // run as separate installs/builds, since the whole cost of this check is the
 // install + build, not the import count.
 const STANDALONE_VARIANTS = ['binaryWasm', 'binaryWasmNoRender'];
+// Entries that inline the worker and the wasm, so any bundler can use them
+// without emitting assets. `.` is the default entry.
+const SELF_CONTAINED_ENTRIES = ['.', 'jsNoRender'];
 const WORKER_FILE_NAME = 'indigoWorker.js';
 const WORKER_NAME_RE = /indigoWorker\.js/;
 const WASM_FILE_NAMES = {
@@ -107,6 +115,9 @@ const VITE_VERSION = lockedVersion('vite');
 // unrelated release.
 const WEBPACK_VERSION = '5.99.0';
 const WEBPACK_CLI_VERSION = '5.1.4';
+// The Rspack version of example/alternative-builds.
+const RSPACK_VERSION = '2.3.7';
+const ESBUILD_VERSION = '0.25.12';
 const JSDOM_VERSION = '26.1.0';
 
 // Instantiate at module scope, not behind an unused export - the
@@ -114,26 +125,39 @@ const JSDOM_VERSION = '26.1.0';
 // nobody imports can be tree-shaken away by a production build before it
 // ever reaches the worker/.wasm reference this check is looking for.
 // `moduleSystem` is 'esm' for `import` statements or 'cjs' for `require()`.
-function buildConsumerEntry(moduleSystem = 'esm') {
-  const load = (localName, specifier) =>
-    moduleSystem === 'cjs'
-      ? `const { StandaloneStructService: ${localName} } = require('${specifier}');`
-      : `import { StandaloneStructService as ${localName} } from '${specifier}';`;
-  const imports = [
-    load('DefaultService', 'ketcher-standalone'),
-    ...STANDALONE_VARIANTS.map((variant, index) =>
-      load(`Service${index}`, `ketcher-standalone/dist/${variant}`),
-    ),
-  ].join('\n');
-  const instantiations = [
-    'globalThis.__ketcherStandaloneDefaultService = new DefaultService();',
-    ...STANDALONE_VARIANTS.map(
-      (_variant, index) =>
-        `globalThis.__ketcherStandaloneService${index} = new Service${index}();`,
-    ),
-  ].join('\n');
+// Each entry's service lands on the global that serviceGlobal() names, which
+// the jsdom runner checks.
+function buildConsumerEntry(entries, moduleSystem = 'esm') {
+  const lines = entries.map((entry, index) => {
+    const specifier =
+      entry === '.' ? 'ketcher-standalone' : `ketcher-standalone/dist/${entry}`;
+    const localName = `Service${index}`;
+    const load =
+      moduleSystem === 'cjs'
+        ? `const { StandaloneStructService: ${localName} } = require('${specifier}');`
+        : `import { StandaloneStructService as ${localName} } from '${specifier}';`;
+    return {
+      load,
+      instantiate: `globalThis.${serviceGlobal(entry)} = new ${localName}();`,
+    };
+  });
 
-  return `${imports}\n\n${instantiations}\n`;
+  return [
+    ...lines.map(({ load }) => load),
+    '',
+    ...lines.map(({ instantiate }) => instantiate),
+    '',
+  ].join('\n');
+}
+
+function serviceGlobal(entry) {
+  return `__ketcherStandalone_${entry === '.' ? 'default' : entry}`;
+}
+
+const ALL_ENTRIES = [...SELF_CONTAINED_ENTRIES, ...STANDALONE_VARIANTS];
+
+function entryNames(entries) {
+  return entries.map((entry) => (entry === '.' ? 'default' : entry)).join('/');
 }
 
 function main() {
@@ -156,35 +180,70 @@ function main() {
     const coreTarball = npmPack(corePkgDir, workDir);
     const standaloneTarball = npmPack(standalonePkgDir, workDir);
 
+    const tarballs = { coreTarball, standaloneTarball };
     const viteDir = join(workDir, 'vite-consumer');
-    const webpackDir = join(workDir, 'webpack-consumer');
-
-    setUpViteConsumer(viteDir, coreTarball, standaloneTarball);
-    setUpWebpackConsumer(webpackDir, coreTarball, standaloneTarball);
-
+    setUpViteConsumer(viteDir, tarballs);
     log('Installing and building the Vite consumer...');
     npmInstall(viteDir);
     run(join(viteDir, 'node_modules/.bin/vite'), ['build'], viteDir);
     verifyConsumerOutput('Vite', join(viteDir, 'dist'));
-    runConsumerBundle('Vite', join(viteDir, 'dist'), 'module');
+    runConsumerBundle('Vite', join(viteDir, 'dist'), 'module', ALL_ENTRIES);
 
-    log('Installing and building the webpack 5 consumer...');
-    npmInstall(webpackDir);
-    run(
-      join(webpackDir, 'node_modules/.bin/webpack'),
-      ['--config', 'webpack.config.cjs'],
-      webpackDir,
-    );
-    for (const [label, distName] of [
-      ['webpack 5', 'dist'],
-      ['webpack 5 require()', 'dist-require'],
+    // Rspack takes webpack's configuration format, so both consumers share it.
+    for (const bundler of [
+      {
+        label: 'webpack 5',
+        name: 'webpack',
+        bin: 'webpack',
+        args: ['--config', 'webpack.config.cjs'],
+        devDependencies: {
+          webpack: WEBPACK_VERSION,
+          'webpack-cli': WEBPACK_CLI_VERSION,
+        },
+      },
+      {
+        label: 'Rspack',
+        name: 'rspack',
+        bin: 'rspack',
+        args: ['build', '--config', 'webpack.config.cjs'],
+        devDependencies: {
+          '@rspack/core': RSPACK_VERSION,
+          '@rspack/cli': RSPACK_VERSION,
+        },
+      },
     ]) {
-      verifyConsumerOutput(label, join(webpackDir, distName));
-      runConsumerBundle(label, join(webpackDir, distName), 'script');
+      const dir = join(workDir, `${bundler.name}-consumer`);
+      setUpWebpackLikeConsumer(dir, bundler, tarballs);
+      log(`Installing and building the ${bundler.label} consumer...`);
+      npmInstall(dir);
+      run(join(dir, 'node_modules/.bin', bundler.bin), bundler.args, dir);
+      for (const [label, distName] of [
+        [bundler.label, 'dist'],
+        [`${bundler.label} require()`, 'dist-require'],
+      ]) {
+        verifyConsumerOutput(label, join(dir, distName));
+        runConsumerBundle(label, join(dir, distName), 'script', ALL_ENTRIES);
+      }
     }
 
+    const esbuildDir = join(workDir, 'esbuild-consumer');
+    setUpEsbuildConsumer(esbuildDir, tarballs);
+    log('Installing and building the esbuild consumer...');
+    npmInstall(esbuildDir);
+    run(
+      join(esbuildDir, 'node_modules/.bin/esbuild'),
+      ['src/main.js', '--bundle', '--format=esm', '--outfile=dist/main.js'],
+      esbuildDir,
+    );
+    runConsumerBundle(
+      'esbuild',
+      join(esbuildDir, 'dist'),
+      'module',
+      SELF_CONTAINED_ENTRIES,
+    );
+
     console.log(
-      '\n✅ ketcher-standalone default/binaryWasm/binaryWasmNoRender builds in a Vite and a webpack 5 consumer, through import and require(), and their bundles load and instantiate the services\n',
+      `\n✅ ketcher-standalone ${entryNames(ALL_ENTRIES)} builds in a Vite, a webpack 5 and an Rspack consumer, through import and require() (webpack and Rspack), and ${entryNames(SELF_CONTAINED_ENTRIES)} in a plain esbuild consumer; every bundle loads and instantiates the services\n`,
     );
   } finally {
     rmSync(workDir, { recursive: true, force: true });
@@ -252,7 +311,14 @@ function npmInstall(consumerDir) {
   run('npm', ['install', '--no-audit', '--no-fund', '--no-save'], consumerDir);
 }
 
-function setUpViteConsumer(dir, coreTarball, standaloneTarball) {
+function consumerDependencies({ coreTarball, standaloneTarball }) {
+  return {
+    'ketcher-core': `file:${coreTarball}`,
+    'ketcher-standalone': `file:${standaloneTarball}`,
+  };
+}
+
+function setUpViteConsumer(dir, tarballs) {
   mkdirSync(join(dir, 'src'), { recursive: true });
 
   writeJson(join(dir, 'package.json'), {
@@ -260,17 +326,14 @@ function setUpViteConsumer(dir, coreTarball, standaloneTarball) {
     private: true,
     version: '0.0.0',
     type: 'module',
-    dependencies: {
-      'ketcher-core': `file:${coreTarball}`,
-      'ketcher-standalone': `file:${standaloneTarball}`,
-    },
+    dependencies: consumerDependencies(tarballs),
     devDependencies: {
       vite: VITE_VERSION,
       jsdom: JSDOM_VERSION,
     },
   });
 
-  writeFileSync(join(dir, 'src/main.js'), buildConsumerEntry());
+  writeFileSync(join(dir, 'src/main.js'), buildConsumerEntry(ALL_ENTRIES));
 
   writeFileSync(
     join(dir, 'vite.config.mjs'),
@@ -289,29 +352,28 @@ export default defineConfig({
   );
 }
 
-function setUpWebpackConsumer(dir, coreTarball, standaloneTarball) {
+function setUpWebpackLikeConsumer(dir, bundler, tarballs) {
   mkdirSync(join(dir, 'src'), { recursive: true });
 
   writeJson(join(dir, 'package.json'), {
-    name: 'check-standalone-consumer-webpack',
+    name: `check-standalone-consumer-${bundler.name}`,
     private: true,
     version: '0.0.0',
-    dependencies: {
-      'ketcher-core': `file:${coreTarball}`,
-      'ketcher-standalone': `file:${standaloneTarball}`,
-    },
+    dependencies: consumerDependencies(tarballs),
     devDependencies: {
-      webpack: WEBPACK_VERSION,
-      'webpack-cli': WEBPACK_CLI_VERSION,
+      ...bundler.devDependencies,
       jsdom: JSDOM_VERSION,
     },
   });
 
-  writeFileSync(join(dir, 'src/main.js'), buildConsumerEntry());
-  writeFileSync(join(dir, 'src/main.cjs'), buildConsumerEntry('cjs'));
+  writeFileSync(join(dir, 'src/main.js'), buildConsumerEntry(ALL_ENTRIES));
+  writeFileSync(
+    join(dir, 'src/main.cjs'),
+    buildConsumerEntry(ALL_ENTRIES, 'cjs'),
+  );
 
   // No `.wasm` module rule here on purpose: verified empirically that
-  // webpack 5's default asset handling already emits the
+  // webpack 5's and Rspack's default asset handling already emits the
   // `new URL('./x.wasm', import.meta.url)` reference Indigo's emscripten
   // glue uses as a real output file with no extra config - so a consumer
   // needs no special webpack setup for this to work, and this check must
@@ -336,6 +398,27 @@ module.exports = [
   build('./src/main.cjs', 'dist-require'),
 ];
 `,
+  );
+}
+
+function setUpEsbuildConsumer(dir, tarballs) {
+  mkdirSync(join(dir, 'src'), { recursive: true });
+
+  writeJson(join(dir, 'package.json'), {
+    name: 'check-standalone-consumer-esbuild',
+    private: true,
+    version: '0.0.0',
+    type: 'module',
+    dependencies: consumerDependencies(tarballs),
+    devDependencies: {
+      esbuild: ESBUILD_VERSION,
+      jsdom: JSDOM_VERSION,
+    },
+  });
+
+  writeFileSync(
+    join(dir, 'src/main.js'),
+    buildConsumerEntry(SELF_CONTAINED_ENTRIES),
   );
 }
 
@@ -419,8 +502,8 @@ function verifyConsumerOutput(bundlerName, distDir) {
 // graph that throws on load (for example a bare `require('raphael')` that the
 // bundle cannot resolve). Load the built bundle in jsdom and instantiate the
 // services, the way a browser page would. `kind` is 'module' for ESM output and
-// 'script' for a classic script.
-function runConsumerBundle(bundlerName, distDir, kind) {
+// 'script' for a classic script. `entries` are the entries the bundle loads.
+function runConsumerBundle(bundlerName, distDir, kind, entries) {
   // The runner imports jsdom, so it sits in the consumer dir beside node_modules.
   const consumerDir = dirname(distDir);
   const runnerPath = join(consumerDir, 'run-bundle.mjs');
@@ -428,7 +511,11 @@ function runConsumerBundle(bundlerName, distDir, kind) {
   writeFileSync(runnerPath, buildBundleRunner());
 
   log(`Loading the ${bundlerName} consumer bundle in jsdom...`);
-  run(process.execPath, [runnerPath, kind, bundlePath], consumerDir);
+  run(
+    process.execPath,
+    [runnerPath, kind, bundlePath, ...entries.map(serviceGlobal)],
+    consumerDir,
+  );
   log(`${bundlerName}: bundle loaded and services instantiated`);
 }
 
@@ -438,12 +525,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
 
-const [kind, bundlePath] = process.argv.slice(2);
-const SERVICE_GLOBALS = [
-  '__ketcherStandaloneDefaultService',
-  '__ketcherStandaloneService0',
-  '__ketcherStandaloneService1',
-];
+const [kind, bundlePath, ...SERVICE_GLOBALS] = process.argv.slice(2);
 
 // A classic script is loaded the way a page loads it: a <script src> on a file:
 // page, so jsdom fetches its async chunks too. An ESM bundle is imported by

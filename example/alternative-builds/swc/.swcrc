@@ -1,0 +1,21 @@
+{
+  "$schema": "https://swc.rs/schema.json",
+  "jsc": {
+    "parser": {
+      "syntax": "typescript",
+      "tsx": true
+    },
+    "target": "es2022",
+    "externalHelpers": false,
+    "transform": {
+      "react": {
+        "runtime": "automatic",
+        "development": false
+      }
+    }
+  },
+  "module": {
+    "type": "es6"
+  },
+  "sourceMaps": false
+}

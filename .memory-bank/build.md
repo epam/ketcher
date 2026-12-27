@@ -4,7 +4,9 @@ How the repository builds and the output rules a build change must keep. Exact c
 live in `package.json` scripts and `vite.config.mjs`; this file holds order, reasons, and contracts.
 
 Every target builds with **Vite 8 (Rolldown)** and plain npm scripts sequenced with `npm-run-all2`,
-except `example-ssr` (Next.js) and `ketcher-autotests` (no bundler).
+except `example-ssr` (Next.js) and `ketcher-autotests` (no bundler). Vite is the official build
+system. The [alternative builds](#alternative-builds-of-example) of `example` (Rollup, Webpack,
+Webpack + SWC, Rspack, Next.js with Turbopack) are demonstrations, outside the normal pipeline.
 
 ## Targets
 
@@ -61,6 +63,30 @@ Every library runs `prebuild` (clean and generate), `vite build` (JavaScript and
   serves sources, so check a change against a production build as well.
 - **demo.** Minimal config over the published packages; `PUBLIC_URL` sets `base`.
 - **example-ssr.** `next build`, resolving packages through their `exports` maps.
+
+## Alternative builds of `example`
+
+`example/alternative-builds/` builds the unchanged `example/src` with Rollup, with Webpack
+(ts-loader), with Webpack + SWC (swc-loader plus SWC's minifier), with Rspack, and as a Next.js 16
+static export bundled by Turbopack. It answers #7977: the
+application builds with other bundlers. These builds are not the official build. They are not in
+`npm run build` or any root script, and they do not change the Vite config.
+
+- **Input is `dist/`, not source.** Unlike the Vite example, these builds bundle the packages' built
+  output, the same way a downstream application does. They need `npm run build:packages` first.
+- **Isolated npm project, not a workspace.** It has its own lockfile and holds bundler tooling only.
+  React and the `ketcher-*` packages resolve from the root install. A preflight check fails the build
+  on a second React copy.
+- **SWC needs a bundler.** SWC only compiles and minifies, so webpack bundles that build.
+- **The Next.js build renders on the client only.** Its pages load `example/src` through
+  `next/dynamic` with `ssr: false`; `example-ssr` is the server-rendering check. Turbopack applies
+  the nearest `tsconfig.json` `paths` to files in `packages/*/dist`, so its config aliases
+  `ketcher-core` to `dist/`. The folder's `.npmrc` sets `legacy-peer-deps` so that `next` does not
+  install a second React.
+- **The Rollup build copies the Indigo worker and `.wasm` itself.** It relies on the fixed asset
+  names in the output contract below.
+
+The folder's README has the details: the per-bundler handling and the known differences from Vite.
 
 ## Shared configuration (`build-config/`)
 
@@ -143,11 +169,20 @@ script.
   lost its `.js`, and, before packing, when the packages' versions differ or a `ketcher-*`
   dependency does not pin that version. See [testing/testing.md](./testing/testing.md).
 - `node scripts/check-standalone-consumer.mjs` installs packed `ketcher-core` and `ketcher-standalone`
-  tarballs into Vite and webpack 5 consumers in an OS temp directory, asserts each emits a worker
+  tarballs into Vite, webpack 5 and Rspack consumers in an OS temp directory. Each loads the
+  default, `jsNoRender` and both binaryWasm entries. The script asserts each build emits a worker
   file and a matching `.wasm` for both binaryWasm variants, then loads each bundle in jsdom. The
-  webpack consumer builds twice: once through `import` and once through `require()`. The
-  consumers live outside the repo so Node and npm cannot fall back to workspace links and hide
-  undeclared dependencies.
+  webpack and Rspack consumers build twice: once through `import` and once through `require()`. A
+  plain esbuild consumer loads only the default and `jsNoRender` entries, which inline the worker
+  and the wasm: esbuild emits no worker or `.wasm` for the binaryWasm variants, so an esbuild app
+  copies their `assets` folder itself. The consumers live outside the repo so Node and npm cannot
+  fall back to workspace links and hide undeclared dependencies.
 - The `example-ssr` build proves the entry points load through `exports` and are SSR-safe.
 - `npm run test:build-config` runs `node --test` suites for the `example` and `demo` Vite configs,
   and checks which dependencies the react and macromolecules configs bundle.
+- The `Alternative builds` workflow builds `example` with Vite, Rollup, Webpack, SWC, Rspack and
+  Next.js, one job each. It then runs `ketcher-autotests/playwright.build-smoke.config.ts` against
+  each build in Chromium. That smoke test checks that Ketcher initializes, that the worker starts,
+  that the `.wasm` is served, that Aromatize runs in Indigo WebAssembly, and that Indigo exports PNG
+  and SVG. It also opens the `popup`, `duo` and `closable` pages. For the alternative builds it is
+  the only browser check.

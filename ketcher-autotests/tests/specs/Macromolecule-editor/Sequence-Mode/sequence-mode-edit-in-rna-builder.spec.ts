@@ -139,6 +139,7 @@ test.describe('Sequence mode edit in RNA Builder', () => {
     await symbolA.click();
     await symbolT.click();
     await page.keyboard.up('Shift');
+    await moveMouseAway(page);
     await takeEditorScreenshot(page);
     await modifyInRnaBuilder(page, symbolT);
     // should see uploaded nucleotides data to RNA Builder and disabled "Update" button

@@ -21,7 +21,12 @@ export class StaticObjectsPastePreview {
     this.editor.renderersContainer.update(
       this.editor.drawingEntitiesManager.unselectAllDrawingEntities(),
     );
-    this.show(this.isCursorInCanvas ? this.cursorPosition : this.canvasCenter);
+    const position = this.isCursorInCanvas
+      ? this.cursorPosition
+      : this.canvasCenter;
+
+    this.measureEntities(position);
+    this.show(position);
   }
 
   public handleEvent(eventName: ToolEventHandlerName, event: Event) {
@@ -65,6 +70,10 @@ export class StaticObjectsPastePreview {
 
   private get cursorPosition() {
     return Coordinates.viewToModel(this.editor.lastCursorPosition);
+  }
+
+  private measureEntities(position: Vec2) {
+    this.show(position);
   }
 
   private moveTo(position: Vec2) {

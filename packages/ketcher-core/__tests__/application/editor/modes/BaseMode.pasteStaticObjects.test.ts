@@ -35,6 +35,25 @@ SVGElement.prototype.getBBox = vi
 const LINE: [Vec2, Vec2] = [new Vec2(20, 20), new Vec2(24, 22)];
 const CURSOR = new Vec2(200, 120);
 
+const IMAGE = `data:image/png;base64,${'A'.repeat(160)}`;
+const TEXT_BOX = [
+  new Vec2(20, 20),
+  new Vec2(20, 20.3),
+  new Vec2(20.3, 20.3),
+  new Vec2(20.3, 20),
+];
+const TEXT = JSON.stringify({
+  root: {
+    type: 'root',
+    children: [
+      {
+        type: 'paragraph',
+        children: [{ type: 'text', text: 'abc', format: 0 }],
+      },
+    ],
+  },
+});
+
 const serialize = (manager: DrawingEntitiesManager) =>
   new KetSerializer().serialize(new Struct(), manager);
 
@@ -78,14 +97,20 @@ describe('Pasting static objects', () => {
     expect(actual.y).toBeCloseTo(expected.y);
   };
 
-  beforeEach(() => {
-    canvas = createPolymerEditorCanvas();
+  const createCanvas = () => {
+    const element = createPolymerEditorCanvas();
     for (const dimension of ['width', 'height']) {
-      Object.defineProperty(canvas, dimension, {
+      Object.defineProperty(element, dimension, {
         configurable: true,
         value: { baseVal: { value: 500 } },
       });
     }
+
+    return element;
+  };
+
+  beforeEach(() => {
+    canvas = createCanvas();
   });
 
   afterEach(() => {
@@ -168,6 +193,78 @@ describe('Pasting static objects', () => {
       expectPosition(getPastedLine().center, Coordinates.canvasToModel(CURSOR));
     },
   );
+
+  const textAndImage: [string, (source: DrawingEntitiesManager) => void][] = [
+    [
+      'text',
+      (source) => source.addText(TEXT, TEXT_BOX[0], undefined, TEXT_BOX),
+    ],
+    ['image', (source) => source.addImage(IMAGE, LINE)],
+    [
+      'arrow',
+      (source) =>
+        source.addRxnArrow(RxnArrowMode.OpenAngle, [
+          new Vec2(20, 20),
+          new Vec2(24, 20),
+        ]),
+    ],
+  ];
+  const modes: (() => BaseMode)[] = [
+    () => new SnakeMode(),
+    () => new FlexMode(),
+    () => new SequenceMode(),
+  ];
+
+  it.each(textAndImage)(
+    'moves a pasted %s with the cursor and places it on click in every mode',
+    async (_, addTo) => {
+      const source = new DrawingEntitiesManager();
+      addTo(source);
+      const ket = serialize(source);
+
+      for (const createMode of modes) {
+        createEditor(createMode());
+        await paste(ket);
+        mouse('mousemove', new Vec2(80, 40));
+
+        expect(getPreview()?.childElementCount).toBe(1);
+        expect(editor.drawingEntitiesManager.allEntities).toHaveLength(0);
+
+        mouse('mousemove', CURSOR);
+        mouse('mouseup', CURSOR);
+
+        const placed = editor.drawingEntitiesManager.allEntitiesArray;
+        expect(placed).toHaveLength(1);
+        expectPosition(placed[0].center, Coordinates.canvasToModel(CURSOR));
+        expect(getPreview()).toBeNull();
+
+        EditorHistory.getInstance(editor).undo();
+        expect(editor.drawingEntitiesManager.allEntities).toHaveLength(0);
+        EditorHistory.getInstance(editor).destroy();
+        canvas.remove();
+        canvas = createCanvas();
+      }
+    },
+  );
+
+  it('does not shift pasted text on the first mouse move', async () => {
+    createEditor(new FlexMode());
+    const source = new DrawingEntitiesManager();
+    source.addText(TEXT, TEXT_BOX[0], undefined, TEXT_BOX);
+    const getTextPosition = () => {
+      const text = getPreview()?.querySelector('text');
+
+      return [text?.getAttribute('x'), text?.getAttribute('y')].map(Number);
+    };
+    mouse('mousemove', CURSOR);
+
+    await paste(serialize(source));
+    const [x, y] = getTextPosition();
+    mouse('mousemove', CURSOR);
+
+    expect(getTextPosition()[0]).toBeCloseTo(x);
+    expect(getTextPosition()[1]).toBeCloseTo(y);
+  });
 
   it('shows the preview at the cursor right after the paste', async () => {
     createEditor(new FlexMode());

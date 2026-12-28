@@ -55,7 +55,7 @@ The system SHALL ensure that the corresponding structure is parsed and added to 
 ## Guarantees
 
 - Pasted structures are independent copies; editing them does not affect the original.
-- In macromolecules mode, shapes, images, text, and reaction symbols pasted without any structure are placed at once under the cursor, or in the canvas center when the cursor is outside the canvas.
+- In macromolecules mode, shapes, images, text, and reaction symbols pasted without any structure appear in the canvas center and follow the cursor until the user clicks the canvas to place them, as in molecules mode. The placed objects are selected, the selection tool becomes active, and placing them is one undo step. Pressing `Esc`, choosing another tool, undoing or redoing, switching to molecules mode, or pasting again discards them. A paste that also contains a structure is placed at once.
 - Paste is a single atomic entry in the undo history (see [undo-redo](../undo-redo/spec.md)).
 - Copy never mutates the canvas; cut mutates it exactly once.
 

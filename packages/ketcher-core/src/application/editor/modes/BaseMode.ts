@@ -28,7 +28,6 @@ import { SupportedFormat } from 'application/formatters/structFormatter.types';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { ketcherProvider } from 'application/ketcherProvider';
-import { Coordinates } from 'application/editor/shared/coordinates';
 import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 
 type KeyboardEventHandler = {
@@ -40,7 +39,6 @@ type KeyboardEventHandlers = Record<string, KeyboardEventHandler>;
 
 export abstract class BaseMode {
   private _pasteIsInProgress = false;
-  private hasPastedOnlyStaticObjects = false;
 
   protected constructor(
     public modeName: LayoutMode,
@@ -102,9 +100,7 @@ export abstract class BaseMode {
     const anchor = firstEntity.center;
     const structureOffset = Vec2.diff(this.getNewNodePosition(), anchor);
     const staticObjectsOffset = Vec2.diff(
-      drawingEntitiesManager.hasOnlyStaticObjects
-        ? this.getStaticObjectsOnlyPosition()
-        : this.getNewStaticObjectsPosition(),
+      this.getNewStaticObjectsPosition(),
       anchor,
     );
     const staticObjects = new Set(drawingEntitiesManager.staticObjects);
@@ -117,18 +113,6 @@ export abstract class BaseMode {
           : structureOffset,
       );
     });
-  }
-
-  private getStaticObjectsOnlyPosition(): Vec2 {
-    const editor = provideEditorInstance();
-    const cursor = editor.lastCursorPosition;
-    const { width, height } = editor.zoomTool.canvasWrapperSize;
-    const isCursorOverCanvas =
-      cursor.x > 0 && cursor.y > 0 && cursor.x < width && cursor.y < height;
-
-    return Coordinates.viewToModel(
-      isCursorOverCanvas ? cursor : new Vec2(width / 2, height / 2),
-    );
   }
 
   private checkIfTargetIsInput(event: Event): boolean {
@@ -448,10 +432,7 @@ export abstract class BaseMode {
     editor.renderersContainer.update(pasteOperations);
     EditorHistory.getInstance(editor).update(pasteOperations);
     editor.events.mouseLeaveSequenceItem.dispatch();
-
-    if (!this.hasPastedOnlyStaticObjects) {
-      await this.scrollForView();
-    }
+    await this.scrollForView();
   }
 
   pasteKetFormatFragment(pastedString: string): Command | undefined {
@@ -479,8 +460,13 @@ export abstract class BaseMode {
       return;
     }
 
-    this.hasPastedOnlyStaticObjects =
-      drawingEntitiesManager.hasOnlyStaticObjects;
+    editor.staticObjectsPastePreview.cancel();
+
+    if (drawingEntitiesManager.hasOnlyStaticObjects) {
+      editor.staticObjectsPastePreview.start(drawingEntitiesManager);
+      return;
+    }
+
     this.updateEntitiesPosition(drawingEntitiesManager);
     editor.calculateAndStoreNextAutochainPosition(drawingEntitiesManager);
 

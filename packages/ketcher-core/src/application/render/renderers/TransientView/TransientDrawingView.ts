@@ -42,6 +42,10 @@ import {
   type ReplacementHighlightViewParams,
   ReplacementHighlightView,
 } from './ReplacementHighlightView';
+import {
+  type PastePreviewViewParams,
+  PastePreviewView,
+} from './PastePreviewView';
 
 type ViewData<P> = {
   show: (layer: D3SvgElementSelection<SVGGElement, void>, params: P) => void;
@@ -276,6 +280,17 @@ export class TransientDrawingView {
 
   public hideBondInsertionIndicator() {
     this.removeView(BondInsertionIndicatorView.viewName);
+  }
+
+  public showPastePreview(params: PastePreviewViewParams) {
+    this.addView(PastePreviewView.viewName, {
+      show: (layer, viewParams) => PastePreviewView.show(layer, viewParams),
+      params,
+    });
+  }
+
+  public hidePastePreview() {
+    this.removeView(PastePreviewView.viewName);
   }
 
   public clear() {

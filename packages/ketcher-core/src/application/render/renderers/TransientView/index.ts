@@ -6,3 +6,4 @@ export * from './SelectionView';
 export * from './RotationView';
 export * from './ResizeHandlesView';
 export * from './ReplacementHighlightView';
+export * from './PastePreviewView';

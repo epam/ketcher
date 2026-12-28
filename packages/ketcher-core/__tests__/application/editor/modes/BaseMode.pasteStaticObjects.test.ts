@@ -8,6 +8,8 @@ import {
 } from 'application/editor';
 import type { BaseMode } from 'application/editor/modes/BaseMode';
 import { Coordinates } from 'application/editor/shared/coordinates';
+import { ToolName } from 'application/editor/tools/types';
+import { EditorType } from 'application/editor/editor.types';
 import { Struct } from 'domain/entities';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import { RxnArrowMode } from 'domain/entities/rxnArrow';
@@ -108,40 +110,157 @@ describe('Pasting static objects', () => {
     return arrows[0];
   };
 
+  const getPreview = () =>
+    canvas.querySelector(
+      '.transient-views-layer [data-testid="paste-preview"]',
+    );
+
+  const getPreviewLineCenter = () => {
+    const line = getPreview()?.querySelector(
+      '[data-testid="simple-object"] line',
+    );
+    const get = (name: string) => Number(line?.getAttribute(name));
+
+    return { x: (get('x1') + get('x2')) / 2, y: (get('y1') + get('y2')) / 2 };
+  };
+
+  const mouse = (type: string, position: Vec2, target: Element = canvas) => {
+    const event = new MouseEvent(type, { bubbles: true, button: 0 });
+    Object.defineProperties(event, {
+      pageX: { value: position.x },
+      pageY: { value: position.y },
+    });
+    target.dispatchEvent(event);
+  };
+
   it.each([
     ['snake', () => new SnakeMode()],
     ['flex', () => new FlexMode()],
     ['sequence', () => new SequenceMode()],
   ])(
-    'places a pasted arrow under the cursor in %s mode',
+    'moves a pasted line with the cursor and places it on click in %s mode',
     async (_, createMode) => {
       createEditor(createMode());
-      editor.lastCursorPosition = CURSOR;
       const scroll = vi.spyOn(editor.mode, 'scrollForView');
 
-      await paste(serializeArrow());
+      await paste(serializeLine());
 
-      expectPosition(
-        getPastedArrow().center,
-        Coordinates.canvasToModel(CURSOR),
-      );
+      expect(editor.drawingEntitiesManager.simpleObjects.size).toBe(0);
+      expect(getPreviewLineCenter()).toEqual({ x: 250, y: 200 });
+
+      mouse('mousemove', new Vec2(80, 40));
+      expect(getPreviewLineCenter()).toEqual({ x: 80, y: 40 });
+      expect(editor.drawingEntitiesManager.simpleObjects.size).toBe(0);
+
+      mouse('mousemove', CURSOR);
+      mouse('mouseup', CURSOR);
+
+      const line = getPastedLine();
+      expectPosition(line.center, Coordinates.canvasToModel(CURSOR));
+      expect(line.selected).toBe(true);
+      expect(getPreview()).toBeNull();
       expect(scroll).not.toHaveBeenCalled();
 
       EditorHistory.getInstance(editor).undo();
-      expect(editor.drawingEntitiesManager.rxnArrows.size).toBe(0);
+      expect(editor.drawingEntitiesManager.simpleObjects.size).toBe(0);
+
+      EditorHistory.getInstance(editor).redo();
+      expectPosition(getPastedLine().center, Coordinates.canvasToModel(CURSOR));
     },
   );
 
-  it('places a pasted line in the canvas center when the cursor is outside the canvas', async () => {
-    createEditor(new SnakeMode());
-    editor.lastCursorPosition = new Vec2(120, -30);
+  it('keeps a pasted arrow under the cursor while the cursor moves', async () => {
+    createEditor(new FlexMode());
 
+    await paste(serializeArrow());
+    mouse('mousemove', new Vec2(80, 40));
+    mouse('mousemove', new Vec2(90, 50));
+    mouse('mousemove', CURSOR);
+    mouse('mouseup', CURSOR);
+
+    expectPosition(getPastedArrow().center, Coordinates.canvasToModel(CURSOR));
+  });
+
+  it('hides the preview outside the canvas and shows it again on return', async () => {
+    createEditor(new SnakeMode());
     await paste(serializeLine());
 
-    expectPosition(
-      getPastedLine().center,
-      Coordinates.canvasToModel(new Vec2(250, 200)),
+    canvas.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(getPreview()).toBeNull();
+
+    mouse('mousemove', new Vec2(30, 30), document.body);
+    expect(getPreview()).toBeNull();
+
+    mouse('mousemove', CURSOR);
+    expect(getPreviewLineCenter()).toEqual({ x: CURSOR.x, y: CURSOR.y });
+  });
+
+  it('does not place the preview on a mouseup outside the canvas', async () => {
+    createEditor(new FlexMode());
+    await paste(serializeLine());
+
+    mouse('mouseup', CURSOR, document.body);
+
+    expect(editor.drawingEntitiesManager.simpleObjects.size).toBe(0);
+    expect(editor.staticObjectsPastePreview.isActive).toBe(true);
+  });
+
+  it.each([
+    [
+      'Esc is pressed',
+      () => {
+        editor._type = EditorType.Macromolecules;
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      },
+    ],
+    [
+      'another tool is selected',
+      () => editor.events.selectTool.dispatch([ToolName.selectRectangle]),
+    ],
+    ['undo is called', () => editor.events.selectHistory.dispatch('undo')],
+  ])('discards the preview when %s', async (_, discard) => {
+    createEditor(new FlexMode());
+    await paste(serializeLine());
+
+    discard();
+    mouse('mousemove', CURSOR);
+    mouse('mouseup', CURSOR);
+
+    expect(getPreview()).toBeNull();
+    expect(editor.staticObjectsPastePreview.isActive).toBe(false);
+    expect(editor.drawingEntitiesManager.simpleObjects.size).toBe(0);
+  });
+
+  it('does not pass the placing click to the previously active tool', async () => {
+    createEditor(new FlexMode());
+    editor.events.selectSelectionTool.add(() =>
+      editor.events.selectTool.dispatch([ToolName.selectRectangle]),
     );
+    editor.events.selectTool.dispatch([ToolName.text]);
+    const openTextEditor = vi.fn();
+    editor.events.openTextEditor.add(openTextEditor);
+    await paste(serializeLine());
+
+    mouse('mousedown', CURSOR);
+    mouse('mouseup', CURSOR);
+    mouse('click', CURSOR);
+
+    expect(getPastedLine().selected).toBe(true);
+    expect(openTextEditor).not.toHaveBeenCalled();
+  });
+
+  it('discards the preview when a structure is pasted', async () => {
+    createEditor(new FlexMode());
+    await paste(serializeLine());
+    const source = new DrawingEntitiesManager();
+    source.addMonomer(peptideMonomerItem, new Vec2(20, 18));
+
+    await paste(serialize(source));
+
+    expect(getPreview()).toBeNull();
+    expect(editor.staticObjectsPastePreview.isActive).toBe(false);
+    expect(editor.drawingEntitiesManager.monomers.size).toBe(1);
+    expect(editor.drawingEntitiesManager.simpleObjects.size).toBe(0);
   });
 
   it('keeps a line copied with a monomer near the existing monomers in snake mode', async () => {

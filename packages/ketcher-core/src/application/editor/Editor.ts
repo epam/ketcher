@@ -149,6 +149,7 @@ import {
   LibraryItemDragDropHandler,
   type IAutochainMonomerAddResult,
 } from 'application/editor/libraryItemDragDrop';
+import { StaticObjectsPastePreview } from 'application/editor/paste/StaticObjectsPastePreview';
 
 const SCROLL_SMOOTHNESS_IM_MS = 300;
 
@@ -289,6 +290,9 @@ export class CoreEditor {
   private libraryItemDragCancelled = false;
   /** Handles all drag-and-drop attachment-point logic for library items. */
   private dragDropHandler!: LibraryItemDragDropHandler;
+  public readonly staticObjectsPastePreview = new StaticObjectsPastePreview(
+    this,
+  );
   private tool?: Tool | BaseTool;
   private readonly previousModes: BaseMode[] = [];
   private readonly micromoleculesEditor: Editor;
@@ -1445,6 +1449,10 @@ export class CoreEditor {
       if (this._type === EditorType.Micromolecules) {
         return;
       }
+      if (event.key === 'Escape' && this.staticObjectsPastePreview.isActive) {
+        this.staticObjectsPastePreview.cancel();
+        return;
+      }
       let isPropagationStopped = false;
       const originalStopPropagation = event.stopPropagation.bind(event);
       event.stopPropagation = () => {
@@ -2220,6 +2228,7 @@ export class CoreEditor {
   }
 
   private clearTransientViews() {
+    this.staticObjectsPastePreview.cancel();
     this.transientDrawingView.clear();
     this.transientDrawingView.update();
   }
@@ -2781,6 +2790,12 @@ export class CoreEditor {
 
       subs.add((event) => {
         this.updateLastCursorPosition(event);
+
+        if (this.staticObjectsPastePreview.isActive) {
+          this.staticObjectsPastePreview.handleEvent(toolEventHandler, event);
+
+          return true;
+        }
 
         if (
           !['mouseup', 'mousedown', 'click', 'dbclick'].includes(event.type) ||

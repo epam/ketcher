@@ -699,10 +699,6 @@ export class CoreEditor {
   Upserts the provided monomer definitions into the in-memory library.
   Invalid items are reported via `KetcherLogger` and skipped; valid items
   from the same payload are still committed.
-
-  `markAsRecentlyAdded` is internal: `applyStoredMonomerLibraryUpdates`
-  passes `false` when replaying a prior session's persisted updates at
-  startup, since those are not newly added from the user's perspective.
   */
   public updateMonomersLibrary(
     monomersDataRaw: string | JSON,
@@ -1222,34 +1218,14 @@ export class CoreEditor {
     return persistentUserCreatedMonomerRefs.has(ref);
   }
 
-  /**
-  Whether a template ref (monomer or monomer-group/preset) was present in the
-  pristine default-library snapshot captured at load time - i.e. bundled with
-  Ketcher or added via the public API before this session's custom-library
-  calls, regardless of any later in-place edit. Backs the "Default library"
-  filter's Default/Custom derivation; the same snapshot lookup
-  `isEditedDefaultMonomer`/`revertMonomerToDefault` already use for a single
-  monomer, generalized to any ref since the snapshot holds both monomer and
-  preset templates under their respective refs.
-  */
   public isTemplateRefInDefaultLibrary(ref: string): boolean {
     return Boolean(defaultMonomersLibraryParsedJsonSnapshot?.[ref]);
   }
 
-  /**
-  Backs the "Recently created" filter: whether a template ref (monomer or
-  preset/group) was added or upserted via a live `updateMonomersLibrary`
-  call during this editor instance's lifetime - see
-  `recentlyAddedTemplateRefs`.
-  */
   public isRecentlyAddedTemplateRef(ref: string): boolean {
     return this.recentlyAddedTemplateRefs.has(ref);
   }
 
-  // Convenience wrappers over `isTemplateRefInDefaultLibrary`/
-  // `isRecentlyAddedTemplateRef` for the filter panel's two item shapes, so
-  // callers never need to know the internal ref format (`monomerTemplate-`
-  // vs `monomerGroupTemplate-` prefixes).
   public isMonomerItemInDefaultLibrary(monomer: MonomerItemType): boolean {
     return this.isTemplateRefInDefaultLibrary(
       getMonomerTemplateReferenceFromMonomerItem(monomer),

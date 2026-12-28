@@ -102,9 +102,6 @@ interface ToolEventHandler {
 export type RnaPhosphatePosition = 'left' | 'right';
 
 export interface IRnaPreset {
-  // The underlying monomer-group template's id - lets callers derive the
-  // same template ref `CoreEditor.isPresetTemplateInDefaultLibrary`/
-  // `isPresetTemplateRecentlyAdded` key off of.
   id?: string;
   name?: string;
   nameInList?: string;

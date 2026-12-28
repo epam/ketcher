@@ -52,6 +52,8 @@
     "filterPropertyAxoLabsAlias": "AxoLabs 别名",
     "filterPropertyModificationType": "修饰类型",
     "filterAttachmentPointsSectionTitle": "连接点",
+    "filterAttachmentPointR1Terminal": "R1（末端）",
+    "filterAttachmentPointR2Terminal": "R2（末端）",
     "filterAttachmentPointsContains": "包含",
     "filterAttachmentPointsOnly": "仅限",
     "filterPhosphateSectionTitle": "磷酸位置",

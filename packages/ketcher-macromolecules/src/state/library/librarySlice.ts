@@ -24,6 +24,7 @@ import { Group } from 'components/monomerLibrary/monomerLibraryList/types';
 
 import { IRnaPreset } from 'components/monomerLibrary/RnaBuilder/types';
 import {
+  AttachmentPointName,
   KetMonomerClass,
   MonomerItemType,
   MonomerOrAmbiguousType,
@@ -49,6 +50,7 @@ import { selectEditor } from 'state/common';
 import { localStorageWrapper } from 'helpers/localStorage';
 import {
   buildMonomerFilterableItem,
+  getAttachmentPointNames,
   matchesMonomerLibraryFilter,
 } from './monomerLibraryFilterPredicate';
 import {
@@ -762,6 +764,48 @@ export const selectAvailableMonomerTags = createSelector(
       }
     });
     return Array.from(tags).sort();
+  },
+);
+
+// Every Rn attachment-point name the enum defines, in ascending order -
+// `HYDROGEN` isn't a selectable Rn and is excluded.
+const ALL_ATTACHMENT_POINT_NAMES_IN_ORDER: AttachmentPointName[] = [
+  AttachmentPointName.R1,
+  AttachmentPointName.R2,
+  AttachmentPointName.R3,
+  AttachmentPointName.R4,
+  AttachmentPointName.R5,
+  AttachmentPointName.R6,
+  AttachmentPointName.R7,
+  AttachmentPointName.R8,
+];
+
+// Distinct Rn attachment-point names across the currently loaded monomers
+// (an ambiguous monomer contributes each of its components' names), sorted
+// R1..Rmax. Bounds the "Attachment points" filter's plain Rn options to
+// what the library actually contains, per issue epam/ketcher#12607
+// requirement 4.2: the default library stops at R6; a host's custom library
+// can extend it further.
+export const selectAvailableAttachmentPointNames = createSelector(
+  (state: RootState) =>
+    state.library.monomers as unknown as MonomerOrAmbiguousType[],
+  (monomers): AttachmentPointName[] => {
+    const names = new Set<AttachmentPointName>();
+    const collect = (monomerItem: MonomerItemType) => {
+      getAttachmentPointNames(monomerItem).forEach((name) => names.add(name));
+    };
+    monomers.forEach((item) => {
+      if (item.isAmbiguous) {
+        (item as AmbiguousMonomerType).monomers.forEach((component) =>
+          collect(component.monomerItem),
+        );
+      } else {
+        collect(item as MonomerItemType);
+      }
+    });
+    return ALL_ATTACHMENT_POINT_NAMES_IN_ORDER.filter((name) =>
+      names.has(name),
+    );
   },
 );
 

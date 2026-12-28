@@ -29,6 +29,7 @@ import {
   loadMonomerLibrary,
   MonomerLibraryFilterPropertyKind,
   resetMonomerLibraryFilter,
+  selectAvailableAttachmentPointNames,
   selectAvailableMonomerTags,
   selectFilteredMonomers,
   selectMonomerGroups,
@@ -575,5 +576,76 @@ describe('selectAvailableMonomerTags', () => {
     expect(
       selectAvailableMonomerTags({ library: withoutTag } as RootState),
     ).toEqual([]);
+  });
+});
+
+describe('selectAvailableAttachmentPointNames', () => {
+  const withAttachmentPoints = (
+    monomer: MonomerItemType,
+    labels: string[],
+  ): MonomerItemType => ({
+    ...monomer,
+    attachmentPoints: labels.map((label) => ({
+      attachmentAtom: 0,
+      leavingGroup: { atoms: [] },
+      label,
+    })),
+  });
+
+  it('is empty when no loaded monomer has attachment points', () => {
+    const monomer = createAminoAcid('Z', 'Zorbonine');
+    const state = libraryReducer(undefined, loadMonomerLibrary([monomer]));
+
+    expect(
+      selectAvailableAttachmentPointNames({ library: state } as RootState),
+    ).toEqual([]);
+  });
+
+  it('returns only the Rn names present across the loaded monomers, sorted R1..Rmax (per issue #12607 4.2)', () => {
+    const monomerWithR1R3 = withAttachmentPoints(
+      createAminoAcid('Z', 'Zorbonine'),
+      ['R1', 'R3'],
+    );
+    const monomerWithR6 = withAttachmentPoints(
+      createAminoAcid('Y', 'Yttrine'),
+      ['R6'],
+    );
+    const state = libraryReducer(
+      undefined,
+      loadMonomerLibrary([monomerWithR1R3, monomerWithR6]),
+    );
+
+    expect(
+      selectAvailableAttachmentPointNames({ library: state } as RootState),
+    ).toEqual(['R1', 'R3', 'R6']);
+  });
+
+  it('recomputes after a library update removes the only monomer with a given Rn', () => {
+    const monomerWithR6 = withAttachmentPoints(
+      createAminoAcid('Z', 'Zorbonine'),
+      ['R6'],
+    );
+    const withR6 = libraryReducer(
+      undefined,
+      loadMonomerLibrary([monomerWithR6]),
+    );
+    expect(
+      selectAvailableAttachmentPointNames({ library: withR6 } as RootState),
+    ).toEqual(['R6']);
+
+    const monomerWithR1 = withAttachmentPoints(
+      createAminoAcid('Y', 'Yttrine'),
+      ['R1'],
+    );
+    const withoutR6 = libraryReducer(
+      withR6,
+      loadMonomerLibrary([monomerWithR1]),
+    );
+
+    expect(
+      selectAvailableAttachmentPointNames({
+        library: withoutR6,
+      } as RootState),
+    ).toEqual(['R1']);
   });
 });

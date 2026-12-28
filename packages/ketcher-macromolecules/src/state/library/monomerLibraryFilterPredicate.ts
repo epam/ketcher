@@ -15,7 +15,7 @@
  ***************************************************************************/
 
 import {
-  type AttachmentPointName,
+  AttachmentPointName,
   type CoreEditor,
   type IRnaPreset,
   type MonomerItemType,
@@ -26,6 +26,8 @@ import {
 } from 'ketcher-core';
 import type { PresetPhosphateFilter } from 'state/rna-builder';
 import {
+  type AttachmentPointFilterOption,
+  AttachmentPointTerminalOption,
   MonomerLibraryFilterPropertyKind,
   type MonomerLibraryFilterState,
 } from './monomerLibraryFilterState';
@@ -116,17 +118,57 @@ function matchesPropertiesFilter(
   );
 }
 
+const TERMINAL_OPTION_ATTACHMENT_POINT_NAME: Record<
+  AttachmentPointTerminalOption,
+  AttachmentPointName
+> = {
+  [AttachmentPointTerminalOption.R1Terminal]: AttachmentPointName.R1,
+  [AttachmentPointTerminalOption.R2Terminal]: AttachmentPointName.R2,
+};
+
+function isAttachmentPointTerminalOption(
+  option: AttachmentPointFilterOption,
+): option is AttachmentPointTerminalOption {
+  return option in TERMINAL_OPTION_ATTACHMENT_POINT_NAME;
+}
+
+// Per issue epam/ketcher#12607 requirement 4.1/4.3: "R1 (terminal)"/"R2
+// (terminal)" each mean "this item's attachment-point set is exactly this
+// one AP", independent of the contains/only toggle (which only governs the
+// plain Rn selections below) - every selected terminal option is its own
+// AND-ed condition, so selecting both together correctly yields no matches
+// (an item can't have exactly one AP that is both R1 and R2).
 function matchesAttachmentPointsFilter(
   item: MonomerLibraryFilterableItem,
   filter: MonomerLibraryFilterState,
 ): boolean {
-  const { names: selectedNames, mode } = filter.attachmentPoints;
+  const { names: selectedOptions, mode } = filter.attachmentPoints;
 
-  if (selectedNames.length === 0 || item.attachmentPointNames === undefined) {
+  if (selectedOptions.length === 0 || item.attachmentPointNames === undefined) {
     return true;
   }
 
   const itemNames = new Set(item.attachmentPointNames);
+
+  const matchesEveryTerminalOption = selectedOptions
+    .filter(isAttachmentPointTerminalOption)
+    .every(
+      (option) =>
+        itemNames.size === 1 &&
+        itemNames.has(TERMINAL_OPTION_ATTACHMENT_POINT_NAME[option]),
+    );
+  if (!matchesEveryTerminalOption) {
+    return false;
+  }
+
+  const selectedNames = selectedOptions.filter(
+    (option): option is AttachmentPointName =>
+      !isAttachmentPointTerminalOption(option),
+  );
+  if (selectedNames.length === 0) {
+    return true;
+  }
+
   const isSuperset = selectedNames.every((name) => itemNames.has(name));
 
   if (mode === 'contains') {
@@ -200,7 +242,11 @@ export function matchesMonomerLibraryFilter(
   );
 }
 
-function getAttachmentPointNames(
+// Exported for `selectAvailableAttachmentPointNames` (`librarySlice.ts`),
+// which scans every loaded monomer's attachment points the same way to
+// bound the filter panel's Rn options to what the library actually
+// contains (issue #12607 4.2).
+export function getAttachmentPointNames(
   monomerItem: MonomerItemType,
 ): AttachmentPointName[] {
   if (!monomerItem.attachmentPoints) {

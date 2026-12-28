@@ -99,6 +99,19 @@ Three UI-only follow-ups to the filter panel, requested after visual review:
 - [x] 12.19 `DropdownChip` (the removable chips for selected Attachment points/Properties assigned/Tags values) had no explicit height (padding-only, `#e1e5ea` background); set `height: 26px`, `background-color: #f3f8f9`, and explicit `text-transform: none`/`font-weight: 400` per visual review.
 - [x] 12.20 Shortened the `applyFilters` locale string ("Apply filters" / "Aplicar filtros" / "应用筛选") to just "Apply" / "Aplicar" / "应用" in en/es/zh-CN.
 
+## 13. Post-review fix: Attachment points didn't match issue #12607 requirement 4
+
+Re-checked the "Attachment points" control against the actual text of epam/ketcher#12607 requirement 4. Two gaps:
+
+- 4.1 lists **R1 (terminal)**/**R2 (terminal)** as two of the selectable options themselves ("filter for monomers that contain only one AP (R1 or R2)"), not a description of what the existing contains/only toggle already does with a lone R1/R2 selection - a caller driving the panel has no way to discover that hidden equivalence, and the options didn't exist at all.
+- 4.2 ("the maximum amount of Rn corresponds to the highest number AP in the library... for a non-custom library, the list should stop at R6") was violated outright: `ATTACHMENT_POINT_OPTIONS` was a hardcoded `R1`-`R8` array regardless of what the loaded library actually contained.
+
+- [x] 13.1 Add a fixed two-entry `AttachmentPointTerminalOption` ('R1_TERMINAL'/'R2_TERMINAL') alongside `AttachmentPointName` in the attachment-points selection type (`AttachmentPointFilterOption`, `state/library/monomerLibraryFilterState.ts`). Each terminal option matches a monomer whose attachment-point set has exactly one member, equal to R1 (or R2) - independent of the contains/only toggle, which continues to govern only the plain Rn selections selected alongside them.
+- [x] 13.2 Add `selectAvailableAttachmentPointNames` (`state/library/librarySlice.ts`), scanning every loaded monomer's `attachmentPoints` (ambiguous monomers via each component) the same way `selectAvailableMonomerTags` scans for tags, returning only the Rn names actually present, sorted R1..Rmax. Replace the panel's hardcoded `ATTACHMENT_POINT_OPTIONS` with terminal options followed by this dynamic list.
+- [x] 13.3 Update `matchesAttachmentPointsFilter` (`state/library/monomerLibraryFilterPredicate.ts`) to check terminal options (exact single-member match) ANDed with the existing contains/only check over the remaining plain Rn selections.
+- [x] 13.4 Add the `filterAttachmentPointR1Terminal`/`filterAttachmentPointR2Terminal` locale keys (en/es/zh-CN) and unit tests (`monomerLibraryFilterPredicate.test.ts` for the terminal predicate and its AND-combination with plain Rn/another terminal option; `librarySlice.test.ts` for `selectAvailableAttachmentPointNames`).
+- [x] 13.5 Update `proposal.md`, `design.md`, and `specs/macromolecules/spec.md` to describe the terminal options and the library-bounded Rn range instead of a fixed R1-R8 contains/only-only control.
+
 ## Workflow follow-up
 
 - Run `npm run test:types` and each affected package's `npm run test:unit` before requesting review.

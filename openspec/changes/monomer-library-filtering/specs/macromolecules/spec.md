@@ -92,7 +92,14 @@ The filter panel SHALL offer a multi-select of property kinds — HELM alias, BI
 
 ### Requirement: Filtering by attachment points
 
-The filter panel SHALL offer a multi-select of attachment point names together with a two-way toggle — **contains** (default) and **only**. **Contains** matches a monomer whose attachment points are a superset of the selected names; **only** matches a monomer whose attachment points are exactly the selected names.
+The filter panel SHALL offer a multi-select of attachment point options: two fixed **R1 (terminal)**/**R2 (terminal)** options first, then the plain Rn names (R1, R2, R3, ...) actually present across the currently loaded monomers, up to the highest Rn any loaded monomer has — not a fixed R1-R8 list, so a library that only goes up to R6 (the bundled default library) offers no R7/R8 option. The plain Rn names combine with a two-way toggle — **contains** (default) and **only**: **contains** matches a monomer whose attachment points are a superset of the selected plain names; **only** matches a monomer whose attachment points are exactly the selected plain names. **R1 (terminal)**/**R2 (terminal)** are independent of that toggle: each matches a monomer whose entire attachment-point set is exactly that one point (R1 or R2 and nothing else). Every selected option (terminal or plain) ANDs with every other.
+
+#### Scenario: Options are bounded to the loaded library's Rn range
+
+- **WHEN** the default library (which goes up to R6) is loaded and the user opens the attachment-points multi-select
+- **THEN** the list offers R1 (terminal), R2 (terminal), R1, R2, R3, R4, R5, and R6, with no R7 or R8 option
+- **WHEN** a custom monomer with an R7 attachment point is then added to the library
+- **THEN** R7 becomes available in the list
 
 #### Scenario: Filtering to monomers that contain specific attachment points
 
@@ -103,6 +110,13 @@ The filter panel SHALL offer a multi-select of attachment point names together w
 
 - **WHEN** the user selects R1 and R2 in the attachment-points multi-select, sets the toggle to **only**, and clicks **Apply filters**
 - **THEN** the library shows monomers/presets whose attachment points are exactly R1 and R2, excluding any with additional attachment points
+
+#### Scenario: Filtering to terminal (single-AP) monomers
+
+- **WHEN** the user selects **R1 (terminal)** in the attachment-points multi-select and clicks **Apply filters**
+- **THEN** the library shows only monomers whose entire attachment-point set is exactly R1, excluding any monomer that also has R2 or any other point
+- **WHEN** the user instead selects both **R1 (terminal)** and **R2 (terminal)** together and clicks **Apply filters**
+- **THEN** the library shows no monomers, since no monomer's attachment-point set can be exactly R1 and exactly R2 at once
 
 ### Requirement: Filters combine with AND and apply on demand
 

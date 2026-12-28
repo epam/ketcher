@@ -33,6 +33,20 @@ export enum MonomerLibraryFilterPropertyKind {
 
 export type AttachmentPointsFilterMode = 'contains' | 'only';
 
+// Per issue epam/ketcher#12607 requirement 4.1, "R1 (terminal)"/"R2
+// (terminal)" are two fixed options in the attachment-points multi-select,
+// distinct from the plain R1/R2 checkboxes: they mean "this monomer's
+// entire attachment-point set is exactly this one AP" regardless of the
+// contains/only toggle, which only governs the plain Rn selections.
+export enum AttachmentPointTerminalOption {
+  R1Terminal = 'R1_TERMINAL',
+  R2Terminal = 'R2_TERMINAL',
+}
+
+export type AttachmentPointFilterOption =
+  | AttachmentPointName
+  | AttachmentPointTerminalOption;
+
 // The unified "Filter library" panel's applied state: origin (Default
 // library/Natural monomers/Custom library/Recently created), tags,
 // properties assigned, and attachment points. The existing presets-only
@@ -46,7 +60,7 @@ export interface MonomerLibraryFilterState {
   tags: string[];
   properties: MonomerLibraryFilterPropertyKind[];
   attachmentPoints: {
-    names: AttachmentPointName[];
+    names: AttachmentPointFilterOption[];
     mode: AttachmentPointsFilterMode;
   };
 }

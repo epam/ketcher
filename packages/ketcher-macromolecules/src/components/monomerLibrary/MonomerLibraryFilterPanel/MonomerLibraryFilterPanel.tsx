@@ -24,12 +24,14 @@ import React, {
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { useAppSelector } from 'hooks';
-import { AttachmentPointName } from 'ketcher-core';
 import {
+  AttachmentPointFilterOption,
   AttachmentPointsFilterMode,
+  AttachmentPointTerminalOption,
   defaultMonomerLibraryFilter,
   MonomerLibraryFilterPropertyKind,
   MonomerLibraryFilterState,
+  selectAvailableAttachmentPointNames,
   selectAvailableMonomerTags,
   selectMonomerLibraryFilter,
   setMonomerLibraryFilter,
@@ -74,15 +76,22 @@ const DEFAULT_PHOSPHATE_FILTER: PresetPhosphateFilter = {
   noPhosphate: false,
 };
 
-const ATTACHMENT_POINT_OPTIONS: AttachmentPointName[] = [
-  AttachmentPointName.R1,
-  AttachmentPointName.R2,
-  AttachmentPointName.R3,
-  AttachmentPointName.R4,
-  AttachmentPointName.R5,
-  AttachmentPointName.R6,
-  AttachmentPointName.R7,
-  AttachmentPointName.R8,
+// Per issue epam/ketcher#12607 requirement 4.1, these two fixed options come
+// before the library's plain Rn options in the multi-select, and mean
+// "exactly one AP total, and it's R1/R2" - not a shorthand for the
+// contains/only toggle applied to a single name.
+const ATTACHMENT_POINT_TERMINAL_OPTIONS: Array<{
+  value: AttachmentPointTerminalOption;
+  labelKey: string;
+}> = [
+  {
+    value: AttachmentPointTerminalOption.R1Terminal,
+    labelKey: 'monomerLibrary.filterAttachmentPointR1Terminal',
+  },
+  {
+    value: AttachmentPointTerminalOption.R2Terminal,
+    labelKey: 'monomerLibrary.filterAttachmentPointR2Terminal',
+  },
 ];
 
 const PROPERTY_OPTIONS: Array<{
@@ -124,6 +133,22 @@ export const MonomerLibraryFilterPanel: React.FC<Props> = ({ onClose }) => {
         new Set([...availableMonomerTags, ...availablePresetTags]),
       ).sort(),
     [availableMonomerTags, availablePresetTags],
+  );
+  const availableAttachmentPointNames = useAppSelector(
+    selectAvailableAttachmentPointNames,
+  );
+  const attachmentPointOptions = useMemo(
+    () => [
+      ...ATTACHMENT_POINT_TERMINAL_OPTIONS.map(({ value, labelKey }) => ({
+        value,
+        label: t(labelKey),
+      })),
+      ...availableAttachmentPointNames.map((name) => ({
+        value: name,
+        label: name,
+      })),
+    ],
+    [availableAttachmentPointNames, t],
   );
 
   const [draftFilter, setDraftFilter] =
@@ -236,7 +261,7 @@ export const MonomerLibraryFilterPanel: React.FC<Props> = ({ onClose }) => {
     }));
   };
 
-  const toggleAttachmentPoint = (name: AttachmentPointName) => () => {
+  const toggleAttachmentPoint = (name: AttachmentPointFilterOption) => () => {
     setDraftFilter((prev) => ({
       ...prev,
       attachmentPoints: {
@@ -360,13 +385,10 @@ export const MonomerLibraryFilterPanel: React.FC<Props> = ({ onClose }) => {
           {t('monomerLibrary.filterAttachmentPointsSectionTitle')}
         </FilterSectionTitle>
         <FilterMultiSelectDropdown
-          options={ATTACHMENT_POINT_OPTIONS.map((name) => ({
-            value: name,
-            label: name,
-          }))}
+          options={attachmentPointOptions}
           selectedValues={draftFilter.attachmentPoints.names}
           onToggleValue={(name) =>
-            toggleAttachmentPoint(name as AttachmentPointName)()
+            toggleAttachmentPoint(name as AttachmentPointFilterOption)()
           }
           onClearAll={() =>
             setDraftFilter((prev) => ({

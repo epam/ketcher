@@ -17,6 +17,7 @@
 import { AttachmentPointName } from 'ketcher-core';
 import type { PresetPhosphateFilter } from 'state/rna-builder';
 import {
+  AttachmentPointTerminalOption,
   defaultMonomerLibraryFilter,
   MonomerLibraryFilterPropertyKind,
   type MonomerLibraryFilterState,
@@ -221,6 +222,62 @@ describe('matchesMonomerLibraryFilter: attachment-points dimension in isolation'
 
     expect(matches(exactItem, filter)).toBe(true);
     expect(matches(supersetItem, filter)).toBe(false);
+  });
+
+  it('R1 (terminal): matches only an item whose sole attachment point is R1', () => {
+    const terminalItem = buildItem({
+      attachmentPointNames: [AttachmentPointName.R1],
+    });
+    const nonTerminalItem = buildItem({
+      attachmentPointNames: [AttachmentPointName.R1, AttachmentPointName.R2],
+    });
+    const otherTerminalItem = buildItem({
+      attachmentPointNames: [AttachmentPointName.R2],
+    });
+    const filter = {
+      attachmentPoints: {
+        names: [AttachmentPointTerminalOption.R1Terminal],
+        mode: 'contains' as const,
+      },
+    };
+
+    expect(matches(terminalItem, filter)).toBe(true);
+    expect(matches(nonTerminalItem, filter)).toBe(false);
+    expect(matches(otherTerminalItem, filter)).toBe(false);
+  });
+
+  it('selecting both R1 (terminal) and R2 (terminal) together yields no matches', () => {
+    const item = buildItem({ attachmentPointNames: [AttachmentPointName.R1] });
+    const filter = {
+      attachmentPoints: {
+        names: [
+          AttachmentPointTerminalOption.R1Terminal,
+          AttachmentPointTerminalOption.R2Terminal,
+        ],
+        mode: 'contains' as const,
+      },
+    };
+
+    expect(matches(item, filter)).toBe(false);
+  });
+
+  it('ANDs a terminal option with a plain Rn selection', () => {
+    const item = buildItem({
+      attachmentPointNames: [AttachmentPointName.R1, AttachmentPointName.R3],
+    });
+    const filter = {
+      attachmentPoints: {
+        names: [
+          AttachmentPointTerminalOption.R1Terminal,
+          AttachmentPointName.R3,
+        ],
+        mode: 'contains' as const,
+      },
+    };
+
+    // The item has two APs, so it can't be R1-terminal (exactly one AP)
+    // even though it does contain both R1 and R3.
+    expect(matches(item, filter)).toBe(false);
   });
 });
 

@@ -52,6 +52,8 @@
     "filterPropertyAxoLabsAlias": "Alias AxoLabs",
     "filterPropertyModificationType": "Tipo de modificación",
     "filterAttachmentPointsSectionTitle": "Puntos de unión",
+    "filterAttachmentPointR1Terminal": "R1 (terminal)",
+    "filterAttachmentPointR2Terminal": "R2 (terminal)",
     "filterAttachmentPointsContains": "Contiene",
     "filterAttachmentPointsOnly": "Solo",
     "filterPhosphateSectionTitle": "Posición del fosfato",

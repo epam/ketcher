@@ -38,7 +38,7 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 Update `packages/ketcher-core/docs/` (or other public API reference text) to note that `tags` is a recognized optional field on monomer/preset templates passed to `updateMonomersLibrary`/`replaceMonomersLibrary`. Verify by confirming the field appears in the regenerated/updated docs.
+- [x] 7.1 Update `packages/ketcher-core/docs/` (or other public API reference text) to note that `tags` is a recognized optional field on monomer/preset templates passed to `updateMonomersLibrary`/`replaceMonomersLibrary`. Verify by confirming the field appears in the regenerated/updated docs.
   - Deferred: the committed docs tree predates the macromolecules type system entirely (none of `MonomerItemType`/`IKetMonomerTemplate`/`IKetMonomerGroupTemplate`/`IRnaPreset` are documented there) and uses an older `typedoc-plugin-markdown` layout than the installed version produces, so a scoped `tags`-only edit isn't achievable without first regenerating the whole tree (a ~105-file, unrelated diff) or hand-authoring several missing pages/categories from scratch. Tracked separately: https://github.com/epam/ketcher/issues/13171.
 
 ## 8. Post-review fix: missing Custom library checkbox

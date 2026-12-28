@@ -1126,8 +1126,6 @@ for (const noR1orR2AttachmentPointReplaceMonomer of noR1orR2AttachmentPointRepla
         5. Validate that error message occures
         6. Add info to log if known bugs exist and skip test
       */
-      test.setTimeout(20000);
-
       await openFileAndAddToCanvasMacro(page, sequence.FileName);
       await selectAndReplaceSymbolWithError(
         page,
@@ -1245,8 +1243,6 @@ for (const noR1orR2AttachmentPointReplaceMonomer of noR1orR2AttachmentPointRepla
         5. Validate that error message occures
         6. Add info to log if known bugs exist and skip test
       */
-      test.setTimeout(20000);
-
       await openFileAndAddToCanvasMacro(page, sequence.FileName);
       await selectAndReplaceSymbolWithError(
         page,
@@ -1291,8 +1287,6 @@ for (const noR1AttachmentPointReplaceMonomer of noR1AttachmentPointReplaceMonome
         5. Validate that error message occures
         6. Add info to log if known bugs exist and skip test
       */
-      test.setTimeout(20000);
-
       await openFileAndAddToCanvasMacro(page, sequence.FileName);
       await selectAndReplaceSymbolWithError(
         page,
@@ -1407,8 +1401,6 @@ for (const noR1AttachmentPointReplaceMonomer of noR1AttachmentPointReplaceMonome
         5. Validate that error message occures
         6. Add info to log if known bugs exist and skip test
       */
-      test.setTimeout(20000);
-
       await openFileAndAddToCanvasMacro(page, sequence.FileName);
       await selectAndReplaceAllSymbolsWithError(
         page,

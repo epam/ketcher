@@ -97,6 +97,9 @@ export interface KetSGroupNode {
   context?: string;
   fieldName?: string;
   fieldData?: string;
+  // Label position of a data S-group, with the y axis up.
+  x?: number;
+  y?: number;
   bonds?: number[];
 }
 
@@ -135,7 +138,8 @@ export interface KetTextFont {
 }
 
 export type KetTextIndent =
-  number | { first_line?: number; left?: number; right?: number };
+  | number
+  | { first_line?: number; left?: number; right?: number };
 
 export interface KetTextStyleOverrides {
   font?: KetTextFont;

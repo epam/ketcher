@@ -1,6 +1,6 @@
 # Bug
 
-The **bug** kind of [SKILL.md](../SKILL.md): the path from one bug, in prose or as one issue, to a PR. You run it yourself until review, dispatching only the designers of _Design It Twice_. You go on without asking, and go back to the user only at an **escalation**.
+The **bug** kind of [SKILL.md](../SKILL.md): the path from one bug, in prose or as one issue, to a PR. You run it yourself until review, dispatching only the designers of _Design It Twice_. You go on without asking, and go back to the user only at an **escalation** and before the push (_Landing_ in SKILL.md).
 
 ## Escalations
 
@@ -20,7 +20,7 @@ Create the run directory, slug `bug-<issue number>` or `bug-<topic>`, and the ta
 
 ## Phase 2: Report
 
-Write the report to `<run dir>/report.md`. It is the spec for the run, and `ketcher-pr` builds the PR body from it: **Why** and **What** feed Summary, **Acceptance** and the repro feed Evidence. The tracker hears of the run only through the PR: `Closes #N` links an issue, and a bug that came as prose gets no new issue.
+Write the report to `<run dir>/report.md`. It is the spec for the run, and `write-pr-description` builds the PR body from it: **Why** and **What** feed Summary, **Acceptance** and the repro feed Evidence. The tracker hears of the run only through the PR: `Closes #N` links an issue, and a bug that came as prose gets no new issue.
 
 Propose the fix per _Fixes_ in [QUALITY.md](../shared/QUALITY.md), which starts with the specs and ADRs.
 

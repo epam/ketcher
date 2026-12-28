@@ -91,14 +91,9 @@ export const initOptionsState: OptionsState = {
   getSettings() {
     initOptionsState.settings = readSettings();
   },
-  getServerSettings() {
-    const serializedServerOptions = getSerializedServerOptions(
-      initOptionsState.settings,
-    );
-    const defaultServerOptions = pick(
-      SERVER_OPTIONS,
-      initOptionsState.settings,
-    );
+  getServerSettings(this: OptionsState) {
+    const serializedServerOptions = getSerializedServerOptions(this.settings);
+    const defaultServerOptions = pick(SERVER_OPTIONS, this.settings);
 
     return {
       ...defaultServerOptions,

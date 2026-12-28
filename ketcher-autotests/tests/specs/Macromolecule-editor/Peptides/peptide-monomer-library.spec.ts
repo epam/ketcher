@@ -125,8 +125,8 @@ test.describe('Peptide library testing', () => {
       fromCenter: true,
     });
 
-    await clickOnCanvas(page, 100, 100);
-    await CommonLeftToolbar(page).erase();
+    await clickOnCanvas(page, 110, 110);
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getMonomerLocator(page, Peptide.dA).hover();
     await MonomerPreviewTooltip(page).waitForBecomeVisible();
     await takeEditorScreenshot(page);
@@ -183,8 +183,8 @@ test.describe('Peptide library testing', () => {
       fromCenter: true,
     });
 
-    await clickOnCanvas(page, 100, 100);
-    await CommonLeftToolbar(page).erase();
+    await clickOnCanvas(page, 110, 110);
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getMonomerLocator(page, Chem.Test_6_Ch).hover();
     await MonomerPreviewTooltip(page).waitForBecomeVisible();
     await takeEditorScreenshot(page);

@@ -56,12 +56,15 @@ export function resolveModels({
   return models;
 }
 
+/** The labels that start a round. The reviewed label is not one of them. */
+const TRIGGER_LABELS = [LABELS.standard, LABELS.opus];
+
 /**
  * The review labels on the pull request: the ones the hub removes at the end.
  * @param {string[]} labels
  */
 export function reviewLabels(labels) {
-  return Object.values(LABELS).filter((label) => labels.includes(label));
+  return TRIGGER_LABELS.filter((label) => labels.includes(label));
 }
 
 /**

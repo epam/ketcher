@@ -32,6 +32,7 @@ const initial: ToolbarState = {
   freqAtoms: [],
   currentAtom: 0,
   opened: null,
+  openedVersion: 0,
   visibleTools: {
     select: 'select-rectangle',
   },
@@ -118,11 +119,19 @@ export default function (
     }
     case 'OPENED': {
       const { data } = action;
+      const openedVersion = state.openedVersion + 1;
       return data.isSelected && state.opened
-        ? { ...state, opened: null }
-        : { ...state, opened: data.menuName };
+        ? { ...state, opened: null, openedVersion }
+        : { ...state, opened: data.menuName, openedVersion };
     }
     case 'UPDATE': {
+      if (
+        action.openedVersion !== undefined &&
+        action.openedVersion !== state.openedVersion
+      ) {
+        return state;
+      }
+
       return { ...state, opened: null };
     }
     case 'MODAL_OPEN': {

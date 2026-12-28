@@ -131,6 +131,7 @@ test.describe('Sequence mode copy&paste for edit mode', () => {
       nodeIndexOverall: 23,
     }).click();
     await pasteFromClipboardToCanvasByKeyboard(page);
+    await moveMouseAway(page);
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();

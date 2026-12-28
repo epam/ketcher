@@ -658,7 +658,9 @@
                 "placement": false,
                 "context": "Atom",
                 "fieldName": "s1",
-                "fieldData": "s1"
+                "fieldData": "s1",
+                "x": -0.14999999999999858,
+                "y": 0.15000000000000036
             }
         ],
         "stereoFlagPosition": {

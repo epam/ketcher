@@ -15,7 +15,10 @@
  ***************************************************************************/
 
 import { KetcherLogger } from './KetcherLogger';
+import { provideEditorInstance } from 'application/editor/editorSingleton';
+import { ketcherProvider } from 'application/ketcherProvider';
 import type { LayoutMode } from 'application/editor/modes/types';
+import type { Settings } from 'application/settings';
 import type { ValenceMode } from 'application/settings/types';
 
 export const KETCHER_SAVED_SETTINGS_KEY = 'ketcher_editor_saved_settings';
@@ -200,6 +203,35 @@ export class SettingsManager {
       ...options,
       ignoreChiralFlag,
     });
+  }
+
+  /**
+  The one seam every live `SettingsService` read in macro mode goes through.
+  Falls back to `undefined` when no ketcher instance/settings service is
+  registered (e.g. in unit tests), so callers must supply their own
+  defaults. `getKetcherId` defaults to the currently active editor's id.
+  */
+  static getLiveSettings(
+    getKetcherId: () => string | undefined = () =>
+      provideEditorInstance().ketcherId,
+  ): Settings | undefined {
+    try {
+      return ketcherProvider
+        .getKetcher(getKetcherId())
+        .settingsService?.getSettings();
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+  Mirrors micro mode's `resetToSelect` behavior: `true` always resets after
+  placing a monomer/preset; `'paste'` only resets a paste action, which
+  placement via `MonomerTool`/`RnaPresetTool` is not, so it behaves like
+  `false` here.
+  */
+  static shouldResetToSelect(getKetcherId?: () => string | undefined): boolean {
+    return this.getLiveSettings(getKetcherId)?.resetToSelect === true;
   }
 
   static get monomerLibraryUpdates() {

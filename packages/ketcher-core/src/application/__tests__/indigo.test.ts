@@ -37,3 +37,36 @@ describe('Indigo.generateImageAsBase64', () => {
     });
   });
 });
+
+describe('Indigo.calculateMacromoleculeProperties (#12250)', () => {
+  it('forwards upc/nac options to the underlying StructService call', async () => {
+    const calculateMacromoleculeProperties = vi
+      .fn()
+      .mockResolvedValue({ properties: '[]' });
+    const indigo = new Indigo({ calculateMacromoleculeProperties });
+
+    await indigo.calculateMacromoleculeProperties('KET_STRUCT', {
+      upc: 0.14,
+      nac: 0.0002,
+    });
+
+    expect(calculateMacromoleculeProperties).toHaveBeenCalledWith(
+      { struct: 'KET_STRUCT' },
+      { upc: 0.14, nac: 0.0002 },
+    );
+  });
+
+  it('still works with no options given', async () => {
+    const calculateMacromoleculeProperties = vi
+      .fn()
+      .mockResolvedValue({ properties: '[]' });
+    const indigo = new Indigo({ calculateMacromoleculeProperties });
+
+    await indigo.calculateMacromoleculeProperties('KET_STRUCT');
+
+    expect(calculateMacromoleculeProperties).toHaveBeenCalledWith(
+      { struct: 'KET_STRUCT' },
+      undefined,
+    );
+  });
+});

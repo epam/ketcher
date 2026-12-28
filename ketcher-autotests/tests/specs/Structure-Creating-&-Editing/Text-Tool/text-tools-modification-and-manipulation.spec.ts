@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Page, test } from '@fixtures';
 import {
   takeEditorScreenshot,
@@ -70,8 +71,7 @@ test.describe('Text tools test cases', () => {
     await addTextBoxToCanvas(page);
     await TextEditorDialog(page).setText('TEST');
     await TextEditorDialog(page).apply();
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getTextLabelLocator(page, { text: 'TEST' }).click();
+    await erase(page, getTextLabelLocator(page, { text: 'TEST' }));
     await CommonTopLeftToolbar(page).undo();
     await CommonTopLeftToolbar(page).redo();
     await CommonTopLeftToolbar(page).undo();
@@ -101,7 +101,7 @@ test.describe('Text tools test cases', () => {
     await TextEditorDialog(page).cancel();
     await getTextLabelLocator(page, { text: 'TEST' }).dblclick();
     await TextEditorDialog(page).selectAllText();
-    await deleteByKeyboardOnCanvas(page);
+    await page.keyboard.press('Delete');
     await TextEditorDialog(page).apply();
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
@@ -187,8 +187,7 @@ test.describe('Text tools test cases', () => {
 
   test('Text tool - Delete with Erase tool', async ({ page }) => {
     await openFileAndAddToCanvas(page, 'KET/two-different-text-objects.ket');
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getTextLabelLocator(page, { text: '&&&' }).dblclick();
+    await erase(page, getTextLabelLocator(page, { text: '&&&' }));
     await CommonTopLeftToolbar(page).undo();
     await CommonTopLeftToolbar(page).redo();
     await CommonTopLeftToolbar(page).undo();

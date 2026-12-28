@@ -35,6 +35,7 @@ describe('ADD_ATOMS', () => {
         freqAtoms: ['Na'],
         currentAtom: 1,
         opened: null,
+        openedVersion: 0,
         visibleTools: {},
       };
 
@@ -50,6 +51,7 @@ describe('ADD_ATOMS', () => {
       freqAtoms: ['Na', 'Mg', 'Al', 'Si', 'K', 'Ca', 'Fe'],
       currentAtom: 6,
       opened: null,
+      openedVersion: 0,
       visibleTools: {},
     };
 
@@ -57,6 +59,36 @@ describe('ADD_ATOMS', () => {
       freqAtoms: ['Na', 'Mg', 'Al', 'Si', 'K', 'Ca', 'Zn'],
       currentAtom: 0,
     });
+  });
+});
+
+describe('OPENED and UPDATE', () => {
+  it('ignores an update scheduled before the menu was opened', () => {
+    const openedState = toolbarReducer(undefined, {
+      type: 'OPENED',
+      data: { menuName: 'reaction-mapping-tools', isSelected: true },
+    });
+
+    const updatedState = toolbarReducer(openedState, {
+      type: 'UPDATE',
+      openedVersion: 0,
+    });
+
+    expect(updatedState.opened).toBe('reaction-mapping-tools');
+  });
+
+  it('closes the menu for an update scheduled after it was opened', () => {
+    const openedState = toolbarReducer(undefined, {
+      type: 'OPENED',
+      data: { menuName: 'reaction-mapping-tools', isSelected: true },
+    });
+
+    const updatedState = toolbarReducer(openedState, {
+      type: 'UPDATE',
+      openedVersion: openedState.openedVersion,
+    });
+
+    expect(updatedState.opened).toBeNull();
   });
 });
 

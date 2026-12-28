@@ -299,6 +299,7 @@ The system SHALL group monomers with no defined natural analogue under `X` in th
 - **Bonds** — the _Bond tool_ makes single covalent bonds (at attachment points or centers, with a _Select Attachment Points_ dialog when a default bond is ambiguous) and hydrogen bonds (center-to-center only).
 - **Antisense** — _Create Antisense Strand_ (`Shift+Alt+R` / `Shift+Alt+D`) adds an RNA/DNA complement with hydrogen bonds. A sync/non-sync toggle governs double-stranded editing in sequence mode.
 - **Properties** — _Calculate Properties_ (`Alt+C`) shows molecular formula/mass plus peptide- or nucleic-acid-specific metrics.
+- **Programmatic access** — the antisense, layout, library-tab, polymer-type, library-visibility, and property-calculation controls above are also reachable through the API
 
 ## Guarantees
 
@@ -318,4 +319,4 @@ The system SHALL group monomers with no defined natural analogue under `X` in th
 ## Related
 
 - Library: [monomer-library](../modules/monomer-library.md) · UI: [ketcher-macromolecules](../modules/ketcher-macromolecules.md) · Bridge: [editor-engine](../modules/editor-engine.md)
-- See also: [import-export](./import-export.md), [clipboard](./clipboard.md), [monomer-replacement-drag-drop](../../openspec/changes/archive/2026-08-13-monomer-replacement-drag-drop/)
+- See also: [import-export](./import-export.md), [clipboard](./clipboard.md), [monomer-replacement-drag-drop](../../openspec/changes/archive/2026-08-13-monomer-replacement-drag-drop/), [settings](./settings.md), [ketcher-public-api](./ketcher-public-api.md)

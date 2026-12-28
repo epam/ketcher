@@ -82,6 +82,11 @@ test.describe('Indigo Tools - Layout', () => {
   test('After applying Layout, the structure does not disappear and can be interacted with', async ({
     page,
   }) => {
+    // Indigo cannot read back the plain R atom it writes to KET.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4112',
+    );
     // Related Github issue: https://github.com/epam/ketcher/issues/3208
     await openFileAndAddToCanvas(
       page,
@@ -157,6 +162,11 @@ test.describe('Indigo Tools - Layout', () => {
   test('Layout part of structure of R-Group member with R-Group logic', async ({
     page,
   }) => {
+    // Indigo drops the coordinates of R-group members when the core is empty.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4116',
+    );
     /*
     Test case: EPMLSOPKET-1816
     Description: The action is implemented for the whole canvas.
@@ -173,6 +183,11 @@ test.describe('Indigo Tools - Layout', () => {
   test('Layout action on part of structure with Stereobonds', async ({
     page,
   }) => {
+    // Indigo reads K+ with implicit H count 0 and layout then gives it valence III.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4115',
+    );
     /*
      * Test case: EPMLSOPKET-1822
      * Description: Layout action is correct for the selected part.
@@ -225,6 +240,11 @@ test.describe('Indigo Tools - Layout', () => {
   test('Layout action on part of structure with different properties', async ({
     page,
   }) => {
+    // Indigo layout puts the members of an R-group next to each other with no gap.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/Indigo/issues/4120',
+    );
     /*
      * Test case: EPMLSOPKET-1823
      * Description: Layout action is implemented for the whole canvas.

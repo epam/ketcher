@@ -20,6 +20,7 @@ import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Constants';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
+import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 
 const scrollBarHideCssPath = './tests/utils/hideScroll.css';
 
@@ -308,6 +309,7 @@ export async function undoByKeyboard(
       }
     | undefined,
 ) {
+  await expect(CommonTopLeftToolbar(page).undoButton).toBeEnabled();
   await waitForRender(page, async () => {
     await page.keyboard.press(`ControlOrMeta+KeyZ`, options);
   });
@@ -321,6 +323,7 @@ export async function redoByKeyboard(
       }
     | undefined,
 ) {
+  await expect(CommonTopLeftToolbar(page).redoButton).toBeEnabled();
   await waitForRender(page, async () => {
     await page.keyboard.press(`ControlOrMeta+Shift+KeyZ`, options);
   });

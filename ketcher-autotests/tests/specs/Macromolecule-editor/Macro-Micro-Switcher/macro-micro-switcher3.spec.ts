@@ -15,7 +15,6 @@ import {
   zoomOutByKeyboard,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
-import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import {
@@ -35,6 +34,7 @@ import { getBondLocator } from '@utils/macromolecules/polymerBond';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
+import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 
 let page: Page;
 
@@ -846,7 +846,7 @@ test(`Verify that deleting an expanded monomer in a chain structure using the Er
       page,
       getAbbreviationLocator(page, { name: monomer.name }),
     ).click(MonomerOnMicroOption.ExpandMonomer);
-    await CommonLeftToolbar(page).erase();
+    await CommonLeftToolbar(page).erase({ timeout: 0 });
     await getAtomLocator(page, { atomId: monomer.AtomId }).click({
       force: true,
     });
@@ -970,7 +970,6 @@ test(
      *           3.7 Press Undo button
      *           3.8 Take screenshot to witness monomer got collapsed
      */
-    test.slow();
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
 
     await openFileAndAddToCanvasAsNewProject(

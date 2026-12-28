@@ -56,7 +56,8 @@ export type ConcreteMonomerEntityClass =
 All monomer entity classes, including ambiguous.
 */
 export type MonomerEntityClass =
-  ConcreteMonomerEntityClass | typeof AmbiguousMonomer;
+  | ConcreteMonomerEntityClass
+  | typeof AmbiguousMonomer;
 
 type MonomerEntityFactoryResult<T extends MonomerOrAmbiguousType> =
   T extends AmbiguousMonomerType

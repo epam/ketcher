@@ -20,7 +20,6 @@ import {
   FormatterFactory,
   SGroup,
   identifyStructFormat,
-  isMolfileWithQueryFeatures,
   SupportedFormat,
   notifyRequestCompleted,
   KetcherLogger,
@@ -77,11 +76,7 @@ export function parseStruct(
       struct = `base64::${struct.split(/\s+/).join('')}`;
     }
     const factory = new FormatterFactory(server);
-    const service = factory.create(
-      format,
-      formatterOptions,
-      isMolfileWithQueryFeatures(format, struct),
-    );
+    const service = factory.create(format, formatterOptions);
     return service.getStructureFromStringAsync(struct);
   } else {
     return Promise.resolve(struct);

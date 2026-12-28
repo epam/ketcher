@@ -1,6 +1,6 @@
 import { CoreEditor, FlexMode } from 'application/editor';
 import { EditorHistory } from 'application/editor/EditorHistory';
-import { MACROMOLECULES_BOND_TYPES } from 'application/editor/tools/types';
+import { MACROMOLECULES_BOND_TYPES } from 'domain/constants/bonds';
 import { Struct, Vec2 } from 'domain/entities';
 import { AttachmentPointName } from 'domain/types';
 import { KetSerializer } from 'domain/serializers/ket';
@@ -197,7 +197,7 @@ describe('imported sequence IDs', () => {
   });
 
   it('uses the sequence ID of an RNA base and removes all triplet IDs on edit', () => {
-    const nucleotide = Nucleotide.createOnCanvas('A', new Vec2(0, 0));
+    const nucleotide = Nucleotide.createOnCanvas(editor, 'A', new Vec2(0, 0));
     if (!nucleotide) throw new Error('Unable to create RNA fixture');
     nucleotide.node.monomers.forEach((monomer, index) => {
       monomer.monomerItem.seqId = 20 + index;

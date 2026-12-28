@@ -12,9 +12,9 @@
     "check:code": "npm run check:types && npm run check:lint",
     "check:types": "tsc --noEmit",
     "test:types": "tsc --noEmit",
-    "check:lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "prettier:write": "prettier --write \"./**/*.{js,ts}\" ",
+    "check:lint": "oxlint -c ../.oxlintrc.json . && oxfmt --check \"./**/*.{js,ts}\"",
+    "lint:fix": "oxlint -c ../.oxlintrc.json . --fix",
+    "oxfmt:write": "oxfmt \"./**/*.{js,ts}\" ",
     "docker:build": "docker-compose build autotests && docker-compose run --rm autotests bash /app/test_prepare.sh",
     "docker:test": "docker-compose run --rm autotests bash /app/test_run.sh --project=chromium",
     "docker:test-popup": "docker-compose run --rm autotests bash /app/test_run.sh --project=chromium-popup",
@@ -29,11 +29,8 @@
     "@playwright/test": "^1.65.0",
     "@types/node": "^20.19.43",
     "cross-env": "^7.0.3",
-    "eslint": "10.15.0",
-    "eslint-plugin-react-you-might-not-need-an-effect": "^1.0.1",
     "glob": "^14.0.6",
     "lint-staged": "^16.4.0",
-    "prettier": "^3.9.6",
     "typescript": "^6.0.3"
   },
   "dependencies": {
@@ -42,11 +39,11 @@
   },
   "lint-staged": {
     "*.md": [
-      "prettier --write"
+      "oxfmt"
     ],
     "*.{js,ts}": [
-      "prettier --write",
-      "eslint --quiet --no-warn-ignored"
+      "oxfmt",
+      "oxlint -c ../.oxlintrc.json ."
     ]
   },
   "types": "./tests/typings.d.ts"

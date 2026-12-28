@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
  * `rollup-plugin-string` has no Rolldown equivalent (see
  * .memory-bank/build.md): this small inline
  * transform imports a package's raw-text data files (`.ket` for
- * ketcher-core/ketcher-macromolecules, `.sdf` for ketcher-react) as raw-text
+ * ketcher-core/ketcher-macromolecules) as raw-text
  * default exports, matching rollup-plugin-string's output shape. Shared here
  * so the transform itself is defined once rather than copied per package.
  */

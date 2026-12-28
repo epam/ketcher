@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { test } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
@@ -178,10 +179,7 @@ test.describe('SRU Polymer tool', () => {
       Description: User is able to delete and undo/redo atom on structure with SRU polymer S-group.
     */
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/sru-polymer.mol');
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 18 }).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 18 }));
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();

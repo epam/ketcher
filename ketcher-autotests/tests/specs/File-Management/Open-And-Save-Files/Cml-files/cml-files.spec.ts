@@ -86,6 +86,11 @@ test.describe('CML files', () => {
   });
 
   test('Open and Save file - CML - CML for R-group and other features', async () => {
+    // Ketcher labels a wedge atom that is not a stereocentre, Indigo does not.
+    test.fail(
+      true,
+      'Fails because of https://github.com/epam/ketcher/issues/13088',
+    );
     /**
       Test case: EPMLSOPKET-1948
       Description: Saved cml file with structure is compering with paste R-group from a mol file

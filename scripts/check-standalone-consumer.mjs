@@ -26,6 +26,12 @@
  * variants (`binaryWasm`, `binaryWasmNoRender`), and fails if either
  * consumer's build output is missing a worker chunk or a .wasm file for
  * either fetch-based variant.
+ *
+ * The webpack consumer also builds a CommonJS entry that loads the same
+ * modules with `require()`. A bundler resolves `require()` with the `require`
+ * export condition, so a subpath with only an `import` target fails there with
+ * "Package subpath ... is not defined by exports" (rspack and webpack apps
+ * whose TypeScript compiles to CommonJS hit this).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -107,12 +113,16 @@ const JSDOM_VERSION = '26.1.0';
 // constructor is what calls getIndigoWorker()/new Worker(). An export
 // nobody imports can be tree-shaken away by a production build before it
 // ever reaches the worker/.wasm reference this check is looking for.
-function buildConsumerEntry() {
+// `moduleSystem` is 'esm' for `import` statements or 'cjs' for `require()`.
+function buildConsumerEntry(moduleSystem = 'esm') {
+  const load = (localName, specifier) =>
+    moduleSystem === 'cjs'
+      ? `const { StandaloneStructService: ${localName} } = require('${specifier}');`
+      : `import { StandaloneStructService as ${localName} } from '${specifier}';`;
   const imports = [
-    "import { StandaloneStructService as DefaultService } from 'ketcher-standalone';",
-    ...STANDALONE_VARIANTS.map(
-      (variant, index) =>
-        `import { StandaloneStructService as Service${index} } from 'ketcher-standalone/dist/${variant}';`,
+    load('DefaultService', 'ketcher-standalone'),
+    ...STANDALONE_VARIANTS.map((variant, index) =>
+      load(`Service${index}`, `ketcher-standalone/dist/${variant}`),
     ),
   ].join('\n');
   const instantiations = [
@@ -156,7 +166,7 @@ function main() {
     npmInstall(viteDir);
     run(join(viteDir, 'node_modules/.bin/vite'), ['build'], viteDir);
     verifyConsumerOutput('Vite', join(viteDir, 'dist'));
-    runConsumerBundle('Vite', viteDir, 'module');
+    runConsumerBundle('Vite', join(viteDir, 'dist'), 'module');
 
     log('Installing and building the webpack 5 consumer...');
     npmInstall(webpackDir);
@@ -165,11 +175,16 @@ function main() {
       ['--config', 'webpack.config.cjs'],
       webpackDir,
     );
-    verifyConsumerOutput('webpack 5', join(webpackDir, 'dist'));
-    runConsumerBundle('webpack 5', webpackDir, 'script');
+    for (const [label, distName] of [
+      ['webpack 5', 'dist'],
+      ['webpack 5 require()', 'dist-require'],
+    ]) {
+      verifyConsumerOutput(label, join(webpackDir, distName));
+      runConsumerBundle(label, join(webpackDir, distName), 'script');
+    }
 
     console.log(
-      '\n✅ ketcher-standalone default/binaryWasm/binaryWasmNoRender builds in a Vite and a webpack 5 consumer, and their bundles load and instantiate the services\n',
+      '\n✅ ketcher-standalone default/binaryWasm/binaryWasmNoRender builds in a Vite and a webpack 5 consumer, through import and require(), and their bundles load and instantiate the services\n',
     );
   } finally {
     rmSync(workDir, { recursive: true, force: true });
@@ -293,6 +308,7 @@ function setUpWebpackConsumer(dir, coreTarball, standaloneTarball) {
   });
 
   writeFileSync(join(dir, 'src/main.js'), buildConsumerEntry());
+  writeFileSync(join(dir, 'src/main.cjs'), buildConsumerEntry('cjs'));
 
   // No `.wasm` module rule here on purpose: verified empirically that
   // webpack 5's default asset handling already emits the
@@ -304,16 +320,21 @@ function setUpWebpackConsumer(dir, coreTarball, standaloneTarball) {
     join(dir, 'webpack.config.cjs'),
     `const path = require('node:path');
 
-module.exports = {
+const build = (entry, outDir) => ({
   mode: 'production',
   target: 'web',
-  entry: './src/main.js',
+  entry,
   output: {
-    path: path.resolve(__dirname, 'dist'),
+    path: path.resolve(__dirname, outDir),
     filename: 'main.js',
     publicPath: 'auto',
   },
-};
+});
+
+module.exports = [
+  build('./src/main.js', 'dist'),
+  build('./src/main.cjs', 'dist-require'),
+];
 `,
   );
 }
@@ -399,9 +420,11 @@ function verifyConsumerOutput(bundlerName, distDir) {
 // bundle cannot resolve). Load the built bundle in jsdom and instantiate the
 // services, the way a browser page would. `kind` is 'module' for ESM output and
 // 'script' for a classic script.
-function runConsumerBundle(bundlerName, consumerDir, kind) {
+function runConsumerBundle(bundlerName, distDir, kind) {
+  // The runner imports jsdom, so it sits in the consumer dir beside node_modules.
+  const consumerDir = dirname(distDir);
   const runnerPath = join(consumerDir, 'run-bundle.mjs');
-  const bundlePath = join(consumerDir, 'dist', 'main.js');
+  const bundlePath = join(distDir, 'main.js');
   writeFileSync(runnerPath, buildBundleRunner());
 
   log(`Loading the ${bundlerName} consumer bundle in jsdom...`);

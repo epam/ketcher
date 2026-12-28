@@ -14,28 +14,10 @@
  * limitations under the License.
  ***************************************************************************/
 
-import {
-  KetcherLogger,
-  MolSerializer,
-  RenderStruct,
-  Struct,
-} from 'ketcher-core';
+import { RenderStruct } from 'ketcher-core';
 import { useEffect, useRef } from 'react';
 import { Container } from './styles';
 import type { IStructRenderProps } from './types';
-
-const normalizeStruct = (molV2000StringOrStruct: string | Struct) => {
-  if (molV2000StringOrStruct instanceof Struct) {
-    return molV2000StringOrStruct;
-  }
-
-  try {
-    return new MolSerializer().deserialize(molV2000StringOrStruct);
-  } catch (error) {
-    KetcherLogger.error('StructRenderer.tsx::normalizeStruct', error);
-    throw new Error('Could not parse Struct', { cause: error });
-  }
-};
 
 const StructRender = ({
   struct,
@@ -54,8 +36,7 @@ const StructRender = ({
     }
 
     container.innerHTML = '';
-    const normalizedStruct = normalizeStruct(struct);
-    RenderStruct.render(container, normalizedStruct, options);
+    RenderStruct.render(container, struct, options);
   }, [struct, options, update]);
 
   return (

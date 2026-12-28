@@ -6,9 +6,9 @@ Patterns that an AI reviewer must not flag. Each entry says where the pattern ap
 
 ### Domain files that import from application (allowlisted under invariant A4)
 
-**Where:** the domain files list their pre-A4 runtime imports from `application/render/` and `application/editor/` in `scripts/eslint-invariants-rules.mjs` under `ALLOWED_DOMAIN_IMPORTS` (see the array for the current files and modules, for example `packages/ketcher-core/src/domain/AttachmentPoint.ts` with `application/editor/editorSingleton`). The lint rule `ketcher-invariants/domain-no-application-imports` absorbs the listed imports and errors on every new one. The most common module is `editorSingleton`. The list cannot go stale: `scripts/invariant-rules.test.mjs` fails when an entry no longer has a real violation.
+**Where:** the domain files list their pre-A4 runtime imports from `application/render/` and `application/editor/` in `scripts/eslint-invariants-rules.mjs` under `ALLOWED_DOMAIN_IMPORTS` (see the array for the current files and modules, for example `packages/ketcher-core/src/domain/entities/DrawingEntitiesManager.ts` with `application/editor/editorSingleton`). The lint rule `ketcher-invariants/domain-no-application-imports` absorbs the listed imports and errors on every new one. The most common module is `editorSingleton`. The list cannot go stale: `scripts/invariant-rules.test.mjs` fails when an entry no longer has a real violation.
 **Why it is accepted:** These imports predate rule R1 in review-rules.md. Moving them is a separate refactor. R1 is now enforced by lint, so the reviewer sees only new imports.
-**Example:** `import { provideEditorInstance } from 'application/editor/editorSingleton';` at `packages/ketcher-core/src/domain/AttachmentPoint.ts:1`.
+**Example:** `import { provideEditorInstance } from 'application/editor/editorSingleton';` at `packages/ketcher-core/src/domain/entities/DrawingEntitiesManager.ts:1`.
 
 ## Naming
 
@@ -30,9 +30,9 @@ Patterns that an AI reviewer must not flag. Each entry says where the pattern ap
 
 ### Empty object pattern in Playwright fixtures
 
-**Where:** Fixture definitions in `ketcher-autotests/tests/fixtures/`, for example `ketcher-autotests/tests/fixtures/utilsFixtures.ts:18` and `ketcher-autotests/tests/fixtures/commonPageObjectFixtures.ts:25`.
-**Why it is accepted:** Playwright passes the fixtures object as the first argument of a fixture, and a fixture that uses no other fixture takes `{}` there. Lint passes on `utilsFixtures.ts`.
-**Example:** `resetClipboard: async ({}, use) => {` at `ketcher-autotests/tests/fixtures/utilsFixtures.ts:18`.
+**Where:** Fixture definitions in `ketcher-autotests/tests/fixtures/`, for example `ketcher-autotests/tests/fixtures/utilitiesFixtures.ts:18` and `ketcher-autotests/tests/fixtures/commonPageObjectFixtures.ts:25`.
+**Why it is accepted:** Playwright passes the fixtures object as the first argument of a fixture, and a fixture that uses no other fixture takes `{}` there. Lint passes on `utilitiesFixtures.ts`.
+**Example:** `resetClipboard: async ({}, use) => {` at `ketcher-autotests/tests/fixtures/utilitiesFixtures.ts:18`.
 
 ### Raw getByTestId in existing specs
 
@@ -45,13 +45,13 @@ Patterns that an AI reviewer must not flag. Each entry says where the pattern ap
 ### Underscore prefix on unused names
 
 **Where:** Unused parameters and variables in `packages/ketcher-core/src/`, for example `packages/ketcher-core/src/application/render/restruct/refrag.ts:109`.
-**Why it is accepted:** The lint config exempts names that start with `_` for arguments, variables, and caught errors (`eslint.config.mjs:117-123`). Do not ask to drop the prefix.
+**Why it is accepted:** The lint config exempts names that start with `_` for arguments, variables, and caught errors (`no-unused-vars` options in `.oxlintrc.json`). Do not ask to drop the prefix.
 **Example:** `draw(_render: Render): null {` at `packages/ketcher-core/src/application/render/restruct/refrag.ts:109`.
 
 ### Empty function bodies
 
 **Where:** No-op callbacks and defaults in `packages/ketcher-react/src/`, for example `packages/ketcher-react/src/MicromoleculesEditor.tsx:51`.
-**Why it is accepted:** `@typescript-eslint/no-empty-function` is off (`eslint.config.mjs:112`), and a no-op default is intentional.
+**Why it is accepted:** `.oxlintrc.json` enables no empty-function rule, and a no-op default is intentional.
 **Example:** `const setServerRef = useRef<(structService: Api) => void>(() => {});` at `packages/ketcher-react/src/MicromoleculesEditor.tsx:51`.
 
 ### interface and type aliases for object shapes

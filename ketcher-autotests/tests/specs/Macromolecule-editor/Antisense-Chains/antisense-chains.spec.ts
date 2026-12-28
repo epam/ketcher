@@ -51,6 +51,7 @@ import {
 import { ContextMenu } from '@tests/pages/common/ContextMenu';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 
@@ -3302,8 +3303,7 @@ test(`13. Validate that creating, deleting, and modifying the antisense chain su
   const sugarRs = getMonomerLocator(page, Sugar.R);
 
   await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Rectangle);
-  await sugarRs.nth(2).click();
-  await CommonLeftToolbar(page).erase();
+  await erase(page, sugarRs.nth(2));
   await takeEditorScreenshot(page, { hideMonomerPreview: true });
 
   await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Rectangle);

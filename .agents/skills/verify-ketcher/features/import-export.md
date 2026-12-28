@@ -37,6 +37,6 @@ Preconditions:
 - Exact SMILES strings depend on the Indigo build. Compare counts, or compare the Save preview with `export` from the same run.
 - `load` pastes into an Open dialog and opens as new, so it replaces the canvas. It does not use `Add to Canvas`.
 - A SMILES with aromatic atoms may export as a Kekule form such as `C1C=CC=CC=1`. That is not a failure.
-- Pick molfiles that need no Indigo service in standalone mode. Formats that call the service (for example some image imports) are remote-only and unverified.
+- In standalone mode every molfile is converted by the bundled Indigo, so wait for the structure service before the first `load`. Formats that need a remote service (for example some image imports) are remote-only and unverified.
 - If `load` fails with a timeout and no error dialog (an empty file leaves `Open as New Project` disabled), the Open dialog stays open. Run `node $D click --testid close-window-button` before the next step.
 - In the molecules editor the Save dialog is a generic modal. `save-structure-dialog` exists only in the macromolecules Save dialog.

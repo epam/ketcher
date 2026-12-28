@@ -25,6 +25,7 @@ import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/Macromolec
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 
@@ -907,10 +908,7 @@ test.describe('Side chain connections', () => {
     );
 
     const randomSideBondToSelect = 12;
-    await getBondLocator(page, {})
-      .nth(randomSideBondToSelect)
-      .click({ force: true });
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getBondLocator(page, {}).nth(randomSideBondToSelect));
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();
     await takeEditorScreenshot(page);

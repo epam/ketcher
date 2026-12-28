@@ -76,14 +76,16 @@ Planned:
 
 The `Run Claude Review` label starts `claude-review.yml`, which runs the review hub, `scripts/review/`. The `Claude Review: Opus` label starts it too and runs both roles on the stronger model. The hub is deterministic code, not an agent: it decides every step, and each model run is an isolated, read-only `claude -p` call that answers with a JSON schema. The prompts and the rules come from the base branch, so a PR cannot change its own review.
 
-1. **Panel.** `scripts/review-panel.mjs` picks the code-review lenses the diff needs from its changed paths and the lines it adds to source code. A diff that no lens applies to gets only the linked-issue check and the brief.
+1. **Panel.** `scripts/review-panel.mjs` picks the review lenses the diff needs from its changed paths and the lines it adds to source code. A diff that no lens applies to gets only the linked-issue check and the brief.
 2. **Finders.** One run per lens on the panel reads the diff, without the PR description, with a suspicion stance.
 3. **Merge and duplicates.** Findings of the same file and rule close to each other are merged in code. Findings that describe the same defect in different words are merged by one model run, and only when it answers with high confidence.
 4. **Verifier.** Each finding is checked against the code before it is posted, and is confirmed, dropped or re-rated. When the verifier asks for it, an extra pass deepens the security or the reuse lens: at most one per lens per round, so at most two. The extra findings go through the same merge and duplicates step, and one that repeats a finding of the round is dropped.
 5. **Linked issue.** One run answers whether the diff fixes the issue the PR links. It reads the diff of the whole PR in every round, also in a later round that reviews only the new commits, since a few new commits, or none, do not fix an issue on their own.
 6. **Output.** At most ten verified findings, at most ten inline comments, and the review brief as one top-level comment. Every finding follows the [output contract](#output-contract).
 
-Rounds are manual. The hub removes the label when the run ends, except after a round without a result (below), so a new round needs the label again, and that round comments only on what the earlier rounds did not. A later round reviews only the new commits. It reviews the whole pull request again when the branch was force-pushed or the base branch was merged into it, because then the new commits are no longer the pull request's alone. After three rounds the hub posts the round-limit comment and runs no model.
+Rounds are manual. The hub removes the label when the run ends, except after a round without a result (below), so a new round needs the label again, and that round comments only on what the earlier rounds did not. A later round reviews only the new commits. It reviews the whole pull request again when the branch was force-pushed or the base branch was merged into it, because then the new commits are no longer the pull request's alone. After three rounds the hub posts the round-limit comment and runs no model. The rounds are a budget, not a plan, so the brief says so under its heading: a pull request gets at most three rounds, and the next one runs only when someone adds the `Run Claude Review` label again. The brief of the third round says it was the last.
+
+The hub adds the `Reviewed by agent` label when a round has posted its brief, or the round-limit comment, which follows only an earlier brief. The label stays, so the PR list shows the PRs the agent reviewed at least once and can be filtered by it. A dry run, or a run that fails before its brief is posted, does not add it, and a later round adds it again without error. A maintainer creates the label in the repository.
 
 Both roles run on `claude-sonnet-5-5`, and the `Claude Review: Opus` label runs them on `claude-opus-5-5`. The finder model runs the lens passes; the verifier model runs the verifier, the duplicates and the linked-issue runs. The `REVIEW_FINDER_MODEL` and `REVIEW_VERIFIER_MODEL` repository variables change a role's model without a pull request, and `REVIEW_STRONG_MODEL` changes the model the `Claude Review: Opus` label sets.
 
@@ -104,10 +106,11 @@ Planned:
 - Today, `.github/auto_assign.yml` assigns one reviewer from the `core` group.
 - Large-scale change PRs need two reviewers, one of them a code owner (planned: task 4.3; decision D9). A 30-minute walkthrough call replaces the first async review round.
 - The brief is one top-level comment. It states whether the diff fixes the linked issue, the PR type, the panel, the count of findings per severity, the findings that did not fit the comment cap, each pass that gave no result with its reason, the feedback ask, and, for large-scale changes, the review map.
+- A brief with no finding says so in words, not with a count of zeroes: the lenses ran and found no problem. When it cannot say that, it says why: no lens applies to the diff, or a pass gave no result.
 
 ## Output contract
 
-Applies to every AI reviewer, including `/review-pr` and the code-review lenses. Other documents link here instead of restating it.
+Applies to every AI reviewer, including `/review-pr` and the review lenses. Other documents link here instead of restating it.
 
 1. **Order.** The first pass reads the diff without the PR description. Then fetch the linked issue and answer one question: does the diff fix it? The answer goes in the brief.
 2. **Severity.**

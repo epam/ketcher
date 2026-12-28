@@ -40,6 +40,7 @@ import { AttachmentPointsDialog } from '@tests/pages/macromolecules/canvas/Attac
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
 import { AbbreviationPreviewTooltip } from '@tests/pages/molecules/canvas/AbbreviationPreviewTooltip';
+import { erase } from '@utils/common/canvas/helpers';
 
 test.describe('Common connection rules: ', () => {
   let page: Page;
@@ -153,10 +154,9 @@ test.describe('Common connection rules: ', () => {
     const monomerLocator = getMonomerLocator(page, monomer).first();
 
     // removing selections
-    await clickOnCanvas(page, 100, 100, { from: 'pageTopLeft' });
+    await clickOnCanvas(page, 110, 110, { from: 'pageTopLeft' });
 
-    await monomerLocator.click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, monomerLocator);
   }
 
   /*

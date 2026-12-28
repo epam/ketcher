@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { test } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
@@ -368,10 +369,7 @@ test.describe('Data S-Group tool', () => {
       Description: User is able to delete and undo/redo atom on structure with Data S-group.
     */
     await openFileAndAddToCanvas(page, 'KET/chain-with-name-and-value.ket');
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 17 }).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 17 }));
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();
@@ -435,8 +433,7 @@ test.describe('Data S-Group tool', () => {
     */
     await openFileAndAddToCanvas(page, 'KET/chain-with-name-and-value.ket');
     await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
-    await CommonLeftToolbar(page).erase();
-    await getAtomLocator(page, { atomLabel: 'C', atomId: 3 }).click();
+    await erase(page, getAtomLocator(page, { atomLabel: 'C', atomId: 3 }));
     await deleteByKeyboardOnCanvas(page);
     await takeEditorScreenshot(page);
 

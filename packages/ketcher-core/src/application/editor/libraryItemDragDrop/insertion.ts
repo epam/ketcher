@@ -183,7 +183,8 @@ function getItemAttachmentPoints(
 }
 
 export type ItemInsertionResolution =
-  MonomerInsertionResolution | PresetInsertionResolution;
+  | MonomerInsertionResolution
+  | PresetInsertionResolution;
 
 /**
  * Resolves the attachment points the dropped item uses for the two new bonds.

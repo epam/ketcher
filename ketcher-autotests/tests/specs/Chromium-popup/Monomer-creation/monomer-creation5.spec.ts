@@ -59,6 +59,7 @@ import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocato
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
 import { Atom } from '@tests/pages/constants/atoms/atoms';
 import { MoleculesTopToolbar } from '@tests/pages/molecules/MoleculesTopToolbar';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 test.beforeAll(async ({ initMoleculesCanvas }) => {
@@ -1740,10 +1741,8 @@ test(`37. Verify that in create monomer wizard: user can delete atoms and bonds 
 
   const targetAtom = getAtomLocator(page, { atomLabel: 'Br' }).first();
   const targetBond = getBondLocator(page, {});
-  await CommonLeftToolbar(page).erase();
-
-  await targetBond.first().click({ force: true });
-  await targetAtom.click({ force: true });
+  await erase(page, targetBond.first());
+  await erase(page, targetAtom);
 
   await expect(targetAtom).not.toBeVisible();
   await expect(targetBond).toHaveCount(1);

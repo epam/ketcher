@@ -1,5 +1,5 @@
-import { MolSerializer } from 'domain/serializers/mol/molSerializer';
-import { rgroups } from 'domain/serializers/mol/__tests__/fixtures';
+import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
+import { rgroups } from 'domain/serializers/ket/__tests__/fixtures/rgroups';
 import { MacromoleculesConverter } from '../MacromoleculesConverter';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import { Struct } from 'domain/entities/struct';
@@ -14,7 +14,7 @@ import { Struct } from 'domain/entities/struct';
  */
 describe('MacromoleculesConverter R-group atom conversion', () => {
   it('propagates rglabel onto the converted macro atoms', () => {
-    const struct = new MolSerializer().deserialize(rgroups);
+    const struct = new KetSerializer().deserialize(rgroups);
     const drawingEntitiesManager = new DrawingEntitiesManager();
 
     MacromoleculesConverter.convertStructToDrawingEntities(
@@ -37,7 +37,7 @@ describe('MacromoleculesConverter R-group atom conversion', () => {
   });
 
   it('creates one R-group-definition entity per R-group number, with its member atoms and attributes', () => {
-    const struct = new MolSerializer().deserialize(rgroups);
+    const struct = new KetSerializer().deserialize(rgroups);
     const drawingEntitiesManager = new DrawingEntitiesManager();
 
     MacromoleculesConverter.convertStructToDrawingEntities(
@@ -90,7 +90,7 @@ describe('MacromoleculesConverter R-group atom conversion', () => {
     // exist on the canvas" merge decision a real cross-mode paste makes
     // (per design.md Decision 5), without needing a separate clipboard
     // fixture.
-    const struct = new MolSerializer().deserialize(rgroups);
+    const struct = new KetSerializer().deserialize(rgroups);
     const drawingEntitiesManager = new DrawingEntitiesManager();
 
     MacromoleculesConverter.convertStructToDrawingEntities(
@@ -129,7 +129,7 @@ describe('MacromoleculesConverter R-group atom conversion', () => {
   });
 
   it('creates one R-group-attachment-point entity per micro RGroupAttachmentPoint, with primary and secondary types preserved', () => {
-    const struct = new MolSerializer().deserialize(rgroups);
+    const struct = new KetSerializer().deserialize(rgroups);
     const drawingEntitiesManager = new DrawingEntitiesManager();
 
     MacromoleculesConverter.convertStructToDrawingEntities(
@@ -193,7 +193,7 @@ describe('MacromoleculesConverter R-group atom conversion', () => {
  */
 describe('MacromoleculesConverter macro -> micro -> macro round trip', () => {
   it('does not double R-group definitions or attachment points', () => {
-    const originalStruct = new MolSerializer().deserialize(rgroups);
+    const originalStruct = new KetSerializer().deserialize(rgroups);
     const macroManager = new DrawingEntitiesManager();
 
     MacromoleculesConverter.convertStructToDrawingEntities(

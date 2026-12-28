@@ -1,6 +1,7 @@
 import {
   type SVGPathAttributes,
   type BondVectors,
+  type BondGeometry,
   StereoBondWidth,
 } from 'application/render/renderers/BondPathRenderer/constants';
 import { Vec2 } from 'domain/entities';
@@ -68,6 +69,7 @@ function getBoldStereoEndpoints(
   halfEdgeDirection: Vec2,
   neighborHalfEdgeDirection: Vec2,
   atomPos: Vec2,
+  stereoBondWidth: number,
 ): [Vec2, Vec2] {
   const cos = Vec2.dot(halfEdgeDirection, neighborHalfEdgeDirection);
   const sin = Vec2.cross(halfEdgeDirection, neighborHalfEdgeDirection);
@@ -78,7 +80,7 @@ function getBoldStereoEndpoints(
   );
   const denomAdd = 0.3;
   const scale = 0.7;
-  const width = (scale * StereoBondWidth) / (cosHalf + denomAdd);
+  const width = (scale * stereoBondWidth) / (cosHalf + denomAdd);
   const p1 = atomPos.addScaled(biss, width);
   const p2 = atomPos.addScaled(biss.negated(), width);
   return sin > 0 ? [p1, p2] : [p2, p1];
@@ -88,10 +90,12 @@ class SingleUpBondPathRenderer {
   static preparePaths(
     bondVectors: BondVectors,
     viewModel: ViewModel,
+    geometry?: BondGeometry,
   ): SVGPathAttributes[] {
     const { startPosition, endPosition, firstHalfEdge, secondHalfEdge } =
       bondVectors;
     const currentBond = firstHalfEdge.bond;
+    const stereoBondWidth = geometry?.stereoBondWidth ?? StereoBondWidth;
 
     // Neighbors used to align each end's wide edge. Mirrors micro-mode
     // neihbid1/neihbid2 (findIncomingUpBonds, shouldIncludeBoldStereoBond = true):
@@ -122,11 +126,13 @@ class SingleUpBondPathRenderer {
         firstHalfEdge.direction,
         startNeighbor.direction,
         startPosition,
+        stereoBondWidth,
       );
       const [a3, a4] = getBoldStereoEndpoints(
         secondHalfEdge.direction,
         endNeighbor.direction,
         endPosition,
+        stereoBondWidth,
       );
 
       const svgPath: SVGPathAttributes = {
@@ -155,9 +161,10 @@ class SingleUpBondPathRenderer {
         secondHalfEdge.direction,
         endNeighbor.direction,
         endPosition,
+        stereoBondWidth,
       );
     } else {
-      const halfOfBondEndWidth = 0.7 * StereoBondWidth;
+      const halfOfBondEndWidth = 0.7 * stereoBondWidth;
       bondEndFirstPoint = endPosition.addScaled(
         firstHalfEdge.leftNormal,
         halfOfBondEndWidth,

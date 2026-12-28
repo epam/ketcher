@@ -14,17 +14,12 @@
  * limitations under the License.
  ***************************************************************************/
 
-import {
-  type SdfItem,
-  KetcherLogger,
-  KetSerializer,
-  SdfSerializer,
-  SettingsManager,
-} from 'ketcher-core';
+import { type SdfItem, KetcherLogger, KetSerializer } from 'ketcher-core';
 
 import { appUpdate } from '../options/actions';
 import { storage } from '../../storage-ext';
-import templatesRawData from '../../../../templates/library.sdf';
+import { deserializeKetLibrary } from '../../../../templates/ketLibrary';
+import templatesLibrary from '../../../../templates/library.ket.json';
 import type { AnyAction, Dispatch } from 'redux';
 
 let cachedInitData: [Dispatch<AnyAction>, string, Element];
@@ -42,17 +37,11 @@ export function initLib(lib: SdfItem[]): TemplateLibrary {
   };
 }
 
-const deserializeSdfTemplates = async (
+const deserializeTemplates = async (
   baseUrl: string,
   cacheEl: Element,
-  _fileName: string,
 ): Promise<SdfItem[]> => {
-  const options = {
-    ignoreChiralFlag: SettingsManager.ignoreChiralFlag,
-  };
-
-  const sdfSerializer = new SdfSerializer(options);
-  const tmpls = sdfSerializer.deserialize(templatesRawData);
+  const tmpls = deserializeKetLibrary(templatesLibrary);
   const prefetch = prefetchRender(tmpls, baseUrl + '/templates/', cacheEl);
 
   const cachedFiles = await prefetch;
@@ -72,9 +61,7 @@ export default async function initTmplLib(
 ): Promise<void> {
   cachedInitData = [dispatch, baseUrl, cacheEl];
 
-  const fileName = 'library.sdf';
-
-  const res = await deserializeSdfTemplates(baseUrl, cacheEl, fileName);
+  const res = await deserializeTemplates(baseUrl, cacheEl);
   const lib = [...res, ...userTmpls()];
   dispatch(initLib(lib));
   dispatch(appUpdate({ templates: true }) as unknown as AnyAction);

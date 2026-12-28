@@ -1,4 +1,5 @@
 import { test } from '@fixtures';
+import { erase } from '@utils/common/canvas/helpers';
 import {
   takeEditorScreenshot,
   clickInTheMiddleOfTheCanvas,
@@ -108,12 +109,7 @@ test.describe('R-Group Label Tool', () => {
     await getAtomLocator(page, { atomLabel: 'C', atomId: 8 }).click();
     await RGroupDialog(page).setRGroupLabels(RGroup.R5);
 
-    await CommonLeftToolbar(page).erase({ timeout: 0 });
-    await waitForRender(page, async () => {
-      await getAtomLocator(page, { atomLabel: 'R#' }).click({
-        force: true,
-      });
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'R#' }));
     await takeEditorScreenshot(page);
   });
 

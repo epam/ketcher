@@ -34,6 +34,22 @@ test.describe('getKet', () => {
     );
   });
 
+  test('Check that getSdf method returns a Molfile V3000-based SDF in macro mode (#12250)', async ({
+    page,
+  }) => {
+    /**
+     * Test case: #12250
+     * Description: getSdf no longer throws in macromolecules mode; it returns
+     * the structure as an MDL Molfile V3000 string, the same way getMolfile('v3000') does.
+     */
+    await openFileAndAddToCanvasMacro(page, 'KET/alanine-monomers-bonded.ket');
+    await verifyFileExport(
+      page,
+      'SDF-V3000/alanine-monomers-bonded-expected.sdf',
+      FileType.SDF,
+    );
+  });
+
   test('Check that layout method throws an Error: layout is not available in macro mode', async ({
     page,
   }) => {
@@ -97,7 +113,6 @@ test.describe('getKet', () => {
     'getRxn',
     'getSmarts',
     'getCml',
-    'getSdf',
     'getCDXml',
     'getCDX',
   ];
@@ -107,7 +122,7 @@ test.describe('getKet', () => {
       test(`Check that ${format} method throws an Error`, async ({ page }) => {
         /**
          * Test case: #3531
-         * Description: 'getSmiles','getRxn','getSmarts','getCml','getSdf','getCDXml','getCDX', method throws an Error
+         * Description: 'getSmiles','getRxn','getSmarts','getCml','getCDXml','getCDX', method throws an Error
          */
 
         await page.waitForFunction(() => (globalThis as any).ketcher);

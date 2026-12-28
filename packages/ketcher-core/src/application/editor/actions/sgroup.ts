@@ -42,7 +42,7 @@ import type { Struct } from 'domain/entities/struct';
 import { atomGetAttribute, atomGetDegree, atomGetSGroups } from './utilities';
 
 import { Action } from './action';
-import { SgContexts } from '../shared/constants';
+import { SgContexts } from 'domain/constants/sgroup';
 import { uniq } from 'lodash/fp';
 import { fromAtomsAttributes, mergeFragmentsIfNeeded } from './atom';
 import {
@@ -54,6 +54,10 @@ import { assert } from 'utilities';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import { isNumber } from 'lodash';
 import { getAttachmentPointStereoBond } from 'domain/helpers/getAttachmentPointStereoBond';
+import {
+  findAttachmentPointForBond,
+  getOppositeStereoForBondEnds,
+} from 'domain/helpers/monomerAttachmentPointStereo';
 
 const fromMonomerBondFlipWithNewStereo = (
   struct: Struct,
@@ -251,16 +255,20 @@ function fromMonomerSGroupExpansionLayout(
 
       const otherMonomerIsExpanded = otherSGroup.isExpanded();
 
-      const currentMonomerAP = attachmentPoints.find(
-        (ap) => ap.atomId === atomInsideCurrentMonomer,
+      const currentMonomerAP = findAttachmentPointForBond(
+        attachmentPoints,
+        bondToOutside,
+        atomInsideCurrentMonomer,
       );
       if (!currentMonomerAP) {
         continue;
       }
 
       const otherMonomerAPs = otherSGroup.getAttachmentPoints();
-      const otherMonomerAP = otherMonomerAPs.find(
-        (ap) => ap.atomId === atomOutsideCurrentMonomer,
+      const otherMonomerAP = findAttachmentPointForBond(
+        otherMonomerAPs,
+        bondToOutside,
+        atomOutsideCurrentMonomer,
       );
       if (!otherMonomerAP) {
         continue;
@@ -289,38 +297,53 @@ function fromMonomerSGroupExpansionLayout(
       const hasEffectiveCurrentStereo = hasCurrentStereo && expanded;
       const hasEffectiveOtherStereo = hasOtherStereo && otherMonomerIsExpanded;
 
+      const setStereoWithNarrowEndAtAtom = (atomId: number, stereo: number) => {
+        if (bondToOutside.begin !== atomId) {
+          action.mergeWith(
+            fromMonomerBondFlipWithNewStereo(struct, bondId, stereo),
+          );
+        } else {
+          action.addOp(new BondAttribute(bondId, 'stereo', stereo));
+        }
+      };
+
       if (hasEffectiveCurrentStereo && !hasEffectiveOtherStereo) {
-        if (bondToOutside.begin === atomInsideCurrentMonomer) {
-          action.addOp(
-            new BondAttribute(bondId, 'stereo', currentMonomerStereoValue),
-          );
-        } else {
-          action.mergeWith(
-            fromMonomerBondFlipWithNewStereo(
-              struct,
-              bondId,
-              currentMonomerStereoValue,
-            ),
-          );
-        }
+        setStereoWithNarrowEndAtAtom(
+          atomInsideCurrentMonomer,
+          currentMonomerStereoValue,
+        );
       } else if (!hasEffectiveCurrentStereo && hasEffectiveOtherStereo) {
-        if (bondToOutside.begin === atomOutsideCurrentMonomer) {
-          action.addOp(
-            new BondAttribute(bondId, 'stereo', otherMonomerStereoValue),
-          );
-        } else {
-          action.mergeWith(
-            fromMonomerBondFlipWithNewStereo(
-              struct,
-              bondId,
-              otherMonomerStereoValue,
-            ),
-          );
-        }
+        setStereoWithNarrowEndAtAtom(
+          atomOutsideCurrentMonomer,
+          otherMonomerStereoValue,
+        );
       } else if (hasCurrentStereo || hasOtherStereo) {
         action.addOp(
           new BondAttribute(bondId, 'stereo', Bond.PATTERN.STEREO.NONE),
         );
+      } else {
+        // Neither attachment point is marked, but a chiral phosphate marks only
+        // one of the two attachment points it keeps on the same atom, so the
+        // other bond is drawn with the opposite wedge.
+        const oppositeStereo = getOppositeStereoForBondEnds(
+          {
+            sGroup,
+            attachmentPoint: currentMonomerAP,
+            atomId: atomInsideCurrentMonomer,
+          },
+          {
+            sGroup: otherSGroup,
+            attachmentPoint: otherMonomerAP,
+            atomId: atomOutsideCurrentMonomer,
+          },
+        );
+
+        if (oppositeStereo) {
+          setStereoWithNarrowEndAtAtom(
+            oppositeStereo.atomId,
+            oppositeStereo.stereo,
+          );
+        }
       }
     }
   });
@@ -599,6 +622,10 @@ export function sGroupAttributeAction(id, attributes) {
   return action;
 }
 
+function isHydrogenBondType(bondType?: number) {
+  return bondType === Bond.PATTERN.TYPE.HYDROGEN;
+}
+
 export function fromSgroupDeletion(
   restruct: Restruct,
   id,
@@ -610,13 +637,35 @@ export function fromSgroupDeletion(
   const sG = restruct.sgroups.get(id)?.item;
   const atoms = SGroup.getAtoms(struct, sG);
   const atomsSet = new Set(atoms);
+  // Hydrogen bonds between monomers are hidden while the grouping exists, so
+  // they go away with it. In any other S-group a hydrogen bond is a visible
+  // bond drawn by the user and must be kept.
+  const isMonomerGrouping = sG instanceof MonomerMicromolecule;
   const outsideConnections: Array<readonly [number, number]> = [];
   atoms.forEach((atomId) => {
-    (struct.atomGetNeighbors(atomId) ?? []).forEach(({ aid }) => {
-      if (!atomsSet.has(aid)) {
+    (struct.atomGetNeighbors(atomId) ?? []).forEach(({ aid, bid }) => {
+      if (atomsSet.has(aid)) {
+        return;
+      }
+      const bondType = struct.bonds.get(bid)?.type;
+      if (!isMonomerGrouping || !isHydrogenBondType(bondType)) {
         outsideConnections.push([atomId, aid] as const);
       }
     });
+  });
+
+  const hydrogenBondsToDelete: number[] = [];
+  struct.bonds.forEach((bond, bondId) => {
+    if (
+      isMonomerGrouping &&
+      isHydrogenBondType(bond.type) &&
+      (atomsSet.has(bond.begin) || atomsSet.has(bond.end))
+    ) {
+      hydrogenBondsToDelete.push(bondId);
+    }
+  });
+  hydrogenBondsToDelete.forEach((bondId) => {
+    action.addOp(new BondDelete(bondId));
   });
 
   // A collapsed monomer shows only its label, so its neighbors sit next to the
@@ -695,13 +744,19 @@ export function fromSgroupDeletion(
         return;
       }
       const apNumber = attachmentPoint.attachmentPointNumber;
+      // Check whether a real (non-hydrogen) bond occupies this
+      // attachment point.  Hydrogen bonds are visual-only indicators
+      // and must not count as "occupied" — otherwise the leaving atom
+      // would be incorrectly deleted.
       const isOccupied = [...struct.bonds.values()].some(
         ({
+          type: bondType,
           begin: bondBegin,
           end: bondEnd,
           beginSuperatomAttachmentPointNumber,
           endSuperatomAttachmentPointNumber,
         }: BondAttributes) => {
+          if (isHydrogenBondType(bondType)) return false;
           const isAttached =
             bondBegin === attachmentAtomId || bondEnd === attachmentAtomId;
           if (!isAttached) return false;

@@ -1,6 +1,7 @@
 import {
   type SVGPathAttributes,
   type BondVectors,
+  type BondGeometry,
   BondDashArrayMap,
   BondWidth,
 } from 'application/render/renderers/BondPathRenderer/constants';
@@ -10,8 +11,10 @@ class SingleBondPathRenderer {
   static preparePaths(
     bondVectors: BondVectors,
     type?: BondType,
+    geometry?: BondGeometry,
   ): SVGPathAttributes[] {
     const { startPosition, endPosition } = bondVectors;
+    const bondWidth = geometry?.bondWidth ?? BondWidth;
 
     const strokeDasharray =
       type === undefined ? 'none' : BondDashArrayMap[type];
@@ -23,7 +26,7 @@ class SingleBondPathRenderer {
       attrs: {
         'marker-end': type === BondType.Dative ? 'url(#arrow-marker)' : 'none',
         'stroke-dasharray': strokeDasharray,
-        'stroke-width': `${BondWidth}`,
+        'stroke-width': `${bondWidth}`,
       },
     };
 

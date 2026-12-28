@@ -35,6 +35,7 @@ import { setAttachmentPoints } from '@tests/pages/molecules/canvas/AttachmentPoi
 import { RGroup } from '@tests/pages/constants/rGroupDialog/Constants';
 import { RGroupDialog } from '@tests/pages/molecules/canvas/R-GroupDialog';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
+import { erase } from '@utils/common/canvas/helpers';
 
 async function savedFileInfoStartsWithRxn(page: Page, wantedResult = false) {
   await CommonTopLeftToolbar(page).saveFile();
@@ -49,7 +50,7 @@ async function savedFileInfoStartsWithRxn(page: Page, wantedResult = false) {
 }
 
 async function drawOpenAngleReactionArrow(page: Page) {
-  await CommonLeftToolbar(page).erase();
+  await CommonLeftToolbar(page).erase({ timeout: 0 });
   await LeftToolbar(page).selectArrowTool(ArrowTool.ArrowOpenAngle);
 
   // Use center-relative coordinates to keep arrow creation stable
@@ -172,13 +173,10 @@ test.describe('Tests for Open and Save RXN file operations', () => {
     await dragMouseTo(page, xCoordinatesWithShift, ySecondChain);
     await savedFileInfoStartsWithRxn(page);
 
-    await CommonLeftToolbar(page).erase();
-    await clickOnCanvas(
-      page,
-      xCoordinatesWithShiftHalf,
-      yCoordinatesWithShift,
-      { from: 'pageTopLeft' },
-    );
+    await erase(page, {
+      x: xCoordinatesWithShiftHalf,
+      y: yCoordinatesWithShift,
+    });
     await LeftToolbar(page).selectArrowTool(ArrowTool.ArrowFilledBow);
     const yArrowStart = y + 20;
     const yArrowEnd = yArrowStart + 20;

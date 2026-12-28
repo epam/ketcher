@@ -37,3 +37,15 @@ export interface KetFileRoot {
 export interface KetFileRootContent {
   root: KetFileRoot;
 }
+
+export type MolfileFormat = 'v2000' | 'v3000';
+
+export interface StructAssociatedData {
+  [key: string]: string | number;
+}
+
+// One record of a structure library: the structure and its data fields
+export interface SdfItem {
+  struct: Struct;
+  props: StructAssociatedData;
+}

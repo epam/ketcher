@@ -1,6 +1,6 @@
 import { type Mock } from 'vitest';
-import { MolSerializer } from 'domain/serializers/mol/molSerializer';
-import { rgroups } from 'domain/serializers/mol/__tests__/fixtures';
+import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
+import { rgroups } from 'domain/serializers/ket/__tests__/fixtures/rgroups';
 import { MacromoleculesConverter } from 'application/editor/MacromoleculesConverter';
 import { DrawingEntitiesManager } from '../DrawingEntitiesManager';
 import { provideEditorInstance } from 'application/editor/editorSingleton';
@@ -32,7 +32,7 @@ describe('DrawingEntitiesManager.mergeInto carries over R-groups', () => {
   });
 
   it('merges R-group-definition and R-group-attachment-point entities into the target manager, remapped to the target-side atoms', () => {
-    const struct = new MolSerializer().deserialize(rgroups);
+    const struct = new KetSerializer().deserialize(rgroups);
     const sourceManager = new DrawingEntitiesManager();
     MacromoleculesConverter.convertStructToDrawingEntities(
       struct,
@@ -64,7 +64,7 @@ describe('DrawingEntitiesManager.mergeInto carries over R-groups', () => {
   });
 
   it('merges a pasted R-group definition into an existing same-numbered one on the target, rather than duplicating it', () => {
-    const struct = new MolSerializer().deserialize(rgroups);
+    const struct = new KetSerializer().deserialize(rgroups);
 
     const targetManager = new DrawingEntitiesManager();
     MacromoleculesConverter.convertStructToDrawingEntities(

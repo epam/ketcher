@@ -14,7 +14,10 @@
  * limitations under the License.
  ***************************************************************************/
 
-import optionsReducer, { syncSettingsFromCore } from '../index';
+import optionsReducer, {
+  initOptionsState,
+  syncSettingsFromCore,
+} from '../index';
 import { getDefaultOptions } from '../../../data/schema/options-schema';
 import { getDefaultSettings } from 'ketcher-core';
 
@@ -220,5 +223,21 @@ describe('Redux reducer - SYNC_SETTINGS_FROM_CORE', () => {
     expect(originalSettings.resetToSelect).toBe(true); // Original unchanged
     expect(newState.settings.resetToSelect).toBe(false);
     expect(newState.settings).not.toBe(originalSettings); // New object
+  });
+});
+
+describe('getServerSettings', () => {
+  it('reflects a setting synced via SYNC_SETTINGS_FROM_CORE, not only one saved via saveSettings', () => {
+    // Regression: getServerSettings() used to read from a module-level
+    // singleton that only saveSettings() (micro mode's own Settings dialog)
+    // kept fresh, so a setting changed any other way (e.g. macro mode's
+    // Settings panel, which updates SettingsService directly) never reached
+    // structService calls like layout/clean/aromatize.
+    const action = syncSettingsFromCore({ reactionComponentMarginSize: 42 });
+    const newState = optionsReducer(initOptionsState, action);
+
+    expect(newState.getServerSettings()['reaction-component-margin-size']).toBe(
+      42,
+    );
   });
 });

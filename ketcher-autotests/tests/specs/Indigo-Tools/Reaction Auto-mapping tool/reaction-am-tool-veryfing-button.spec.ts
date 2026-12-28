@@ -10,6 +10,7 @@ import { mapTwoAtoms } from '@utils/canvas/autoMapTools';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Constants';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
+import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
 import { ReactionMappingType } from '@tests/pages/constants/reactionMappingTool/Constants';
 import { ArrowTool } from '@tests/pages/constants/arrowSelectionTool/Constants';
@@ -255,16 +256,14 @@ test.describe('Verifying buttons on reaction am tool dropdown', () => {
     await takeEditorScreenshot(page);
   });
 
-  // TODO: This test is currently highly unstable, figure out how to wait for rendering to complete properly
-  test.skip('Verifying of the correct automapping', async () => {
+  test('Verifying of the correct automapping', async () => {
     /**
      * Test cases: EPMLSOPKET-1832
      * Description:  Verifying of the correct automapping
      */
-    const yOffsetFromCenter1 = 100;
-    const yOffsetFromCenter2 = 300;
     const reactionAutoMappingDialog = ReactionAutoMappingDialog(page);
-    await openFileAndAddToCanvas(page, 'Rxn-V2000/allenes.rxn');
+    await CommonTopRightToolbar(page).setZoomInputValue('50');
+    await openFileAndAddToCanvas(page, 'Rxn-V2000/allenes.rxn', 0, -200);
     await waitForSpinnerFinishedWork(page, async () => {
       await LeftToolbar(page).selectReactionMappingTool(
         ReactionMappingType.ReactionAutoMapping,
@@ -272,14 +271,9 @@ test.describe('Verifying buttons on reaction am tool dropdown', () => {
       await reactionAutoMappingDialog.setModeAndApply(
         AutoMapModeOption.Discard,
       );
-      await takeEditorScreenshot(page);
     });
-    await openFileAndAddToCanvas(
-      page,
-      'Rxn-V2000/mapping-4-benzene.rxn',
-      0,
-      yOffsetFromCenter1,
-    );
+    await takeEditorScreenshot(page);
+    await openFileAndAddToCanvas(page, 'Rxn-V2000/mapping-4-benzene.rxn', 0, 0);
     await waitForSpinnerFinishedWork(
       page,
       async () => {
@@ -287,17 +281,12 @@ test.describe('Verifying buttons on reaction am tool dropdown', () => {
           ReactionMappingType.ReactionAutoMapping,
         );
         await reactionAutoMappingDialog.setModeAndApply(AutoMapModeOption.Keep);
-        await takeEditorScreenshot(page);
       },
 
       30_000,
     );
-    await openFileAndAddToCanvas(
-      page,
-      'Rxn-V2000/allenes.rxn',
-      0,
-      yOffsetFromCenter2,
-    );
+    await takeEditorScreenshot(page);
+    await openFileAndAddToCanvas(page, 'Rxn-V2000/allenes.rxn', 0, 200);
     await waitForSpinnerFinishedWork(
       page,
       async () => {
@@ -307,10 +296,10 @@ test.describe('Verifying buttons on reaction am tool dropdown', () => {
         await reactionAutoMappingDialog.setModeAndApply(
           AutoMapModeOption.Alter,
         );
-        await takeEditorScreenshot(page);
       },
 
       30_000,
     );
+    await takeEditorScreenshot(page);
   });
 });

@@ -3,7 +3,6 @@ import { SelectLayoutModeOperation } from '../operations/polymerBond';
 import { EditorHistory } from '../EditorHistory';
 import type { CoreEditor } from '../Editor';
 import { provideEditorInstance } from '../editorSingleton';
-import { ToolName } from '../tools/types';
 import { type LayoutMode, DEFAULT_LAYOUT_MODE } from './types';
 import { getModeConstructor } from './modesRegistry';
 import {
@@ -29,6 +28,7 @@ import { SupportedFormat } from 'application/formatters/structFormatter.types';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { ketcherProvider } from 'application/ketcherProvider';
+import { Coordinates } from 'application/editor/shared/coordinates';
 import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 
 type KeyboardEventHandler = {
@@ -40,6 +40,7 @@ type KeyboardEventHandlers = Record<string, KeyboardEventHandler>;
 
 export abstract class BaseMode {
   private _pasteIsInProgress = false;
+  private hasPastedOnlyStaticObjects = false;
 
   protected constructor(
     public modeName: LayoutMode,
@@ -92,16 +93,19 @@ export abstract class BaseMode {
   private updateEntitiesPosition(
     drawingEntitiesManager: DrawingEntitiesManager,
   ): void {
-    const firstEntityPosition = new Vec2(
-      drawingEntitiesManager.allEntities[0]?.[1].position,
-    );
-    const structureOffset = Vec2.diff(
-      this.getNewNodePosition(),
-      firstEntityPosition,
-    );
+    const firstEntity = drawingEntitiesManager.allEntitiesArray[0];
+
+    if (!firstEntity) {
+      return;
+    }
+
+    const anchor = firstEntity.center;
+    const structureOffset = Vec2.diff(this.getNewNodePosition(), anchor);
     const staticObjectsOffset = Vec2.diff(
-      this.getNewStaticObjectsPosition(),
-      firstEntityPosition,
+      drawingEntitiesManager.hasOnlyStaticObjects
+        ? this.getStaticObjectsOnlyPosition()
+        : this.getNewStaticObjectsPosition(),
+      anchor,
     );
     const staticObjects = new Set(drawingEntitiesManager.staticObjects);
 
@@ -113,6 +117,18 @@ export abstract class BaseMode {
           : structureOffset,
       );
     });
+  }
+
+  private getStaticObjectsOnlyPosition(): Vec2 {
+    const editor = provideEditorInstance();
+    const cursor = editor.lastCursorPosition;
+    const { width, height } = editor.zoomTool.canvasWrapperSize;
+    const isCursorOverCanvas =
+      cursor.x > 0 && cursor.y > 0 && cursor.x < width && cursor.y < height;
+
+    return Coordinates.viewToModel(
+      isCursorOverCanvas ? cursor : new Vec2(width / 2, height / 2),
+    );
   }
 
   private checkIfTargetIsInput(event: Event): boolean {
@@ -432,7 +448,10 @@ export abstract class BaseMode {
     editor.renderersContainer.update(pasteOperations);
     EditorHistory.getInstance(editor).update(pasteOperations);
     editor.events.mouseLeaveSequenceItem.dispatch();
-    await this.scrollForView();
+
+    if (!this.hasPastedOnlyStaticObjects) {
+      await this.scrollForView();
+    }
   }
 
   pasteKetFormatFragment(pastedString: string): Command | undefined {
@@ -460,14 +479,8 @@ export abstract class BaseMode {
       return;
     }
 
-    if (drawingEntitiesManager.hasOnlyStaticObjects) {
-      editor.events.selectTool.dispatch([
-        ToolName.paste,
-        { drawingEntitiesManager },
-      ]);
-      return;
-    }
-
+    this.hasPastedOnlyStaticObjects =
+      drawingEntitiesManager.hasOnlyStaticObjects;
     this.updateEntitiesPosition(drawingEntitiesManager);
     editor.calculateAndStoreNextAutochainPosition(drawingEntitiesManager);
 

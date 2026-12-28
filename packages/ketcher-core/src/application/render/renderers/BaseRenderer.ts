@@ -32,6 +32,7 @@ export abstract class BaseRenderer implements IBaseRenderer {
 
   // An extra invisible area around `bodyElement` to make it easier for a user to hover over it.
   protected hoverAreaElement?:
+    | D3SvgElementSelection<SVGElement, void>
     | D3SvgElementSelection<SVGGElement, void>
     | D3SvgElementSelection<SVGPathElement, void>
     | D3SvgElementSelection<SVGRectElement, void>

@@ -1,4 +1,3 @@
-import type { D3SvgElementSelection } from 'application/render/types';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import type { SimpleObject } from 'domain/entities/CoreSimpleObject';
 import { SimpleObjectMode } from 'domain/entities/simpleObject';
@@ -7,11 +6,10 @@ import { SELECTION_COLOR } from 'application/render/renderers/constants';
 import {
   StaticObjectRenderer,
   type GroupElement,
+  type ShapeElement,
 } from 'application/render/renderers/StaticObjectRenderer';
 
 const SIMPLE_OBJECT_STROKE_WIDTH = 2;
-
-type ShapeElement = D3SvgElementSelection<SVGElement, void>;
 
 export class SimpleObjectRenderer extends StaticObjectRenderer {
   constructor(public simpleObject: SimpleObject) {
@@ -32,31 +30,25 @@ export class SimpleObjectRenderer extends StaticObjectRenderer {
     switch (this.simpleObject.mode) {
       case SimpleObjectMode.ellipse:
         return parent
-          .append('ellipse')
+          .append<SVGElement>('ellipse')
           .attr('cx', (start.x + end.x) / 2)
           .attr('cy', (start.y + end.y) / 2)
           .attr('rx', Math.max(Math.abs(end.x - start.x) / 2 + offset, 0))
-          .attr(
-            'ry',
-            Math.max(Math.abs(end.y - start.y) / 2 + offset, 0),
-          ) as never as ShapeElement;
+          .attr('ry', Math.max(Math.abs(end.y - start.y) / 2 + offset, 0));
       case SimpleObjectMode.rectangle:
         return parent
-          .append('rect')
+          .append<SVGElement>('rect')
           .attr('x', Math.min(start.x, end.x) - offset)
           .attr('y', Math.min(start.y, end.y) - offset)
           .attr('width', Math.max(Math.abs(end.x - start.x) + 2 * offset, 0))
-          .attr(
-            'height',
-            Math.max(Math.abs(end.y - start.y) + 2 * offset, 0),
-          ) as never as ShapeElement;
+          .attr('height', Math.max(Math.abs(end.y - start.y) + 2 * offset, 0));
       default:
         return parent
-          .append('line')
+          .append<SVGElement>('line')
           .attr('x1', start.x)
           .attr('y1', start.y)
           .attr('x2', end.x)
-          .attr('y2', end.y) as never as ShapeElement;
+          .attr('y2', end.y);
     }
   }
 
@@ -99,14 +91,14 @@ export class SimpleObjectRenderer extends StaticObjectRenderer {
     this.drawSelection();
   }
 
-  protected drawHoverArea(parent: GroupElement): GroupElement {
+  protected drawHoverArea(parent: GroupElement): ShapeElement {
     return this.appendShape(parent)
       .attr('fill', 'none')
       .attr('stroke', 'transparent')
       .attr('stroke-width', 2 * this.outlineOffset)
       .attr('stroke-linecap', 'round')
       .attr('pointer-events', 'stroke')
-      .attr('class', 'dynamic-element') as never as GroupElement;
+      .attr('class', 'dynamic-element');
   }
 
   protected drawHoverOutline(parent: GroupElement): void {

@@ -1,6 +1,7 @@
 import {
   StaticObjectRenderer,
   type GroupElement,
+  type ShapeElement,
 } from 'application/render/renderers/StaticObjectRenderer';
 import { SELECTION_COLOR } from 'application/render/renderers/constants';
 
@@ -14,21 +15,21 @@ export interface CanvasBox {
 export abstract class StaticBoxRenderer extends StaticObjectRenderer {
   protected abstract canvasBox: CanvasBox;
 
-  private appendRect(parent: GroupElement, offset = 0) {
+  private appendRect(parent: GroupElement, offset = 0): ShapeElement {
     const { x, y, width, height } = this.canvasBox;
 
     return parent
-      .append('rect')
+      .append<SVGElement>('rect')
       .attr('x', x - offset)
       .attr('y', y - offset)
       .attr('width', Math.max(width + 2 * offset, 0))
       .attr('height', Math.max(height + 2 * offset, 0));
   }
 
-  protected drawHoverArea(parent: GroupElement): GroupElement {
+  protected drawHoverArea(parent: GroupElement): ShapeElement {
     return this.appendRect(parent)
       .attr('fill', 'transparent')
-      .attr('class', 'dynamic-element') as never as GroupElement;
+      .attr('class', 'dynamic-element');
   }
 
   protected drawHoverOutline(parent: GroupElement): void {

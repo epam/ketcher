@@ -6,11 +6,12 @@ import {
 } from 'application/render/renderers/constants';
 
 export type GroupElement = D3SvgElementSelection<SVGGElement, void>;
+export type ShapeElement = D3SvgElementSelection<SVGElement, void>;
 
 export abstract class StaticObjectRenderer extends BaseRenderer {
   private selectionElement?: GroupElement;
 
-  protected abstract drawHoverArea(parent: GroupElement): GroupElement;
+  protected abstract drawHoverArea(parent: GroupElement): ShapeElement;
   protected abstract drawHoverOutline(parent: GroupElement): void;
   protected abstract drawSelectionBand(parent: GroupElement): void;
 
@@ -21,9 +22,9 @@ export abstract class StaticObjectRenderer extends BaseRenderer {
   protected appendRootElement(testId: string): GroupElement {
     const rootElement = this.canvas
       .insert('g', `.monomer`)
-      .data([this])
-      .attr('data-testid', testId) as never as GroupElement;
+      .attr('data-testid', testId);
 
+    rootElement.data([this]);
     this.rootElement = rootElement;
 
     return rootElement;

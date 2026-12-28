@@ -1179,7 +1179,7 @@ abstract class SelectBase implements BaseTool {
   }
 
   dblclick(event: MouseEvent) {
-    const renderer = (event.target as { __data__?: unknown } | null)?.__data__;
+    const renderer = event.target?.__data__;
 
     if (
       renderer instanceof TextRenderer &&

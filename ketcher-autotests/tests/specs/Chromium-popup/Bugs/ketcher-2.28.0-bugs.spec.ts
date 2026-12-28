@@ -40,10 +40,14 @@ import {
 } from '@utils/keyboard/index';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { RingButton } from '@tests/pages/constants/ringButton/Constants';
+import { Atom } from '@tests/pages/constants/atoms/atoms';
+import { RightToolbar } from '@tests/pages/molecules/RightToolbar';
 import {
   getSettingsOptionValue,
   setSettingsOption,
 } from '@tests/pages/molecules/canvas/SettingsDialog';
+import { StructureLibraryDialog } from '@tests/pages/molecules/canvas/StructureLibraryDialog';
+import { FunctionalGroupsTabItems } from '@tests/pages/constants/structureLibraryDialog/Constants';
 import {
   BondsSetting,
   StereochemistrySetting,
@@ -53,6 +57,7 @@ import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Cons
 import { BottomToolbar } from '@tests/pages/molecules/BottomToolbar';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
+import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 
 declare global {
   interface Window {
@@ -140,6 +145,46 @@ test(`Case 1: Copy/Cut-Paste functionality not working for microstructures in Ma
 //     });
 //   },
 // );
+
+test(`Case 2: Exception when modifying a functional group after adding a ketcher editor subscription`, async ({
+  MoleculesCanvas: _,
+}) => {
+  /*
+   * Test case: https://github.com/epam/ketcher/issues/6601 - Test case 2
+   * Bug: https://github.com/epam/ketcher/issues/5115
+   * Description: Exception when modifying a functional group after adding a ketcher editor subscription
+   */
+  const atomToolbar = RightToolbar(page);
+  await page.evaluate(() => {
+    const subscriber = globalThis.window.ketcher.editor.subscribe(
+      'change',
+      () => console.log('hello'),
+    );
+    globalThis.window.unsubscribeChangeEvent = () =>
+      globalThis.window.ketcher.editor.unsubscribe('change', subscriber);
+  });
+
+  try {
+    await BottomToolbar(page).structureLibrary();
+    await StructureLibraryDialog(page).selectFunctionalGroup(
+      FunctionalGroupsTabItems.CF3,
+    );
+    await clickInTheMiddleOfTheCanvas(page);
+    await atomToolbar.clickAtom(Atom.Bromine);
+
+    await clickInTheMiddleOfTheCanvas(page);
+    await moveMouseAway(page);
+    await expect(getAtomLocator(page, { atomLabel: 'Br' })).toHaveCount(1);
+    await takeEditorScreenshot(page, {
+      hideMonomerPreview: true,
+      hideMacromoleculeEditorScrollBars: true,
+    });
+  } finally {
+    await page.evaluate(() => {
+      globalThis.window.unsubscribeChangeEvent();
+    });
+  }
+});
 
 test(`Case 3: Ketcher doesn't trigger change event in macromolecule mode`, async ({
   SequenceCanvas: _,

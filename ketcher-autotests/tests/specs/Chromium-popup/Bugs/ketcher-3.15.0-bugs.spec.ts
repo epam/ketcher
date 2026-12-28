@@ -56,8 +56,8 @@ import { SequenceSymbolOption } from '@tests/pages/constants/contextMenu/Constan
 import { updateMonomersLibraryAndGetLoggedErrors } from '@utils/library/updateLibrary';
 import { getSymbolLocator } from '@utils/macromolecules/monomer';
 import {
-  cutToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  cutFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   undoByKeyboard,
 } from '@utils/canvas/helpers';
 import { copyContentToClipboard } from '@utils/files/readFile';
@@ -1078,7 +1078,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     await ContextMenu(page, symbolA).click(SequenceSymbolOption.EditSequence);
     await CommonTopLeftToolbar(page).clearCanvas();
     await copyContentToClipboard(page, helm);
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
 
     await expect(
       getSymbolLocator(page, { symbolAlias: 'A' }).first(),
@@ -1380,10 +1380,10 @@ test.describe('Bugs: ketcher-3.15.0', () => {
       'RNA1{R(A)P}$$$$V2.0',
     );
     await selectAllStructuresOnCanvas(page);
-    await cutToClipboardByKeyboard(page);
+    await cutFromCanvasToClipboardByKeyboard(page);
     await expect(getMonomerLocator(page, { monomerAlias: 'A' })).toHaveCount(0);
 
-    await pasteFromClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     // The pasted structure follows the cursor until it is placed with a click
     await clickOnCanvas(page, 400, 300);
     await expect(

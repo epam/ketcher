@@ -60,7 +60,7 @@ export class PasteTool implements BaseTool {
       return;
     }
 
-    const offset = Vec2.diff(position, new Vec2(entities[0].position));
+    const offset = Vec2.diff(position, entities[0].center);
 
     this.hidePreview();
     entities.forEach((entity) => {

@@ -11,6 +11,7 @@ import { Coordinates } from 'application/editor/shared/coordinates';
 import { ToolName } from 'application/editor/tools/types';
 import { Struct } from 'domain/entities';
 import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
+import { RxnArrowMode } from 'domain/entities/rxnArrow';
 import { SimpleObjectMode } from 'domain/entities/simpleObject';
 import { Vec2 } from 'domain/entities/vec2';
 import { KetSerializer } from 'domain/serializers';
@@ -171,6 +172,24 @@ describe('Pasting static objects', () => {
 
     moveCursor(CURSOR);
     expect(getRenderedLines()).toHaveLength(1);
+  });
+
+  it('keeps a pasted arrow under the cursor while the cursor moves', async () => {
+    createEditor(new FlexMode());
+    const source = new DrawingEntitiesManager();
+    source.addRxnArrow(RxnArrowMode.OpenAngle, [
+      new Vec2(20, 20),
+      new Vec2(24, 20),
+    ]);
+
+    await paste(serialize(source));
+    moveCursor(new Vec2(80, 40));
+    moveCursor(CURSOR);
+    editor.selectedTool?.mouseup?.(new MouseEvent('mouseup'));
+
+    const arrows = [...editor.drawingEntitiesManager.rxnArrows.values()];
+    expect(arrows).toHaveLength(1);
+    expectPosition(arrows[0].center, Coordinates.canvasToModel(CURSOR));
   });
 
   it('discards the pasted line when another tool is selected', async () => {

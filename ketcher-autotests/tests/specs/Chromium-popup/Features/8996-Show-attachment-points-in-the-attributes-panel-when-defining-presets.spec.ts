@@ -17,6 +17,7 @@ import {
   AttachmentPointAtom,
   AttachmentPointOption,
 } from '@tests/pages/molecules/canvas/createMonomer/constants/editConnectionPointPopup/Constants';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 let dialog: ReturnType<typeof CreateMonomerDialog>;
@@ -72,13 +73,6 @@ async function openPresetWithConnectedLeavingGroups() {
   await presetSection.setupBase({ atomIds: [3, 5], bondIds: [4] });
   await presetSection.setupSugar({ atomIds: [0, 1], bondIds: [0] });
   await presetSection.setupPhosphate({ atomIds: [6, 7], bondIds: [6] });
-}
-
-async function eraseBond(bondId: number) {
-  await CommonLeftToolbar(page).erase({ timeout: 0 });
-  await waitForRender(page, async () => {
-    await getBondLocator(page, { bondId }).click({ force: true });
-  });
 }
 
 test.describe('Show attachment points in the attributes panel when defining presets', () => {
@@ -224,7 +218,7 @@ test.describe('Show attachment points in the attributes panel when defining pres
     await presetSection.openTab(NucleotidePresetTab.Preset);
     await expect(dialog.attachmentPointControlGroups).toHaveCount(1);
 
-    await eraseBond(2);
+    await erase(page, getBondLocator(page, { bondId: 2 }));
 
     await expect(dialog.r1ControlGroup).toBeVisible();
     await expect(dialog.r2ControlGroup).toBeVisible();
@@ -255,7 +249,7 @@ test.describe('Show attachment points in the attributes panel when defining pres
     await openPresetWithConnectedLeavingGroups();
 
     await presetSection.openTab(NucleotidePresetTab.Preset);
-    await eraseBond(2);
+    await erase(page, getBondLocator(page, { bondId: 2 }));
     await expect(dialog.attachmentPointControlGroups).toHaveCount(3);
 
     await bondTwoAtoms(page, 1, 3);
@@ -383,7 +377,7 @@ test.describe('Show attachment points in the attributes panel when defining pres
     await presetSection.openTab(NucleotidePresetTab.Preset);
     await expect(dialog.attachmentPointControlGroups).toHaveCount(1);
 
-    await eraseBond(2);
+    await erase(page, getBondLocator(page, { bondId: 2 }));
     await expect(dialog.attachmentPointControlGroups).toHaveCount(3);
 
     await bondTwoAtoms(page, 1, 3);
@@ -439,8 +433,8 @@ test.describe('Show attachment points in the attributes panel when defining pres
      */
     await openPresetWithConnectedLeavingGroups();
 
-    await eraseBond(2);
-    await eraseBond(5);
+    await erase(page, getBondLocator(page, { bondId: 2 }));
+    await erase(page, getBondLocator(page, { bondId: 5 }));
 
     await presetSection.openTab(NucleotidePresetTab.Preset);
     await expect(dialog.r1ControlGroup).toBeVisible();

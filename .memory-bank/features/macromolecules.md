@@ -304,6 +304,7 @@ The system SHALL group monomers with no defined natural analogue under `X` in th
 ## Guarantees
 
 - Monomer shape and color encode type (hexagons = amino acids, rounded squares = sugars, rhombuses = bases, circles = phosphates, pentagons = nucleotides, etc.).
+- Shapes, text, and images can be added and edited in every layout mode, and laying out monomers does not move them. In sequence mode, choosing one of their tools or opening a text object leaves sequence editing, and drawing over symbols does not change the sequence.
 - Hydrogen bonds never require attachment points and connect monomer centers only.
 - Presets and per-mode monomers-per-line counts are cached in the browser and restored on reopening.
 - The macromolecules editor keeps its own 32-step undo history, separate from molecules mode (see [undo-redo](../undo-redo/spec.md)).
@@ -312,6 +313,7 @@ The system SHALL group monomers with no defined natural analogue under `X` in th
 ## Limitations
 
 - The eraser is disabled in sequence layout mode.
+- Shapes, text, and images cannot be added, and text cannot be edited, while a sequence is being edited in the RNA Builder.
 - Bond preview and _Edit Attachment Points…_ are unavailable for hydrogen bonds.
 - Across modes: molecules drawn in one mode are **visible but not editable** in the other; monomers appear as full abbreviations (not shapes/letters) in molecules mode until expanded.
 - Some polymer properties are computed only for natural analogues and/or double-stranded sequences.

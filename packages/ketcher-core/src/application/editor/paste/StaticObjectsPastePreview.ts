@@ -15,6 +15,7 @@ export class StaticObjectsPastePreview {
   }
 
   public start(drawingEntitiesManager: DrawingEntitiesManager) {
+    this.editor.exitSequenceEditMode();
     drawingEntitiesManager.unselectAllDrawingEntities();
     this.drawingEntitiesManager = drawingEntitiesManager;
     this.editor.renderersContainer.update(

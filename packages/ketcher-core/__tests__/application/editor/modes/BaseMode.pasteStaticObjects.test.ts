@@ -297,6 +297,24 @@ describe('Pasting static objects', () => {
     expect(mode.isEditMode).toBe(true);
   });
 
+  it('leaves sequence edit mode and shows the preview', async () => {
+    const mode = new SequenceMode();
+    createEditor(mode);
+    editor.drawingEntitiesManager.addMonomer(
+      peptideMonomerItem,
+      new Vec2(5, 5),
+    );
+    mode.turnOnEditMode();
+    const onError = vi.fn();
+    editor.events.error.add(onError);
+
+    await paste(serializeLine());
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(mode.isEditMode).toBe(false);
+    expect(getPreview()).not.toBeNull();
+  });
+
   it('discards the preview when a structure is pasted', async () => {
     createEditor(new FlexMode());
     await paste(serializeLine());

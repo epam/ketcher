@@ -45,7 +45,7 @@ export class SimpleObjectTool implements BaseTool {
   }
 
   mousedown() {
-    if (this.editor.isSequenceMode) {
+    if (this.editor.isSequenceEditInRNABuilderMode) {
       return;
     }
 

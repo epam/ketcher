@@ -1181,7 +1181,10 @@ abstract class SelectBase implements BaseTool {
   dblclick(event: MouseEvent) {
     const renderer = (event.target as { __data__?: unknown } | null)?.__data__;
 
-    if (renderer instanceof TextRenderer && !this.editor.isSequenceMode) {
+    if (
+      renderer instanceof TextRenderer &&
+      !this.editor.isSequenceEditInRNABuilderMode
+    ) {
       editTextInEditor(this.editor, renderer.text);
     }
   }

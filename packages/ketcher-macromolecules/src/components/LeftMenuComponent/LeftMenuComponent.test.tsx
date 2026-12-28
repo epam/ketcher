@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { vi } from 'vitest';
+import { configureAppStore } from 'state';
 import { withThemeAndStoreProvider } from 'src/testUtils/storeProviders';
 import { type ButtonsConfig, LeftMenuComponent } from './LeftMenuComponent';
 
@@ -9,6 +11,47 @@ const hide = (...names: string[]): ButtonsConfig =>
 
 const renderMenu = (buttons?: ButtonsConfig) =>
   render(withThemeAndStoreProvider(<LeftMenuComponent buttons={buttons} />));
+
+const renderSequenceMenu = (isSequenceEditInRNABuilderMode: boolean) => {
+  const { editor } = configureAppStore().getState();
+  const subscription = { add: vi.fn(), remove: vi.fn() };
+
+  render(
+    withThemeAndStoreProvider(<LeftMenuComponent />, {
+      editor: {
+        ...editor,
+        editorLayoutMode: 'sequence-layout-mode',
+        editor: {
+          isSequenceEditInRNABuilderMode,
+          events: {
+            layoutModeChange: subscription,
+            toggleSequenceEditInRNABuilderMode: subscription,
+          },
+        },
+      },
+    }),
+  );
+};
+
+describe('LeftMenuComponent in sequence mode', () => {
+  it('enables static object buttons and disables erase and bonds', () => {
+    renderSequenceMenu(false);
+
+    expect(screen.getByTestId('shape-ellipse')).toBeEnabled();
+    expect(screen.getByTestId('text')).toBeEnabled();
+    expect(screen.getByTestId('images')).toBeEnabled();
+    expect(screen.getByTestId('erase')).toBeDisabled();
+    expect(screen.getByTestId('single-bond')).toBeDisabled();
+  });
+
+  it('disables static object buttons during RNA builder editing', () => {
+    renderSequenceMenu(true);
+
+    expect(screen.getByTestId('shape-ellipse')).toBeDisabled();
+    expect(screen.getByTestId('text')).toBeDisabled();
+    expect(screen.getByTestId('images')).toBeDisabled();
+  });
+});
 
 describe('LeftMenuComponent buttons config', () => {
   it.each([undefined, {}, { text: { hidden: false } }])(

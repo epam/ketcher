@@ -15,7 +15,11 @@
  ***************************************************************************/
 
 import { Menu } from 'components/menu';
-import { useAppSelector, useLayoutMode } from 'hooks';
+import {
+  useAppSelector,
+  useLayoutMode,
+  useSequenceEditInRNABuilderMode,
+} from 'hooks';
 import { selectEditor, selectEditorActiveTool } from 'state/common';
 import { selectIsSettingsPanelOpen } from 'state/modal';
 import { hotkeysShortcuts } from 'components/ZoomControls/helpers';
@@ -45,6 +49,8 @@ export function LeftMenuComponent({
   const isSequenceMode = useLayoutMode() === 'sequence-layout-mode';
   const isSettingsPanelOpen = useAppSelector(selectIsSettingsPanelOpen);
   const isDisabled = isSequenceMode || isSettingsPanelOpen;
+  const isStaticObjectsDisabled =
+    useSequenceEditInRNABuilderMode() || isSettingsPanelOpen;
   const activeMenuItems = [activeTool];
   const isVisible = (buttonName: string) => !buttons?.[buttonName]?.hidden;
   const visibleShapes = SHAPES.filter(({ id }) => isVisible(id));
@@ -131,7 +137,7 @@ export function LeftMenuComponent({
           <Menu.Group>
             {isShapesVisible && (
               <Menu.Submenu
-                disabled={isDisabled}
+                disabled={isStaticObjectsDisabled}
                 testId="shapes-drop-down-button"
                 needOpenByMenuItemClick={false}
               >
@@ -141,7 +147,7 @@ export function LeftMenuComponent({
                     itemId={id}
                     title={t(titleKey)}
                     testId={id}
-                    disabled={isDisabled}
+                    disabled={isStaticObjectsDisabled}
                   />
                 ))}
               </Menu.Submenu>
@@ -151,7 +157,7 @@ export function LeftMenuComponent({
                 itemId="text"
                 title={t('leftMenu.addText')}
                 testId="text"
-                disabled={isDisabled}
+                disabled={isStaticObjectsDisabled}
               />
             )}
             {isImageVisible && (
@@ -159,7 +165,7 @@ export function LeftMenuComponent({
                 itemId={IMAGE_KEY}
                 title={t('leftMenu.addImage')}
                 testId={IMAGE_KEY}
-                disabled={isDisabled}
+                disabled={isStaticObjectsDisabled}
               />
             )}
           </Menu.Group>

@@ -31,6 +31,7 @@ export function editTextInEditor(editor: CoreEditor, text: Text) {
     onSubmit: (content) => applyTextChange(editor, content, text),
   };
 
+  editor.exitSequenceEditMode();
   editor.events.openTextEditor.dispatch(request);
 }
 
@@ -64,7 +65,7 @@ export class TextTool implements Tool {
   }
 
   click(event: MouseEvent) {
-    if (this.editor.isSequenceMode) {
+    if (this.editor.isSequenceEditInRNABuilderMode) {
       return;
     }
 

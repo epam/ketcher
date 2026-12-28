@@ -42,7 +42,7 @@ export class ImageTool implements BaseTool {
 
   click(event: MouseEvent) {
     if (
-      this.editor.isSequenceMode ||
+      this.editor.isSequenceEditInRNABuilderMode ||
       event.target?.__data__ instanceof ImageRenderer
     ) {
       return;

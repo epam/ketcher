@@ -2108,7 +2108,7 @@ export class SequenceMode extends BaseMode {
     const chainsCollection = ChainsCollection.fromMonomers([
       ...drawingEntitiesManager.monomers.values(),
     ]);
-    if (!this.isEditMode) {
+    if (!this.isEditMode || drawingEntitiesManager.hasOnlyStaticObjects) {
       return true;
     }
 
@@ -2165,7 +2165,7 @@ export class SequenceMode extends BaseMode {
   }
 
   isPasteAvailable(drawingEntitiesManager: DrawingEntitiesManager) {
-    if (!this.isEditMode) {
+    if (!this.isEditMode || drawingEntitiesManager.hasOnlyStaticObjects) {
       return true;
     }
 

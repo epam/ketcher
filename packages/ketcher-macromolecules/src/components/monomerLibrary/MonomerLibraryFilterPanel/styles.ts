@@ -26,6 +26,7 @@ import { Icon } from 'ketcher-react';
 export const FilterTriggerWrapper = styled.div`
   position: relative;
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
 `;
 

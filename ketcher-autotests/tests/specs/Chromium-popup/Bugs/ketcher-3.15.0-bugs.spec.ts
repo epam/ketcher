@@ -1152,45 +1152,37 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     await dialog.discard();
   });
 
-  test.fail(
-    'Case 30 — The "File format" drop-down does not open in the "Save Structure" window in the full-screen mode',
-    async ({ MoleculesCanvas: _ }) => {
-      // Fails in popup mode: the fix of https://github.com/epam/ketcher/issues/4248 renders the
-      // drop-down into #root, but the popup host page mounts Ketcher in a dialog outside #root,
-      // so in fullscreen mode the drop-down stays outside the fullscreen element and is not shown.
-      /*
-       * Test task: https://github.com/epam/ketcher/issues/9964
-       * Bug: https://github.com/epam/ketcher/issues/4248
-       * Description: The "File format" drop-down does not open in the "Save Structure" window in the full-screen mode
-       *
-       * Scenario:
-       * 1. Launch Ketcher and draw any structure
-       * 2. Click on the "Fullscreen mode" button
-       * 3. Click on the "Save as" button
-       * 4. Select any file format in the "File format" drop-down
-       * 5. Verify that the format is selected and the preview is shown
-       *
-       * Version 3.15.0
-       */
-      await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
-      await CommonTopRightToolbar(page).fullScreen();
-      await expect
-        .poll(() => page.evaluate(() => document.fullscreenElement !== null))
-        .toBe(true);
-      await CommonTopLeftToolbar(page).saveFile();
-      const saveDialog = SaveStructureDialog(page);
-      await saveDialog.chooseFileFormat(
-        MoleculesFileFormatType.MDLMolfileV3000,
-      );
+  test('Case 30 — The "File format" drop-down does not open in the "Save Structure" window in the full-screen mode', async ({
+    MoleculesCanvas: _,
+  }) => {
+    /*
+     * Test task: https://github.com/epam/ketcher/issues/9964
+     * Bug: https://github.com/epam/ketcher/issues/4248
+     * Description: The "File format" drop-down does not open in the "Save Structure" window in the full-screen mode
+     *
+     * Scenario:
+     * 1. Launch Ketcher and draw any structure
+     * 2. Click on the "Fullscreen mode" button
+     * 3. Click on the "Save as" button
+     * 4. Select any file format in the "File format" drop-down
+     * 5. Verify that the format is selected and the preview is shown
+     *
+     * Version 3.15.0
+     */
+    await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
+    await CommonTopRightToolbar(page).fullScreen();
+    await expect
+      .poll(() => page.evaluate(() => document.fullscreenElement !== null))
+      .toBe(true);
+    await CommonTopLeftToolbar(page).saveFile();
+    const saveDialog = SaveStructureDialog(page);
+    await saveDialog.chooseFileFormat(MoleculesFileFormatType.MDLMolfileV3000);
 
-      // Soft assertion keeps the teardown below running, so the shared page leaves fullscreen
-      await expect
-        .soft(saveDialog.saveStructureTextarea)
-        .toContainText('V3000');
-      await saveDialog.cancel();
-      await CommonTopRightToolbar(page).fullScreen();
-    },
-  );
+    // Soft assertion keeps the teardown below running, so the shared page leaves fullscreen
+    await expect.soft(saveDialog.saveStructureTextarea).toContainText('V3000');
+    await saveDialog.cancel();
+    await CommonTopRightToolbar(page).fullScreen();
+  });
 
   test('Case 31 — HELM (and IDT) alias collision should cause error in console', async ({
     FlexCanvas: _,

@@ -169,6 +169,32 @@ describe('Pasting static objects', () => {
     },
   );
 
+  it('shows the preview at the cursor right after the paste', async () => {
+    createEditor(new FlexMode());
+    mouse('mousemove', CURSOR);
+
+    await paste(serializeLine());
+
+    expect(getPreviewLineCenter()).toEqual({ x: CURSOR.x, y: CURSOR.y });
+  });
+
+  it.each([
+    ['left', new Vec2(-10, 100)],
+    ['right', new Vec2(510, 100)],
+    ['top', new Vec2(100, -10)],
+    ['bottom', new Vec2(100, 410)],
+  ])(
+    'shows the preview in the canvas center when the cursor is outside the %s edge',
+    async (_, position) => {
+      createEditor(new FlexMode());
+      mouse('mousemove', position, document.body);
+
+      await paste(serializeLine());
+
+      expect(getPreviewLineCenter()).toEqual({ x: 250, y: 200 });
+    },
+  );
+
   it('keeps a pasted arrow under the cursor while the cursor moves', async () => {
     createEditor(new FlexMode());
 

@@ -20,7 +20,7 @@ export class StaticObjectsPastePreview {
     this.editor.renderersContainer.update(
       this.editor.drawingEntitiesManager.unselectAllDrawingEntities(),
     );
-    this.show(this.canvasCenter);
+    this.show(this.isCursorInCanvas ? this.cursorPosition : this.canvasCenter);
   }
 
   public handleEvent(eventName: ToolEventHandlerName, event: Event) {
@@ -47,6 +47,13 @@ export class StaticObjectsPastePreview {
 
     this.drawingEntitiesManager = undefined;
     this.hide();
+  }
+
+  private get isCursorInCanvas() {
+    const { width, height } = this.editor.zoomTool.canvasWrapperSize;
+    const { x, y } = this.editor.lastCursorPosition;
+
+    return x > 0 && x < width && y > 0 && y < height;
   }
 
   private get canvasCenter() {

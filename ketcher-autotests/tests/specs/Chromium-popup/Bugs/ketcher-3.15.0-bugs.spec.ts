@@ -1168,7 +1168,9 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     const libraryUpdatePromise = page.evaluate(
       () =>
         new Promise<string>((resolve) => {
-          window.ketcher.editor.subscribe('libraryUpdate', resolve);
+          window.ketcher.editor.subscribe('libraryUpdate', (sdf?: string) => {
+            resolve(sdf ?? '');
+          });
         }),
     );
     await LeftToolbar(page).createMonomer();

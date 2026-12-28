@@ -33,6 +33,7 @@
 | Attachment Point        | Connection site on a monomer where bonds can form; it is distinct from a micromolecule Attachment Group                                                                                                        | Attachment point entities, monomer connections, HELM      |
 | Preset Geometry         | The structural signature of an RNA preset: which components are present (sugar, base, phosphate) and the phosphate's position (5′/left or 3′/right). Two presets are same-geometry if and only if these match. | Monomer replacement drag-drop, RNA Builder                |
 | Layout                  | Spatial arrangement of atoms in 2D space (auto-layout, cleanup)                                                                                                                                                | Indigo service, structure cleanup, coordinate calculation |
+| Duplex                  | A sense strand paired with its complementary antisense strand (RNA/DNA), joined by hydrogen bonds                                                                                                             | Antisense strand creation, `getDuplex` API, hydrogen bonds |
 
 ## Technical Terms
 
@@ -70,7 +71,8 @@
 | RXN     | Reaction File                                    | MDL format for chemical reactions                                            |
 | SDF     | Structure-Data File                              | MDL format for multiple structures with data fields                          |
 | FASTA   | Fast-All                                         | Text format for biological sequences                                         |
-| HELM    | Hierarchical Editing Language for Macromolecules | Notation for complex biological polymers                                     |
+| HELM    | Hierarchical Editing Language for Macromolecules | Notation for complex biological polymers        |
+| BILN    | Binary Informatics Linear Notation               | Compact line notation for biopolymers                                    |
 | IDT     | Integrated DNA Technologies                      | DNA/RNA sequence format                                                      |
 | MVC     | Model-View-Controller                            | Architectural pattern separating data, presentation, and logic               |
 | DDD     | Domain-Driven Design                             | Software design approach focusing on domain model                            |

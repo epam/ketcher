@@ -82,6 +82,7 @@ import {
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { NucleotidePresetSection } from '@tests/pages/molecules/canvas/createMonomer/NucleotidePresetSection';
 import { NucleotidePresetTab } from '@tests/pages/molecules/canvas/createMonomer/constants/nucleiotidePresetSection/Constants';
+import { NotificationBannerOnMacro } from '@tests/pages/macromolecules/canvas/NotificationBannerOnMacro';
 
 let page: Page;
 test.beforeAll(async ({ initMoleculesCanvas }) => {
@@ -3897,6 +3898,8 @@ test.describe('', () => {
        *
        * Version 3.7
        */
+      const errorTooltip = NotificationBannerOnMacro(page);
+
       await pasteFromClipboardAndOpenAsNewProject(page, 'CCC');
       await deselectAtomAndBonds(page, ['0']);
 
@@ -3910,6 +3913,11 @@ test.describe('', () => {
       await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
       if (monomerToCreate.helm) {
         await verifyHELMExport(page, monomerToCreate.helm);
+        if (await errorTooltip.isVisible()) {
+          // closing error message (if appear): Some of the monomers do not have aliases in the HELM Core Library - they are exported using Ketcher aliases.
+          await errorTooltip.close();
+          await errorTooltip.waitForBecomeHidden();
+        }
 
         await pasteFromClipboardAndOpenAsNewProjectMacro(
           page,

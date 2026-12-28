@@ -26,7 +26,6 @@ import { useDispatch } from 'react-redux';
 import { useAppSelector } from 'hooks';
 import {
   AttachmentPointFilterOption,
-  AttachmentPointsFilterMode,
   AttachmentPointTerminalOption,
   defaultMonomerLibraryFilter,
   MonomerLibraryFilterPropertyKind,
@@ -57,8 +56,6 @@ import {
   FilterPopupSeparator,
   FilterSectionTitle,
   StyledCheckboxInput,
-  ToggleButton,
-  ToggleGroup,
 } from './styles';
 
 type Props = {
@@ -210,29 +207,25 @@ export const MonomerLibraryFilterPanel: React.FC<Props> = ({ onClose }) => {
   }, [onClose]);
 
   const toggleDefaultLibrary = () => {
-    setDraftFilter((prev) => ({
-      ...prev,
-      defaultLibrary: !prev.defaultLibrary,
-      // Natural monomers is only selectable while Default library is
-      // checked; unchecking Default library also clears it (per spec).
-      naturalMonomers: !prev.defaultLibrary ? prev.naturalMonomers : false,
-    }));
+    setDraftFilter((prev) => {
+      const nextDefaultLibrary = !prev.defaultLibrary;
+      return {
+        ...prev,
+        defaultLibrary: nextDefaultLibrary,
+        // Natural monomers is only selectable while Default library is
+        // checked; unchecking Default library also clears it (per spec).
+        naturalMonomers: nextDefaultLibrary ? prev.naturalMonomers : false,
+        // Recently created is only selectable while Default library is
+        // unchecked; checking Default library also clears it.
+        recentlyCreated: nextDefaultLibrary ? false : prev.recentlyCreated,
+      };
+    });
   };
 
   const toggleNaturalMonomers = () => {
     setDraftFilter((prev) => ({
       ...prev,
       naturalMonomers: !prev.naturalMonomers,
-    }));
-  };
-
-  const toggleCustomLibrary = () => {
-    setDraftFilter((prev) => ({
-      ...prev,
-      customLibrary: !prev.customLibrary,
-      // Recently created is only selectable while Custom library is
-      // checked; unchecking Custom library also clears it (per spec).
-      recentlyCreated: !prev.customLibrary ? prev.recentlyCreated : false,
     }));
   };
 
@@ -272,13 +265,6 @@ export const MonomerLibraryFilterPanel: React.FC<Props> = ({ onClose }) => {
             )
           : [...prev.attachmentPoints.names, name],
       },
-    }));
-  };
-
-  const setAttachmentPointsMode = (mode: AttachmentPointsFilterMode) => () => {
-    setDraftFilter((prev) => ({
-      ...prev,
-      attachmentPoints: { ...prev.attachmentPoints, mode },
     }));
   };
 
@@ -342,22 +328,12 @@ export const MonomerLibraryFilterPanel: React.FC<Props> = ({ onClose }) => {
           />
           <span />
         </FilterPopupOption>
-        <FilterPopupOption noIndent>
-          {t('monomerLibrary.filterOriginCustomLibrary')}
-          <StyledCheckboxInput
-            type="checkbox"
-            checked={draftFilter.customLibrary}
-            onChange={toggleCustomLibrary}
-            data-testid="filter-origin-custom-library"
-          />
-          <span />
-        </FilterPopupOption>
-        <FilterPopupOption noIndent disabled={!draftFilter.customLibrary}>
+        <FilterPopupOption noIndent disabled={draftFilter.defaultLibrary}>
           {t('monomerLibrary.filterOriginRecentlyCreated')}
           <StyledCheckboxInput
             type="checkbox"
             checked={draftFilter.recentlyCreated}
-            disabled={!draftFilter.customLibrary}
+            disabled={draftFilter.defaultLibrary}
             onChange={toggleRecentlyCreated}
             data-testid="filter-origin-recently-created"
           />
@@ -399,26 +375,6 @@ export const MonomerLibraryFilterPanel: React.FC<Props> = ({ onClose }) => {
           placeholder="..."
           ariaLabel={t('monomerLibrary.filterAttachmentPointsSectionTitle')}
           dataTestIdPrefix="filter-attachment-point"
-          menuHeader={
-            <ToggleGroup>
-              <ToggleButton
-                type="button"
-                selected={draftFilter.attachmentPoints.mode === 'contains'}
-                onClick={setAttachmentPointsMode('contains')}
-                data-testid="filter-attachment-points-mode-contains"
-              >
-                {t('monomerLibrary.filterAttachmentPointsContains')}
-              </ToggleButton>
-              <ToggleButton
-                type="button"
-                selected={draftFilter.attachmentPoints.mode === 'only'}
-                onClick={setAttachmentPointsMode('only')}
-                data-testid="filter-attachment-points-mode-only"
-              >
-                {t('monomerLibrary.filterAttachmentPointsOnly')}
-              </ToggleButton>
-            </ToggleGroup>
-          }
         />
 
         <FilterPopupSeparator />

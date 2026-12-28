@@ -261,27 +261,6 @@ export const FilterPopupResetButton = styled(FilterPopupActionButton)`
   }
 `;
 
-export const ToggleGroup = styled.div`
-  display: flex;
-  flex-shrink: 0;
-  width: fit-content;
-  margin: 0 0 8px;
-  border: 1px solid ${({ theme }) => theme.ketcher.color.button.primary.active};
-  border-radius: 4px;
-  overflow: hidden;
-`;
-
-export const ToggleButton = styled.button<{ selected?: boolean }>`
-  padding: 3px 10px;
-  font-size: 11px;
-  cursor: pointer;
-  border: none;
-  background-color: ${({ selected, theme }) =>
-    selected ? theme.ketcher.color.button.primary.active : '#ffffff'};
-  color: ${({ selected, theme }) =>
-    selected ? '#ffffff' : theme.ketcher.color.text.primary};
-`;
-
 // The "Filter library" panel's dropdown-with-removable-chips control, used
 // for Tags, Properties assigned, and Attachment points (per the Figma mock,
 // all three are collapsed comboboxes rather than always-visible chip lists).

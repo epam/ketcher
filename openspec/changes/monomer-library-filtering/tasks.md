@@ -112,6 +112,20 @@ Re-checked the "Attachment points" control against the actual text of epam/ketch
 - [x] 13.4 Add the `filterAttachmentPointR1Terminal`/`filterAttachmentPointR2Terminal` locale keys (en/es/zh-CN) and unit tests (`monomerLibraryFilterPredicate.test.ts` for the terminal predicate and its AND-combination with plain Rn/another terminal option; `librarySlice.test.ts` for `selectAvailableAttachmentPointNames`).
 - [x] 13.5 Update `proposal.md`, `design.md`, and `specs/macromolecules/spec.md` to describe the terminal options and the library-bounded Rn range instead of a fixed R1-R8 contains/only-only control.
 
+## 14. Post-review fix: remove the attachment-points contains/only toggle and the Custom library checkbox
+
+Direct product feedback after requirement 13's R1 (terminal)/R2 (terminal) options shipped:
+
+- The attachment-points contains/only toggle is no longer needed now that R1 (terminal)/R2 (terminal) exist as explicit options - a plain Rn selection should simply mean "contains" (superset match), with no separate "only exactly these" mode.
+- The **Custom library** checkbox (added in task 8) should be removed from the Origin section of the common filter panel entirely.
+
+- [x] 14.1 Remove `AttachmentPointsFilterMode`/`attachmentPoints.mode` from `MonomerLibraryFilterState` (`state/library/monomerLibraryFilterState.ts`); `matchesAttachmentPointsFilter` (`monomerLibraryFilterPredicate.ts`) now treats every plain Rn selection as "contains" unconditionally.
+- [x] 14.2 Remove the contains/only `ToggleGroup`/`ToggleButton` UI from the Attachment points dropdown in `MonomerLibraryFilterPanel.tsx`, the now-unused `menuHeader` prop on `FilterMultiSelectDropdown`, the `ToggleGroup`/`ToggleButton` styled components (`styles.ts`), and the `filterAttachmentPointsContains`/`filterAttachmentPointsOnly` locale keys (en/es/zh-CN).
+- [x] 14.3 Remove `customLibrary`/`isCustomLibrary` from `MonomerLibraryFilterState` and `MonomerLibraryFilterableItem`; `matchesOriginFilter` drops the Custom-library check. Remove the **Custom library** checkbox from `MonomerLibraryFilterPanel.tsx` and the `filterOriginCustomLibrary` locale key (en/es/zh-CN).
+- [x] 14.4 Re-gate **Recently created**: since there is no longer a Custom library checkbox to require checked, gate it on **Default library being unchecked** instead (checking Default library disables and clears Recently created; unchecking Default library re-enables it) - the same underlying "not bundled with Ketcher" condition, expressed without a fourth checkbox.
+- [x] 14.5 Update unit tests (`monomerLibraryFilterPredicate.test.ts`, `MonomerLibraryFilterPanel.test.tsx`, `librarySlice.test.ts`) for the removed mode and checkbox, and the new Default-library-unchecked gating for Recently created.
+- [x] 14.6 Update `proposal.md`, `design.md`, `specs/macromolecules/spec.md`, and the draft `memory-bank/modules/monomer-library.md` delta to describe three origin checkboxes and a contains-only attachment-points control.
+
 ## Workflow follow-up
 
 - Run `npm run test:types` and each affected package's `npm run test:unit` before requesting review.

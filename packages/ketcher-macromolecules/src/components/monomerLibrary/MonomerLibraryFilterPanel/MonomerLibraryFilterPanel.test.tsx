@@ -97,36 +97,35 @@ describe('MonomerLibraryFilterPanel — Natural monomers requires Default librar
   });
 });
 
-describe('MonomerLibraryFilterPanel — Recently created requires Custom library', () => {
-  it('starts disabled and unchecked while Custom library is unchecked', () => {
+describe('MonomerLibraryFilterPanel — Recently created requires Default library to be unchecked', () => {
+  it('starts enabled while Default library is unchecked', () => {
     renderPanel();
-
-    const recentCheckbox = screen.getByTestId('filter-origin-recently-created');
-    expect(recentCheckbox).toBeDisabled();
-    expect(recentCheckbox).not.toBeChecked();
-  });
-
-  it('re-enables once Custom library is checked', () => {
-    renderPanel();
-
-    fireEvent.click(screen.getByTestId('filter-origin-custom-library'));
 
     expect(
       screen.getByTestId('filter-origin-recently-created'),
     ).not.toBeDisabled();
   });
 
-  it('re-disables and unchecks when Custom library is unchecked again', () => {
+  it('disables and unchecks once Default library is checked', () => {
     renderPanel();
 
-    const customCheckbox = screen.getByTestId('filter-origin-custom-library');
     const recentCheckbox = screen.getByTestId('filter-origin-recently-created');
-    fireEvent.click(customCheckbox);
     fireEvent.click(recentCheckbox);
-    fireEvent.click(customCheckbox);
+    fireEvent.click(screen.getByTestId('filter-origin-default-library'));
 
     expect(recentCheckbox).toBeDisabled();
     expect(recentCheckbox).not.toBeChecked();
+  });
+
+  it('re-enables when Default library is unchecked again', () => {
+    renderPanel();
+
+    const defaultCheckbox = screen.getByTestId('filter-origin-default-library');
+    const recentCheckbox = screen.getByTestId('filter-origin-recently-created');
+    fireEvent.click(defaultCheckbox);
+    fireEvent.click(defaultCheckbox);
+
+    expect(recentCheckbox).not.toBeDisabled();
   });
 });
 
@@ -134,13 +133,13 @@ describe('MonomerLibraryFilterPanel — Apply filters / Reset to Default', () =>
   it('does not apply a checked control until "Apply filters" is clicked', () => {
     const store = renderPanel();
 
-    fireEvent.click(screen.getByTestId('filter-origin-custom-library'));
-    expect(selectMonomerLibraryFilter(store.getState()).customLibrary).toBe(
+    fireEvent.click(screen.getByTestId('filter-origin-recently-created'));
+    expect(selectMonomerLibraryFilter(store.getState()).recentlyCreated).toBe(
       false,
     );
 
     fireEvent.click(screen.getByTestId('monomer-library-filter-apply'));
-    expect(selectMonomerLibraryFilter(store.getState()).customLibrary).toBe(
+    expect(selectMonomerLibraryFilter(store.getState()).recentlyCreated).toBe(
       true,
     );
   });
@@ -149,15 +148,15 @@ describe('MonomerLibraryFilterPanel — Apply filters / Reset to Default', () =>
     const onClose = vi.fn();
     const store = renderPanel(onClose);
 
-    fireEvent.click(screen.getByTestId('filter-origin-custom-library'));
+    fireEvent.click(screen.getByTestId('filter-origin-recently-created'));
     fireEvent.click(screen.getByTestId('monomer-library-filter-apply'));
-    expect(selectMonomerLibraryFilter(store.getState()).customLibrary).toBe(
+    expect(selectMonomerLibraryFilter(store.getState()).recentlyCreated).toBe(
       true,
     );
 
     fireEvent.click(screen.getByTestId('monomer-library-filter-reset'));
 
-    expect(selectMonomerLibraryFilter(store.getState()).customLibrary).toBe(
+    expect(selectMonomerLibraryFilter(store.getState()).recentlyCreated).toBe(
       false,
     );
     expect(onClose).toHaveBeenCalled();

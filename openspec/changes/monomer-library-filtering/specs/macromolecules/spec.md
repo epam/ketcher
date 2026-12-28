@@ -34,27 +34,18 @@ The filter panel SHALL offer a **Natural monomers** checkbox, defaulting to unch
 - **WHEN** the user checks **Natural monomers** and clicks **Apply filters**
 - **THEN** the library excludes every ambiguous (variant) monomer, regardless of whether any of its component monomers is natural
 
-### Requirement: Filtering to the custom library
-
-The filter panel SHALL offer a **Custom library** checkbox, defaulting to unchecked, that matches monomers/presets saved to the user's library that are not bundled with Ketcher, i.e. every monomer/preset added through `updateMonomersLibrary`/`replaceMonomersLibrary` or the Monomer Creation Wizard — the complement of **Default library**.
-
-#### Scenario: Filtering to the custom library
-
-- **WHEN** a host application adds a monomer through the library-update API, the user checks **Custom library**, and clicks **Apply filters**
-- **THEN** the library shows only monomers/presets not bundled with Ketcher, including the one just added
-
 ### Requirement: Filtering to recently created monomers
 
-The filter panel SHALL offer a **Recently created** checkbox, defaulting to unchecked, that matches the subset of **Custom library** monomers/presets added to the library during the current session. It is only selectable while **Custom library** is checked.
+The filter panel SHALL offer a **Recently created** checkbox, defaulting to unchecked, that matches monomers/presets added to the library during the current session (i.e. not bundled with Ketcher). It is only selectable while **Default library** is unchecked.
 
-#### Scenario: Recently created requires Custom library
+#### Scenario: Recently created requires Default library to be unchecked
 
-- **WHEN** the user has not checked **Custom library**
+- **WHEN** the user has checked **Default library**
 - **THEN** the **Recently created** checkbox is disabled and unchecked
 
 #### Scenario: Filtering to recently created monomers
 
-- **WHEN** a host application adds new monomers to the library during the current session, the user checks **Custom library** and **Recently created**, and clicks **Apply filters**
+- **WHEN** a host application adds new monomers to the library during the current session and the user checks **Recently created** and clicks **Apply filters**
 - **THEN** the library shows only the monomers/presets added during the current session
 
 ### Requirement: Filtering by monomer tag
@@ -92,7 +83,7 @@ The filter panel SHALL offer a multi-select of property kinds — HELM alias, BI
 
 ### Requirement: Filtering by attachment points
 
-The filter panel SHALL offer a multi-select of attachment point options: two fixed **R1 (terminal)**/**R2 (terminal)** options first, then the plain Rn names (R1, R2, R3, ...) actually present across the currently loaded monomers, up to the highest Rn any loaded monomer has — not a fixed R1-R8 list, so a library that only goes up to R6 (the bundled default library) offers no R7/R8 option. The plain Rn names combine with a two-way toggle — **contains** (default) and **only**: **contains** matches a monomer whose attachment points are a superset of the selected plain names; **only** matches a monomer whose attachment points are exactly the selected plain names. **R1 (terminal)**/**R2 (terminal)** are independent of that toggle: each matches a monomer whose entire attachment-point set is exactly that one point (R1 or R2 and nothing else). Every selected option (terminal or plain) ANDs with every other.
+The filter panel SHALL offer a multi-select of attachment point options: two fixed **R1 (terminal)**/**R2 (terminal)** options first, then the plain Rn names (R1, R2, R3, ...) actually present across the currently loaded monomers, up to the highest Rn any loaded monomer has — not a fixed R1-R8 list, so a library that only goes up to R6 (the bundled default library) offers no R7/R8 option. A plain Rn selection matches a monomer whose attachment points are a superset of the selected plain names (there is no separate "only exactly these" toggle). **R1 (terminal)**/**R2 (terminal)** match a monomer whose entire attachment-point set is exactly that one point (R1 or R2 and nothing else) — the only way to express an exact-match condition. Every selected option (terminal or plain) ANDs with every other.
 
 #### Scenario: Options are bounded to the loaded library's Rn range
 
@@ -103,13 +94,8 @@ The filter panel SHALL offer a multi-select of attachment point options: two fix
 
 #### Scenario: Filtering to monomers that contain specific attachment points
 
-- **WHEN** the user selects R1 and R2 in the attachment-points multi-select, leaves the toggle on **contains**, and clicks **Apply filters**
+- **WHEN** the user selects R1 and R2 in the attachment-points multi-select and clicks **Apply filters**
 - **THEN** the library shows monomers/presets whose attachment points include at least R1 and R2, including ones with additional attachment points
-
-#### Scenario: Filtering to monomers with only specific attachment points
-
-- **WHEN** the user selects R1 and R2 in the attachment-points multi-select, sets the toggle to **only**, and clicks **Apply filters**
-- **THEN** the library shows monomers/presets whose attachment points are exactly R1 and R2, excluding any with additional attachment points
 
 #### Scenario: Filtering to terminal (single-AP) monomers
 
@@ -120,17 +106,12 @@ The filter panel SHALL offer a multi-select of attachment point options: two fix
 
 ### Requirement: Filters combine with AND and apply on demand
 
-Every selected filter dimension (origin, tags, properties assigned, attachment points) SHALL combine with logical AND, including the four origin checkboxes among themselves (**Default library**, **Natural monomers**, **Custom library**, **Recently created** each narrow the result further when checked, rather than widening it). The library SHALL continue showing the previously applied filter result until the user clicks **Apply filters** in the panel; clicking **Reset to Default** SHALL immediately return every control to its default (no filters) state and clear any previously applied filter.
+Every selected filter dimension (origin, tags, properties assigned, attachment points) SHALL combine with logical AND, including the three origin checkboxes among themselves (**Default library**, **Natural monomers**, **Recently created** each narrow the result further when checked, rather than widening it). The library SHALL continue showing the previously applied filter result until the user clicks **Apply filters** in the panel; clicking **Reset to Default** SHALL immediately return every control to its default (no filters) state and clear any previously applied filter.
 
 #### Scenario: Multiple filter dimensions combine with AND
 
 - **WHEN** the user checks **Natural monomers**, selects "IDT alias" under properties assigned, and clicks **Apply filters**
 - **THEN** the library shows only monomers/presets that are both natural and have a non-empty IDT alias
-
-#### Scenario: Checking mutually exclusive origin checkboxes empties the result
-
-- **WHEN** the user checks both **Default library** and **Custom library** and clicks **Apply filters**
-- **THEN** the library shows no monomers/presets, since no monomer/preset is both bundled with Ketcher and not bundled with Ketcher
 
 #### Scenario: Changing a control does not filter until Apply is clicked
 

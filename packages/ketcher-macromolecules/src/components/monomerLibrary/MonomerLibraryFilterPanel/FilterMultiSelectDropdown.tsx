@@ -42,7 +42,6 @@ type Props = {
   placeholder: string;
   dataTestIdPrefix: string;
   ariaLabel?: string;
-  menuHeader?: React.ReactNode;
 };
 
 // The collapsed combobox used by the "Filter library" panel's Tags,
@@ -60,7 +59,6 @@ export const FilterMultiSelectDropdown: React.FC<Props> = ({
   placeholder,
   dataTestIdPrefix,
   ariaLabel,
-  menuHeader,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -138,7 +136,6 @@ export const FilterMultiSelectDropdown: React.FC<Props> = ({
       </DropdownTrigger>
       {isOpen && (
         <DropdownMenu data-testid={`${dataTestIdPrefix}-menu`}>
-          {menuHeader}
           {options.map((option) => (
             <FilterPopupOption key={option.value}>
               {option.label}

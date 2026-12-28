@@ -435,11 +435,10 @@ describe('monomerLibraryFilter reducers/selectors', () => {
     const applied = {
       defaultLibrary: true,
       naturalMonomers: true,
-      customLibrary: true,
       recentlyCreated: true,
       tags: ['My Library'],
       properties: [MonomerLibraryFilterPropertyKind.IdtAlias],
-      attachmentPoints: { names: ['R1', 'R2'], mode: 'only' as const },
+      attachmentPoints: { names: ['R1', 'R2'] },
     };
 
     const state = libraryReducer(undefined, setMonomerLibraryFilter(applied));
@@ -453,11 +452,10 @@ describe('monomerLibraryFilter reducers/selectors', () => {
     const applied = {
       defaultLibrary: true,
       naturalMonomers: true,
-      customLibrary: true,
       recentlyCreated: true,
       tags: ['My Library'],
       properties: [MonomerLibraryFilterPropertyKind.IdtAlias],
-      attachmentPoints: { names: ['R1', 'R2'], mode: 'only' as const },
+      attachmentPoints: { names: ['R1', 'R2'] },
     };
     const withFilterApplied = libraryReducer(
       undefined,

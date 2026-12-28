@@ -39,7 +39,6 @@ const buildItem = (
 ): MonomerLibraryFilterableItem => ({
   isDefaultLibrary: false,
   isNaturalMonomer: false,
-  isCustomLibrary: false,
   isRecentlyCreated: false,
   tags: [],
   hasHelmAlias: false,
@@ -91,15 +90,6 @@ describe('matchesMonomerLibraryFilter: origin dimension in isolation', () => {
     ).toBe(false);
   });
 
-  it('matches only items in the custom library when Custom library is checked', () => {
-    expect(
-      matches(buildItem({ isCustomLibrary: true }), { customLibrary: true }),
-    ).toBe(true);
-    expect(
-      matches(buildItem({ isCustomLibrary: false }), { customLibrary: true }),
-    ).toBe(false);
-  });
-
   it('matches only recently created items when Recently created is checked', () => {
     expect(
       matches(buildItem({ isRecentlyCreated: true }), {
@@ -121,21 +111,6 @@ describe('matchesMonomerLibraryFilter: origin dimension in isolation', () => {
     expect(matches(item, { defaultLibrary: true, recentlyCreated: true })).toBe(
       false,
     );
-  });
-
-  it('checking both Default library and Custom library yields no matches, since no item has both', () => {
-    const defaultItem = buildItem({
-      isDefaultLibrary: true,
-      isCustomLibrary: false,
-    });
-    const customItem = buildItem({
-      isDefaultLibrary: false,
-      isCustomLibrary: true,
-    });
-    const filter = { defaultLibrary: true, customLibrary: true };
-
-    expect(matches(defaultItem, filter)).toBe(false);
-    expect(matches(customItem, filter)).toBe(false);
   });
 });
 
@@ -184,7 +159,7 @@ describe('matchesMonomerLibraryFilter: properties-assigned dimension in isolatio
 });
 
 describe('matchesMonomerLibraryFilter: attachment-points dimension in isolation', () => {
-  it('contains: matches a superset of the selected attachment points', () => {
+  it('matches a superset of the selected plain attachment points', () => {
     const item = buildItem({
       attachmentPointNames: [
         AttachmentPointName.R1,
@@ -196,32 +171,16 @@ describe('matchesMonomerLibraryFilter: attachment-points dimension in isolation'
       matches(item, {
         attachmentPoints: {
           names: [AttachmentPointName.R1, AttachmentPointName.R2],
-          mode: 'contains',
         },
       }),
     ).toBe(true);
-  });
-
-  it('only: matches exactly the selected attachment points, excluding a superset', () => {
-    const exactItem = buildItem({
-      attachmentPointNames: [AttachmentPointName.R1, AttachmentPointName.R2],
-    });
-    const supersetItem = buildItem({
-      attachmentPointNames: [
-        AttachmentPointName.R1,
-        AttachmentPointName.R2,
-        AttachmentPointName.R3,
-      ],
-    });
-    const filter = {
-      attachmentPoints: {
-        names: [AttachmentPointName.R1, AttachmentPointName.R2],
-        mode: 'only' as const,
-      },
-    };
-
-    expect(matches(exactItem, filter)).toBe(true);
-    expect(matches(supersetItem, filter)).toBe(false);
+    expect(
+      matches(buildItem({ attachmentPointNames: [AttachmentPointName.R1] }), {
+        attachmentPoints: {
+          names: [AttachmentPointName.R1, AttachmentPointName.R2],
+        },
+      }),
+    ).toBe(false);
   });
 
   it('R1 (terminal): matches only an item whose sole attachment point is R1', () => {
@@ -237,7 +196,6 @@ describe('matchesMonomerLibraryFilter: attachment-points dimension in isolation'
     const filter = {
       attachmentPoints: {
         names: [AttachmentPointTerminalOption.R1Terminal],
-        mode: 'contains' as const,
       },
     };
 
@@ -254,7 +212,6 @@ describe('matchesMonomerLibraryFilter: attachment-points dimension in isolation'
           AttachmentPointTerminalOption.R1Terminal,
           AttachmentPointTerminalOption.R2Terminal,
         ],
-        mode: 'contains' as const,
       },
     };
 
@@ -271,7 +228,6 @@ describe('matchesMonomerLibraryFilter: attachment-points dimension in isolation'
           AttachmentPointTerminalOption.R1Terminal,
           AttachmentPointName.R3,
         ],
-        mode: 'contains' as const,
       },
     };
 

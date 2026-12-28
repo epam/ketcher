@@ -42,7 +42,6 @@ import {
 export interface MonomerLibraryFilterableItem {
   isDefaultLibrary: boolean;
   isNaturalMonomer: boolean;
-  isCustomLibrary: boolean;
   isRecentlyCreated: boolean;
   tags?: string[];
   hasHelmAlias: boolean;
@@ -73,12 +72,9 @@ const PROPERTY_PRESENCE_KEY: Record<
 };
 
 // Per issue epam/ketcher#12607 requirement 1.1/1.2, the origin checkboxes
-// (Default library/Natural monomers/Custom library/Recently created) AND
-// together, same as every other filter dimension - not OR. Checking both
-// Default library and Custom library deliberately yields an empty result
-// (the issue's own example), since every monomer/preset matches exactly one
-// of the two; Natural/Recently created only narrow further within their
-// required parent (Default library/Custom library respectively).
+// (Default library/Natural monomers/Recently created) AND together, same
+// as every other filter dimension - not OR. Natural only narrows further
+// within its required parent (Default library).
 function matchesOriginFilter(
   item: MonomerLibraryFilterableItem,
   filter: MonomerLibraryFilterState,
@@ -87,9 +83,6 @@ function matchesOriginFilter(
     return false;
   }
   if (filter.naturalMonomers && !item.isNaturalMonomer) {
-    return false;
-  }
-  if (filter.customLibrary && !item.isCustomLibrary) {
     return false;
   }
   if (filter.recentlyCreated && !item.isRecentlyCreated) {
@@ -134,15 +127,16 @@ function isAttachmentPointTerminalOption(
 
 // Per issue epam/ketcher#12607 requirement 4.1/4.3: "R1 (terminal)"/"R2
 // (terminal)" each mean "this item's attachment-point set is exactly this
-// one AP", independent of the contains/only toggle (which only governs the
-// plain Rn selections below) - every selected terminal option is its own
-// AND-ed condition, so selecting both together correctly yields no matches
-// (an item can't have exactly one AP that is both R1 and R2).
+// one AP" - every selected terminal option is its own AND-ed condition, so
+// selecting both together correctly yields no matches (an item can't have
+// exactly one AP that is both R1 and R2). A plain Rn selection matches by
+// "contains" (the item's attachment points are a superset of the
+// selection); there is no separate "only" mode.
 function matchesAttachmentPointsFilter(
   item: MonomerLibraryFilterableItem,
   filter: MonomerLibraryFilterState,
 ): boolean {
-  const { names: selectedOptions, mode } = filter.attachmentPoints;
+  const { names: selectedOptions } = filter.attachmentPoints;
 
   if (selectedOptions.length === 0 || item.attachmentPointNames === undefined) {
     return true;
@@ -165,17 +159,8 @@ function matchesAttachmentPointsFilter(
     (option): option is AttachmentPointName =>
       !isAttachmentPointTerminalOption(option),
   );
-  if (selectedNames.length === 0) {
-    return true;
-  }
 
-  const isSuperset = selectedNames.every((name) => itemNames.has(name));
-
-  if (mode === 'contains') {
-    return isSuperset;
-  }
-
-  return isSuperset && itemNames.size === selectedNames.length;
+  return selectedNames.every((name) => itemNames.has(name));
 }
 
 // Per spec 7.4: "all on" and "all off" are equivalent - both mean "no
@@ -274,11 +259,6 @@ export function buildMonomerFilterableItem(
   return {
     isDefaultLibrary,
     isNaturalMonomer: isNaturalMonomerItem(monomerItem),
-    // Custom is the complement of Default (per spec - there is no separate
-    // per-monomer "origin" flag to read): anything not bundled with Ketcher
-    // or merged into the default-library snapshot arrived through a
-    // custom-library call.
-    isCustomLibrary: Boolean(editor) && !isDefaultLibrary,
     isRecentlyCreated: Boolean(editor?.isMonomerItemRecentlyAdded(monomerItem)),
     tags: props.tags,
     hasHelmAlias: Boolean(props.aliasHELM),
@@ -310,7 +290,6 @@ export function buildPresetFilterableItem(
   return {
     isDefaultLibrary,
     isNaturalMonomer: isNaturalRnaPreset(preset),
-    isCustomLibrary: Boolean(editor) && !isDefaultLibrary,
     isRecentlyCreated: Boolean(
       presetTemplateId &&
       editor?.isPresetTemplateRecentlyAdded(presetTemplateId),

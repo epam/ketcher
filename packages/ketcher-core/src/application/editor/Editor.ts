@@ -1717,6 +1717,14 @@ export class CoreEditor {
 
     renderersEvents.forEach((eventName) => {
       this.events[eventName].add((event) => {
+        if (
+          this.staticObjectsPastePreview.isActive &&
+          event instanceof MouseEvent &&
+          !eventName.startsWith('mouseLeave')
+        ) {
+          return;
+        }
+
         this.useModeIfNeeded(eventName, event);
         this.useToolIfNeeded(eventName, event);
       });

@@ -249,6 +249,28 @@ describe('Pasting static objects', () => {
     expect(openTextEditor).not.toHaveBeenCalled();
   });
 
+  it('does not turn on sequence edit mode when placed between symbols', async () => {
+    const mode = new SequenceMode();
+    createEditor(mode);
+    editor.drawingEntitiesManager.addMonomer(
+      peptideMonomerItem,
+      new Vec2(5, 5),
+    );
+    mode.initialize(false, false, false);
+    const getSpacer = () =>
+      canvas.querySelector('[data-element-type="spacer"] rect') as Element;
+    await paste(serializeLine());
+
+    mouse('mousedown', CURSOR, getSpacer());
+    expect(mode.isEditMode).toBe(false);
+    mouse('mouseup', CURSOR, getSpacer());
+
+    expect(getPastedLine().selected).toBe(true);
+
+    mouse('mousedown', CURSOR, getSpacer());
+    expect(mode.isEditMode).toBe(true);
+  });
+
   it('discards the preview when a structure is pasted', async () => {
     createEditor(new FlexMode());
     await paste(serializeLine());

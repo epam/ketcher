@@ -1,6 +1,4 @@
-import type { RenderersManager } from 'application/render/renderers/RenderersManager';
 import type { DrawingEntity } from 'domain/entities/DrawingEntity';
-import type { Operation } from 'domain/entities/Operation';
 import { Vec2 } from 'domain/entities/vec2';
 
 export type BoxHandle =
@@ -47,26 +45,4 @@ export function getBoxHandles(pos: [Vec2, Vec2]): Record<BoxHandle, Vec2> {
     bottomLeft: new Vec2(left, bottom),
     left: new Vec2(left, middleY),
   };
-}
-
-export class ResizeOperation implements Operation {
-  constructor(
-    public entity: ResizableEntity,
-    private readonly previousPosition: [Vec2, Vec2],
-    private readonly nextPosition: [Vec2, Vec2],
-    private readonly setPositionChangeModel: (
-      entity: ResizableEntity,
-      position: [Vec2, Vec2],
-    ) => void,
-  ) {}
-
-  public execute(renderersManager: RenderersManager) {
-    this.setPositionChangeModel(this.entity, this.nextPosition);
-    renderersManager.redrawDrawingEntity(this.entity);
-  }
-
-  public invert(renderersManager: RenderersManager) {
-    this.setPositionChangeModel(this.entity, this.previousPosition);
-    renderersManager.redrawDrawingEntity(this.entity);
-  }
 }

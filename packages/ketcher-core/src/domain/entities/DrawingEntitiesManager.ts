@@ -137,22 +137,20 @@ import type { SimpleObjectMode } from 'domain/entities/simpleObject';
 import {
   SimpleObjectAddOperation,
   SimpleObjectDeleteOperation,
-} from 'domain/entities/CoreSimpleObjectOperations';
+} from 'application/editor/operations/coreStaticObject/simpleObject';
 import { Image } from 'domain/entities/CoreImage';
 import { Text } from 'domain/entities/CoreText';
 import {
   TextAddOperation,
   TextDeleteOperation,
   TextUpdateOperation,
-} from 'domain/entities/CoreTextOperations';
+} from 'application/editor/operations/coreStaticObject/text';
 import {
   ImageAddOperation,
   ImageDeleteOperation,
-} from 'domain/entities/CoreImageOperations';
-import {
-  ResizeOperation,
-  type ResizableEntity,
-} from 'domain/entities/ResizableEntity';
+} from 'application/editor/operations/coreStaticObject/image';
+import { ResizeOperation } from 'application/editor/operations/coreStaticObject/resize';
+import type { ResizableEntity } from 'domain/entities/ResizableEntity';
 import {
   RxnPlusAddOperation,
   RxnPlusDeleteOperation,

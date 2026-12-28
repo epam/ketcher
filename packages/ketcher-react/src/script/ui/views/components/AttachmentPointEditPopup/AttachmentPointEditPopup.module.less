@@ -2,7 +2,6 @@
 
 .popup {
   position: absolute;
-  width: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -20,6 +19,8 @@
   color: @color-text-primary;
 }
 
-.selectsWrapper {
+// Nested to outrank the equally specific widths of Select's .selectContainer and
+// AttachmentPointControls' .selectsWrapper: bundles do not keep stylesheet order (#13072).
+.popup .selectsWrapper {
   width: 116px;
 }

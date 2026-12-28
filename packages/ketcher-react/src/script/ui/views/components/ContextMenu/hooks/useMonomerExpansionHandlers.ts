@@ -28,7 +28,7 @@ const useMonomerExpansionHandlers = () => {
   const { ketcherId } = useAppContext();
 
   const action = useCallback(
-    ({ props }: Params, toExpand: boolean) => {
+    ({ props }: Params, shouldExpand: boolean) => {
       const editor = ketcherProvider.getKetcher(ketcherId).editor as Editor;
 
       const molecule = editor.render.ctab;
@@ -42,21 +42,24 @@ const useMonomerExpansionHandlers = () => {
 
         action.mergeWith(
           setExpandMonomerSGroup(molecule, fg.relatedSGroupId, {
-            expanded: toExpand,
+            expanded: shouldExpand,
           }),
         );
       });
 
       editor.update(action);
       editor.rotateController.rerender();
+      // The menu took focus when it opened, so return it to the canvas to
+      // keep keyboard shortcuts working (#12954)
+      editor.focusCliparea();
     },
     [ketcherId],
   );
 
-  const hidden = useCallback(({ props }: Params, toExpand: boolean) => {
+  const hidden = useCallback(({ props }: Params, shouldExpand: boolean) => {
     return Boolean(
       props?.functionalGroups?.every((functionalGroup) =>
-        toExpand ? functionalGroup.isExpanded : !functionalGroup.isExpanded,
+        shouldExpand ? functionalGroup.isExpanded : !functionalGroup.isExpanded,
       ),
     );
   }, []);

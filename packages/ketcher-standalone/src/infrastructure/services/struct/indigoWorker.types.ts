@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,10 +17,12 @@ import { IKetMacromoleculesContent } from 'ketcher-core';
 
 export interface IndigoVectorInt {
   push_back(value: number): void;
+  delete(): void;
 }
 
 export interface IndigoOptions {
   set(key: string, value: string): void;
+  delete(): void;
 }
 
 export interface IndigoModule {
@@ -132,7 +134,11 @@ export interface WithSelection {
 
 export interface CommandOptions {
   [key: string]:
-    IKetMacromoleculesContent | string | number | boolean | undefined;
+    | IKetMacromoleculesContent
+    | string
+    | number
+    | boolean
+    | undefined;
 }
 
 export interface CommandData {
@@ -198,6 +204,7 @@ export interface CalculateMacromoleculePropertiesCommandData
 interface OutputMessageBase {
   type?: Command;
   hasError?: boolean;
+  requestId?: number;
 }
 
 interface OutputMessageWithError extends OutputMessageBase {
@@ -213,11 +220,13 @@ interface OutputMessageWithoutError<T> extends OutputMessageBase {
 }
 
 export type OutputMessage<T> =
-  OutputMessageWithError | OutputMessageWithoutError<T>;
+  | OutputMessageWithError
+  | OutputMessageWithoutError<T>;
 
 export interface InputMessage<T> {
   type: Command;
   data: T;
+  requestId?: number;
 }
 
 export interface OutputMessageWrapper<T = string> {

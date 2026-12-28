@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,12 +29,16 @@ import Select from '../Select';
 import classes from './form.module.less';
 import clsx from 'clsx';
 import { connect } from 'react-redux';
-import { getSelectOptionsFromSchema } from '../../../utils';
+import {
+  getSelectOptionsFromSchema,
+  resolveTranslatableText,
+} from '../../../utils';
 import { updateFormState } from '../../../state/modal/form';
 import { useFormContext, usePopoverAnchor } from '../../../../../hooks';
 import { cloneDeep, omit } from 'lodash';
 import { Icon, IconButton } from 'components';
 import { Tooltip } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 
 export interface FormOwnProps {
   children: React.ReactNode;
@@ -48,7 +52,7 @@ export interface FormOwnProps {
 interface FormDispatchProps {
   onUpdate: (
     result: Record<string, unknown>,
-    valid: boolean,
+    isValid: boolean,
     errors: Record<string, string>,
   ) => void;
 }
@@ -67,19 +71,26 @@ export interface FormState<TResult = Record<string, unknown>> {
 
 type FormProps = FormOwnProps & FormDispatchProps & FormStateProps;
 
-function applySchemaDefaults<T extends Record<string, unknown>>(
+export function applySchemaDefaults<T extends Record<string, unknown>>(
   state: T,
   schema: FormSchema,
 ): T {
   const defaultsApplied: Record<string, unknown> = { ...state };
 
   Object.entries(schema.properties ?? {}).forEach(([name, property]) => {
-    if (property !== null && typeof property === 'object') {
-      const defaultValue = (property as SchemaProperty).default;
-      // Only set default if key is completely missing from state
-      if (defaultValue !== undefined && !(name in defaultsApplied)) {
-        defaultsApplied[name] = defaultValue;
-      }
+    if (property === null || typeof property !== 'object') {
+      return;
+    }
+
+    const defaultValue = property.default;
+    // Only set default if key is completely missing from state
+    if (defaultValue !== undefined && !Object.hasOwn(defaultsApplied, name)) {
+      Object.defineProperty(defaultsApplied, name, {
+        value: defaultValue,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
     }
   });
 
@@ -102,6 +113,9 @@ export interface FieldProps {
   className?: string;
   extraName?: string;
   tooltip?: string;
+  /** Description rendered as static text beneath the control, instead of a hover tooltip */
+  hint?: string;
+  hintAlign?: 'left' | 'right';
   extraLabel?: string;
   schema?: SchemaProperty | unknown[];
   extraSchema?: SchemaProperty;
@@ -128,7 +142,7 @@ export interface CustomQueryFieldProps extends FieldProps {
   labelPos: string;
   checkboxValue?: boolean;
   onCheckboxChange?: (
-    value: boolean,
+    isChecked: boolean,
     formState: Record<string, unknown>,
     onChange: (value: unknown) => void,
     updateFormState: (settings: Record<string, unknown>) => void,
@@ -143,10 +157,19 @@ type FormValidationError = ValidationError & {
   schema: KetcherSchema;
 };
 
+const updateFieldValue = (
+  result: Record<string, unknown>,
+  fieldName: string,
+  val: unknown,
+) =>
+  val === undefined
+    ? omit(result, [fieldName])
+    : { ...result, [fieldName]: val };
+
 class Form extends Component<FormProps> {
-  schema: ReturnType<typeof propSchema>;
   private _cachedSchema: FormSchema;
   private _contextValue: FormContextValue;
+  schema: ReturnType<typeof propSchema>;
 
   constructor(props: FormProps) {
     super(props);
@@ -167,17 +190,18 @@ class Form extends Component<FormProps> {
 
   componentDidUpdate(prevProps: FormProps) {
     const { schema, result, customValid, serialize, deserialize } = this.props;
-
     if (
-      (schema.key && schema.key !== prevProps.schema.key) ||
-      (customValid !== prevProps.customValid &&
-        (schema.title === 'Atom' || schema.title === 'Bond'))
+      (!schema.key || schema.key === prevProps.schema.key) &&
+      (customValid === prevProps.customValid ||
+        (schema.title !== 'Atom' && schema.title !== 'Bond'))
     ) {
-      this.schema = propSchema(schema, { customValid, serialize, deserialize });
-      const stateWithDefaults = applySchemaDefaults(result, schema);
-      this.schema.serialize(stateWithDefaults);
-      this.updateState(stateWithDefaults);
+      return;
     }
+
+    this.schema = propSchema(schema, { customValid, serialize, deserialize });
+    const stateWithDefaults = applySchemaDefaults(result, schema);
+    this.schema.serialize(stateWithDefaults);
+    this.updateState(stateWithDefaults);
   }
 
   updateState(newState: Record<string, unknown>) {
@@ -197,12 +221,17 @@ class Form extends Component<FormProps> {
       value,
       extraValue,
       onChange: (val: unknown) => {
-        const newState = { ...this.props.result, [name]: val };
+        const newState = updateFieldValue(this.props.result, name, val);
         this.updateState(newState);
         if (onChange) onChange(val);
       },
       onExtraChange: (val: unknown) => {
-        const newState = { ...this.props.result, [extraName ?? '']: val };
+        const extraFieldName = extraName ?? '';
+        const newState = updateFieldValue(
+          this.props.result,
+          extraFieldName,
+          val,
+        );
         this.updateState(newState);
       },
     };
@@ -229,10 +258,10 @@ class Form extends Component<FormProps> {
 export default connect(null, (dispatch) => ({
   onUpdate: (
     result: Record<string, unknown>,
-    valid: boolean,
+    isValid: boolean,
     errors: Record<string, string>,
   ) => {
-    dispatch(updateFormState({ result, valid, errors }));
+    dispatch(updateFormState({ result, valid: isValid, errors }));
   },
   // Workaround: @types/react version conflict — react-redux's types reference a different @types/react than what Ketcher uses.
 }))(Form as unknown as React.ComponentClass<FormProps>) as React.ComponentType<
@@ -310,12 +339,16 @@ function Label({
   children,
   ...props
 }: Readonly<LabelProps>) {
+  const { t } = useTranslation();
+  const resolvedTitle = resolveTranslatableText(title, t) ?? '';
+  const resolvedTooltip = resolveTranslatableText(tooltip, t) ?? null;
   return (
     <label {...props}>
-      {labelPos !== 'after' && renderLabelContent(title ?? '', tooltip ?? null)}
+      {labelPos !== 'after' &&
+        renderLabelContent(resolvedTitle, resolvedTooltip)}
       {children}
       {labelPos === 'after' &&
-        renderLabelContentAfter(title ?? '', tooltip ?? null)}
+        renderLabelContentAfter(resolvedTitle, resolvedTooltip)}
     </label>
   );
 }
@@ -329,8 +362,11 @@ function Field(props: Readonly<FieldProps>) {
     labelPos,
     className,
     extraLabel,
+    hint,
+    hintAlign,
     ...rest
   } = props;
+  const { t } = useTranslation();
   const {
     anchorEl,
     handleOpen: handlePopoverOpen,
@@ -370,18 +406,41 @@ function Field(props: Readonly<FieldProps>) {
     />
   );
 
+  // A hint replaces the hover tooltip: the description is always readable as static
+  // text under the control, so the field keeps its own layout and grows downwards.
+  const withHint = (field: React.ReactNode) =>
+    hint ? (
+      <div className={classes.fieldWithHint}>
+        {field}
+        <span
+          className={clsx(classes.fieldHint, {
+            [classes.fieldHintRight]: hintAlign === 'right',
+          })}
+          data-testid={
+            props['data-testid'] ? `${props['data-testid']}-hint` : undefined
+          }
+        >
+          {resolveTranslatableText(hint, t)}
+        </span>
+      </div>
+    ) : (
+      field
+    );
+
   if (labelPos === false) {
     if (Component) {
-      return formField;
+      return withHint(formField);
     }
 
     const isSelectableControl =
       rest.type === 'radio' || rest.type === 'checkbox';
-    const showError = Boolean(dataError) && !isSelectableControl;
+    const shouldShowError = Boolean(dataError) && !isSelectableControl;
 
-    return (
+    return withHint(
       <>
-        <span className={clsx({ [classes.dataError]: showError }, className)}>
+        <span
+          className={clsx({ [classes.dataError]: shouldShowError }, className)}
+        >
           <span
             className={classes.inputWrapper}
             onMouseEnter={handlePopoverOpen}
@@ -396,7 +455,7 @@ function Field(props: Readonly<FieldProps>) {
             {formField}
           </span>
         </span>
-        {showError && dataError && anchorEl && (
+        {shouldShowError && dataError && anchorEl && (
           <ErrorPopover
             anchorEl={anchorEl}
             open={!!anchorEl}
@@ -404,10 +463,10 @@ function Field(props: Readonly<FieldProps>) {
             onClose={handlePopoverClose}
           />
         )}
-      </>
+      </>,
     );
   }
-  return (
+  return withHint(
     <Label
       className={clsx({ [classes.dataError]: dataError }, className)}
       title={rest.title ?? desc.title}
@@ -433,7 +492,7 @@ function Field(props: Readonly<FieldProps>) {
         />
       )}
       {extraLabel && <Label className={classes.extraLabel}>{extraLabel}</Label>}
-    </Label>
+    </Label>,
   );
 }
 
@@ -582,6 +641,7 @@ function CustomQueryField(props: Readonly<CustomQueryFieldProps>) {
 
 const SelectOneOf = (props: SelectOneOfProps) => {
   const { title, name, schema, ...prop } = props;
+  const { t } = useTranslation();
 
   const selectDesc: {
     title?: string;
@@ -605,7 +665,7 @@ const SelectOneOf = (props: SelectOneOfProps) => {
   return (
     <Field
       name={name}
-      options={getSelectOptionsFromSchema(selectDesc)}
+      options={getSelectOptionsFromSchema(selectDesc, t)}
       title={title}
       {...prop}
       component={Select}
@@ -683,12 +743,12 @@ function serializeRewrite(
 ): unknown {
   const res: Record<string, unknown> = {};
   if (typeof instance !== 'object' || instance === null || !schema.properties) {
-    return instance !== undefined ? instance : schema.default;
+    return instance === undefined ? schema.default : instance;
   }
 
   const instanceObj = instance as Record<string, unknown>;
   Object.keys(schema.properties).forEach((p) => {
-    if (p in instanceObj)
+    if (Object.hasOwn(instanceObj, p))
       res[p] = instanceObj[serializeMap[p]] ?? instanceObj[p];
   });
 
@@ -715,10 +775,18 @@ function getErrorsObj(errors: FormValidationError[]): Record<string, string> {
   errors.forEach((item) => {
     // jsonschema uses "instance.fieldName"; strip the "instance." prefix
     const field = item.property.replace(/^instance\./, '');
-    if (!errs[field]) errs[field] = getInvalidMessage(item);
+    const existingError = Object.hasOwn(errs, field) ? errs[field] : undefined;
+    if (!existingError) {
+      Object.defineProperty(errs, field, {
+        value: getInvalidMessage(item),
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
+    }
   });
 
   return errs;
 }
 
-export { Field, CustomQueryField, FieldWithModal, SelectOneOf };
+export { Field, CustomQueryField, FieldWithModal, SelectOneOf, Label };

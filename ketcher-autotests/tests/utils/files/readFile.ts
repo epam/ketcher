@@ -1,5 +1,5 @@
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { Page } from '@playwright/test';
 import {
   clickInTheMiddleOfTheCanvas,
@@ -18,12 +18,11 @@ import {
 } from '@tests/pages/constants/monomers/Constants';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
-import { waitForLoadAndRender } from '@utils/common/loaders/waitForLoad/waitForLoad';
+import { waitForLoad } from '@utils/common/loaders/waitForLoad/waitForLoad';
 import { LeftToolbar } from '@tests/pages/molecules/LeftToolbar';
 import { OpenPPTXFileDialog } from '@tests/pages/molecules/OpenPPTXFileDialog';
 import { ImageBox, ImageBoxType } from '@tests/pages/common/canvas/ImageBox';
 import { getImageLocator } from '@utils/canvas/image/getImageLocator';
-import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
 
 export function getTestDataDirectory() {
   const projectRoot = path.resolve(__dirname, '../../..');
@@ -53,7 +52,7 @@ type UploadFile =
     };
 
 function normalizeBase64Content(content: string) {
-  return content.replace(/\s+/g, '');
+  return content.split(/\s+/).join('');
 }
 
 // Generated CDX snapshots may be stored as base64 text, while uploaded .cdx files
@@ -130,11 +129,12 @@ export async function openFileAndAddToCanvas(
   filename: string,
   xOffsetFromCenter?: number,
   yOffsetFromCenter?: number,
+  errorMessageExpected = false,
 ) {
   await CommonTopLeftToolbar(page).openFile();
   await openFile(page, filename);
 
-  await waitForLoadAndRender(page, async () => {
+  await waitForLoad(page, async () => {
     await PasteFromClipboardDialog(page).addToCanvasButton.click();
   });
 
@@ -145,9 +145,12 @@ export async function openFileAndAddToCanvas(
   ) {
     await clickOnCanvas(page, xOffsetFromCenter, yOffsetFromCenter, {
       from: 'pageCenter',
+      waitForRenderTimeOut: errorMessageExpected ? 0 : undefined,
     });
   } else {
-    await clickInTheMiddleOfTheCanvas(page);
+    await clickInTheMiddleOfTheCanvas(page, 'left', {
+      waitForRenderTimeOut: errorMessageExpected ? 0 : undefined,
+    });
   }
 }
 
@@ -196,6 +199,7 @@ export async function openImageAndAddToCanvas(
   filename: string,
   x?: number,
   y?: number,
+  errorMessageExpected = false,
 ): Promise<ImageBoxType> {
   const testDataDirectory = getTestDataDirectory();
   const resolvedFilePath = path.resolve(testDataDirectory, filename);
@@ -210,17 +214,19 @@ export async function openImageAndAddToCanvas(
     await clickInTheMiddleOfTheCanvas(page);
   }
 
-  await waitForRender(page, async () => {
-    const fileChooser = await fileChooserPromise;
-    await fileChooser.setFiles(resolvedFilePath);
-  });
+  await waitForRender(
+    page,
+    async () => {
+      const fileChooser = await fileChooserPromise;
+      await fileChooser.setFiles(resolvedFilePath);
+    },
+    errorMessageExpected ? 0 : undefined,
+  );
 
-  if (!(await ErrorMessageDialog(page).isVisible())) {
+  if (!errorMessageExpected) {
     const imageBoxId = await getImageLocator(page, {}).evaluateAll(
       (elements) => {
-        const ids = elements.map((element) =>
-          Number(element.getAttribute('data-image-id')),
-        );
+        const ids = elements.map((element) => Number(element.dataset.imageId));
         const validIds = ids.filter(Number.isFinite);
         return validIds.length > 0 ? Math.max(...validIds) : null;
       },
@@ -228,6 +234,8 @@ export async function openImageAndAddToCanvas(
 
     if (imageBoxId !== null) {
       return await ImageBox(page, getImageLocator(page, { id: imageBoxId }));
+    } else {
+      return await ImageBox(page);
     }
   }
   return await ImageBox(page);
@@ -236,16 +244,18 @@ export async function openImageAndAddToCanvas(
 export async function openPPTXFileAndAddToCanvasAsNewProject(
   page: Page,
   filePath: string,
-  numberOf: {
-    Structure: number;
-  } = { Structure: 1 },
+  numberOf?: {
+    Structure?: number;
+  },
 ) {
+  const { Structure = 1 } = numberOf ?? {};
+
   await CommonTopLeftToolbar(page).openFile();
   await waitForSpinnerFinishedWork(page, async () => {
     await openFile(page, filePath);
   });
-  if (numberOf.Structure !== 1) {
-    await OpenPPTXFileDialog(page).selectStructure(numberOf);
+  if (Structure !== 1) {
+    await OpenPPTXFileDialog(page).selectStructure({ Structure });
   }
   await OpenPPTXFileDialog(page).pressOpenAsNewProjectButton();
 }
@@ -258,7 +268,8 @@ export async function filteredFile(
     .split('\n')
     .filter((_str, index) => index > filteredIndex)
     .join('\n')
-    .replace(/\s+/g, '');
+    .split(/\s+/)
+    .join('');
 }
 
 export async function pasteFromClipboardAndAddToCanvas(
@@ -402,7 +413,7 @@ export async function receiveMolFileComparisonData(
     .filter((_str, index) => !metaDataIndexes.includes(index));
   const molFile = (
     await page.evaluate(
-      (fileType) => window.ketcher.getMolfile(fileType),
+      (fileType) => globalThis.window.ketcher.getMolfile(fileType),
       molFileType,
     )
   )

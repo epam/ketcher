@@ -16,13 +16,13 @@ import { RightToolbar } from '@tests/pages/molecules/RightToolbar';
 import { Atom } from '@tests/pages/constants/atoms/atoms';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
-import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 
 test.describe('getKet', () => {
   test.beforeEach(async ({ page }) => {
     await waitForPageInit(page);
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
   });
 
   test('with two monomers bonded', async ({ page }) => {
@@ -31,6 +31,22 @@ test.describe('getKet', () => {
       page,
       'KET/alanine-monomers-bonded-expected.ket',
       FileType.KET,
+    );
+  });
+
+  test('Check that getSdf method returns a Molfile V3000-based SDF in macro mode (#12250)', async ({
+    page,
+  }) => {
+    /**
+     * Test case: #12250
+     * Description: getSdf no longer throws in macromolecules mode; it returns
+     * the structure as an MDL Molfile V3000 string, the same way getMolfile('v3000') does.
+     */
+    await openFileAndAddToCanvasMacro(page, 'KET/alanine-monomers-bonded.ket');
+    await verifyFileExport(
+      page,
+      'SDF-V3000/alanine-monomers-bonded-expected.sdf',
+      FileType.SDF,
     );
   });
 
@@ -52,7 +68,7 @@ test.describe('getKet', () => {
 
     try {
       await layout(page);
-    } catch (_e) {
+    } catch {
       errorCaught = true;
     }
 
@@ -82,7 +98,7 @@ test.describe('getKet', () => {
 
     try {
       await recognize(page, invalidBlob);
-    } catch (_e) {
+    } catch {
       errorCaught = true;
     }
 
@@ -97,7 +113,6 @@ test.describe('getKet', () => {
     'getRxn',
     'getSmarts',
     'getCml',
-    'getSdf',
     'getCDXml',
     'getCDX',
   ];
@@ -107,10 +122,10 @@ test.describe('getKet', () => {
       test(`Check that ${format} method throws an Error`, async ({ page }) => {
         /**
          * Test case: #3531
-         * Description: 'getSmiles','getRxn','getSmarts','getCml','getSdf','getCDXml','getCDX', method throws an Error
+         * Description: 'getSmiles','getRxn','getSmarts','getCml','getCDXml','getCDX', method throws an Error
          */
 
-        await page.waitForFunction(() => (window as any).ketcher);
+        await page.waitForFunction(() => (globalThis as any).ketcher);
 
         let errorCaught = false;
 
@@ -122,7 +137,7 @@ test.describe('getKet', () => {
 
         try {
           await page.evaluate((fmt) => {
-            const ketcher = (window as any).ketcher as unknown as {
+            const ketcher = (globalThis as any).ketcher as unknown as {
               [key: string]: () => Promise<any>;
             };
             if (typeof ketcher[fmt] !== 'function') {
@@ -130,7 +145,7 @@ test.describe('getKet', () => {
             }
             return ketcher[fmt]();
           }, format);
-        } catch (_e) {
+        } catch {
           errorCaught = true;
         }
 

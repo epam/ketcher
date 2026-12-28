@@ -1,45 +1,18 @@
-import { Page, chromium, test } from '@fixtures';
-import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
+import { Page, test } from '@fixtures';
 import { IndigoFunctionsToolbar } from '@tests/pages/molecules/IndigoFunctionsToolbar';
 import {
   takeEditorScreenshot,
   openFileAndAddToCanvasAsNewProject,
-  waitForPageInit,
-  resetZoomLevelToDefault,
 } from '@utils';
 
 let page: Page;
-
-test.beforeAll(async ({ browser }) => {
-  let sharedContext;
-  try {
-    sharedContext = await browser.newContext();
-  } catch (error) {
-    console.error('Error on creation browser context:', error);
-    console.log('Restarting browser...');
-    await browser.close();
-    browser = await chromium.launch();
-    sharedContext = await browser.newContext();
-  }
-
-  // Reminder: do not pass page as async paramenter to test
-  page = await sharedContext.newPage();
-  await waitForPageInit(page);
+test.beforeAll(async ({ initMoleculesCanvas }) => {
+  page = await initMoleculesCanvas();
 });
-
-test.afterEach(async () => {
-  await resetZoomLevelToDefault(page);
-  await CommonTopLeftToolbar(page).clearCanvas();
+test.afterAll(async ({ closePage }) => {
+  await closePage();
 });
-
-test.afterAll(async ({ browser }) => {
-  const cntxt = page.context();
-  await page.close();
-  await cntxt.close();
-  await browser.contexts().forEach((someContext) => {
-    someContext.close();
-  });
-});
+test.beforeEach(async ({ MoleculesCanvas: _ }) => {});
 
 test.describe('1. User can expand hydrogens for ', () => {
   /*
@@ -64,11 +37,7 @@ test.describe('1. User can expand hydrogens for ', () => {
     Screenshots have to be corrected after fix.
     */
 
-  test.beforeEach(async ({ page }) => {
-    await waitForPageInit(page);
-  });
-
-  const temporaryFailedTestsFileNames = [
+  const temporaryFailedTestsFileNames = new Set([
     'Aromatic/Aromatic (Ring Topology) - Five hydrogens.ket',
     'Aromatic/Aromatic (Ring Topology) - Four hydrogens.ket',
     'Aromatic/Aromatic (Ring Topology) - Three hydrogens.ket',
@@ -110,7 +79,7 @@ test.describe('1. User can expand hydrogens for ', () => {
     'Single Up-Down/Single Up-Down - Five hydrogens (S).ket',
     'Single Up-Down/Single Up-Down - Four hydrogens (S).ket',
     'Single Up-Down/Single Up-Down - Three hydrogens (S).ket',
-  ];
+  ]);
 
   const fileNames = [
     'Any/Any (Ring Topology) - Any Valenece Atom (Any Atom).ket',
@@ -335,8 +304,8 @@ test.describe('1. User can expand hydrogens for ', () => {
   ];
 
   for (const fileName of fileNames) {
-    test(`by ${fileName}`, async ({ page }) => {
-      if (temporaryFailedTestsFileNames.includes(fileName)) {
+    test(`by ${fileName}`, async () => {
+      if (temporaryFailedTestsFileNames.has(fileName)) {
         // These tests are not stable
         test.skip();
       }
@@ -384,11 +353,7 @@ test.describe('2. User can expand hydrogens for ', () => {
       Screenshots have to be corrected after fix.
       */
 
-  test.beforeEach(async ({ page }) => {
-    await waitForPageInit(page);
-  });
-
-  const temporaryFailedTestsFileNames = [
+  const temporaryFailedTestsFileNames = new Set([
     'Aromatic/Aromatic (Ring Topology) - Five hydrogens+A.ket',
     'Aromatic/Aromatic (Ring Topology) - Four hydrogens+A.ket',
     'Aromatic/Aromatic (Ring Topology) - Three hydrogens+A.ket',
@@ -425,7 +390,7 @@ test.describe('2. User can expand hydrogens for ', () => {
     'Single Up-Down/Single Up-Down - Five hydrogens (S)+A.ket',
     'Single Up-Down/Single Up-Down - Four hydrogens (S)+A.ket',
     'Single Up-Down/Single Up-Down - Three hydrogens (S)+A.ket',
-  ];
+  ]);
 
   const fileNames = [
     'Any/Any (Ring Topology) - Any Valenece Atom (Any Atom)+A.ket',
@@ -640,8 +605,8 @@ test.describe('2. User can expand hydrogens for ', () => {
   ];
 
   for (const fileName of fileNames) {
-    test(`by ${fileName}`, async ({ page }) => {
-      if (temporaryFailedTestsFileNames.includes(fileName)) {
+    test(`by ${fileName}`, async () => {
+      if (temporaryFailedTestsFileNames.has(fileName)) {
         // These tests are not stable
         test.skip();
       }

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,6 +24,7 @@ export interface Serializer<T> {
 export interface KetFileNode<T = unknown> {
   type: string;
   fragment?: Struct;
+  sourceAtomIdMap?: Map<number, number>;
   center: Vec2;
   data?: T;
   selected?: boolean;
@@ -35,4 +36,16 @@ export interface KetFileRoot {
 
 export interface KetFileRootContent {
   root: KetFileRoot;
+}
+
+export type MolfileFormat = 'v2000' | 'v3000';
+
+export interface StructAssociatedData {
+  [key: string]: string | number;
+}
+
+// One record of a structure library: the structure and its data fields
+export interface SdfItem {
+  struct: Struct;
+  props: StructAssociatedData;
 }

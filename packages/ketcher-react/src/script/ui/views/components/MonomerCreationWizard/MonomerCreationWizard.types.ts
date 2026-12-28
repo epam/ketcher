@@ -1,8 +1,7 @@
-import type { KetMonomerClass } from 'application/formatters';
+import type { KetMonomerClass, AttachmentPointName } from 'ketcher-core';
 import type { IconName } from 'components';
 import type { Editor } from '../../../../editor';
 import type { Selection } from '../../../../editor/Editor';
-import type { AttachmentPointName } from 'domain/types';
 import type { ActionDispatch } from 'react';
 
 export type MonomerTypeSelectItem = {
@@ -12,10 +11,18 @@ export type MonomerTypeSelectItem = {
 };
 
 export type WizardFormFieldId =
-  'type' | 'symbol' | 'name' | 'naturalAnalogue' | 'aliasHELM' | 'aliasBILN';
+  | 'type'
+  | 'symbol'
+  | 'name'
+  | 'naturalAnalogue'
+  | 'aliasHELM'
+  | 'aliasBILN';
 
 export type RnaPresetWizardStateFieldId =
-  'base' | 'sugar' | 'phosphate' | 'preset';
+  | 'base'
+  | 'sugar'
+  | 'phosphate'
+  | 'preset';
 
 export type RnaPresetWizardComponentStateFieldId = Exclude<
   RnaPresetWizardStateFieldId,
@@ -147,6 +154,10 @@ export type WizardAction =
     }
   | {
       type: 'ResetValidationNotifications';
+    }
+  | {
+      type: 'SetStructure';
+      structure: Selection;
     };
 
 export type RnaPresetWizardAction =
@@ -195,7 +206,8 @@ export type AssignedAttachmentPointsByMonomerType = Map<
 
 export function isDispatchActionForRnaPreset(
   action:
-    ActionDispatch<[WizardAction]> | ActionDispatch<[RnaPresetWizardAction]>,
+    | ActionDispatch<[WizardAction]>
+    | ActionDispatch<[RnaPresetWizardAction]>,
 ): action is ActionDispatch<[RnaPresetWizardAction]> {
   return 'rnaComponentKey' in action;
 }

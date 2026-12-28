@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,6 +16,7 @@
 
 import { Layout } from 'components/Layout';
 import { render, screen } from '@testing-library/react';
+import { withThemeProvider } from 'src/testUtils/themeProvider';
 
 const TopElementMock = () => {
   return <div>top element</div>;
@@ -89,5 +90,25 @@ describe('Layout', () => {
     expect(mainElement).toBeVisible();
     expect(leftElement).toBeVisible();
     expect(rightElement).toBeVisible();
+  });
+
+  it('should leave a 12px gap below the canvas, the same as next to the monomer library', () => {
+    render(
+      withThemeProvider(
+        <Layout>
+          <Layout.Left>
+            <LeftElementMock />
+          </Layout.Left>
+          <Layout.Main>
+            <MainElementMock />
+          </Layout.Main>
+        </Layout>,
+      ),
+    );
+
+    const canvasRow = screen.getByText('main element').parentElement
+      ?.parentElement as HTMLElement;
+
+    expect(canvasRow).toHaveStyle({ paddingBottom: '12px' });
   });
 });

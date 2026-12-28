@@ -18,11 +18,10 @@
         "id": "0",
         "position": {
             "x": 11.9,
-            "y": -8.325000000000001
+            "y": -8.175
         },
         "alias": "A",
-        "templateId": "A___Adenine",
-        "seqid": 1
+        "templateId": "A___Adenine"
     },
     "monomerTemplate-A___Adenine": {
         "type": "monomerTemplate",

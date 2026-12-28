@@ -1,8 +1,22 @@
-import { Entities, LabeledNodesWithPositionInSequence } from 'ketcher-core';
+import {
+  Entities,
+  LabeledNodesWithPositionInSequence,
+  MonomerOrAmbiguousType,
+} from 'ketcher-core';
 
-const getNucleotideMonomerGroupName = (nameSet: Set<string>): string => {
+export const MULTIPLE_MONOMERS_LABEL = '[multiple]';
+export const DISABLED_MONOMERS_LABEL = '[disabled]';
+
+const getNucleotideMonomerGroupName = (
+  nameSet: Set<string>,
+  isBaseModificationBlocked = false,
+): string => {
   if (nameSet.size === 0) return '';
-  return nameSet.size === 1 ? [...nameSet][0] : '[multiple]';
+  if (nameSet.size === 1) return [...nameSet][0];
+
+  return isBaseModificationBlocked
+    ? DISABLED_MONOMERS_LABEL
+    : MULTIPLE_MONOMERS_LABEL;
 };
 
 export const generateSequenceSelectionGroupNames = (
@@ -18,19 +32,27 @@ export const generateSequenceSelectionGroupNames = (
 
   for (const labeledNucleotide of labeledNucleotides) {
     for (const item of ['sugarLabel', 'baseLabel', 'phosphateLabel']) {
+      const label = labeledNucleotide?.[item];
       if (
-        labeledNucleotide?.[item] ||
-        (!labeledNucleotide?.[item] &&
+        label ||
+        (!label &&
           labeledNucleotide.type === Entities.Nucleoside &&
           !labeledNucleotide.isNucleosideConnectedAndSelectedWithPhosphate)
       )
-        namesSets[item].add(labeledNucleotide?.[item]);
+        namesSets[item].add(label);
     }
   }
 
+  const isBaseModificationBlocked = labeledNucleotides.some(
+    (labeledNucleotide) => labeledNucleotide.isInSelectedAntisensePair,
+  );
+
   return {
     Sugars: getNucleotideMonomerGroupName(namesSets.sugarLabel),
-    Bases: getNucleotideMonomerGroupName(namesSets.baseLabel),
+    Bases: getNucleotideMonomerGroupName(
+      namesSets.baseLabel,
+      isBaseModificationBlocked,
+    ),
     Phosphates: getNucleotideMonomerGroupName(namesSets.phosphateLabel),
   };
 };
@@ -44,3 +66,28 @@ export const generateSequenceSelectionName = (
     groupNames?.Phosphates ?? ''
   }`;
 };
+
+export const applyMonomerToSequenceSelection = (
+  sequenceSelection: LabeledNodesWithPositionInSequence[],
+  field: string,
+  groupItem: MonomerOrAmbiguousType,
+  isBaseGroup: boolean,
+) =>
+  sequenceSelection.map((node) => {
+    // Do not set 'phosphateLabel' for Nucleoside if it is connected and selected with Phosphate
+    // Do not set 'sugarLabel', 'baseLabel' for Phosphate
+    if (
+      (node.isNucleosideConnectedAndSelectedWithPhosphate &&
+        field === 'phosphateLabel') ||
+      (node.type === Entities.Phosphate &&
+        (field === 'sugarLabel' || field === 'baseLabel'))
+    ) {
+      return node;
+    }
+
+    return {
+      ...node,
+      [field]: groupItem.label,
+      rnaBaseMonomerItem: isBaseGroup ? groupItem : node.rnaBaseMonomerItem,
+    };
+  });

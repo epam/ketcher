@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { Page, expect } from '@playwright/test';
 import { test } from '@fixtures';
 import {
@@ -34,7 +35,6 @@ import {
   verifyHELMExport,
   verifySVGExport,
 } from '@utils/files/receiveFileComparisonData';
-import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import {
   bondTwoMonomers,
   bondTwoMonomersPointToPoint,
@@ -1077,13 +1077,13 @@ test(`27. Check that newly added nineteen standalone nucleotide can be saved and
     ...internalR1R2Nucleotides,
   ]) {
     await CommonTopLeftToolbar(page).clearCanvas();
-    if (fivePrimeR2Nucleotides.some((n) => n === nucleotide)) {
+    if (fivePrimeR2Nucleotides.includes(nucleotide)) {
       await Library(page).clickMonomerAutochain(nucleotide);
       await Library(page).clickMonomerAutochain(Nucleotide._2_damdA);
-    } else if (threePrimeR1Nucleotides.some((n) => n === nucleotide)) {
+    } else if (threePrimeR1Nucleotides.includes(nucleotide)) {
       await Library(page).clickMonomerAutochain(Nucleotide._2_damdA);
       await Library(page).clickMonomerAutochain(nucleotide);
-    } else if (internalR1R2Nucleotides.some((n) => n === nucleotide)) {
+    } else if (internalR1R2Nucleotides.includes(nucleotide)) {
       await Library(page).clickMonomerAutochain(Nucleotide._2_damdA);
       await Library(page).clickMonomerAutochain(nucleotide);
       await Library(page).clickMonomerAutochain(Nucleotide._2_damdA);
@@ -1104,7 +1104,7 @@ test(`27. Check that newly added nineteen standalone nucleotide can be saved and
   }
 });
 
-const abnormalCHEMs = [
+const abnormalCHEMs = new Set([
   Chem._5TAMRA,
   Chem.SCY5,
   Chem._56FAM,
@@ -1129,9 +1129,9 @@ const abnormalCHEMs = [
   Chem.A700,
   Chem.A425,
   Chem._5SUN,
-];
+]);
 
-const fivePrimeR2s = [Chem.SpC3, Chem.UAmM, Chem.ThiP, Chem.PCS];
+const fivePrimeR2s = new Set([Chem.SpC3, Chem.UAmM, Chem.ThiP, Chem.PCS]);
 test(`28. Check that newly added sixty-five new CHEMs can be saved and opened for IDT`, async () => {
   /*
    * Test task: https://github.com/epam/ketcher/issues/7910
@@ -1151,11 +1151,11 @@ test(`28. Check that newly added sixty-five new CHEMs can be saved and opened fo
    * Version 3.8
    */
   test.slow();
-  const verifiableCHEMs = newCHEMs.filter((c) => !abnormalCHEMs.includes(c));
+  const verifiableCHEMs = newCHEMs.filter((c) => !abnormalCHEMs.has(c));
 
   for (const chem of verifiableCHEMs) {
     await CommonTopLeftToolbar(page).clearCanvas();
-    if (verifiableCHEMs.some((chem) => fivePrimeR2s.includes(chem))) {
+    if (verifiableCHEMs.some((chem) => fivePrimeR2s.has(chem))) {
       await Library(page).clickMonomerAutochain(chem);
       await Library(page).clickMonomerAutochain(Chem.Sp18P);
     } else {
@@ -1469,8 +1469,7 @@ test(`37. Check that newly added two phosphates can be deleted from canvas by Er
 
     const monomer = getMonomerLocator(page, phosphate);
     await expect(monomer).toBeVisible();
-    await CommonLeftToolbar(page).erase();
-    await monomer.click();
+    await erase(page, monomer);
     await expect(monomer).not.toBeVisible();
     await CommonTopLeftToolbar(page).undo();
     await expect(monomer).toBeVisible();
@@ -1512,11 +1511,9 @@ test(`38. Check that newly added eleven presets can be deleted from canvas by Er
     if (baseMonomer) await expect.soft(baseMonomer).toBeVisible();
     if (phosphateMonomer) await expect.soft(phosphateMonomer).toBeVisible();
 
-    await CommonLeftToolbar(page).erase();
-
-    await sugarMonomer.click();
-    if (baseMonomer) await baseMonomer.click();
-    if (phosphateMonomer) await phosphateMonomer.click();
+    await erase(page, sugarMonomer);
+    if (baseMonomer) await erase(page, baseMonomer);
+    if (phosphateMonomer) await erase(page, phosphateMonomer);
 
     await expect.soft(sugarMonomer).not.toBeVisible();
     if (baseMonomer) await expect.soft(baseMonomer).not.toBeVisible();
@@ -1560,8 +1557,7 @@ test(`39. Check that newly added nineteen standalone nucleotide can be deleted f
 
     const monomer = getMonomerLocator(page, nucleotide);
     await expect(monomer).toBeVisible();
-    await CommonLeftToolbar(page).erase();
-    await monomer.click();
+    await erase(page, monomer);
     await expect(monomer).not.toBeVisible();
     await CommonTopLeftToolbar(page).undo();
     await expect(monomer).toBeVisible();
@@ -1594,8 +1590,7 @@ test(`40. Check that newly added sixty-five new CHEMs can be deleted from canvas
 
     const monomer = getMonomerLocator(page, chem);
     await expect(monomer).toBeVisible();
-    await CommonLeftToolbar(page).erase();
-    await monomer.click();
+    await erase(page, monomer);
     await expect(monomer).not.toBeVisible();
     await CommonTopLeftToolbar(page).undo();
     await expect(monomer).toBeVisible();
@@ -2248,8 +2243,9 @@ test(`53. Check that newly added two phosphates displaying correct after switchi
    * Version 3.8
    */
   for (const phosphate of newPhosphates) {
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await Library(page).clickMonomerAutochain(phosphate);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
@@ -2278,8 +2274,9 @@ test(`54. Check that newly added eleven presets displaying correct after switchi
    * Version 3.8
    */
   for (const preset of newPresets) {
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await Library(page).clickMonomerAutochain(preset);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
@@ -2308,8 +2305,9 @@ test(`55. Check that newly added nineteen standalone nucleotide displaying corre
    * Version 3.8
    */
   for (const nucleotide of newNucleotides) {
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await Library(page).clickMonomerAutochain(nucleotide);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
@@ -2339,8 +2337,9 @@ test(`56. Check that newly added sixty-five new CHEMs displaying correct after s
    */
   test.slow();
   for (const chem of newCHEMs) {
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await Library(page).clickMonomerAutochain(chem);
 
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();

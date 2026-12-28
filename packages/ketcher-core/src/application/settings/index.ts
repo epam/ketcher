@@ -1,11 +1,13 @@
 /**
- * Settings module exports
- * Centralized settings management for Ketcher
- */
+Settings module exports
+Centralized settings management for Ketcher
+*/
 
 // Types and interfaces
 export type {
   Settings,
+  CssLengthUnit,
+  ValenceMode,
   ValidationResult,
   ValidationError,
   SettingsListener,
@@ -34,7 +36,12 @@ export { SchemaValidator } from './SchemaValidator';
 export { SettingsMigration } from './SettingsMigration';
 
 // Schema and defaults
-export { getDefaultSettings, PRESETS, SCHEMA } from './schema';
+export {
+  DEFAULT_SETTINGS,
+  getDefaultSettings,
+  PRESETS,
+  SCHEMA,
+} from './schema';
 
 // Format adapters
 export {

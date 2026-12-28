@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -69,6 +69,7 @@ import {
   CalculateMacromoleculePropertiesData,
   CalculateMacromoleculePropertiesResult,
   provideEditorInstance,
+  isMonomerLibraryNeeded,
 } from 'ketcher-core';
 
 import EventEmitter from 'events';
@@ -165,12 +166,14 @@ function convertMimeTypeToOutputFormat(
       format = SupportedFormat.BILN;
       break;
     }
-    case ChemicalMimeType.RDF:
+    case ChemicalMimeType.RDF: {
       format = SupportedFormat.RDF;
       break;
-    case ChemicalMimeType.MonomerLibrary:
+    }
+    case ChemicalMimeType.MonomerLibrary: {
       format = SupportedFormat.MonomerLibrary;
       break;
+    }
     case ChemicalMimeType.UNKNOWN:
     default: {
       throw new Error('Unsupported chemical mime type');
@@ -181,52 +184,76 @@ function convertMimeTypeToOutputFormat(
 }
 
 function mapCalculatedPropertyName(property: CalculateProps) {
-  if (property === 'gross-formula') {
-    return 'gross';
-  }
-  return property;
+  return property === 'gross-formula' ? 'gross' : property;
 }
 
 function mapWarningGroup(property: string) {
-  if (property === 'OVERLAP_BOND') {
-    return 'overlapping_bonds';
-  }
-  return property.toLowerCase();
+  return property === 'OVERLAP_BOND'
+    ? 'overlapping_bonds'
+    : property.toLowerCase();
+}
+
+// Timers of the calls of one service that still wait for a worker reply, keyed
+// by the service's event emitter. destroy() cancels them: a destroyed service
+// never gets a reply, and a timeout that fired afterwards would reject a call
+// of an editor that is already gone.
+const pendingTimeouts = new WeakMap<
+  EventEmitter,
+  Set<ReturnType<typeof setTimeout>>
+>();
+
+function cancelPendingTimeouts(eventEmitter: EventEmitter) {
+  pendingTimeouts.get(eventEmitter)?.forEach(clearTimeout);
+  pendingTimeouts.delete(eventEmitter);
 }
 
 /**
- * Creates a wrapper that adds timeout functionality to worker communication
- * @param eventEmitter - The event emitter instance
- * @param workerEvent - The worker event type to listen to
- * @param action - The callback function to execute on success
- * @param timeout - Timeout in milliseconds (0 means no timeout)
- * @returns An object with setup method to initialize the timeout wrapper
- */
+Creates a wrapper that adds timeout functionality to worker communication
+@param eventEmitter - The event emitter instance
+@param workerEvent - The worker event type to listen to
+@param action - The callback function to execute on success
+@param reject - The callback function to execute on timeout
+@param timeout - Timeout in milliseconds (0 means no timeout)
+@param requestId - Identifier for a concurrent request, when needed
+@returns An object with setup method to initialize the timeout wrapper
+*/
 function createTimeoutWrapper<T>(
   eventEmitter: EventEmitter,
   workerEvent: WorkerEvent,
   action: (data: OutputMessageWrapper<T>) => void,
+  reject: (reason: Error) => void,
   timeout: number = DEFAULT_WORKER_TIMEOUT,
+  requestId?: number,
 ): {
   setup: () => void;
 } {
+  const eventName =
+    requestId === undefined ? workerEvent : `${workerEvent}:${requestId}`;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timers = pendingTimeouts.get(eventEmitter) ?? new Set();
+  pendingTimeouts.set(eventEmitter, timers);
 
   const wrappedAction = (data: OutputMessageWrapper<T>) => {
     if (timeoutId) {
       clearTimeout(timeoutId);
+      timers.delete(timeoutId);
     }
     action(data);
   };
 
   const setup = () => {
-    eventEmitter.once(workerEvent, wrappedAction);
+    eventEmitter.once(eventName, wrappedAction);
 
     if (timeout !== 0) {
-      timeoutId = setTimeout(() => {
-        eventEmitter.off(workerEvent, wrappedAction);
-        throw new Error(`${workerEvent} operation timeout after ${timeout}ms`);
+      const id = setTimeout(() => {
+        timers.delete(id);
+        eventEmitter.off(eventName, wrappedAction);
+        reject(
+          new Error(`${workerEvent} operation timeout after ${timeout}ms`),
+        );
       }, timeout);
+      timeoutId = id;
+      timers.add(id);
     }
   };
 
@@ -262,10 +289,10 @@ function makeMolResultAction(
 ) {
   return ({ data }: OutputMessageWrapper) => {
     const msg: OutputMessage<string> = data;
-    if (!msg.hasError) {
-      resolve({ struct: msg.payload, format: ChemicalMimeType.Mol });
-    } else {
+    if (msg.hasError) {
       reject(new Error(msg.error));
+    } else {
+      resolve({ struct: msg.payload, format: ChemicalMimeType.Mol });
     }
   };
 }
@@ -275,16 +302,14 @@ class IndigoService implements StructService {
   private readonly worker: Worker;
   private readonly EE: EventEmitter = new EventEmitter();
   private ketcherId: string | null = null;
-  private readonly messageHandler: (
-    e: MessageEvent<OutputMessage<string>>,
-  ) => void;
+  private nextConvertRequestId = 0;
 
   constructor(defaultOptions: StructServiceOptions) {
     this.defaultOptions = defaultOptions;
     this.worker = getIndigoWorker();
-    this.messageHandler = (e: MessageEvent<OutputMessage<string>>) => {
+    this.worker.onmessage = (e: MessageEvent<OutputMessage<string>>) => {
       if (e.data.type === Command.Info) {
-        const callbackMethod = process.env.SEPARATE_INDIGO_RENDER
+        const callbackMethod = import.meta.env.SEPARATE_INDIGO_RENDER
           ? this.callIndigoNoRenderLoadedCallback
           : this.callIndigoLoadedCallback;
 
@@ -293,15 +318,14 @@ class IndigoService implements StructService {
 
       const message: OutputMessage<string> = e.data;
       if (message.type !== undefined) {
-        const event = messageTypeToEventMapping[message.type];
+        const eventType = messageTypeToEventMapping[message.type];
+        const event =
+          message.type === Command.Convert && message.requestId !== undefined
+            ? `${eventType}:${message.requestId}`
+            : eventType;
         this.EE.emit(event, { data: message });
       }
     };
-    this.worker.addEventListener('message', this.messageHandler);
-  }
-
-  public addKetcherId(ketcherId: string) {
-    this.ketcherId = ketcherId;
   }
 
   private getStandardServerOptions(options?: StructServiceOptions) {
@@ -316,21 +340,27 @@ class IndigoService implements StructService {
   }
 
   private callIndigoNoRenderLoadedCallback() {
-    window.dispatchEvent(new Event(STRUCT_SERVICE_NO_RENDER_INITIALIZED_EVENT));
+    globalThis.dispatchEvent(
+      new Event(STRUCT_SERVICE_NO_RENDER_INITIALIZED_EVENT),
+    );
   }
 
   private callIndigoLoadedCallback() {
-    window.dispatchEvent(new Event(STRUCT_SERVICE_INITIALIZED_EVENT));
+    globalThis.dispatchEvent(new Event(STRUCT_SERVICE_INITIALIZED_EVENT));
+  }
+
+  public addKetcherId(ketcherId: string) {
+    this.ketcherId = ketcherId;
   }
 
   async getInChIKey(struct: string): Promise<string> {
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
         const msg: OutputMessage<string> = data;
-        if (!msg.hasError) {
-          resolve(msg.payload ?? '');
-        } else {
+        if (msg.hasError) {
           reject(new Error(msg.error));
+        } else {
+          resolve(msg.payload ?? '');
         }
       };
 
@@ -338,6 +368,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.GetInChIKey,
         action,
+        reject,
       );
 
       const inputMessage: InputMessage<GenerateInchIKeyCommandData> = {
@@ -356,15 +387,15 @@ class IndigoService implements StructService {
       const action = ({ data }: OutputMessageWrapper) => {
         console.log('info action', data);
         const msg: OutputMessage<string> = data;
-        if (!msg.hasError) {
+        if (msg.hasError) {
+          reject(new Error(msg.error));
+        } else {
           const result: InfoResult = {
             indigoVersion: msg.payload,
             imagoVersions: [],
             isAvailable: true,
           };
           resolve(result);
-        } else {
-          reject(new Error(msg.error));
         }
       };
 
@@ -372,6 +403,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.Info,
         action,
+        reject,
         DEFAULT_WORKER_TIMEOUT,
       );
 
@@ -381,7 +413,7 @@ class IndigoService implements StructService {
     });
   }
 
-  convert(
+  async convert(
     data: ConvertData,
     options?: StructServiceOptions,
   ): Promise<ConvertResult> {
@@ -393,20 +425,24 @@ class IndigoService implements StructService {
     const format = convertMimeTypeToOutputFormat(outputFormat);
     const timeout = options?.['request-timeout'] as number | undefined;
 
+    const needsMonomerLibrary = isMonomerLibraryNeeded(data);
+    if (needsMonomerLibrary) {
+      // Without this, the worker gets no monomer library if macromolecules mode was never opened.
+      await provideEditorInstance()?.ensureDefaultMonomersLibraryLoaded();
+    }
+
     return new Promise((resolve, reject) => {
+      const requestId = this.nextConvertRequestId++;
       const action = ({ data }: OutputMessageWrapper) => {
-        console.log('convert action', data);
         const msg: OutputMessage<string> = data;
-        if (msg.inputData === struct) {
-          if (!msg.hasError) {
-            const result: ConvertResult = {
-              struct: msg.payload,
-              format: outputFormat,
-            };
-            resolve(result);
-          } else {
-            reject(new Error(msg.error));
-          }
+        if (msg.hasError) {
+          reject(new Error(msg.error));
+        } else {
+          const result: ConvertResult = {
+            struct: msg.payload,
+            format: outputFormat,
+          };
+          resolve(result);
         }
       };
 
@@ -414,12 +450,14 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.Convert,
         action,
+        reject,
         timeout,
+        requestId,
       );
 
-      const monomerLibrary = JSON.stringify(
-        provideEditorInstance()?.monomersLibraryParsedJson,
-      );
+      const monomerLibrary = needsMonomerLibrary
+        ? JSON.stringify(provideEditorInstance()?.monomersLibraryParsedJson)
+        : undefined;
       const commandOptions: CommandOptions = {
         ...this.getStandardServerOptions(options),
         'bond-length-unit': options?.['bond-length-unit'],
@@ -429,7 +467,11 @@ class IndigoService implements StructService {
         'reaction-component-margin-size':
           options?.['reaction-component-margin-size'],
         'image-resolution': options?.['image-resolution'],
-        'input-format': inputFormat,
+        // KET is declared by callers only to decide on the monomer library.
+        // Indigo detects KET itself, and a declared KET changes how it loads
+        // the document for macromolecule output formats.
+        'input-format':
+          inputFormat === ChemicalMimeType.KET ? undefined : inputFormat,
         'molfile-saving-mode': options?.['molfile-saving-mode'],
         'monomer-library-saving-mode': options?.['monomer-library-saving-mode'],
         'molfile-saving-skip-date': options?.['molfile-saving-skip-date'],
@@ -447,6 +489,7 @@ class IndigoService implements StructService {
       const inputMessage: InputMessage<ConvertCommandData> = {
         type: Command.Convert,
         data: commandData,
+        requestId,
       };
 
       wrapper.setup();
@@ -477,15 +520,15 @@ class IndigoService implements StructService {
           format: string;
           original_format: ChemicalMimeType;
         }> = data;
-        if (!msg.hasError) {
+        if (msg.hasError) {
+          reject(new Error(msg.error));
+        } else {
           const { struct } = msg.payload;
           const result: LayoutResult = {
             struct,
             format: ChemicalMimeType.Mol,
           };
           resolve(result);
-        } else {
-          reject(new Error(msg.error));
         }
       };
 
@@ -493,6 +536,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.Layout,
         action,
+        reject,
         timeout,
       );
 
@@ -541,14 +585,14 @@ class IndigoService implements StructService {
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
         const msg: OutputMessage<string> = data;
-        if (!msg.hasError) {
+        if (msg.hasError) {
+          reject(new Error(msg.error));
+        } else {
           const result: CleanResult = {
             struct: msg.payload,
             format: ChemicalMimeType.Mol,
           };
           resolve(result);
-        } else {
-          reject(new Error(msg.error));
         }
       };
 
@@ -556,6 +600,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.Clean,
         action,
+        reject,
         timeout,
       );
 
@@ -592,6 +637,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.Aromatize,
         action,
+        reject,
         timeout,
       );
 
@@ -627,6 +673,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.Dearomatize,
         action,
+        reject,
         timeout,
       );
 
@@ -658,14 +705,14 @@ class IndigoService implements StructService {
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
         const msg: OutputMessage<string> = data;
-        if (!msg.hasError) {
+        if (msg.hasError) {
+          reject(new Error(msg.error));
+        } else {
           const result: CalculateCipResult = {
             struct: msg.payload,
             format: ChemicalMimeType.Mol,
           };
           resolve(result);
-        } else {
-          reject(new Error(msg.error));
         }
       };
 
@@ -673,6 +720,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.CalculateCip,
         action,
+        reject,
         timeout,
       );
 
@@ -704,14 +752,14 @@ class IndigoService implements StructService {
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
         const msg: OutputMessage<string> = data;
-        if (!msg.hasError) {
+        if (msg.hasError) {
+          reject(new Error(msg.error));
+        } else {
           const result: AutomapResult = {
             struct: msg.payload,
             format: ChemicalMimeType.Mol,
           };
           resolve(result);
-        } else {
-          reject(new Error(msg.error));
         }
       };
 
@@ -719,6 +767,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.Automap,
         action,
+        reject,
         timeout,
       );
 
@@ -747,7 +796,9 @@ class IndigoService implements StructService {
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
         const msg: OutputMessage<string> = data;
-        if (!msg.hasError) {
+        if (msg.hasError) {
+          reject(new Error(msg.error));
+        } else {
           const warnings = JSON.parse(msg.payload) as KeyValuePair;
 
           const result: CheckResult = Object.entries(warnings).reduce(
@@ -761,8 +812,6 @@ class IndigoService implements StructService {
             {} as CheckResult,
           );
           resolve(result);
-        } else {
-          reject(new Error(msg.error));
         }
       };
 
@@ -770,6 +819,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.Check,
         action,
+        reject,
         timeout,
       );
 
@@ -800,7 +850,9 @@ class IndigoService implements StructService {
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
         const msg: OutputMessage<string> = data;
-        if (!msg.hasError) {
+        if (msg.hasError) {
+          reject(new Error(msg.error));
+        } else {
           const calculatedProperties: CalculateResult = JSON.parse(msg.payload);
           const result: CalculateResult = Object.entries(
             calculatedProperties,
@@ -816,8 +868,6 @@ class IndigoService implements StructService {
             return acc;
           }, {} as CalculateResult);
           resolve(result);
-        } else {
-          reject(new Error(msg.error));
         }
       };
 
@@ -825,6 +875,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.Calculate,
         action,
+        reject,
         timeout,
       );
 
@@ -852,22 +903,23 @@ class IndigoService implements StructService {
 
   generateImageAsBase64(
     inputData: string,
-    options: GenerateImageOptions = {
-      outputFormat: 'png',
-      backgroundColor: '',
-    },
+    options?: GenerateImageOptions,
   ): Promise<string> {
-    const { outputFormat, backgroundColor, ...restOptions } = options;
+    const {
+      outputFormat = 'png',
+      backgroundColor,
+      ...restOptions
+    } = (options ?? {}) as Partial<GenerateImageOptions>;
     const timeout = restOptions['request-timeout'] as number | undefined;
 
     return new Promise((resolve, reject) => {
       const action = ({ data }: OutputMessageWrapper) => {
         const msg: OutputMessage<string> = data;
         if (msg.inputData === inputData) {
-          if (!msg.hasError) {
-            resolve(msg.payload);
-          } else {
+          if (msg.hasError) {
             reject(new Error(msg.error));
+          } else {
+            resolve(msg.payload);
           }
         }
       };
@@ -876,6 +928,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.GenerateImageAsBase64,
         action,
+        reject,
         timeout,
       );
 
@@ -907,7 +960,7 @@ class IndigoService implements StructService {
 
       const commandData: GenerateImageCommandData = {
         struct: inputData,
-        outputFormat: outputFormat || 'png',
+        outputFormat,
         backgroundColor,
         options: commandOptions,
       };
@@ -939,6 +992,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.ExplicitHydrogens,
         action,
+        reject,
         timeout,
       );
 
@@ -971,10 +1025,10 @@ class IndigoService implements StructService {
       const action = ({ data }: OutputMessageWrapper) => {
         const msg: OutputMessage<string> = data;
 
-        if (!msg.hasError) {
-          resolve(JSON.parse(msg.payload));
-        } else {
+        if (msg.hasError) {
           reject(new Error(msg.error));
+        } else {
+          resolve(JSON.parse(msg.payload));
         }
       };
 
@@ -982,6 +1036,7 @@ class IndigoService implements StructService {
         this.EE,
         WorkerEvent.CalculateMacromoleculeProperties,
         action,
+        reject,
         timeout,
       );
 
@@ -1004,8 +1059,9 @@ class IndigoService implements StructService {
   }
 
   public destroy() {
-    this.worker.removeEventListener('message', this.messageHandler);
+    cancelPendingTimeouts(this.EE);
     this.worker.terminate();
+    this.worker.onmessage = null;
   }
 }
 

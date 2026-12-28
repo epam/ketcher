@@ -82,7 +82,9 @@ export type RenderOptions = {
   hashSpacing: number;
   hashSpacingUnit: MeasurementUnits;
 
-  /* styles */
+  /*
+  styles
+  */
   lineattr: RenderOptionStyles;
   multitailArrow: RenderOptionStyles;
   arrowSnappingStyle: RenderOptionStyles;
@@ -109,7 +111,6 @@ export type RenderOptions = {
 
   connectedMonomerAttachmentPoints?: string[];
   currentlySelectedMonomerAttachmentPoint?: string;
-  labelInMonomerConnectionsModal?: boolean;
   labelInPreview?: boolean;
 
   // Converted

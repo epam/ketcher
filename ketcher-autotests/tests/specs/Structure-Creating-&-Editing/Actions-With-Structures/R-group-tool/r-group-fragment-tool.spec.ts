@@ -1,3 +1,4 @@
+import { erase } from '@utils/common/canvas/helpers';
 import { test } from '@fixtures';
 import {
   takeEditorScreenshot,
@@ -6,13 +7,12 @@ import {
   waitForPageInit,
   clickOnCanvas,
   MolFileFormat,
-  deleteByKeyboard,
+  deleteByKeyboardOnCanvas,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
+  cutFromCanvasToClipboardByKeyboard,
 } from '@utils';
-import {
-  copyAndPaste,
-  cutAndPaste,
-  selectAllStructuresOnCanvas,
-} from '@utils/canvas/selectSelection';
+import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import {
   FileType,
   verifyFileExport,
@@ -155,6 +155,7 @@ test.describe('Open Ketcher', () => {
   });
 
   test('Remove R-Group member from R-Group', async ({ page }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1589
      * Description: Remove R-Group member from R-Group. File used for test - R-fragment-structure.mol
      */
@@ -174,6 +175,7 @@ test.describe('Open Ketcher', () => {
   test('Change R-Group definition for multiple R-Group members', async ({
     page,
   }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1588
      * Description: Change R-Group definition for multiple R-Group members. File used for test - R-fragment-structure.mol
      */
@@ -240,6 +242,7 @@ test.describe('Open Ketcher', () => {
   test('R-Group definition is not deleted when root structure was deleted', async ({
     page,
   }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1591
      * Description: R-Group definition is not deleted when root structure was deleted
      */
@@ -250,11 +253,12 @@ test.describe('Open Ketcher', () => {
     await getAtomLocator(page, { atomLabel: 'R#' }).nth(0).click({
       force: true,
     });
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await takeEditorScreenshot(page);
   });
 
   test('Delete R-Group member', async ({ page }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1590
      * Description: Delete R-Group member
      */
@@ -269,15 +273,12 @@ test.describe('Open Ketcher', () => {
     await getAtomLocator(page, { atomLabel: 'R#' }).nth(0).click({
       force: true,
     });
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();
 
-    await CommonLeftToolbar(page).erase();
-    await getAtomLocator(page, { atomLabel: 'R#' }).nth(0).click({
-      force: true,
-    });
+    await erase(page, getAtomLocator(page, { atomLabel: 'R#' }).nth(0));
     await takeEditorScreenshot(page);
 
     await CommonTopLeftToolbar(page).undo();
@@ -290,6 +291,7 @@ test.describe('Open Ketcher', () => {
   test('Layout action to the distorted structure with R-Group Label', async ({
     page,
   }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1609
      * Description: The structure is layout correctly without R-group label loss.
      */
@@ -302,6 +304,7 @@ test.describe('Open Ketcher', () => {
   });
 
   test('Copy/Paste actions Structure with R-Group label', async ({ page }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*   Test case: EPMLSOPKET-1601
      * Description: User is able to Copy/Paste structure with R-group label.
      */
@@ -309,12 +312,15 @@ test.describe('Open Ketcher', () => {
       page,
       'Molfiles-V2000/r1-several-structures.mol',
     );
-    await copyAndPaste(page);
+    await selectAllStructuresOnCanvas(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await clickOnCanvas(page, 300, 300, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
   });
 
   test('Cut/Paste actions Structure with R-Group label', async ({ page }) => {
+    // IMPORTANT: R-group members overlap in the screenshot because of the bug: https://github.com/epam/Indigo/issues/4116
     /*      Test case: EPMLSOPKET-1601
      * Description: User is able to Cut/Paste the structure with R-group label.
      */
@@ -322,7 +328,9 @@ test.describe('Open Ketcher', () => {
       page,
       'Molfiles-V2000/r1-several-structures.mol',
     );
-    await cutAndPaste(page);
+    await selectAllStructuresOnCanvas(page);
+    await cutFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await clickOnCanvas(page, 500, 200, { from: 'pageTopLeft' });
     await takeEditorScreenshot(page);
   });
@@ -334,6 +342,7 @@ test.describe('R-Group Fragment Tool', () => {
   });
 
   test('Save as *.mol V2000 file', async ({ page }) => {
+    // IMPORTANT: R-group members are placed incorrectly in expected file (Molfiles-V2000/r1-several-structures-expected.mol) because of the bug: https://github.com/epam/Indigo/issues/4116
     /* Test case: EPMLSOPKET-1602
      * Description: All R-group members, R-group definition, occurrence,
      * brackets are rendered correctly after saving as *.mol V2000 file.

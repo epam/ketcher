@@ -1,10 +1,10 @@
 import {
   type SVGPathAttributes,
   type BondVectors,
+  type BondGeometry,
   BondDashArrayMap,
   BondSpace,
   BondWidth,
-  LinesOffset,
 } from 'application/render/renderers/BondPathRenderer/constants';
 import { getBondLineShift } from 'application/render/restruct/rebond';
 import { BondType } from 'domain/entities/CoreBond';
@@ -14,12 +14,16 @@ class DoubleBondPathRenderer {
     bondVectors: BondVectors,
     shift: number,
     type?: BondType,
+    geometry?: BondGeometry,
   ): SVGPathAttributes[] {
     const { startPosition, endPosition, firstHalfEdge, secondHalfEdge } =
       bondVectors;
+    const bondWidth = geometry?.bondWidth ?? BondWidth;
+    const bondSpace = geometry?.bondSpace ?? BondSpace;
+    const linesOffset = bondSpace / 2;
 
-    const firstLinePartShift = LinesOffset + shift * LinesOffset;
-    const secondLinePartShift = -LinesOffset + shift * LinesOffset;
+    const firstLinePartShift = linesOffset + shift * linesOffset;
+    const secondLinePartShift = -linesOffset + shift * linesOffset;
 
     let firstLineStartPosition = startPosition.addScaled(
       firstHalfEdge.leftNormal,
@@ -43,7 +47,7 @@ class DoubleBondPathRenderer {
         ? firstLineStartPosition
         : firstLineStartPosition.addScaled(
             firstHalfEdge.direction,
-            BondSpace *
+            bondSpace *
               getBondLineShift(
                 firstHalfEdge.cosToRightNeighborHalfEdge,
                 firstHalfEdge.sinToRightNeighborHalfEdge,
@@ -54,7 +58,7 @@ class DoubleBondPathRenderer {
         ? firstLineEndPosition
         : firstLineEndPosition.addScaled(
             firstHalfEdge.direction,
-            -BondSpace *
+            -bondSpace *
               getBondLineShift(
                 secondHalfEdge.cosToLeftNeighborHalfEdge,
                 secondHalfEdge.sinToLeftNeighborHalfEdge,
@@ -65,7 +69,7 @@ class DoubleBondPathRenderer {
         ? secondLineStartPosition
         : secondLineStartPosition.addScaled(
             firstHalfEdge.direction,
-            BondSpace *
+            bondSpace *
               getBondLineShift(
                 firstHalfEdge.cosToLeftNeighborHalfEdge,
                 firstHalfEdge.sinToLeftNeighborHalfEdge,
@@ -76,7 +80,7 @@ class DoubleBondPathRenderer {
         ? secondLineEndPosition
         : secondLineEndPosition.addScaled(
             firstHalfEdge.direction,
-            -BondSpace *
+            -bondSpace *
               getBondLineShift(
                 secondHalfEdge.cosToRightNeighborHalfEdge,
                 secondHalfEdge.sinToRightNeighborHalfEdge,
@@ -85,7 +89,7 @@ class DoubleBondPathRenderer {
     }
 
     const strokeDasharray =
-      type !== undefined ? BondDashArrayMap[type] : 'none';
+      type === undefined ? 'none' : BondDashArrayMap[type];
     if (type === BondType.Double || type === BondType.DoubleAromatic) {
       const svgPath: SVGPathAttributes = {
         d: `
@@ -97,19 +101,19 @@ class DoubleBondPathRenderer {
         attrs: {
           stroke: 'black',
           'stroke-dasharray': strokeDasharray,
-          'stroke-width': `${BondWidth}`,
+          'stroke-width': `${bondWidth}`,
         },
       };
 
       return [svgPath];
     } else {
-      const solidAttrs = {
+      const solidAttributes = {
         stroke: 'black',
-        'stroke-width': `${BondWidth}`,
+        'stroke-width': `${bondWidth}`,
       };
-      const dashedAttrs = {
+      const dashedAttributes = {
         'stroke-dasharray': strokeDasharray,
-        'stroke-width': `${BondWidth}`,
+        'stroke-width': `${bondWidth}`,
       };
 
       const firstSvgPath: SVGPathAttributes = {
@@ -117,7 +121,7 @@ class DoubleBondPathRenderer {
           M${firstLineStartPosition.x},${firstLineStartPosition.y}
           L${firstLineEndPosition.x},${firstLineEndPosition.y}
         `,
-        attrs: shift > 0 ? dashedAttrs : solidAttrs,
+        attrs: shift > 0 ? dashedAttributes : solidAttributes,
       };
 
       const secondSvgPath: SVGPathAttributes = {
@@ -125,7 +129,7 @@ class DoubleBondPathRenderer {
           M${secondLineStartPosition.x},${secondLineStartPosition.y}
           L${secondLineEndPosition.x},${secondLineEndPosition.y}
         `,
-        attrs: shift > 0 ? solidAttrs : dashedAttrs,
+        attrs: shift > 0 ? solidAttributes : dashedAttributes,
       };
 
       return shift > 0

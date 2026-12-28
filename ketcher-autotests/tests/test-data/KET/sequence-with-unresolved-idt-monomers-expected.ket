@@ -530,11 +530,10 @@
         "id": "0",
         "position": {
             "x": -6.1,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "MOE",
-        "templateId": "MOE___2'-O-Methoxyethyl ribose",
-        "seqid": 0
+        "templateId": "MOE___2'-O-Methoxyethyl ribose"
     },
     "monomerTemplate-MOE___2'-O-Methoxyethyl ribose": {
         "type": "monomerTemplate",
@@ -836,11 +835,10 @@
         "id": "1",
         "position": {
             "x": -6.1,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "A",
-        "templateId": "A___Adenine",
-        "seqid": 0
+        "templateId": "A___Adenine"
     },
     "monomerTemplate-A___Adenine": {
         "type": "monomerTemplate",
@@ -1044,11 +1042,10 @@
         "id": "2",
         "position": {
             "x": -4.6,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 0
+        "templateId": "sP___Phosporothioate"
     },
     "monomerTemplate-sP___Phosporothioate": {
         "type": "monomerTemplate",
@@ -1158,22 +1155,20 @@
         "id": "3",
         "position": {
             "x": -3.0999999999999996,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "MOE",
-        "templateId": "MOE___2'-O-Methoxyethyl ribose",
-        "seqid": 1
+        "templateId": "MOE___2'-O-Methoxyethyl ribose"
     },
     "monomer4": {
         "type": "monomer",
         "id": "4",
         "position": {
             "x": -3.0999999999999996,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "5meC",
-        "templateId": "5meC___5-methylcytosine",
-        "seqid": 1
+        "templateId": "5meC___5-methylcytosine"
     },
     "monomerTemplate-5meC___5-methylcytosine": {
         "type": "monomerTemplate",
@@ -1355,33 +1350,30 @@
         "id": "5",
         "position": {
             "x": -1.5999999999999996,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 1
+        "templateId": "sP___Phosporothioate"
     },
     "monomer6": {
         "type": "monomer",
         "id": "6",
         "position": {
             "x": -0.09999999999999964,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "MOE",
-        "templateId": "MOE___2'-O-Methoxyethyl ribose",
-        "seqid": 2
+        "templateId": "MOE___2'-O-Methoxyethyl ribose"
     },
     "monomer7": {
         "type": "monomer",
         "id": "7",
         "position": {
             "x": -0.09999999999999964,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "G",
-        "templateId": "G___Guanine",
-        "seqid": 2
+        "templateId": "G___Guanine"
     },
     "monomerTemplate-G___Guanine": {
         "type": "monomerTemplate",
@@ -1600,88 +1592,80 @@
         "id": "8",
         "position": {
             "x": 1.4000000000000004,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 2
+        "templateId": "sP___Phosporothioate"
     },
     "monomer9": {
         "type": "monomer",
         "id": "9",
         "position": {
             "x": 2.9000000000000004,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "MOE",
-        "templateId": "MOE___2'-O-Methoxyethyl ribose",
-        "seqid": 3
+        "templateId": "MOE___2'-O-Methoxyethyl ribose"
     },
     "monomer10": {
         "type": "monomer",
         "id": "10",
         "position": {
             "x": 2.9000000000000004,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "5meC",
-        "templateId": "5meC___5-methylcytosine",
-        "seqid": 3
+        "templateId": "5meC___5-methylcytosine"
     },
     "monomer11": {
         "type": "monomer",
         "id": "11",
         "position": {
             "x": 4.4,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 3
+        "templateId": "sP___Phosporothioate"
     },
     "monomer12": {
         "type": "monomer",
         "id": "12",
         "position": {
             "x": 5.9,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "MOE",
-        "templateId": "MOE___2'-O-Methoxyethyl ribose",
-        "seqid": 4
+        "templateId": "MOE___2'-O-Methoxyethyl ribose"
     },
     "monomer13": {
         "type": "monomer",
         "id": "13",
         "position": {
             "x": 5.9,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "G",
-        "templateId": "G___Guanine",
-        "seqid": 4
+        "templateId": "G___Guanine"
     },
     "monomer14": {
         "type": "monomer",
         "id": "14",
         "position": {
             "x": 7.4,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 4
+        "templateId": "sP___Phosporothioate"
     },
     "monomer15": {
         "type": "monomer",
         "id": "15",
         "position": {
             "x": 8.9,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "iMe-dC2",
-        "templateId": "unknown_monomer_with_idt_alias_iMe-dC2",
-        "seqid": 5
+        "templateId": "unknown_monomer_with_idt_alias_iMe-dC2"
     },
     "monomerTemplate-unknown_monomer_with_idt_alias_iMe-dC2": {
         "type": "monomerTemplate",
@@ -1795,11 +1779,10 @@
         "id": "16",
         "position": {
             "x": 10.4,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "dR",
-        "templateId": "dR___Deoxy-Ribose",
-        "seqid": 6
+        "templateId": "dR___Deoxy-Ribose"
     },
     "monomerTemplate-dR___Deoxy-Ribose": {
         "type": "monomerTemplate",
@@ -2023,88 +2006,80 @@
         "id": "17",
         "position": {
             "x": 10.4,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "G",
-        "templateId": "G___Guanine",
-        "seqid": 6
+        "templateId": "G___Guanine"
     },
     "monomer18": {
         "type": "monomer",
         "id": "18",
         "position": {
             "x": 11.9,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 6
+        "templateId": "sP___Phosporothioate"
     },
     "monomer19": {
         "type": "monomer",
         "id": "19",
         "position": {
             "x": 13.4,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "dR",
-        "templateId": "dR___Deoxy-Ribose",
-        "seqid": 7
+        "templateId": "dR___Deoxy-Ribose"
     },
     "monomer20": {
         "type": "monomer",
         "id": "20",
         "position": {
             "x": 13.4,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "A",
-        "templateId": "A___Adenine",
-        "seqid": 7
+        "templateId": "A___Adenine"
     },
     "monomer21": {
         "type": "monomer",
         "id": "21",
         "position": {
             "x": 14.9,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 7
+        "templateId": "sP___Phosporothioate"
     },
     "monomer22": {
         "type": "monomer",
         "id": "22",
         "position": {
             "x": 16.4,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "iMe-dC2",
-        "templateId": "unknown_monomer_with_idt_alias_iMe-dC2",
-        "seqid": 8
+        "templateId": "unknown_monomer_with_idt_alias_iMe-dC2"
     },
     "monomer23": {
         "type": "monomer",
         "id": "23",
         "position": {
             "x": 17.9,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "dR",
-        "templateId": "dR___Deoxy-Ribose",
-        "seqid": 9
+        "templateId": "dR___Deoxy-Ribose"
     },
     "monomer24": {
         "type": "monomer",
         "id": "24",
         "position": {
             "x": 17.9,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "T",
-        "templateId": "T___Thymine",
-        "seqid": 9
+        "templateId": "T___Thymine"
     },
     "monomerTemplate-T___Thymine": {
         "type": "monomerTemplate",
@@ -2286,120 +2261,109 @@
         "id": "25",
         "position": {
             "x": 19.4,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 9
+        "templateId": "sP___Phosporothioate"
     },
     "monomer26": {
         "type": "monomer",
         "id": "26",
         "position": {
             "x": 20.9,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "dR",
-        "templateId": "dR___Deoxy-Ribose",
-        "seqid": 10
+        "templateId": "dR___Deoxy-Ribose"
     },
     "monomer27": {
         "type": "monomer",
         "id": "27",
         "position": {
             "x": 20.9,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "A",
-        "templateId": "A___Adenine",
-        "seqid": 10
+        "templateId": "A___Adenine"
     },
     "monomer28": {
         "type": "monomer",
         "id": "28",
         "position": {
             "x": 22.4,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 10
+        "templateId": "sP___Phosporothioate"
     },
     "monomer29": {
         "type": "monomer",
         "id": "29",
         "position": {
             "x": 23.9,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "dR",
-        "templateId": "dR___Deoxy-Ribose",
-        "seqid": 11
+        "templateId": "dR___Deoxy-Ribose"
     },
     "monomer30": {
         "type": "monomer",
         "id": "30",
         "position": {
             "x": 23.9,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "T",
-        "templateId": "T___Thymine",
-        "seqid": 11
+        "templateId": "T___Thymine"
     },
     "monomer31": {
         "type": "monomer",
         "id": "31",
         "position": {
             "x": 25.4,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 11
+        "templateId": "sP___Phosporothioate"
     },
     "monomer32": {
         "type": "monomer",
         "id": "32",
         "position": {
             "x": 26.9,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "dR",
-        "templateId": "dR___Deoxy-Ribose",
-        "seqid": 12
+        "templateId": "dR___Deoxy-Ribose"
     },
     "monomer33": {
         "type": "monomer",
         "id": "33",
         "position": {
             "x": 26.9,
-            "y": -9.075000000000001
+            "y": -8.925
         },
         "alias": "A",
-        "templateId": "A___Adenine",
-        "seqid": 12
+        "templateId": "A___Adenine"
     },
     "monomer34": {
         "type": "monomer",
         "id": "34",
         "position": {
             "x": 28.4,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "sP",
-        "templateId": "sP___Phosporothioate",
-        "seqid": 12
+        "templateId": "sP___Phosporothioate"
     },
     "monomer35": {
         "type": "monomer",
         "id": "35",
         "position": {
             "x": 29.9,
-            "y": -7.575000000000001
+            "y": -7.425000000000001
         },
         "alias": "iMe-dC2",
-        "templateId": "unknown_monomer_with_idt_alias_iMe-dC2",
-        "seqid": 13
+        "templateId": "unknown_monomer_with_idt_alias_iMe-dC2"
     }
 }

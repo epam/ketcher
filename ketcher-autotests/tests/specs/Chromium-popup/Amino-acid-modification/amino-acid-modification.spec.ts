@@ -20,7 +20,6 @@ import {
   getMonomerLocator,
   getSymbolLocator,
 } from '@utils/macromolecules/monomer';
-import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import {
   ModifyAminoAcidsOption,
@@ -30,6 +29,7 @@ import { ContextMenu } from '@tests/pages/common/ContextMenu';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
 import { Peptide } from '@tests/pages/constants/monomers/Peptides';
+import { erase } from '@utils/common/canvas/helpers';
 
 const applyAminoAcidModifications = async (page: Page) => {
   const monomerA = getMonomerLocator(page, Peptide.A);
@@ -233,14 +233,13 @@ test.describe('Allow modifying amino acids on canvas', () => {
     await expect(SerPO3Locator).toBeVisible();
     await expect(CitLocator).toBeVisible();
     await expect(meCLocator).toBeVisible();
-    await CommonLeftToolbar(page).erase();
-    await dALocator.click();
+    await erase(page, dALocator);
     await expect(dALocator).not.toBeVisible();
-    await SerPO3Locator.click();
+    await erase(page, SerPO3Locator);
     await expect(SerPO3Locator).not.toBeVisible();
-    await CitLocator.click();
+    await erase(page, CitLocator);
     await expect(CitLocator).not.toBeVisible();
-    await meCLocator.click();
+    await erase(page, meCLocator);
     await expect(meCLocator).not.toBeVisible();
   });
 
@@ -482,8 +481,9 @@ test.describe('Allow modifying amino acids on canvas', () => {
     await takeElementScreenshot(page, sequenceItemLocator, {
       padding: 150,
     });
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await takeElementScreenshot(
       page,
       getMonomerLocator(page, { monomerAlias: 'Cit' }),
@@ -530,8 +530,9 @@ test.describe('Allow modifying amino acids on canvas', () => {
     await takeElementScreenshot(page, sequenceItemLocator, {
       padding: 150,
     });
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await takeElementScreenshot(page, getMonomerLocator(page, Peptide.dA), {
       padding: 180,
     });
@@ -575,8 +576,9 @@ test.describe('Allow modifying amino acids on canvas', () => {
     await takeElementScreenshot(page, sequenceItemLocator, {
       padding: 150,
     });
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await takeElementScreenshot(page, getMonomerLocator(page, Peptide.dA), {
       padding: 180,
     });

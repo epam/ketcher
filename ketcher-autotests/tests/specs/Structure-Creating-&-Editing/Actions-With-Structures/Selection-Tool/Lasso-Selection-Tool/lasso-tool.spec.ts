@@ -7,7 +7,7 @@ import {
   waitForPageInit,
   waitForRender,
   clickOnCanvas,
-  deleteByKeyboard,
+  deleteByKeyboardOnCanvas,
   dragTo,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
@@ -21,6 +21,26 @@ import { AtomsSetting } from '@tests/pages/constants/settingsDialog/Constants';
 import { setSettingsOption } from '@tests/pages/molecules/canvas/SettingsDialog';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
 
+const xAxis = 250;
+const yAxis = 200;
+
+async function selectObjects(page: Page, xAxis: number, yAxis: number) {
+  const point = await getCoordinatesOfTheMiddleOfTheScreen(page);
+  await page.mouse.move(point.x - xAxis, point.y - yAxis);
+  await page.mouse.down();
+  await page.mouse.move(point.x + xAxis, point.y - yAxis);
+  await page.mouse.move(point.x + xAxis, point.y + yAxis);
+  await page.mouse.move(point.x - xAxis, point.y + yAxis);
+  await waitForRender(page, async () => {
+    await page.mouse.up();
+  });
+  return point;
+}
+
+async function clickCanvas(page: Page) {
+  await clickOnCanvas(page, xAxis, yAxis, { from: 'pageTopLeft' });
+}
+
 test.describe('Lasso Selection tool', () => {
   test.beforeEach(async ({ page }) => {
     await waitForPageInit(page);
@@ -28,25 +48,6 @@ test.describe('Lasso Selection tool', () => {
 
   const xDelta = 30;
   const yDelta = 60;
-  const xAxis = 250;
-  const yAxis = 200;
-
-  async function selectObjects(page: Page, xAxis: number, yAxis: number) {
-    const point = await getCoordinatesOfTheMiddleOfTheScreen(page);
-    await page.mouse.move(point.x - xAxis, point.y - yAxis);
-    await page.mouse.down();
-    await page.mouse.move(point.x + xAxis, point.y - yAxis);
-    await page.mouse.move(point.x + xAxis, point.y + yAxis);
-    await page.mouse.move(point.x - xAxis, point.y + yAxis);
-    await waitForRender(page, async () => {
-      await page.mouse.up();
-    });
-    return point;
-  }
-
-  async function clickCanvas(page: Page) {
-    await clickOnCanvas(page, xAxis, yAxis, { from: 'pageTopLeft' });
-  }
 
   test('Selection of atom/bond/molecule', async ({ page }) => {
     /*
@@ -190,6 +191,7 @@ test.describe('Lasso Selection tool', () => {
     await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Lasso);
     await selectObjects(page, selectCoords.x, selectCoords.y);
     await getBondLocator(page, { bondId: 11 }).hover({ force: true });
+    await page.waitForTimeout(100);
     await dragMouseTo(page, 680, 250);
     await takeEditorScreenshot(page);
 
@@ -219,12 +221,12 @@ test.describe('Lasso Selection tool', () => {
     await openFileAndAddToCanvas(page, 'Rxn-V2000/benzene-chain-reaction.rxn');
     await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Lasso);
     await selectObjects(page, yAxis, yAxis);
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
 
     await getAtomLocator(page, { atomLabel: 'C', atomId: 23 }).click({
       force: true,
     });
-    await deleteByKeyboard(page);
+    await deleteByKeyboardOnCanvas(page);
     await takeEditorScreenshot(page);
   });
 
@@ -327,7 +329,7 @@ test.describe('Lasso Selection tool', () => {
      * Description: Don't break the selection if the user's cursor goes beyond the canvas.
      * GitHub issue: https://github.com/epam/ketcher/issues/2060
      */
-    const yShift = 100;
+    const yShift = 200;
     const xShift = 500;
     await CommonLeftToolbar(page).bondTool(MicroBondTool.SingleAromatic);
     await clickOnCanvas(page, xAxis, yAxis, { from: 'pageTopLeft' });

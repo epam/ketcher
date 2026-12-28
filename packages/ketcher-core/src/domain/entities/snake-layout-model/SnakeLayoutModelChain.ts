@@ -9,13 +9,25 @@ export class SnakeLayoutModelChain {
   private readonly rows: ISnakeLayoutModelRow[] = [];
 
   public get lastRow() {
-    return this.rows[this.rows.length - 1];
+    const lastRow = this.rows.at(-1);
+
+    if (!lastRow) {
+      throw new Error('Cannot get the last row of an empty snake layout chain');
+    }
+
+    return lastRow;
   }
 
   public get lastNode() {
-    return this.lastRow.snakeLayoutModelItems[
-      this.lastRow.snakeLayoutModelItems.length - 1
-    ];
+    const lastNode = this.lastRow.snakeLayoutModelItems.at(-1);
+
+    if (!lastNode) {
+      throw new Error(
+        'Cannot get the last node of an empty snake layout chain',
+      );
+    }
+
+    return lastNode;
   }
 
   public get firstRow() {
@@ -28,7 +40,7 @@ export class SnakeLayoutModelChain {
 
   public get nodes() {
     return this.rows.reduce(
-      (acc, row) => acc.concat(row.snakeLayoutModelItems),
+      (acc, row) => [...acc, ...row.snakeLayoutModelItems],
       [] as (
         | ITwoStrandedSnakeLayoutNode
         | EmptySnakeLayoutNode

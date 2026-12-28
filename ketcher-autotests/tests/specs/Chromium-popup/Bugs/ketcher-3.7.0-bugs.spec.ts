@@ -29,6 +29,7 @@ import {
   takeEditorScreenshot,
   takeMonomerLibraryScreenshot,
 } from '@utils';
+import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { expandMonomer, expandMonomers } from '@utils/canvas/monomer/helpers';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
 import {
@@ -333,7 +334,7 @@ test.describe('Ketcher bugs in 3.7.0', () => {
       SelectionToolType.Structure,
     );
     await CommonTopRightToolbar(page).setZoomInputValue('80');
-    await clickOnCanvas(page, 400, 310, { from: 'pageTopLeft' });
+    await getAtomLocator(page, { atomId: 5 }).first().click({ force: true });
     await MacromoleculesTopToolbar(page).calculateProperties();
     expect(await CalculateVariablesPanel(page).getMolecularFormula()).toEqual(
       'C7H8',
@@ -346,7 +347,7 @@ test.describe('Ketcher bugs in 3.7.0', () => {
       hideMacromoleculeEditorScrollBars: true,
     });
     await CalculateVariablesPanel(page).closeWindow();
-    await clickOnCanvas(page, 700, 310, { from: 'pageTopLeft' });
+    await getAtomLocator(page, { atomId: 9 }).first().click({ force: true });
     await MacromoleculesTopToolbar(page).calculateProperties();
     expect(await CalculateVariablesPanel(page).getMolecularFormula()).toEqual(
       'C12H10',
@@ -424,7 +425,7 @@ test.describe('Ketcher bugs in 3.7.0', () => {
       SelectionToolType.Rectangle,
     );
     await clickOnCanvas(page, 400, 300, { from: 'pageTopLeft' });
-    await dragMouseTo(page, 700, 800);
+    await dragMouseTo(page, 700, 600);
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,

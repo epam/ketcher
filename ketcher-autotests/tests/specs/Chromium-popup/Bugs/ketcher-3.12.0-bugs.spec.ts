@@ -13,8 +13,8 @@ import { setAttachmentPoints } from '@tests/pages/molecules/canvas/AttachmentPoi
 import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Constants';
 import { Atom } from '@tests/pages/constants/atoms/atoms';
 import {
-  copyToClipboardByKeyboard,
-  pasteFromClipboardByKeyboard,
+  copyFromCanvasToClipboardByKeyboard,
+  pasteFromClipboardToCanvasByKeyboard,
   openFileAndAddToCanvasAsNewProject,
   selectAllStructuresOnCanvas,
   clickOnCanvas,
@@ -23,7 +23,6 @@ import {
   pasteFromClipboardAndAddToCanvas,
   takeElementScreenshot,
   takeEditorScreenshot,
-  dragMouseTo,
   clickInTheMiddleOfTheCanvas,
   takeTopToolbarScreenshot,
   dragTo,
@@ -67,6 +66,7 @@ import { ArrowTool } from '@tests/pages/constants/arrowSelectionTool/Constants';
 import { getArrowLocator } from '@utils/canvas/arrow-signes/getArrowLocator';
 import { EditConnectionPointPopup } from '@tests/pages/molecules/canvas/createMonomer/EditConnectionPointPopup';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 
@@ -198,12 +198,11 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     await MacromoleculesTopToolbar(page).calculateProperties();
     await CalculateVariablesPanel(page).isVisible();
     await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Lasso);
-    await getMonomerLocator(page, { monomerAlias: 'A' }).click();
-    await CommonLeftToolbar(page).erase();
+    await erase(page, getMonomerLocator(page, { monomerAlias: 'A' }));
     await page.waitForTimeout(1000);
-    await expect(
-      await CalculateVariablesPanel(page).getMolecularMassValue(),
-    ).toBe('215.252');
+    expect(await CalculateVariablesPanel(page).getMolecularMassValue()).toBe(
+      '215.252',
+    );
     await MacromoleculesTopToolbar(page).calculateProperties();
   });
 
@@ -328,8 +327,9 @@ test.describe('Bugs: ketcher-3.12.0', () => {
      */
     await RightToolbar(page).clickAtom(Atom.Oxygen);
     await clickOnCanvas(page, 120, 50);
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await Library(page).switchToCHEMTab();
     await Library(page).clickMonomerAutochain(Chem.Test_6_Ch);
     for (let i = 1; i <= 6; i++) {
@@ -425,8 +425,8 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     });
     await drawBenzeneRing(page);
     await selectAllStructuresOnCanvas(page);
-    await copyToClipboardByKeyboard(page);
-    await pasteFromClipboardByKeyboard(page);
+    await copyFromCanvasToClipboardByKeyboard(page);
+    await pasteFromClipboardToCanvasByKeyboard(page);
     await page.mouse.move(300, 650, { steps: 30 });
     await page.mouse.move(800, 650, { steps: 30 });
     await page.mouse.move(300, 650, { steps: 30 });
@@ -455,7 +455,9 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     await expect(CommonTopRightToolbar(page).zoomOutButton).toContainText(
       'Ctrl+Minus',
     );
-    await clickInTheMiddleOfTheCanvas(page);
+    await clickInTheMiddleOfTheCanvas(page, 'left', {
+      waitForRenderTimeOut: 0,
+    });
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await CommonTopRightToolbar(page).zoomSelector.click();
     await CommonTopRightToolbar(page).zoomOutButton.waitFor({
@@ -464,7 +466,9 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     await expect(CommonTopRightToolbar(page).zoomOutButton).toContainText(
       'Ctrl+Minus',
     );
-    await clickInTheMiddleOfTheCanvas(page);
+    await clickInTheMiddleOfTheCanvas(page, 'left', {
+      waitForRenderTimeOut: 0,
+    });
   });
 
   test('Case 15 — After clicking the "Clear Canvas" button multiple times, a user has to click the "Undo" button multiple times to return the structure', async ({
@@ -516,11 +520,11 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     const changeEventTriggered = await page.evaluate(() => {
       return new Promise<boolean>((resolve) => {
         let eventFired = false;
-        window.ketcher.editor.subscribe('change', () => {
+        globalThis.window.ketcher.editor.subscribe('change', () => {
           console.log('in change event');
           eventFired = true;
         });
-        (window as any).__changeEventTriggered = () => eventFired;
+        (globalThis as any).__changeEventTriggered = () => eventFired;
         resolve(true);
       });
     });
@@ -531,7 +535,7 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     await Library(page).clickMonomerAutochain(Peptide.A);
 
     const eventFired = await page.evaluate(() => {
-      return (window as any).__changeEventTriggered?.() ?? false;
+      return (globalThis as any).__changeEventTriggered?.() ?? false;
     });
     expect(eventFired).toBeTruthy();
 
@@ -590,10 +594,6 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     const presetSection = NucleotidePresetSection(page);
     await dialog.selectType(MonomerType.NucleotidePreset);
     await presetSection.setName('N1');
-
-    await CommonLeftToolbar(page).handTool();
-    await page.mouse.move(600, 200);
-    await dragMouseTo(page, 450, 250);
 
     await presetSection.setupBase({
       atomIds: [9, 10, 8, 0, 1, 2, 3, 4, 5, 6, 7],
@@ -796,10 +796,6 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     );
 
     await LeftToolbar(page).createMonomer();
-
-    await CommonLeftToolbar(page).handTool();
-    await page.mouse.move(600, 300);
-    await dragMouseTo(page, 500, 300);
 
     await takeEditorScreenshot(page);
     await CreateMonomerDialog(page).discard();

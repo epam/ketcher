@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,11 +17,40 @@
 import { Vec2 } from 'domain/entities/vec2';
 import utils from '../editor/shared/utils';
 import { ShowHydrogenLabels } from './restruct/showHydrogenLabels';
-import type { RenderOptions } from './render.types';
+import { type RenderOptions } from './render.types';
+import type { CssLengthUnit } from 'application/settings';
 import {
   SELECTION_COLOR,
   SELECTION_HOVERED_COLOR,
+  SELECTION_OUTLINE_COLOR,
 } from 'application/render/renderers/constants';
+
+/**
+`RenderOptions`'s unit fields are typed as the `MeasurementUnits` enum, but
+`Settings`'s matching fields (`CssLengthUnit`, read live from
+`SettingsService`) carry the same literal values as plain strings. An enum
+value widens to a plain string literal for free, but not the other way
+around, so callers that convert `Settings` would otherwise need an `as`
+cast per field. Accepting either shape here keeps both call sites cast-free.
+*/
+type UnitConvertibleOptions = Partial<
+  Omit<
+    RenderOptions,
+    | 'fontszUnit'
+    | 'fontszsubUnit'
+    | 'bondLengthUnit'
+    | 'bondThicknessUnit'
+    | 'stereoBondWidthUnit'
+    | 'hashSpacingUnit'
+  >
+> & {
+  fontszUnit?: CssLengthUnit;
+  fontszsubUnit?: CssLengthUnit;
+  bondLengthUnit?: CssLengthUnit;
+  bondThicknessUnit?: CssLengthUnit;
+  stereoBondWidthUnit?: CssLengthUnit;
+  hashSpacingUnit?: CssLengthUnit;
+};
 
 function defaultOptions(renderOptions: Partial<RenderOptions>): RenderOptions {
   const options = getOptionsWithConvertedUnits(renderOptions);
@@ -64,7 +93,7 @@ function defaultOptions(renderOptions: Partial<RenderOptions>): RenderOptions {
 
     microModeScale: scaleFactorMicro,
     macroModeScale: scaleFactorMacro,
-    zoom: 1.0,
+    zoom: 1,
     offset: new Vec2(),
 
     lineWidth: scaleFactorMicro / 20,
@@ -79,10 +108,12 @@ function defaultOptions(renderOptions: Partial<RenderOptions>): RenderOptions {
 
     radiusScaleFactor: 0.38,
 
-    /* styles */
+    /*
+    styles
+    */
     lineattr: {
       stroke: '#000',
-      'stroke-width': options.bondThicknessInPx || scaleFactorMicro / 20,
+      'stroke-width': options.bondThicknessInPx ?? scaleFactorMicro / 20,
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
     },
@@ -114,7 +145,7 @@ function defaultOptions(renderOptions: Partial<RenderOptions>): RenderOptions {
       'stroke-width': (0.5 * scaleFactorMicro) / 20,
     },
     lassoStyle: {
-      stroke: 'gray',
+      stroke: SELECTION_OUTLINE_COLOR,
       'stroke-width': '1px',
     },
     selectionStyleSimpleObject: {
@@ -132,7 +163,7 @@ function defaultOptions(renderOptions: Partial<RenderOptions>): RenderOptions {
     viewOnlyMode: false,
   };
 
-  return { ...(defaultOptions || {}), ...(options || {}) };
+  return { ...defaultOptions, ...options };
 }
 
 const measureMap = {
@@ -147,10 +178,10 @@ function convertValue(
   measureFrom: keyof typeof measureMap,
   measureTo: keyof typeof measureMap,
 ) {
-  const convertedValue =
-    measureTo === 'px' || measureTo === 'pt'
-      ? ((value * measureMap[measureFrom]) / measureMap[measureTo]).toFixed()
-      : ((value * measureMap[measureFrom]) / measureMap[measureTo]).toFixed(3);
+  const convertedValue = (
+    (value * measureMap[measureFrom]) /
+    measureMap[measureTo]
+  ).toFixed(3);
   return Number(convertedValue);
 }
 
@@ -163,7 +194,7 @@ function convertHashSpacingToPx(
 }
 
 export function getOptionsWithConvertedUnits(
-  options: Partial<RenderOptions>,
+  options: UnitConvertibleOptions,
 ): RenderOptions {
   const convertedOptions: Partial<
     Pick<
@@ -179,7 +210,7 @@ export function getOptionsWithConvertedUnits(
   > = {};
   const defaultUnit = 'px';
 
-  if (typeof options.fontsz !== 'undefined') {
+  if (options.fontsz !== undefined) {
     convertedOptions.fontszInPx = convertValue(
       options.fontsz,
       options.fontszUnit || defaultUnit,
@@ -187,7 +218,7 @@ export function getOptionsWithConvertedUnits(
     );
   }
 
-  if (typeof options.fontszsub !== 'undefined') {
+  if (options.fontszsub !== undefined) {
     convertedOptions.fontszsubInPx = convertValue(
       options.fontszsub,
       options.fontszsubUnit || defaultUnit,
@@ -195,10 +226,7 @@ export function getOptionsWithConvertedUnits(
     );
   }
 
-  if (
-    typeof options.bondSpacing !== 'undefined' &&
-    typeof options.bondLength !== 'undefined'
-  ) {
+  if (options.bondSpacing !== undefined && options.bondLength !== undefined) {
     const convertedBondLength = convertValue(
       options.bondLength,
       options.bondLengthUnit || defaultUnit,
@@ -210,7 +238,7 @@ export function getOptionsWithConvertedUnits(
       (options.bondSpacing / 100) * convertedBondLength;
   }
 
-  if (typeof options.bondThickness !== 'undefined') {
+  if (options.bondThickness !== undefined) {
     convertedOptions.bondThicknessInPx = convertValue(
       options.bondThickness,
       options.bondThicknessUnit || defaultUnit,
@@ -218,7 +246,7 @@ export function getOptionsWithConvertedUnits(
     );
   }
 
-  if (typeof options.stereoBondWidth !== 'undefined') {
+  if (options.stereoBondWidth !== undefined) {
     convertedOptions.stereoBondWidthInPx = convertValue(
       options.stereoBondWidth,
       options.stereoBondWidthUnit || defaultUnit,
@@ -227,8 +255,8 @@ export function getOptionsWithConvertedUnits(
   }
 
   if (
-    typeof options.bondLength !== 'undefined' &&
-    typeof options.bondLengthUnit !== 'undefined'
+    options.bondLength !== undefined &&
+    options.bondLengthUnit !== undefined
   ) {
     convertedOptions.microModeScale = convertValue(
       options.bondLength,
@@ -237,7 +265,7 @@ export function getOptionsWithConvertedUnits(
     );
   }
 
-  if (typeof options.hashSpacing !== 'undefined') {
+  if (options.hashSpacing !== undefined) {
     convertedOptions.hashSpacingInPx = convertHashSpacingToPx(
       options.hashSpacing,
       options.hashSpacingUnit || defaultUnit,

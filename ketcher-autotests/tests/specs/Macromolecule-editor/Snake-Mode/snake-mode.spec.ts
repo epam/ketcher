@@ -267,14 +267,14 @@ test(
   },
 );
 
-test('5. Switching from Micro mode to Snake and back to Micromolecules mode changes layout', async ({
+test('5. Switching from Micro mode to Snake and back to Micromolecules mode does not change layout', async ({
   SnakeCanvas: _,
 }) => {
   /*
     Test task: https://github.com/epam/ketcher/issues/6935
     Description: Check that if the user enters the snake layout mode, but does not make any changes
                  to the structure before entering some other mode (flex, sequence, small molecules)
-                 the snake layout has been changed
+                 the snake layout not be retained
     Case: 
         1. Go to Macro - Snake mode
         2. Go to Micro mode
@@ -307,8 +307,7 @@ test('6. Switching from Flex to Sequence and back to Flex mode does not change l
         2. Switch to Sequence mode and back to Flex
         3. Take screenshot to withness layour remain unchanged
     */
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(LayoutMode.Flex);
   await openFileAndAddToCanvasAsNewProjectMacro(
     page,
     'KET/Snake-mode/SnakeModeBypassCheck.ket',
@@ -366,8 +365,7 @@ test('8. Switching from Micro mode to Sequence and back to Micromolecules mode d
         3. Take screenshot to withness monomer
     */
   // switching to Sequence to change default Macro mode
-  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-  await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+  await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
     LayoutMode.Sequence,
   );
   await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
@@ -439,7 +437,7 @@ test('10. Switching from Flex to Sequence, Snake and back to Flex does not chang
   });
 });
 
-test('11. Switching from Micro to Snake, Sequence and to Flex changes layout', async ({
+test('11. Switching from Micro to Snake, Sequence and to Flex does not change layout', async ({
   SnakeCanvas: _,
 }) => {
   /*
@@ -451,7 +449,7 @@ test('11. Switching from Micro to Snake, Sequence and to Flex changes layout', a
         1. Switch to Snake mode to make if default
         2. Go to Micro mode - Load from KET custom monomer layout configuration
         3. Switch to Macro-Snake mode, Sequence mode and back to Flex
-        4. Take screenshot to withness layour has been changed
+        4. Take screenshot to withness layour remain unchanged
     */
   await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
   await openFileAndAddToCanvasAsNewProjectMacro(
@@ -547,8 +545,9 @@ test(
         2. Switch to Snake mode, Sequence mode and back to Flex
         3. Take screenshot to withness layour remain unchanged
     */
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Flex,
+    );
     await openFileAndAddToCanvasAsNewProjectMacro(
       page,
       'KET/Snake-mode/SnakeModeBypassCheck.ket',
@@ -565,7 +564,7 @@ test(
   },
 );
 
-test('15. Switching from Micro to Snake, Sequence and to Micro changes layout', async ({
+test('15. Switching from Micro to Snake, Sequence and to Micro does not change layout', async ({
   SnakeCanvas: _,
 }) => {
   /*
@@ -577,7 +576,7 @@ test('15. Switching from Micro to Snake, Sequence and to Micro changes layout', 
         1. Switch to Snake mode to make if default
         2. Go to Micro mode - Load from KET custom monomer layout configuration
         3. Switch to Macro-Snake mode, Sequence mode and Micro mode
-        4. Take screenshot to withness layour has been changed by Snake
+        4. Take screenshot to withness layour remain unchanged
     */
   await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
   await openFileAndAddToCanvasAsNewProjectMacro(
@@ -613,8 +612,7 @@ test(
         3. Switch to Macro-Snake mode, Sequence mode and back to Flex
         4. Take screenshot to withness layour remain unchanged
     */
-    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
-    await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Sequence,
     );
     await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();

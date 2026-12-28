@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,7 +17,7 @@
 import type { Struct } from 'domain/entities/struct';
 import { Vec2 } from 'domain/entities/vec2';
 import { inRange } from 'lodash';
-import type { BondAtoms, FlipDirection } from './utils.types';
+import type { BondAtoms } from './utils.types';
 
 let FRAC = Math.PI / 12; // '15º'
 
@@ -35,9 +35,13 @@ function fracAngle(angle, angle2): number {
   return Math.round(angle / FRAC) * FRAC;
 }
 
-function calcNewAtomPos(pos0: Vec2, pos1: Vec2, ctrlKey: boolean): Vec2 {
+function calcNewAtomPos(
+  pos0: Vec2,
+  pos1: Vec2,
+  isCtrlKeyPressed: boolean,
+): Vec2 {
   const vector = new Vec2(1, 0).rotate(
-    ctrlKey ? calcAngle(pos0, pos1) : fracAngle(pos0, pos1),
+    isCtrlKeyPressed ? calcAngle(pos0, pos1) : fracAngle(pos0, pos1),
   );
   vector.add_(pos0);
   return vector;
@@ -79,34 +83,6 @@ function mergeBondsParams(
 
   return { merged, angle, scale, cross: Math.abs(degrees(angle)) > 90 };
 }
-
-export const rotateDelta = (v: Vec2, center: Vec2, angle: number) => {
-  let v1 = v.sub(center);
-  v1 = v1.rotate(angle);
-  v1.add_(center);
-  return v1.sub(v);
-};
-
-export const flipPointByCenter = (
-  pointToFlip: Vec2,
-  center: Vec2,
-  flipDirection: FlipDirection,
-) => {
-  const d = new Vec2();
-  if (flipDirection === 'horizontal') {
-    d.x =
-      center.x > pointToFlip.x
-        ? 2 * (center.x - pointToFlip.x)
-        : -2 * (pointToFlip.x - center.x);
-  } else {
-    // 'vertical'
-    d.y =
-      center.y > pointToFlip.y
-        ? 2 * (center.y - pointToFlip.y)
-        : -2 * (pointToFlip.y - center.y);
-  }
-  return d;
-};
 
 export default {
   calcAngle,

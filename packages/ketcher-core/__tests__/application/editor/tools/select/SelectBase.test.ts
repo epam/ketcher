@@ -1,8 +1,10 @@
+import { vi } from 'vitest';
 import { CoreEditor, EditorHistory } from 'application/editor';
 import { SelectRectangle } from 'application/editor/tools/select';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { RxnArrowMode, Vec2 } from 'domain/entities';
 import type { DrawingEntity } from 'domain/entities/DrawingEntity';
+import { ToolName } from 'application/editor/tools/types';
 import {
   createPolymerEditorCanvas,
   createRenderersManager,
@@ -74,8 +76,8 @@ describe('SelectBase mouseup', () => {
 
   it('does not start rotation center drag when selection has external connections', () => {
     const event = new MouseEvent('mousedown', { bubbles: true });
-    const stopPropagationSpy = jest.spyOn(event, 'stopPropagation');
-    const preventDefaultSpy = jest.spyOn(event, 'preventDefault');
+    const stopPropagationSpy = vi.spyOn(event, 'stopPropagation');
+    const preventDefaultSpy = vi.spyOn(event, 'preventDefault');
     const externalConnection = { connected: true };
 
     editor.lastCursorPosition = new Vec2(10, 20);
@@ -92,7 +94,7 @@ describe('SelectBase mouseup', () => {
     expect(stopPropagationSpy).toHaveBeenCalled();
     expect(preventDefaultSpy).toHaveBeenCalled();
     expect(selectTool.mode).toBe('standby');
-    expect(selectTool.exposedUserRotationCenter()).toBeNull();
+    expect(selectTool.exposedUserRotationCenter()).toBeUndefined();
   });
 
   it('starts rotation center drag when selection has no external connections', () => {
@@ -116,5 +118,56 @@ describe('SelectBase mouseup', () => {
     expect(selectTool.exposedUserRotationCenter()).toEqual(
       expectedRotationCenter,
     );
+  });
+});
+
+describe('SelectBase selection when switching tools', () => {
+  let canvas: SVGSVGElement;
+  let editor: CoreEditor;
+
+  const addSelectedArrow = () => {
+    editor.drawingEntitiesManager
+      .addRxnArrow(RxnArrowMode.OpenAngle, [new Vec2(0, 0), new Vec2(1, 0)])
+      .execute(editor.renderersContainer);
+    const arrow = editor.drawingEntitiesManager.rxnArrows.values().next()
+      .value as DrawingEntity;
+    editor.drawingEntitiesManager
+      .selectDrawingEntity(arrow)
+      .execute(editor.renderersContainer);
+
+    return arrow;
+  };
+
+  beforeEach(() => {
+    canvas = createPolymerEditorCanvas();
+    editor = new CoreEditor({
+      theme: {},
+      canvas,
+      renderersContainer: createRenderersManager(),
+    });
+    editor.selectTool(ToolName.selectRectangle);
+  });
+
+  afterEach(() => {
+    EditorHistory.getInstance(editor).destroy();
+    editor.destroy();
+    canvas.remove();
+  });
+
+  it('keeps selection when switching to Hand tool (#13065)', () => {
+    const arrow = addSelectedArrow();
+
+    editor.selectTool(ToolName.hand);
+
+    expect(arrow.selected).toBe(true);
+  });
+
+  it('keeps selection when switching from Hand tool back to Select (#13065)', () => {
+    const arrow = addSelectedArrow();
+
+    editor.selectTool(ToolName.hand);
+    editor.selectTool(ToolName.selectRectangle);
+
+    expect(arrow.selected).toBe(true);
   });
 });

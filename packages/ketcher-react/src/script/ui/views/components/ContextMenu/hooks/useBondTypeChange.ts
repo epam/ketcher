@@ -1,8 +1,9 @@
 import {
   type BondAttributes,
-  fromBondsAttrs,
+  fromBondsAttributes,
   ketcherProvider,
   bondChangingAction,
+  isBondFlipRequested,
 } from 'ketcher-core';
 import { useCallback } from 'react';
 import { useAppContext } from 'src/hooks';
@@ -12,6 +13,7 @@ import type {
   BondsContextMenuProps,
   ItemEventParams,
 } from '../contextMenu.types';
+import { getEditableBondIds } from '../utils';
 
 type Params = ItemEventParams<BondsContextMenuProps>;
 
@@ -25,7 +27,9 @@ const useBondTypeChange = () => {
 
       const editor = ketcherProvider.getKetcher(ketcherId).editor as Editor;
       const molecule = editor.render.ctab;
-      const bondIds = props?.bondIds ?? [];
+      const bondIds = getEditableBondIds(editor.struct(), props?.bondIds ?? []);
+      if (bondIds.length === 0) return;
+
       const bondProps: Partial<BondAttributes> = {
         ...(toolAction.opts as Partial<BondAttributes>),
       };
@@ -36,36 +40,37 @@ const useBondTypeChange = () => {
         bondProps.reactingCenterStatus = 0;
       }
 
-      // If only one bond is selected, use bondChangingAction to support direction flipping
-      if (bondIds.length === 1) {
-        const bond = molecule.bonds.get(bondIds[0]);
-        if (bond) {
-          const action = bondChangingAction(
-            molecule,
-            bondIds[0],
-            bond.b,
-            bondProps,
-          );
-          editor.update(action);
-          return;
-        }
+      // Choosing the type a single stereo or dative bond already has reverses
+      // its direction (#4188). Any other choice sets exactly the chosen type:
+      // the bond tool's cycling (Single -> Double -> Triple) does not apply here
+      const bond = molecule.bonds.get(bondIds[0])?.b;
+      if (
+        bondIds.length === 1 &&
+        bond &&
+        isBondFlipRequested(bond, bondProps)
+      ) {
+        editor.update(
+          bondChangingAction(molecule, bondIds[0], bond, bondProps),
+        );
+        return;
       }
 
-      // For multiple bonds, use fromBondsAttrs
-      editor.update(fromBondsAttrs(molecule, bondIds, bondProps));
+      editor.update(fromBondsAttributes(molecule, bondIds, bondProps));
     },
     [ketcherId],
   );
 
   const disabled = useCallback(
     ({ props }: Params) => {
-      const selectedBondIds = props?.bondIds;
       const editor = ketcherProvider.getKetcher(ketcherId).editor;
+      const selectedBondIds = getEditableBondIds(
+        editor.struct(),
+        props?.bondIds ?? [],
+      );
 
-      if (Array.isArray(selectedBondIds) && selectedBondIds.length !== 0) {
-        return editor.struct().isBondFromMacromolecule(selectedBondIds[0]);
-      }
-      return true;
+      return selectedBondIds.length > 0
+        ? editor.struct().isBondFromMacromolecule(selectedBondIds[0])
+        : true;
     },
     [ketcherId],
   );

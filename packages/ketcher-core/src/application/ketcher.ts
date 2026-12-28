@@ -6,7 +6,7 @@ import { Subscription } from 'subscription';
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,6 +26,7 @@ import type {
   StructService,
   CalculateData,
   CalculateResult,
+  SingleChainMacromoleculeProperties,
 } from 'domain/services';
 
 import {
@@ -33,11 +34,15 @@ import {
   getSelectionFromStruct,
   MonomerLibraryConvertError,
 } from './editor';
+import { SequenceType } from 'domain/entities/monomer-chains/types';
 
 import { provideEditorInstance } from './editor/editorSingleton';
-import { Indigo } from 'application/indigo';
+import {
+  Indigo,
+  type CalculateMacromoleculePropertiesOptions,
+} from 'application/indigo';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
-import type { MolfileFormat } from 'domain/serializers/mol/mol.types';
+import type { MolfileFormat } from 'domain/serializers/serializers.types';
 import { SGroup } from 'domain/entities/sgroup';
 import { Struct } from 'domain/entities/struct';
 import { EventEmitter } from 'events';
@@ -54,13 +59,26 @@ import {
 import { ketcherProvider } from './ketcherProvider';
 import {
   deleteAllEntitiesOnCanvas,
+  convertMacromoleculesStringToKet,
+  isSelfDescribingMacromoleculesFormat,
   parseAndAddMacromoleculesOnCanvas,
   prepareStructToRender,
+  resolveMacromoleculesImportFormat,
+  type MacromoleculesImportHintOptions,
+  type MacromoleculesImportFormat,
 } from './utils';
-import { type EditorSelection, EditorType } from './editor/editor.types';
+import { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 import {
+  type EditorSelection,
+  EditorType,
+  MONOMER_LIBRARY_TABS,
+  type MonomerLibraryTab,
+} from './editor/editor.types';
+import {
+  type DisabledFunctionalityConfig,
   type ExportImageParams,
   type KetcherApiSettings,
+  type KetcherFunctionality,
   type SupportedImageFormats,
   type SupportedModes,
   type UpdateMonomersLibraryParams,
@@ -69,14 +87,129 @@ import {
 } from 'application/ketcher.types';
 import { isNumber, uniqueId } from 'lodash';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
-import type { ISettingsService, Settings } from 'application/settings';
+import type { ISettingsService } from 'application/settings';
 import { getStructure } from 'application/getStructure';
+import { assertApiModeAllowed } from 'application/apiModeGuard';
 
-type SetMoleculeOptions = {
+type SetMoleculeOptions = MacromoleculesImportHintOptions & {
   position?: { x: number; y: number };
   needZoom?: boolean;
   preserveCanvasPosition?: boolean;
 };
+
+export type GetDuplexOptions = {
+  format?: MacromoleculesImportFormat;
+  antisenseType: 'RNA' | 'DNA';
+  outputFormat: 'KET' | 'MOLV3000' | 'HELM';
+};
+
+const DUPLEX_OUTPUT_FORMAT: Record<
+  GetDuplexOptions['outputFormat'],
+  SupportedFormat
+> = {
+  KET: SupportedFormat.ket,
+  MOLV3000: SupportedFormat.molV3000,
+  HELM: SupportedFormat.helm,
+};
+
+// Matches the Settings panel's own defaults (editorSlice.ts's
+// unipositiveIonsValue/oligonucleotidesValue), converted from their display
+// units (140 mM, 200 µM) to mol/L, since there is no persisted setting for
+// them to read instead.
+const DEFAULT_UNIPOSITIVE_ION_CONCENTRATION = 140 / 1000;
+const DEFAULT_OLIGONUCLEOTIDE_CONCENTRATION = 200 / 1_000_000;
+
+type MacromoleculePropertyResult<T> = { value: T } | { error: string };
+
+export type MacromoleculeChainProperties = {
+  molecularWeight: MacromoleculePropertyResult<number>;
+  formula: MacromoleculePropertyResult<string>;
+  isoelectricPoint: MacromoleculePropertyResult<number>;
+  extinctionCoefficient: MacromoleculePropertyResult<number>;
+  monomerComposition: MacromoleculePropertyResult<{
+    nucleotides: Array<{ naturalAnalogue: string; frequency: number }>;
+    peptides: Array<{ naturalAnalogue: string; frequency: number }>;
+  }>;
+  // The backend reports hydrophobicity per chain, one number per monomer in
+  // that chain's own sequence order, so position 1 is always that chain's
+  // first monomer. This has not been verified against a live backend (no
+  // indigo service available while implementing); it mirrors the only other
+  // place in the codebase that reads this array (HydrophobicityChart, which
+  // likewise assumes array index + 1 is the monomer's position).
+  hydrophobicity: MacromoleculePropertyResult<
+    Array<{ monomerNumber: number; hydrophobicity: number }>
+  >;
+  meltingTemperature: MacromoleculePropertyResult<number>;
+};
+
+const MACROMOLECULE_PROPERTY_DISPLAY_NAME: Record<
+  keyof MacromoleculeChainProperties,
+  string
+> = {
+  molecularWeight: 'Molecular weight',
+  formula: 'Formula',
+  isoelectricPoint: 'Isoelectric point',
+  extinctionCoefficient: 'Extinction coefficient',
+  monomerComposition: 'Monomer composition',
+  hydrophobicity: 'Hydrophobicity',
+  meltingTemperature: 'Melting temperature',
+};
+
+function resolveMacromoleculeProperty<T>(
+  key: keyof MacromoleculeChainProperties,
+  value: T | undefined,
+): MacromoleculePropertyResult<T> {
+  return value === undefined
+    ? {
+        error: `${MACROMOLECULE_PROPERTY_DISPLAY_NAME[key]} cannot be calculated for this input.`,
+      }
+    : { value };
+}
+
+function toFrequencyList(record: Record<string, number> | undefined) {
+  return Object.entries(record ?? {}).map(([naturalAnalogue, frequency]) => ({
+    naturalAnalogue,
+    frequency,
+  }));
+}
+
+function mapSingleChainMacromoleculeProperties(
+  raw: SingleChainMacromoleculeProperties,
+): MacromoleculeChainProperties {
+  const hasMonomerComposition =
+    raw.monomerCount.nucleotides !== undefined ||
+    raw.monomerCount.peptides !== undefined;
+
+  return {
+    molecularWeight: resolveMacromoleculeProperty('molecularWeight', raw.mass),
+    formula: resolveMacromoleculeProperty('formula', raw.grossFormula),
+    isoelectricPoint: resolveMacromoleculeProperty('isoelectricPoint', raw.pKa),
+    extinctionCoefficient: resolveMacromoleculeProperty(
+      'extinctionCoefficient',
+      raw.extinctionCoefficient,
+    ),
+    monomerComposition: resolveMacromoleculeProperty(
+      'monomerComposition',
+      hasMonomerComposition
+        ? {
+            nucleotides: toFrequencyList(raw.monomerCount.nucleotides),
+            peptides: toFrequencyList(raw.monomerCount.peptides),
+          }
+        : undefined,
+    ),
+    hydrophobicity: resolveMacromoleculeProperty(
+      'hydrophobicity',
+      raw.hydrophobicity?.map((hydrophobicity, index) => ({
+        monomerNumber: index + 1,
+        hydrophobicity,
+      })),
+    ),
+    meltingTemperature: resolveMacromoleculeProperty(
+      'meltingTemperature',
+      raw.Tm,
+    ),
+  };
+}
 
 const allowedApiSettings = [
   ['general.dearomatize-on-load', 'dearomatize-on-load'],
@@ -100,21 +233,51 @@ const MONOMER_LIBRARY_FORMAT_OPTIONS = {
   outputContentType: ChemicalMimeType.MonomerLibrary,
 } as const;
 
+// A whole-library convert can carry thousands of monomers, so give it more
+// room than a single interactive edit, but still a finite bound so a
+// crashed/unresponsive worker rejects instead of hanging forever.
+const MONOMER_LIBRARY_CONVERT_TIMEOUT_MS = 5 * 60 * 1000;
+
 export class Ketcher {
+  readonly #formatterFactory: FormatterFactory;
+  #editor: Editor | undefined;
+  readonly #eventBus: EventEmitter;
+  readonly #settingsService?: ISettingsService;
   _id: string;
   logging: LogSettings;
   structService: StructService;
-  readonly #formatterFactory: FormatterFactory;
-  #editor: Editor | null = null;
   _indigo: Indigo;
-  readonly #eventBus: EventEmitter;
-  readonly #settingsService?: ISettingsService;
+  readonly #disabledFunctionality: ReadonlySet<KetcherFunctionality>;
   changeEvent: Subscription;
   libraryUpdateEvent: Subscription;
 
+  constructor(
+    structService: StructService,
+    formatterFactory: FormatterFactory,
+    settingsService?: ISettingsService,
+    disabledFunctionality?: DisabledFunctionalityConfig,
+  ) {
+    assert(structService != undefined);
+    assert(formatterFactory != undefined);
+    this._id = uniqueId();
+    this.changeEvent = new Subscription();
+    this.libraryUpdateEvent = new Subscription();
+    this.structService = structService;
+    this.#formatterFactory = formatterFactory;
+    this.#settingsService = settingsService;
+    this.#disabledFunctionality = new Set(disabledFunctionality ?? []);
+    this._indigo = new Indigo(this.structService);
+    this.#eventBus = new EventEmitter();
+    this.logging = {
+      enabled: false,
+      level: LogLevel.ERROR,
+      showTrace: false,
+    };
+  }
+
   get editor(): Editor {
     // we should assign editor exactly after ketcher creation, so #editor
-    // being null here would indicate a programming error (accessing the
+    // being unset here would indicate a programming error (accessing the
     // editor before Ketcher has finished initializing), not a normal
     // runtime case
     if (!this.#editor) {
@@ -130,51 +293,21 @@ export class Ketcher {
   }
 
   /**
-   * Get settings service for managing application settings
-   * Returns undefined if settings service was not provided during construction
-   */
+  Get settings service for managing application settings
+  Returns undefined if settings service was not provided during construction
+  */
   get settingsService(): ISettingsService | undefined {
     return this.#settingsService;
   }
 
-  constructor(
-    structService: StructService,
-    formatterFactory: FormatterFactory,
-    settingsService?: ISettingsService,
-  ) {
-    assert(structService != null);
-    assert(formatterFactory != null);
-    this._id = uniqueId();
-    this.changeEvent = new Subscription();
-    this.libraryUpdateEvent = new Subscription();
-    this.structService = structService;
-    this.#formatterFactory = formatterFactory;
-    this.#settingsService = settingsService;
-    this._indigo = new Indigo(this.structService);
-    this.#eventBus = new EventEmitter();
-    this.logging = {
-      enabled: false,
-      level: LogLevel.ERROR,
-      showTrace: false,
-    };
-
-    // Subscribe to settings changes if settings service is provided
-    if (this.#settingsService) {
-      this.#settingsService.subscribe((newSettings) => {
-        this.#onSettingsChanged(newSettings);
-      });
-    }
-  }
-
   /**
-   * Handle settings changes from settings service
-   * Updates editor and triggers re-render if needed
-   */
-  #onSettingsChanged(settings: Settings): void {
-    // This will be called when settings change
-    // The editor will need to be updated with new settings
-    // For now, this is a placeholder for Phase 2 integration
-    KetcherLogger.info('Settings changed', settings);
+  Checks whether a given piece of functionality was disabled via the
+  `disabledFunctionality` configuration option. Any UI entry point that
+  can trigger that functionality (context menu item, toolbar button,
+  etc.) should consult this method and hide/disable itself accordingly.
+  */
+  isFunctionalityDisabled(functionality: KetcherFunctionality): boolean {
+    return this.#disabledFunctionality.has(functionality);
   }
 
   get id() {
@@ -202,7 +335,7 @@ export class Ketcher {
       }
     }
 
-    if (!Object.keys(result).length) {
+    if (Object.keys(result).length === 0) {
       throw new Error('Allowed options are not provided');
     }
 
@@ -241,7 +374,7 @@ export class Ketcher {
   }
 
   getSmiles(isExtended = false): Promise<string> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('SMILES format is not available in macro mode');
     }
     const format = isExtended
@@ -261,7 +394,7 @@ export class Ketcher {
 
   async getMolfile(molfileFormat?: MolfileFormat): Promise<string> {
     if (this.containsReaction()) {
-      throw Error(
+      throw new Error(
         'The structure cannot be saved as *.MOL due to reaction arrows.',
       );
     }
@@ -304,11 +437,11 @@ export class Ketcher {
   }
 
   async getRxn(molfileFormat: MolfileFormat = 'v2000'): Promise<string> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('RXN format is not available in macro mode');
     }
     if (!this.containsReaction()) {
-      throw Error(
+      throw new Error(
         'The structure cannot be saved as *.RXN: there is no reaction arrows.',
       );
     }
@@ -326,20 +459,30 @@ export class Ketcher {
     return rxnfile;
   }
 
-  getKet(): Promise<string> {
+  async getKet(): Promise<string> {
+    const coreEditor = provideEditorInstance();
+    await coreEditor?.ensureDefaultMonomersLibraryLoaded();
+
+    const isMoleculesMode =
+      (coreEditor?._type ?? EditorType.Micromolecules) ===
+      EditorType.Micromolecules;
+
     return getStructure(
       this.id,
       this.#formatterFactory,
-      (provideEditorInstance()?._type ?? EditorType.Micromolecules) ===
-        EditorType.Micromolecules
+      isMoleculesMode
         ? this.editor.struct()
-        : provideEditorInstance()?.drawingEntitiesManager.micromoleculesHiddenEntities?.clone(),
+        : coreEditor?.drawingEntitiesManager.micromoleculesHiddenEntities?.clone(),
       SupportedFormat.ket,
-      (provideEditorInstance()?._type ?? EditorType.Micromolecules) ===
-        EditorType.Micromolecules
-        ? undefined
-        : provideEditorInstance()?.drawingEntitiesManager,
-      this.editor.selection() as EditorSelection,
+      isMoleculesMode ? undefined : coreEditor?.drawingEntitiesManager,
+      // The editor selection describes atoms, so it's only meaningful for the
+      // Micromolecules struct above. In Macromolecules mode it describes
+      // monomers/bonds instead; passing it through would skip KetSerializer's
+      // reset of initiallySelected flags on micromolecules fragments, which
+      // throws if the structure was loaded via setMolecule()/addFragment().
+      isMoleculesMode
+        ? (this.editor.selection() as EditorSelection)
+        : undefined,
     );
   }
 
@@ -353,11 +496,264 @@ export class Ketcher {
     );
   }
 
+  async getHELM(): Promise<string> {
+    assertApiModeAllowed(
+      'HELM format export is available only in macromolecules mode',
+    );
+    return getStructure(
+      this.id,
+      this.#formatterFactory,
+      this.editor.struct(),
+      SupportedFormat.helm,
+      provideEditorInstance()?.drawingEntitiesManager,
+    );
+  }
+
+  async getBILN(): Promise<string> {
+    assertApiModeAllowed(
+      'BILN format export is available only in macromolecules mode',
+    );
+    return getStructure(
+      this.id,
+      this.#formatterFactory,
+      this.editor.struct(),
+      SupportedFormat.biln,
+      provideEditorInstance()?.drawingEntitiesManager,
+    );
+  }
+
+  /**
+  Builds the sense/antisense duplex for `senseStrand` and returns it in
+  `options.outputFormat`, without touching the live canvas, its selection,
+  or its undo history.
+  */
+  async getDuplex(
+    senseStrand: string,
+    options: GetDuplexOptions,
+  ): Promise<string> {
+    assertApiModeAllowed(
+      'Sense/antisense duplex creation is available only in macromolecules mode',
+    );
+    assert(typeof senseStrand === 'string');
+    if (options.antisenseType !== 'RNA' && options.antisenseType !== 'DNA') {
+      throw new Error(
+        `getDuplex: unsupported antisenseType "${options.antisenseType}". Use "RNA" or "DNA".`,
+      );
+    }
+    if (!Object.hasOwn(DUPLEX_OUTPUT_FORMAT, options.outputFormat)) {
+      throw new Error(
+        `getDuplex: unsupported outputFormat "${options.outputFormat}". Use "KET", "MOLV3000", or "HELM".`,
+      );
+    }
+
+    // getDuplex has no separate polymerType hint: the sense strand and the
+    // antisense strand are the same RNA/DNA choice, so antisenseType plays
+    // polymerType's role when format is 'Sequence'/'FASTA'. 'HELM'/'KET'/
+    // 'MOLV3000' are self-describing, same as resolveMacromoleculesImportFormat
+    // treats them for setMolecule/addFragment.
+    const formatOverride = resolveMacromoleculesImportFormat(
+      options.format === undefined
+        ? undefined
+        : isSelfDescribingMacromoleculesFormat(options.format)
+          ? { format: options.format }
+          : { format: options.format, polymerType: options.antisenseType },
+    );
+    const ketStruct = await convertMacromoleculesStringToKet(
+      senseStrand,
+      this.structService,
+      formatOverride,
+    );
+
+    const ketSerializer = new KetSerializer();
+    const deserialisedKet =
+      ketSerializer.deserializeToDrawingEntities(ketStruct);
+    assert(deserialisedKet);
+
+    const standaloneManager = new DrawingEntitiesManager();
+    deserialisedKet.drawingEntitiesManager.mergeInto(standaloneManager);
+
+    const monomerCountBeforeAntisense = standaloneManager.monomers.size;
+    standaloneManager.createAntisenseChainForMonomers(
+      standaloneManager.monomersArray,
+      options.antisenseType === 'DNA',
+      { isLiveCanvas: false },
+    );
+
+    if (standaloneManager.monomers.size === monomerCountBeforeAntisense) {
+      throw new Error(
+        'Sense/antisense duplex cannot be created for the input structure.',
+      );
+    }
+
+    return getStructure(
+      this.id,
+      this.#formatterFactory,
+      new Struct(),
+      DUPLEX_OUTPUT_FORMAT[options.outputFormat],
+      standaloneManager,
+    );
+  }
+
+  /**
+  Eligibility (the current selection, or the whole canvas when nothing is
+  selected, only gates whether the call proceeds at all) is shared with
+  useRecalculateMacromoleculeProperties via
+  DrawingEntitiesManager.canCalculateMacromoleculeProperties. The KET string
+  submitted for calculation is always the whole canvas, same as the
+  "Calculate properties" window the UI already ships.
+  */
+  async calculateMacromoleculeProperties(
+    options?: CalculateMacromoleculePropertiesOptions,
+  ): Promise<MacromoleculeChainProperties[]> {
+    assertApiModeAllowed(
+      'Macromolecule property calculation is available only in macromolecules mode',
+    );
+
+    const editor = provideEditorInstance();
+    assert(editor);
+
+    if (!editor.drawingEntitiesManager.canCalculateMacromoleculeProperties()) {
+      throw new Error(
+        'Macromolecule properties cannot be calculated for the current structure.',
+      );
+    }
+
+    const ketSerializer = new KetSerializer();
+    const serializedKet = ketSerializer.serialize(
+      new Struct(),
+      editor.drawingEntitiesManager,
+      undefined,
+      false,
+      true,
+    );
+
+    const { properties } = await this._indigo.calculateMacromoleculeProperties(
+      serializedKet,
+      {
+        upc: options?.upc ?? DEFAULT_UNIPOSITIVE_ION_CONCENTRATION,
+        nac: options?.nac ?? DEFAULT_OLIGONUCLEOTIDE_CONCENTRATION,
+      },
+    );
+
+    const rawChainProperties: SingleChainMacromoleculeProperties[] = properties
+      ? JSON.parse(properties)
+      : [];
+
+    const chainProperties = rawChainProperties.map(
+      mapSingleChainMacromoleculeProperties,
+    );
+
+    const hasAnyComputedProperty = chainProperties.some((singleChain) =>
+      Object.values(singleChain).some((result) => 'value' in result),
+    );
+
+    if (!hasAnyComputedProperty) {
+      throw new Error(
+        'Macromolecule properties cannot be calculated for the current structure.',
+      );
+    }
+
+    return chainProperties;
+  }
+
+  /**
+  Switches the monomer library's active tab. `ketcher-core` has no Redux
+  dependency, so this dispatches a CoreEditor event that
+  ketcher-macromolecules's EditorEvents subscribes to and turns into the
+  existing setSelectedTabIndex Redux action (state/library/librarySlice.ts).
+  */
+  async setLibraryTab(tab: MonomerLibraryTab): Promise<void> {
+    assertApiModeAllowed(
+      'Library tabs can be set only in macromolecules mode.',
+    );
+    if (!MONOMER_LIBRARY_TABS.includes(tab)) {
+      throw new Error(
+        `Library tab must be one of ${MONOMER_LIBRARY_TABS.join(', ')}.`,
+      );
+    }
+    provideEditorInstance()?.events.setLibraryTab.dispatch(tab);
+  }
+
+  /**
+  Switches the sequence layout mode's typing-type switcher. Reuses the
+  existing changeSequenceTypeEnterMode event (the same one the
+  Ctrl+Alt+R/D/P shortcuts and SequenceTypeGroupButton already dispatch)
+  rather than adding a new event for it.
+  */
+  async setPolymerType(type: 'Peptide' | 'RNA' | 'DNA'): Promise<void> {
+    assertApiModeAllowed(
+      'Polymer type switcher can be set only in sequence layout mode.',
+      ['sequence-layout-mode'],
+    );
+    const sequenceType =
+      type === 'Peptide'
+        ? SequenceType.PEPTIDE
+        : type === 'RNA'
+          ? SequenceType.RNA
+          : SequenceType.DNA;
+    provideEditorInstance()?.events.changeSequenceTypeEnterMode.dispatch(
+      sequenceType,
+    );
+  }
+
+  /**
+  Hides the monomer library panel. Unlike the library tab and polymer type,
+  this UI state (Editor.tsx's isMonomerLibraryHidden) is local component
+  state, not Redux, so the CoreEditor event this dispatches is subscribed to
+  directly in Editor.tsx rather than in EditorEvents.tsx.
+  */
+  async hideLibrary(): Promise<void> {
+    assertApiModeAllowed(
+      'Hiding the library is available only in macromolecules mode.',
+    );
+    provideEditorInstance()?.events.hideLibrary.dispatch();
+  }
+
+  /**
+  Sets the monomers-per-line count for snake or sequence layout mode,
+  writing through the same setEditorLineLength event the Ruler input
+  dispatches, so the canvas re-wraps exactly as it does for a manual edit.
+  */
+  async setMonomersInLine(
+    mode: 'snake' | 'sequence',
+    count: number,
+  ): Promise<void> {
+    assertApiModeAllowed(
+      'Setting monomers in a line is available in snake and sequence layout modes.',
+      ['snake-layout-mode', 'sequence-layout-mode'],
+    );
+
+    const isValidCount =
+      mode === 'sequence'
+        ? Number.isInteger(count) && count > 0 && count % 10 === 0
+        : Number.isInteger(count) && count > 0;
+
+    if (!isValidCount) {
+      throw new Error(
+        `The inputted value cannot be set for ${mode} layout mode.`,
+      );
+    }
+
+    const layoutModeKey =
+      mode === 'sequence' ? 'sequence-layout-mode' : 'snake-layout-mode';
+    provideEditorInstance()?.events.setEditorLineLength.dispatch({
+      [layoutModeKey]: count,
+    });
+  }
+
+  /**
+  Rejects if the macromolecules editor is unavailable or disabled.
+  */
   async getSequence(
     format: '1-letter' | '3-letter' = '1-letter',
   ): Promise<string> {
     if (format === '1-letter' || format === '3-letter') {
       const editor = provideEditorInstance();
+      if (!editor) {
+        throw new Error(
+          'Cannot get a sequence because the macromolecules editor is unavailable.',
+        );
+      }
       const indigo = this.indigo;
 
       const ketSerializer = new KetSerializer();
@@ -398,7 +794,7 @@ export class Ketcher {
   }
 
   getSmarts(): Promise<string> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('SMARTS format is not available in macro mode');
     }
     return getStructure(
@@ -410,7 +806,7 @@ export class Ketcher {
   }
 
   getCml(): Promise<string> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('CML format is not available in macro mode');
     }
     return getStructure(
@@ -422,11 +818,12 @@ export class Ketcher {
   }
 
   getSdf(molfileFormat: MolfileFormat = 'v2000'): Promise<string> {
-    if (window.isPolymerEditorTurnedOn) {
-      throw new Error('SDF format is not available in macro mode');
-    }
-    const format =
-      molfileFormat === 'v2000'
+    // Macromolecules structures can't be represented as an MDL V2000
+    // Molfile, so macro mode always serializes as V3000, the same format
+    // getMolfile('v3000') uses there, regardless of molfileFormat.
+    const format = globalThis.isPolymerEditorTurnedOn
+      ? SupportedFormat.sdfV3000
+      : molfileFormat === 'v2000'
         ? SupportedFormat.sdf
         : SupportedFormat.sdfV3000;
     return getStructure(
@@ -434,11 +831,12 @@ export class Ketcher {
       this.#formatterFactory,
       this.editor.struct(),
       format,
+      provideEditorInstance()?.drawingEntitiesManager,
     );
   }
 
   getRdf(molfileFormat: MolfileFormat = 'v2000'): Promise<string> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('RDF format is not available in macro mode');
     }
     const format =
@@ -454,7 +852,7 @@ export class Ketcher {
   }
 
   getCDXml(): Promise<string> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('CDXML format is not available in macro mode');
     }
     return getStructure(
@@ -466,7 +864,7 @@ export class Ketcher {
   }
 
   getCDX(): Promise<string> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('CDX format is not available in macro mode');
     }
     return getStructure(
@@ -477,12 +875,14 @@ export class Ketcher {
     );
   }
 
-  getInchi(withAuxInfo = false): Promise<string> {
+  getInchi(shouldIncludeAuxInfo = false): Promise<string> {
     return getStructure(
       this.id,
       this.#formatterFactory,
       this.editor.struct(),
-      withAuxInfo ? SupportedFormat.inChIAuxInfo : SupportedFormat.inChI,
+      shouldIncludeAuxInfo
+        ? SupportedFormat.inChIAuxInfo
+        : SupportedFormat.inChI,
     );
   }
 
@@ -518,7 +918,7 @@ export class Ketcher {
       hasQueryAtoms = selection.atoms.some((atomId) => {
         const atom = structure.atoms.get(atomId);
         assert(atom);
-        const sGroupIds = Array.from(atom.sgs.values());
+        const sGroupIds = [...atom.sgs.values()];
         const isQueryComponentSGroup = sGroupIds.some((sGroupId) => {
           const sGroup = structure.sgroups.get(sGroupId);
           assert(sGroup);
@@ -540,18 +940,26 @@ export class Ketcher {
   }
 
   async setMolecule(
-    structStr: string,
+    structString: string,
     options?: SetMoleculeOptions,
   ): Promise<void | undefined> {
     const macromoleculesEditor = provideEditorInstance();
     if (macromoleculesEditor?.isSequenceEditInRNABuilderMode) return;
 
-    await runAsyncAction<void>(async () => {
-      assert(typeof structStr === 'string');
+    await macromoleculesEditor?.ensureDefaultMonomersLibraryLoaded();
 
-      if (window.isPolymerEditorTurnedOn) {
+    await runAsyncAction<void>(async () => {
+      assert(typeof structString === 'string');
+
+      if (globalThis.isPolymerEditorTurnedOn) {
+        const formatOverride = resolveMacromoleculesImportFormat(options);
         deleteAllEntitiesOnCanvas();
-        await parseAndAddMacromoleculesOnCanvas(structStr, this.structService);
+        await parseAndAddMacromoleculesOnCanvas(
+          structString,
+          this.structService,
+          false,
+          formatOverride,
+        );
 
         if (options?.needZoom !== false) {
           macromoleculesEditor?.zoomToStructuresIfNeeded();
@@ -559,14 +967,15 @@ export class Ketcher {
         }
       } else {
         const struct: Struct = await prepareStructToRender(
-          structStr,
+          structString,
           this.structService,
           this,
         );
 
-        const preserveCanvasPosition = options?.preserveCanvasPosition === true;
+        const shouldPreserveCanvasPosition =
+          options?.preserveCanvasPosition === true;
 
-        if (!preserveCanvasPosition) {
+        if (!shouldPreserveCanvasPosition) {
           struct.rescale();
         }
 
@@ -581,21 +990,24 @@ export class Ketcher {
         // Clean up initiallySelected flags after restoring selection
         this.editor.struct().disableInitiallySelected();
 
-        if (!preserveCanvasPosition) {
+        if (!shouldPreserveCanvasPosition) {
           this.editor.zoomAccordingContent(struct);
         }
-        if (x == null && y == null && !preserveCanvasPosition) {
+        if (!shouldPreserveCanvasPosition && x == undefined && y == undefined) {
           this.editor.centerStruct();
         }
       }
     }, this.eventBus);
   }
 
-  async setHelm(helmStr: string): Promise<void | undefined> {
+  /**
+  @deprecated Use `setMolecule(helmString, { format: 'HELM' })` instead.
+  */
+  async setHelm(helmString: string): Promise<void | undefined> {
     await runAsyncAction<void>(async () => {
-      assert(typeof helmStr === 'string');
+      assert(typeof helmString === 'string');
       const struct: Struct = await prepareStructToRender(
-        helmStr,
+        helmString,
         this.structService,
         this,
       );
@@ -607,28 +1019,36 @@ export class Ketcher {
   }
 
   async addFragment(
-    structStr: string,
+    structString: string,
     options?: SetMoleculeOptions,
   ): Promise<void | undefined> {
     const macromoleculesEditor = provideEditorInstance();
 
     if (macromoleculesEditor?.isSequenceEditInRNABuilderMode) return;
 
-    await runAsyncAction<void>(async () => {
-      assert(typeof structStr === 'string');
+    await macromoleculesEditor?.ensureDefaultMonomersLibraryLoaded();
 
-      if (window.isPolymerEditorTurnedOn) {
+    await runAsyncAction<void>(async () => {
+      assert(typeof structString === 'string');
+
+      if (globalThis.isPolymerEditorTurnedOn) {
         const isCanvasEmptyBeforeOpenStructure =
           !macromoleculesEditor.drawingEntitiesManager.hasDrawingEntities;
+        const formatOverride = resolveMacromoleculesImportFormat(options);
 
-        await parseAndAddMacromoleculesOnCanvas(structStr, this.structService);
+        await parseAndAddMacromoleculesOnCanvas(
+          structString,
+          this.structService,
+          false,
+          formatOverride,
+        );
 
         if (isCanvasEmptyBeforeOpenStructure) {
           macromoleculesEditor?.zoomToStructuresIfNeeded();
         }
       } else {
         const struct: Struct = await prepareStructToRender(
-          structStr,
+          structString,
           this.structService,
           this,
         );
@@ -652,38 +1072,40 @@ export class Ketcher {
     const editor = provideEditorInstance();
 
     await runAsyncAction<void>(async () => {
-      if (window.isPolymerEditorTurnedOn) {
-        const ketSerializer = new KetSerializer();
-        const serializedKet = ketSerializer.serialize(
-          new Struct(),
-          editor.drawingEntitiesManager,
-          undefined,
-          false,
-          true,
-        );
-
-        const result = await this.structService.layout(
-          {
-            struct: serializedKet,
-            output_format: ChemicalMimeType.KET,
-          },
-          {
-            'smart-layout': false,
-          },
-        );
-
-        deleteAllEntitiesOnCanvas();
-        await parseAndAddMacromoleculesOnCanvas(
-          result.struct,
-          this.structService,
-          true,
-        );
+      if (!globalThis.isPolymerEditorTurnedOn) {
+        return;
       }
+
+      const ketSerializer = new KetSerializer();
+      const serializedKet = ketSerializer.serialize(
+        new Struct(),
+        editor.drawingEntitiesManager,
+        undefined,
+        false,
+        true,
+      );
+
+      const result = await this.structService.layout(
+        {
+          struct: serializedKet,
+          output_format: ChemicalMimeType.KET,
+        },
+        {
+          'smart-layout': false,
+        },
+      );
+
+      deleteAllEntitiesOnCanvas();
+      await parseAndAddMacromoleculesOnCanvas(
+        result.struct,
+        this.structService,
+        true,
+      );
     }, this.eventBus);
   }
 
   async layout(): Promise<void> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('Layout is not available in macro mode');
     }
 
@@ -698,7 +1120,7 @@ export class Ketcher {
   }
 
   async aromatize(): Promise<void> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('Aromatize is not available in macro mode');
     }
 
@@ -712,7 +1134,7 @@ export class Ketcher {
   }
 
   async dearomatize(): Promise<void> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('Dearomatize is not available in macro mode');
     }
 
@@ -726,15 +1148,15 @@ export class Ketcher {
   }
 
   async calculate(options?: CalculateData): Promise<CalculateResult> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('Calculate is not available in macro mode');
     }
     return await this._indigo.calculate(this.editor.struct(), options);
   }
 
   /**
-   * @param {number} value - in a range [ZoomTool.instance.MINZOOMSCALE, ZoomTool.instance.MAXZOOMSCALE]
-   */
+  @param {number} value - in a range [ZoomTool.instance.MINZOOMSCALE, ZoomTool.instance.MAXZOOMSCALE]
+  */
   setZoom(value: number) {
     const editor = provideEditorInstance();
     if (editor && value) editor.zoomTool.zoomTo(value);
@@ -742,10 +1164,12 @@ export class Ketcher {
 
   setMode(mode: SupportedModes) {
     const editor = provideEditorInstance();
-    if (editor && mode) {
-      editor.events.selectMode.dispatch(ModeTypes[mode]);
-      editor.events.layoutModeChange.dispatch(ModeTypes[mode]);
+    if (!editor || !mode) {
+      return;
     }
+
+    editor.events.selectMode.dispatch(ModeTypes[mode]);
+    editor.events.layoutModeChange.dispatch(ModeTypes[mode]);
   }
 
   exportImage(format: SupportedImageFormats, params?: ExportImageParams) {
@@ -771,7 +1195,7 @@ export class Ketcher {
   }
 
   recognize(image: Blob, version?: string): Promise<Struct> {
-    if (window.isPolymerEditorTurnedOn) {
+    if (globalThis.isPolymerEditorTurnedOn) {
       throw new Error('Recognize is not available in macro mode');
     }
     return this._indigo.recognize(image, { version });
@@ -779,27 +1203,29 @@ export class Ketcher {
 
   async generateImage(
     data: string,
-    options: GenerateImageOptions = {
-      outputFormat: 'png',
-    },
+    options?: GenerateImageOptions,
   ): Promise<Blob> {
+    const { outputFormat = 'png', ...imageOptions } = (options ??
+      {}) as Partial<GenerateImageOptions>;
     let meta: string;
 
-    switch (options.outputFormat) {
-      case 'svg':
+    switch (outputFormat) {
+      case 'svg': {
         meta = 'image/svg+xml';
         break;
+      }
 
       case 'png':
-      default:
+      default: {
         meta = 'image/png';
-        options.outputFormat = 'png';
+      }
     }
     const serverSettings = this.editor.serverSettings;
 
     const base64 = await this.structService.generateImageAsBase64(data, {
       ...serverSettings,
-      ...options,
+      ...imageOptions,
+      outputFormat: outputFormat === 'svg' ? 'svg' : 'png',
     });
     const byteCharacters = atob(base64);
     const byteNumbers = new Array(byteCharacters.length);
@@ -821,20 +1247,20 @@ export class Ketcher {
   }
 
   /**
-   * Converts raw monomer data to KET format before it is sent to the editor.
-   *
-   * @throws {Error} When conversion fails or the server rejects the payload.
-   *   The thrown message is prefixed with
-   *   "Monomer item could not be loaded because of an error: ".
-   */
+  Converts raw monomer data to KET format before it is sent to the editor.
+
+  @throws {Error} When conversion fails or the server rejects the payload.
+    The thrown message is prefixed with
+    "Monomer item could not be loaded because of an error: ".
+  */
   public async ensureMonomersLibraryDataInKetFormat(
     rawMonomersData: string | JSON,
-    params?: UpdateMonomersLibraryParams,
+    parameters?: UpdateMonomersLibraryParams,
   ) {
     const serverSettings = this.editor.serverSettings;
     const rawMonomersDataString = ensureString(rawMonomersData);
     const format =
-      params?.format ?? identifyStructFormat(rawMonomersDataString);
+      parameters?.format ?? identifyStructFormat(rawMonomersDataString);
     let dataInKetFormat: string | JSON;
 
     if (format === SupportedFormat.ket) {
@@ -850,6 +1276,7 @@ export class Ketcher {
           {
             ...serverSettings,
             outputContentType: MONOMER_LIBRARY_FORMAT_OPTIONS.outputContentType,
+            'request-timeout': MONOMER_LIBRARY_CONVERT_TIMEOUT_MS,
           },
         );
 
@@ -890,7 +1317,7 @@ export class Ketcher {
 
   public async updateMonomersLibrary(
     rawMonomersData: string | JSON,
-    params?: UpdateMonomersLibraryParams,
+    parameters?: UpdateMonomersLibraryParams,
   ) {
     const editor = provideEditorInstance();
 
@@ -902,22 +1329,33 @@ export class Ketcher {
       );
     }
 
+    // A default load still in flight would otherwise resolve afterwards and
+    // overwrite this update with its own wholesale library replace.
+    await editor.ensureDefaultMonomersLibraryLoaded();
+
     const dataInKetFormat = await this.ensureMonomersLibraryDataInKetFormat(
       rawMonomersData,
-      params,
+      parameters,
     );
 
     const dataInSdfFormat = await this.ensureMonomersLibraryDataInSdfFormat(
       rawMonomersData,
-      params,
+      parameters,
     );
 
-    editor.updateMonomersLibrary(dataInKetFormat);
-    if (SettingsManager.persistMonomerLibraryUpdates && params?.shouldPersist) {
+    editor.updateMonomersLibrary(
+      dataInKetFormat,
+      undefined,
+      parameters?.shouldPersist,
+    );
+    if (
+      SettingsManager.persistMonomerLibraryUpdates &&
+      parameters?.shouldPersist
+    ) {
       const updateString = ensureString(dataInKetFormat);
       SettingsManager.addMonomerLibraryUpdate(updateString);
     }
-    if (params?.needDispatchLibraryUpdateEvent) {
+    if (parameters?.needDispatchLibraryUpdateEvent) {
       this.libraryUpdateEvent.dispatch(dataInSdfFormat);
     }
   }
@@ -935,6 +1373,8 @@ export class Ketcher {
         'Updating monomer library in small molecules mode is not allowed, please switch to macromolecules mode',
       );
     }
+
+    await editor.ensureDefaultMonomersLibraryLoaded();
 
     const dataInKetFormat = await this.ensureMonomersLibraryDataInKetFormat(
       rawMonomersData,

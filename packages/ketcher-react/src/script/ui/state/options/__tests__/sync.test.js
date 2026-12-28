@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,7 +14,10 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { syncSettingsFromCore } from '../index';
+import optionsReducer, {
+  initOptionsState,
+  syncSettingsFromCore,
+} from '../index';
 import { getDefaultOptions } from '../../../data/schema/options-schema';
 import { getDefaultSettings } from 'ketcher-core';
 
@@ -149,8 +152,6 @@ describe('syncSettingsFromCore', () => {
 describe('Redux reducer - SYNC_SETTINGS_FROM_CORE', () => {
   // Import the reducer
 
-  const optionsReducer = require('../index').default;
-
   it('should handle SYNC_SETTINGS_FROM_CORE action', () => {
     const initialState = {
       settings: {
@@ -222,5 +223,21 @@ describe('Redux reducer - SYNC_SETTINGS_FROM_CORE', () => {
     expect(originalSettings.resetToSelect).toBe(true); // Original unchanged
     expect(newState.settings.resetToSelect).toBe(false);
     expect(newState.settings).not.toBe(originalSettings); // New object
+  });
+});
+
+describe('getServerSettings', () => {
+  it('reflects a setting synced via SYNC_SETTINGS_FROM_CORE, not only one saved via saveSettings', () => {
+    // Regression: getServerSettings() used to read from a module-level
+    // singleton that only saveSettings() (micro mode's own Settings dialog)
+    // kept fresh, so a setting changed any other way (e.g. macro mode's
+    // Settings panel, which updates SettingsService directly) never reached
+    // structService calls like layout/clean/aromatize.
+    const action = syncSettingsFromCore({ reactionComponentMarginSize: 42 });
+    const newState = optionsReducer(initOptionsState, action);
+
+    expect(newState.getServerSettings()['reaction-component-margin-size']).toBe(
+      42,
+    );
   });
 });

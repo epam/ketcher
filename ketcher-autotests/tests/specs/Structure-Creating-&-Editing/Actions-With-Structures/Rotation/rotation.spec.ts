@@ -13,6 +13,7 @@ import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocato
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
+import { selectAtomAndBonds } from '@tests/pages/molecules/canvas/createMonomer/selectAtomAndBonds';
 let page: Page;
 test.beforeAll(async ({ initMoleculesCanvas }) => {
   page = await initMoleculesCanvas();
@@ -107,7 +108,7 @@ test.describe('Rotation', () => {
       x: 20,
       y: 100,
     });
-    await clickOnCanvas(page, 70, 90, {
+    await clickOnCanvas(page, 110, 110, {
       from: 'pageTopLeft',
     });
     await takeEditorScreenshot(page);
@@ -142,7 +143,7 @@ test.describe('Rotation', () => {
     */
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -170,6 +171,7 @@ test.describe('Rotation', () => {
   });
 
   test('Rotate only selected structure', async () => {
+    // IMPORTANT: Stereo flag is missing in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13085
     /*
       Test case: EPMLSOPKET-1689
       Description: Multiple structures are drawn on the canvas. Only selected structures are rotated
@@ -179,7 +181,7 @@ test.describe('Rotation', () => {
       'Molfiles-V2000/multiple-structures.mol',
     );
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -207,6 +209,7 @@ test.describe('Rotation', () => {
   });
 
   test('Performs horizontal flip for non-selected structure', async () => {
+    // IMPORTANT: Stereo flag is missing in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13085
     /*
       Test case: EPMLSOPKET-1690, 1692
       Description: Multiple structures are draw on the canvas. Horizontal flip is performed via shortcut
@@ -221,6 +224,7 @@ test.describe('Rotation', () => {
   });
 
   test('Performs vertical flip for non-selected structure', async () => {
+    // IMPORTANT: Stereo flag is missing in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13085
     /*
       Test case: EPMLSOPKET-1691, 1692
       Description: Multiple structures are draw on the canvas. Vertical flip is performed via shortcut
@@ -281,7 +285,7 @@ test.describe('Rotation', () => {
       x: 20,
       y: 100,
     });
-    await clickOnCanvas(page, 70, 90, {
+    await clickOnCanvas(page, 110, 110, {
       from: 'pageTopLeft',
     });
     await CommonTopLeftToolbar(page).undo();
@@ -307,7 +311,7 @@ test.describe('Rotation', () => {
     const extraShiftToCoverBond = 25;
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -339,7 +343,7 @@ test.describe('Rotation', () => {
     const extraShiftToCoverBond = 25;
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -371,7 +375,7 @@ test.describe('Rotation', () => {
     const shift = 1;
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -403,7 +407,7 @@ test.describe('Rotation', () => {
     const shift = 1;
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/two-benzene-rings.mol');
     await selectAllStructuresOnCanvas(page);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const rightMostAtom = getAtomLocator(page, { atomLabel: 'P' });
     const bottomMostAtom = getAtomLocator(page, { atomLabel: 'S' });
     const rightAtom = await rightMostAtom.boundingBox();
@@ -643,7 +647,7 @@ test.describe('Rotation', () => {
     const chainWithDoubleBond =
       'Molfiles-V2000/chain-with-double-bond-in-the-middle.mol';
     await openFileAndAddToCanvas(page, chainWithDoubleBond);
-    const coordinatesToStartSelection = 70;
+    const coordinatesToStartSelection = 120;
     const smallShift = 20;
     const doubleBond = getBondLocator(page, { bondId: 18 });
     const box = await doubleBond.boundingBox();
@@ -661,27 +665,17 @@ test.describe('Rotation', () => {
   });
 
   test('Unselected label rotation', async () => {
+    // IMPORTANT: Stereo flag is incorrect in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13088
     /*
       Test case: EPMLSOPKET-15543
       Description: Label is not rotated with the structure, if it is not selected
     */
     const chainWithDoubleBond = 'Molfiles-V2000/benzene-stereo.mol';
     await openFileAndAddToCanvas(page, chainWithDoubleBond);
-    const coordinatesToStartSelection = 90;
-    const smallShift = 15;
-
-    const stereoBond = getBondLocator(page, { bondId: 14, bondStereo: 1 });
-    const box = await stereoBond.boundingBox();
-    if (!box) throw new Error('Bond bounding box not found');
-    const centerX = box.x + box.width / 2;
-    const centerY = box.y + box.height / 2;
-    await page.mouse.move(
-      coordinatesToStartSelection,
-      coordinatesToStartSelection,
-    );
-    await page.mouse.down();
-    await page.mouse.move(centerX + smallShift, centerY + smallShift);
-    await page.mouse.up();
+    await selectAtomAndBonds(page, {
+      atomIds: [8, 14],
+      bondIds: [14],
+    });
     await RotationTool(page).moveRotationHandleTo({
       x: 20,
       y: 100,
@@ -690,6 +684,7 @@ test.describe('Rotation', () => {
   });
 
   test('Selected label rotation', async () => {
+    // IMPORTANT: Stereo flag is incorrect in the screenshot because of the bug: https://github.com/epam/ketcher/issues/13088
     /*
       Test case: EPMLSOPKET-15544
       Description: Label is rotated with the structure, if it is selected

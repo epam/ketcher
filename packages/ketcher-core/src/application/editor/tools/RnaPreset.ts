@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,6 +19,7 @@ import { type BaseMonomer, Vec2 } from 'domain/entities';
 
 import type { CoreEditor } from 'application/editor/Editor';
 import { EditorHistory } from 'application/editor/internal';
+import { SettingsManager } from 'utilities';
 import type { BaseMonomerRenderer } from 'application/render/renderers';
 import type { MonomerItemType } from 'domain/types';
 import { monomerFactory } from '../operations/monomer/monomerFactory';
@@ -31,17 +32,18 @@ import type { IKetTemplateConnection } from 'application/formatters';
 import { getRnaPresetPhosphatePosition } from './rnaPresetConnections';
 
 class RnaPresetTool implements Tool {
-  rnaBase: MonomerItemType | undefined;
-  sugar: MonomerItemType | undefined;
-  phosphate: MonomerItemType | undefined;
-  connections: IKetTemplateConnection[] | undefined;
-
   private rnaBasePreview: RNABase | undefined;
   private phosphatePreview: Phosphate | undefined;
   private sugarPreview: Sugar | undefined;
   private rnaBasePreviewRenderer: BaseMonomerRenderer | undefined;
   private phosphatePreviewRenderer: BaseMonomerRenderer | undefined;
   private sugarPreviewRenderer: BaseMonomerRenderer | undefined;
+
+  rnaBase: MonomerItemType | undefined;
+  sugar: MonomerItemType | undefined;
+  phosphate: MonomerItemType | undefined;
+  connections: IKetTemplateConnection[] | undefined;
+
   readonly MONOMER_PREVIEW_SCALE_FACTOR = 0.5;
   readonly MONOMER_PREVIEW_OFFSET_X = 30;
   readonly MONOMER_PREVIEW_OFFSET_Y = 30;
@@ -52,9 +54,9 @@ class RnaPresetTool implements Tool {
 
   constructor(
     private readonly editor: CoreEditor,
-    ...args: unknown[]
+    ...arguments_: unknown[]
   ) {
-    const [preset] = args as [IRnaPreset];
+    const [preset] = arguments_ as [IRnaPreset];
     this.editor = editor;
     if (preset?.base) {
       this.rnaBase = preset?.base;
@@ -121,6 +123,10 @@ class RnaPresetTool implements Tool {
       (monomers.find((monomer) => monomer instanceof Phosphate) ||
         monomers.find((monomer) => monomer instanceof Sugar)) as BaseMonomer,
     );
+
+    if (SettingsManager.shouldResetToSelect(() => this.editor.ketcherId)) {
+      this.editor.events.selectSelectionTool.dispatch();
+    }
   }
 
   mousemove() {
@@ -207,18 +213,20 @@ class RnaPresetTool implements Tool {
       this.rnaBasePreviewRenderer?.show(this.editor.theme);
     }
 
-    if (this.phosphate) {
-      const [Phosphate, PhosphateRenderer] = monomerFactory(this.phosphate);
-
-      this.phosphatePreview = new Phosphate(this.phosphate) as Phosphate;
-
-      this.phosphatePreviewRenderer = new PhosphateRenderer(
-        this.phosphatePreview,
-        this.MONOMER_PREVIEW_SCALE_FACTOR,
-      );
-
-      this.phosphatePreviewRenderer?.show(this.editor.theme);
+    if (!this.phosphate) {
+      return;
     }
+
+    const [Phosphate, PhosphateRenderer] = monomerFactory(this.phosphate);
+
+    this.phosphatePreview = new Phosphate(this.phosphate) as Phosphate;
+
+    this.phosphatePreviewRenderer = new PhosphateRenderer(
+      this.phosphatePreview,
+      this.MONOMER_PREVIEW_SCALE_FACTOR,
+    );
+
+    this.phosphatePreviewRenderer?.show(this.editor.theme);
   }
 
   hidePreview() {

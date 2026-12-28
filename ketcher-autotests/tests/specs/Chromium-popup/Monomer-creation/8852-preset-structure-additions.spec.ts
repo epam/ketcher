@@ -2,7 +2,6 @@ import { expect, Page } from '@playwright/test';
 import { test } from '@fixtures';
 import { pasteFromClipboardAndOpenAsNewProject } from '@utils/files/readFile';
 import {
-  shiftCanvas,
   clickOnCanvas,
   undoByKeyboard,
   takeElementScreenshot,
@@ -28,6 +27,7 @@ import {
 } from '@tests/pages/molecules/BottomToolbar';
 import { RingButton } from '@tests/pages/constants/ringButton/Constants';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
+import { erase } from '@utils/common/canvas/helpers';
 
 let page: Page;
 let dialog: ReturnType<typeof CreateMonomerDialog>;
@@ -65,7 +65,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset');
 
@@ -122,7 +121,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset2');
 
@@ -174,7 +172,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset3');
 
@@ -226,7 +223,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset4');
 
@@ -288,7 +284,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset5');
 
@@ -347,7 +342,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset6');
 
@@ -407,7 +401,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset7');
 
@@ -475,7 +468,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset8');
 
@@ -496,9 +488,8 @@ test.describe('Additions to the structure: ', () => {
     });
 
     // Break a bond within the Base to make it non-continuous
-    await CommonLeftToolbar(page).erase();
     const bondToBreak = getBondLocator(page, { bondId: 1 });
-    await bondToBreak.click();
+    await erase(page, bondToBreak);
 
     // Connect the detached Base portion to Sugar
     await CommonLeftToolbar(page).bondTool(MicroBondTool.Single);
@@ -541,7 +532,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset9');
 
@@ -598,7 +588,6 @@ test.describe('Additions to the structure: ', () => {
 
     // Open wizard and setup preset
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 50);
     await dialog.selectType(MonomerTypeInDropdown.NucleotidePreset);
     await presetSection.setName('TestPreset10');
 

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { CoreEditor } from 'application/editor';
 import { coreEditorTheme, polymerEditorTheme } from '../../../mock-data';
 import {
@@ -26,12 +27,12 @@ const mockGetBoundingClientRect = (element: Element, rect: DOMRect) => {
 describe('Zoom Tool', () => {
   let canvas: SVGSVGElement;
   let button;
-  const zoomed = jest.fn();
+  const zoomed = vi.fn();
 
   beforeEach(() => {
     document.body.innerHTML = '';
     zoomed.mockClear();
-    window.SVGElement.prototype.getBBox = () =>
+    globalThis.SVGElement.prototype.getBBox = () =>
       ({
         width: 20,
         height: 30,
@@ -57,7 +58,7 @@ describe('Zoom Tool', () => {
   });
 
   it('should zoom in when scroll mouse wheel up and press CTRL', () => {
-    jest.spyOn(ZoomTool.prototype, 'zoomAction').mockImplementation(zoomed);
+    vi.spyOn(ZoomTool.prototype, 'zoomAction').mockImplementation(zoomed);
 
     // @ts-expect-error TS6133: Instantiated for side effects (singleton registration)
     const _editor = new CoreEditor({
@@ -73,7 +74,7 @@ describe('Zoom Tool', () => {
 
   describe('drawScrollBars', () => {
     beforeEach(() => {
-      jest.spyOn(ZoomTool.prototype, 'zoomAction').mockImplementation(zoomed);
+      vi.spyOn(ZoomTool.prototype, 'zoomAction').mockImplementation(zoomed);
       // @ts-expect-error TS6133: Instantiated for side effects (singleton registration)
       const _editor = new CoreEditor({
         theme: coreEditorTheme,
@@ -106,6 +107,37 @@ describe('Zoom Tool', () => {
       expect(canvas.querySelectorAll('rect[data-testid$="-bar"]').length).toBe(
         0,
       );
+    });
+
+    it('draws the horizontal scrollbar at the bottom edge of the canvas, the same distance as the vertical one from the right edge', () => {
+      const drawnStructures = canvas.querySelector(
+        '.drawn-structures',
+      ) as SVGGElement;
+      drawnStructures.appendChild(
+        document.createElementNS('http://www.w3.org/2000/svg', 'g'),
+      );
+
+      mockGetBoundingClientRect(canvas, makeRect(0, 0, 200, 100));
+      // The structures overflow the canvas both horizontally and vertically
+      mockGetBoundingClientRect(drawnStructures, makeRect(-20, -20, 260, 160));
+
+      ZoomTool.instance.drawScrollBars();
+
+      const horizontalBar = canvas.querySelector(
+        'rect[data-testid="horizontal-bar"]',
+      ) as SVGRectElement;
+      const verticalBar = canvas.querySelector(
+        'rect[data-testid="vertical-bar"]',
+      ) as SVGRectElement;
+      const horizontalBarBottom =
+        Number(horizontalBar.getAttribute('y')) +
+        Number(horizontalBar.getAttribute('height'));
+      const verticalBarRight =
+        Number(verticalBar.getAttribute('x')) +
+        Number(verticalBar.getAttribute('width'));
+
+      expect(horizontalBarBottom).toBe(100);
+      expect(verticalBarRight).toBe(200);
     });
   });
 });

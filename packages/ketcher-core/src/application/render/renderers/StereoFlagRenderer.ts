@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *    https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,17 +15,19 @@
  ***************************************************************************/
 
 import { BaseRenderer } from 'application/render/renderers/BaseRenderer';
+import { SELECTION_COLOR } from 'application/render/renderers/constants';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { Coordinates } from 'application/editor/shared/coordinates';
-import { provideEditorInstance } from 'application/editor/editorSingleton';
-import { ketcherProvider } from 'application/ketcherProvider';
+import { editorEvents } from 'application/editor/editorEvents';
 import type { CoreStereoFlag } from 'domain/entities/CoreStereoFlag';
 import { StereoFlag as StereoFlagEnum } from 'domain/entities/fragment';
 import { Vec2 } from 'domain/entities';
+import { SettingsManager } from 'utilities';
 
 export class StereoFlagRenderer extends BaseRenderer {
   private selectionElement:
-    D3SvgElementSelection<SVGRectElement, void> | undefined;
+    | D3SvgElementSelection<SVGRectElement, void>
+    | undefined;
 
   private textElement?: D3SvgElementSelection<SVGTextElement, void>;
 
@@ -38,53 +40,37 @@ export class StereoFlagRenderer extends BaseRenderer {
     return Coordinates.modelToCanvas(this.stereoFlag.position);
   }
 
-  private get flagLabel(): string {
-    switch (this.stereoFlag.flagType) {
-      case StereoFlagEnum.Abs:
-        return 'ABS';
-      case StereoFlagEnum.And:
-        return 'AND Enantiomer';
-      case StereoFlagEnum.Or:
-        return 'OR Enantiomer';
-      case StereoFlagEnum.Mixed:
-        return 'Mixed';
-      default:
-        return '';
-    }
+  /**
+  TODO pass ketcherId for settings
+  */
+  private get settings() {
+    return SettingsManager.getLiveSettings();
   }
 
-  public show() {
-    if (!this.shouldDisplayStereoFlag()) {
-      return;
+  private get flagLabel(): string {
+    const settings = this.settings;
+
+    switch (this.stereoFlag.flagType) {
+      case StereoFlagEnum.Abs: {
+        return settings?.absFlagLabel ?? 'ABS';
+      }
+      case StereoFlagEnum.And: {
+        return settings?.andFlagLabel ?? 'AND Enantiomer';
+      }
+      case StereoFlagEnum.Or: {
+        return settings?.orFlagLabel ?? 'OR Enantiomer';
+      }
+      case StereoFlagEnum.Mixed: {
+        return settings?.mixedFlagLabel ?? 'Mixed';
+      }
+      default: {
+        return '';
+      }
     }
-
-    this.rootElement = this.canvas
-      .insert('g', `.monomer`)
-      .data([this])
-      .attr('data-testid', 'stereo-flag')
-      .attr('pointer-events', 'all')
-      .attr(
-        'transform',
-        `translate(${this.scaledPosition.x}, ${this.scaledPosition.y})`,
-      ) as never as D3SvgElementSelection<SVGGElement, void>;
-
-    this.textElement = this.rootElement
-      .append('text')
-      .attr('font-family', 'Arial')
-      .attr('font-size', '13px')
-      .attr('fill', '#000')
-      .attr('y', 4)
-      .text(this.flagLabel);
-
-    this.appendHoverAreaElement();
-    this.drawSelection();
   }
 
   private shouldDisplayStereoFlag(): boolean {
-    const editor = provideEditorInstance();
-    const settings = ketcherProvider
-      .getKetcher(editor.ketcherId)
-      .settingsService?.getSettings();
+    const settings = this.settings;
 
     return (settings?.showStereoFlags ?? true) && !settings?.ignoreChiralFlag;
   }
@@ -116,6 +102,33 @@ export class StereoFlagRenderer extends BaseRenderer {
       .attr('width', bbox.width + HOVER_PADDING * 2)
       .attr('height', bbox.height + HOVER_PADDING * 2)
       .attr('rx', 4);
+  }
+
+  public show() {
+    if (!this.shouldDisplayStereoFlag()) {
+      return;
+    }
+
+    this.rootElement = this.canvas
+      .insert('g', `.monomer`)
+      .data([this])
+      .attr('data-testid', 'stereo-flag')
+      .attr('pointer-events', 'all')
+      .attr(
+        'transform',
+        `translate(${this.scaledPosition.x}, ${this.scaledPosition.y})`,
+      ) as never as D3SvgElementSelection<SVGGElement, void>;
+
+    this.textElement = this.rootElement
+      .append('text')
+      .attr('font-family', 'Arial')
+      .attr('font-size', '13px')
+      .attr('fill', '#000')
+      .attr('y', 4)
+      .text(this.flagLabel);
+
+    this.appendHoverAreaElement();
+    this.drawSelection();
   }
 
   protected appendHover(): D3SvgElementSelection<SVGUseElement, void> | void {
@@ -167,11 +180,11 @@ export class StereoFlagRenderer extends BaseRenderer {
 
     this.hoverAreaElement
       .on('mouseover', (event) => {
-        provideEditorInstance().events.mouseOverDrawingEntity.dispatch(event);
+        editorEvents.mouseOverDrawingEntity.dispatch(event);
         this.appendHover();
       })
       .on('mouseleave', (event) => {
-        provideEditorInstance().events.mouseLeaveDrawingEntity.dispatch(event);
+        editorEvents.mouseLeaveDrawingEntity.dispatch(event);
         this.removeHover();
       });
   }
@@ -194,8 +207,8 @@ export class StereoFlagRenderer extends BaseRenderer {
 
     this.selectionElement = this.canvas
       ?.insert('rect', ':first-child')
-      .attr('fill', '#57ff8f')
-      .attr('stroke', '#57ff8f')
+      .attr('fill', SELECTION_COLOR)
+      .attr('stroke', SELECTION_COLOR)
       .attr('class', 'dynamic-element');
 
     this.setSelectionContourAttributes(
@@ -210,10 +223,9 @@ export class StereoFlagRenderer extends BaseRenderer {
   }
 
   public move() {
-    if (!this.rootElement) {
-      return;
-    }
-
+    // No `rootElement` guard: `shouldDisplayStereoFlag()` can flip in either
+    // direction between calls (e.g. the `showStereoFlags` setting toggling),
+    // so a previously hidden flag must be able to show() here too.
     this.remove();
     this.show();
   }
@@ -230,8 +242,8 @@ export class StereoFlagRenderer extends BaseRenderer {
   }
 
   /**
-   * Movement selection handling is done through move() method for stereo flags.
-   * This empty implementation satisfies the base interface.
-   */
+  Movement selection handling is done through move() method for stereo flags.
+  This empty implementation satisfies the base interface.
+  */
   public moveSelection(): void {}
 }

@@ -3,12 +3,20 @@ import type { Vec2 } from 'domain/entities/vec2';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import { type Bond, BondType } from 'domain/entities/CoreBond';
 import type { BaseRenderer } from 'application/render';
-import { AtomLabel, type CoreAtomLabel, Elements } from 'domain/constants';
+import {
+  AtomLabel,
+  type CoreAtomLabel,
+  Elements,
+  isMetalElementType,
+} from 'domain/constants';
 import type { AtomRenderer } from 'application/render/renderers/AtomRenderer';
 import { isNumber } from 'lodash';
 import { MonomerToAtomBond } from './MonomerToAtomBond';
 import type { AtomCIP } from './types';
 import type { AtomList } from 'domain/entities/atomList';
+import { isGenericAtom } from 'domain/helpers/isGenericAtom';
+import type { RGroupAttachmentPointDrawingEntity } from 'domain/entities/RGroupAttachmentPointDrawingEntity';
+import { SettingsManager } from 'utilities';
 
 export enum AtomRadical {
   None,
@@ -26,11 +34,18 @@ export interface AtomProperties {
   cip?: AtomCIP | null;
   stereoLabel?: string | null;
   atomList?: AtomList | null;
+  rglabel?: number | null;
 }
 
 export class Atom extends DrawingEntity {
   public bonds: Array<Bond | MonomerToAtomBond> = [];
   public renderer: AtomRenderer | undefined = undefined;
+  // The R-group attachment point this atom hosts, if any - kept in sync by
+  // `DrawingEntitiesManager` (which owns `rgroupAttachmentPoints`) the same
+  // way it maintains `bonds` via `addBond`/`deleteBond`, so renderers can
+  // read it directly off the atom instead of reaching into the editor to
+  // search the model for it.
+  public rgroupAttachmentPoint?: RGroupAttachmentPointDrawingEntity;
 
   constructor(
     position: Vec2,
@@ -42,29 +57,6 @@ export class Atom extends DrawingEntity {
     super(position);
   }
 
-  public get center() {
-    return this.position;
-  }
-
-  public addBond(bond: Bond | MonomerToAtomBond) {
-    if (!this.bonds.includes(bond)) {
-      this.bonds.push(bond);
-    }
-  }
-
-  public deleteBond(bondId: number) {
-    this.bonds = this.bonds.filter((bond) => bond.id !== bondId);
-  }
-
-  public setRenderer(renderer: AtomRenderer) {
-    this.renderer = renderer;
-    super.setBaseRenderer(renderer as BaseRenderer);
-  }
-
-  public get isCarbon() {
-    return this.label === AtomLabel.C;
-  }
-
   private calculateConnections() {
     let connectionsAmount = 0;
 
@@ -73,25 +65,28 @@ export class Atom extends DrawingEntity {
         connectionsAmount += 1;
       } else {
         switch (bond.type) {
-          case BondType.Single:
+          case BondType.Single: {
             connectionsAmount += 1;
             break;
-          case BondType.Double:
+          }
+          case BondType.Double: {
             connectionsAmount += 2;
             break;
-          case BondType.Triple:
+          }
+          case BondType.Triple: {
             connectionsAmount += 3;
             break;
+          }
           case BondType.Dative:
-          case BondType.Hydrogen:
+          case BondType.Hydrogen: {
             break;
-          case BondType.Aromatic:
-            if (this.bonds.length === 1) {
-              return -1;
-            }
-            return this.bonds.length;
-          default:
+          }
+          case BondType.Aromatic: {
+            return this.bonds.length === 1 ? -1 : this.bonds.length;
+          }
+          default: {
             return -1;
+          }
         }
       }
     }
@@ -99,47 +94,18 @@ export class Atom extends DrawingEntity {
     return connectionsAmount;
   }
 
-  public get hasAlias() {
-    return Boolean(this.properties.alias);
-  }
-
-  public get hasRadical() {
-    return isNumber(this.properties.radical) && this.properties.radical !== 0;
-  }
-
-  public get hasCharge() {
-    return isNumber(this.properties.charge) && this.properties.charge !== 0;
-  }
-
-  public get hasExplicitValence() {
-    return (
-      isNumber(this.properties.explicitValence) &&
-      this.properties.explicitValence !== -1
-    );
-  }
-
-  public get hasExplicitIsotope() {
-    return isNumber(this.properties.isotope) && this.properties.isotope >= 0;
-  }
-
-  public get hasBadValence() {
-    const { hydrogenAmount } = this.calculateValence();
-    return hydrogenAmount < 0;
-  }
-
-  public get hasStereoLabel() {
-    return Boolean(this.properties.stereoLabel);
-  }
-
   private get radicalAmount() {
     switch (this.properties.radical) {
       case AtomRadical.Single:
-      case AtomRadical.Triplet:
+      case AtomRadical.Triplet: {
         return 2;
-      case AtomRadical.Doublet:
+      }
+      case AtomRadical.Doublet: {
         return 1;
-      default:
+      }
+      default: {
         return 0;
+      }
     }
   }
 
@@ -208,7 +174,88 @@ export class Atom extends DrawingEntity {
     return radicalAmount + connectionAmount + absoluteCharge;
   }
 
+  public get center() {
+    return this.position;
+  }
+
+  public addBond(bond: Bond | MonomerToAtomBond) {
+    if (!this.bonds.includes(bond)) {
+      this.bonds.push(bond);
+    }
+  }
+
+  public deleteBond(bondId: number) {
+    this.bonds = this.bonds.filter((bond) => bond.id !== bondId);
+  }
+
+  public setRGroupAttachmentPoint(
+    rgroupAttachmentPoint: RGroupAttachmentPointDrawingEntity,
+  ) {
+    this.rgroupAttachmentPoint = rgroupAttachmentPoint;
+  }
+
+  public clearRGroupAttachmentPoint() {
+    this.rgroupAttachmentPoint = undefined;
+  }
+
+  public setRenderer(renderer: AtomRenderer) {
+    this.renderer = renderer;
+    super.setBaseRenderer(renderer as BaseRenderer);
+  }
+
+  public get isCarbon() {
+    return this.label === AtomLabel.C;
+  }
+
+  public get hasAlias() {
+    return Boolean(this.properties.alias);
+  }
+
+  public get hasRadical() {
+    return isNumber(this.properties.radical) && this.properties.radical !== 0;
+  }
+
+  public get hasCharge() {
+    return isNumber(this.properties.charge) && this.properties.charge !== 0;
+  }
+
+  public get hasExplicitValence() {
+    return (
+      isNumber(this.properties.explicitValence) &&
+      this.properties.explicitValence !== -1
+    );
+  }
+
+  public get hasExplicitIsotope() {
+    return isNumber(this.properties.isotope) && this.properties.isotope >= 0;
+  }
+
+  // Atom lists and generic atoms (A, Q, X, …) match several elements, so they
+  // have no implicit hydrogens and no bad valence, the same as `Atom.isQuery`
+  // in molecules mode.
+  public get isQueryAtom() {
+    return Boolean(this.properties.atomList) || isGenericAtom(this.label);
+  }
+
+  public get hasBadValence() {
+    const { hydrogenAmount } = this.calculateValence();
+    return hydrogenAmount < 0;
+  }
+
+  public get hasStereoLabel() {
+    return Boolean(this.properties.stereoLabel);
+  }
+
   calculateValence() {
+    if (this.isQueryAtom) {
+      return {
+        valence: this.hasExplicitValence
+          ? (this.properties.explicitValence as number)
+          : this.calculateConnections(),
+        hydrogenAmount: 0,
+      };
+    }
+
     if (this.hasExplicitValence) {
       const valence = this.properties.explicitValence as number;
       const hydrogenAmount = valence - this.valenceWithoutHydrogen;
@@ -233,6 +280,23 @@ export class Atom extends DrawingEntity {
       return {
         valence,
         hydrogenAmount,
+      };
+    }
+
+    // Per the 2017 BIOVIA Chemical Representation specification, metal
+    // atoms (alkali, alkaline-earth, transition, post-transition,
+    // lanthanide, actinide) are absent from the main-group valence table
+    // and therefore default to zero valence beyond their existing bonds,
+    // with zero implicit hydrogens, the same as molecules mode's
+    // `Atom.calcValence`. Explicit valence (checked above) still overrides
+    // this default.
+    if (
+      SettingsManager.valenceMode === 'biovia-2017' &&
+      isMetalElementType(element?.type)
+    ) {
+      return {
+        valence: connectionAmount,
+        hydrogenAmount: 0,
       };
     }
 

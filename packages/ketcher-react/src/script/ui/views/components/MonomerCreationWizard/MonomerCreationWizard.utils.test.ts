@@ -1,8 +1,15 @@
-import { type BaseMonomer, KetMonomerClass } from 'ketcher-core';
 import {
+  buildAssignedAttachmentPointsMap,
   getEditAllInstancesInitialValues,
   getEditInstanceInitialValues,
+  getLibraryEditInitialValues,
 } from './MonomerCreationWizard.utils';
+import {
+  AttachmentPointName,
+  type BaseMonomer,
+  KetMonomerClass,
+} from 'ketcher-core';
+import { WizardState } from './MonomerCreationWizard.types';
 
 const createMonomer = (
   props: BaseMonomer['monomerItem']['props'],
@@ -73,11 +80,58 @@ describe('getEditInstanceInitialValues', () => {
       name: 'Phosporothioate_Copy',
       naturalAnalogue: '',
       aliasHELM: 'sp_Copy',
-      aliasBILN: 'sp_Copy',
+      aliasBILN: '',
       editMode: 'instance',
       originalType: KetMonomerClass.Phosphate,
       originalSymbol: 'sP',
     });
+  });
+});
+
+describe('library editing initial values', () => {
+  const item = createMonomer({
+    id: 'original',
+    Name: 'Cysteine',
+    MonomerClass: KetMonomerClass.AminoAcid,
+    MonomerCode: 'C',
+    MonomerName: 'C',
+    MonomerFullName: 'Cysteine',
+    MonomerNaturalAnalogCode: 'C',
+    aliasHELM: 'C',
+    aliasBILN: 'C',
+    modificationTypes: ['Natural amino acid'],
+    aliasAxoLabs: 'custom-axo',
+    idtAliases: { base: 'custom-idt' },
+  }).monomerItem;
+
+  it('preserves original properties and identity instead of creating a copy', () => {
+    const values = getLibraryEditInitialValues(item);
+
+    expect(values).toMatchObject({
+      symbol: 'C',
+      name: 'Cysteine',
+      aliasHELM: 'C',
+      aliasBILN: 'C',
+      modificationTypes: ['Natural amino acid'],
+      libraryOnly: true,
+    });
+    expect(values.originalMonomerItem).toBe(item);
+    expect(values.modificationTypes).not.toBe(item.props.modificationTypes);
+  });
+
+  it('duplicates library items with suffixed fields, no original identity or modification types', () => {
+    const values = getEditInstanceInitialValues(item);
+
+    expect(values).toMatchObject({
+      symbol: 'C_Copy',
+      name: 'Cysteine_Copy',
+      aliasHELM: 'C_Copy',
+      aliasBILN: 'C_Copy',
+    });
+    expect(values).not.toHaveProperty('originalMonomerItem');
+    expect(values).not.toHaveProperty('modificationTypes');
+    expect(values).not.toHaveProperty('aliasAxoLabs');
+    expect(values).not.toHaveProperty('idtAliases');
   });
 });
 
@@ -265,5 +319,59 @@ describe('getEditAllInstancesInitialValues', () => {
     );
 
     expect(values.name).toBe('Cysteine_Copy');
+  });
+});
+
+describe('buildAssignedAttachmentPointsMap', () => {
+  const mockWizardState = (atoms: number[]): WizardState => ({
+    values: {
+      type: KetMonomerClass.Base,
+      symbol: 'B',
+      name: 'Base',
+      naturalAnalogue: 'A',
+      aliasHELM: '',
+      aliasBILN: '',
+    },
+    errors: {},
+    notifications: new Map(),
+    structure: { atoms, bonds: [] },
+  });
+
+  const assignedAttachmentPoints = new Map<
+    AttachmentPointName,
+    [number, number]
+  >([
+    [AttachmentPointName.R1, [1, 10]],
+    [AttachmentPointName.R2, [2, 20]],
+  ]);
+
+  it('maps all attachment points to the single wizard state for non-RNA presets', () => {
+    const monomersToSave = [mockWizardState([1, 2])];
+    const map = buildAssignedAttachmentPointsMap(
+      monomersToSave,
+      assignedAttachmentPoints,
+      false,
+    );
+
+    expect(map.size).toBe(1);
+    expect(map.get(monomersToSave[0])).toEqual(assignedAttachmentPoints);
+  });
+
+  it('splits attachment points among components for RNA presets based on structure', () => {
+    const sugarState = mockWizardState([1]);
+    const baseState = mockWizardState([2]);
+    const monomersToSave = [sugarState, baseState];
+
+    const map = buildAssignedAttachmentPointsMap(
+      monomersToSave,
+      assignedAttachmentPoints,
+      true,
+    );
+
+    expect(map.size).toBe(2);
+    expect(map.get(sugarState)?.size).toBe(1);
+    expect(map.get(sugarState)?.get(AttachmentPointName.R1)).toEqual([1, 10]);
+    expect(map.get(baseState)?.size).toBe(1);
+    expect(map.get(baseState)?.get(AttachmentPointName.R2)).toEqual([2, 20]);
   });
 });

@@ -55,7 +55,7 @@ export async function clickOnCanvas(
   page: Page,
   x: number,
   y: number,
-  options: {
+  options?: {
     /**
      * Defaults to `left`.
      */
@@ -75,8 +75,16 @@ export async function clickOnCanvas(
      *      * Time to wait canvas event for for waitForRenderTimeOut.
      */
     from?: 'pageTopLeft' | 'pageCenter' | 'canvasTopLeft' | 'canvasCenter';
-  } = { from: 'canvasTopLeft' },
+  },
 ) {
+  const {
+    from = 'canvasTopLeft',
+    waitForRenderTimeOut = options?.button !== 'left'
+      ? 0
+      : options?.waitForRenderTimeOut,
+    ...clickOptions
+  } = options ?? {};
+
   await waitForRender(
     page,
     async () => {
@@ -84,7 +92,10 @@ export async function clickOnCanvas(
         page: Page,
         canvas: Locator,
         fromCenter:
-          'pageTopLeft' | 'pageCenter' | 'canvasTopLeft' | 'canvasCenter',
+          | 'pageTopLeft'
+          | 'pageCenter'
+          | 'canvasTopLeft'
+          | 'canvasCenter',
       ) => {
         switch (fromCenter) {
           case 'pageTopLeft':
@@ -110,15 +121,15 @@ export async function clickOnCanvas(
       const relativeAxisCenter = await getRelativeAxisCenter(
         page,
         await getVisibleCanvas(page),
-        options.from ?? 'canvasTopLeft',
+        from,
       );
       await page.mouse.click(
         relativeAxisCenter.x + x,
         relativeAxisCenter.y + y,
-        options,
+        clickOptions,
       );
     },
-    options?.waitForRenderTimeOut,
+    waitForRenderTimeOut,
   );
 }
 
@@ -141,14 +152,14 @@ export async function getCoordinatesOfTheMiddleOfTheCanvas(page: Page) {
 export async function clickInTheMiddleOfTheCanvas(
   page: Page,
   button: MouseButton = 'left',
-  options: {
+  options?: {
     waitForMergeInitialization?: boolean;
     waitForRenderTimeOut?: number;
-  } = {},
+  },
 ) {
   const { x, y } = await getCoordinatesOfTheMiddleOfTheCanvas(page);
 
-  if (options.waitForMergeInitialization) {
+  if (options?.waitForMergeInitialization) {
     const canvas = await getVisibleCanvas(page);
     const box = await canvas.boundingBox();
     if (!box) {
@@ -173,7 +184,7 @@ export async function clickInTheMiddleOfTheCanvas(
 
   await clickOnCanvas(page, x, y, {
     button,
-    waitForRenderTimeOut: options.waitForRenderTimeOut,
+    waitForRenderTimeOut: options?.waitForRenderTimeOut,
   });
 }
 
@@ -204,19 +215,36 @@ export async function dragTo(
   });
 }
 
-export async function dragMouseTo(page: Page, x: number, y: number) {
+export async function dragMouseTo(
+  page: Page,
+  x: number,
+  y: number,
+  options?: {
+    waitForRenderTimeOut?: number;
+  },
+) {
   await page.mouse.down();
   await page.mouse.move(x, y);
-  await waitForRender(page, async () => {
-    await page.mouse.up();
-  });
+  await waitForRender(
+    page,
+    async () => {
+      await page.mouse.up();
+    },
+    options?.waitForRenderTimeOut,
+  );
 }
 
-export async function dragMouseAndMoveTo(page: Page, shift: number) {
+export async function dragMouseAndMoveTo(
+  page: Page,
+  shift: number,
+  options?: {
+    waitForRenderTimeOut?: number;
+  },
+) {
   await moveMouseToTheMiddleOfTheScreen(page);
   const { x, y } = await getCoordinatesOfTheMiddleOfTheScreen(page);
   const coordinatesWithShift = x + shift;
-  await dragMouseTo(page, coordinatesWithShift, y);
+  await dragMouseTo(page, coordinatesWithShift, y, options);
 }
 
 export async function shiftCanvas(page: Page, xShift: number, yShift: number) {

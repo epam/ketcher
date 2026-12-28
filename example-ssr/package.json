@@ -24,7 +24,7 @@
     "@types/react-dom": "^19.2.3",
     "cross-env": "^7.0.3",
     "eslint": "10.15.0",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.5.3",
     "typescript": "^6.0.3"
   }
 }

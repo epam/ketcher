@@ -268,7 +268,15 @@ type LoadStructureParams = {
   t: TFunction;
 };
 
-// TODO: replace after the implementation of the function for processing the structure from the file
+// #3761: a KET file that refers to a monomer template it doesn't define shows
+// that error's own message; any other parse error shows the generic one.
+const getKetParsingErrorMessage = (error: unknown, t: TFunction) => {
+  const missingTemplateError =
+    error instanceof Error &&
+    error.message.startsWith('File doesn\'t contain definition for "');
+  return missingTemplateError ? error.message : t('open.fileParsingError');
+};
+
 const loadStructure = async ({
   struct,
   formatSelection,
@@ -308,12 +316,7 @@ const loadStructure = async ({
       }
       onCloseCallback();
     } catch (error) {
-      const missingTemplateError =
-        error instanceof Error &&
-        error.message.startsWith('File doesn\'t contain definition for "');
-      showParsingError(
-        missingTemplateError ? error.message : t('open.fileParsingError'),
-      );
+      showParsingError(getKetParsingErrorMessage(error, t));
     }
     return;
   } else if (

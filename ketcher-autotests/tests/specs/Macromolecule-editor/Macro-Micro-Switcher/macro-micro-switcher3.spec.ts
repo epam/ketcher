@@ -35,6 +35,8 @@ import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocato
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
+import { pageReload } from '@utils/common/helpers';
+import { moveMonomerOnMicro } from '@utils/macromolecules/monomer';
 
 let page: Page;
 
@@ -270,6 +272,219 @@ interface IMonomer {
 //     });
 //   }
 // });
+
+const movableCollapsedMonomers: IMonomer[] = [
+  {
+    monomerDescription: '1. Petide D (from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Positive/1. Petide D (from library).ket',
+    monomerAlias: 'D',
+    pageReloadNeeded: true,
+  },
+  {
+    monomerDescription: '2. Sugar UNA (from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Positive/2. Sugar UNA (from library).ket',
+    monomerAlias: 'UNA',
+    pageReloadNeeded: true,
+  },
+  {
+    monomerDescription: '3. Base hU (from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Positive/3. Base hU (from library).ket',
+    monomerAlias: 'hU',
+  },
+  {
+    monomerDescription: '4. Phosphate bnn (from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Positive/4. Phosphate bnn (from library).ket',
+    monomerAlias: 'bnn',
+    pageReloadNeeded: true,
+  },
+  {
+    monomerDescription: '5. Unsplit nucleotide 5hMedC (from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Positive/5. Unsplit nucleotide 5hMedC (from library).ket',
+    monomerAlias: '5hMedC',
+  },
+  {
+    monomerDescription: '6. CHEM 4aPEGMal (from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Positive/6. CHEM 4aPEGMal (from library).ket',
+    monomerAlias: '4aPEGMal',
+  },
+  {
+    monomerDescription: '7. Peptide X (ambiguouse, alternatives, from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/1. Peptide X (ambiguouse, alternatives, from library).ket',
+    monomerAlias: 'X',
+  },
+  {
+    monomerDescription:
+      '8. Peptide A+C+D+E+F+G+H+I+K+L+M+N+O+P+Q+R+S+T+U+V+W+Y (ambiguouse, mixed)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/2. Peptide A+C+D+E+F+G+H+I+K+L+M+N+O+P+Q+R+S+T+U+V+W+Y (ambiguouse, mixed).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription: '9. Peptide G+H+I+K+L+M+N+O+P (ambiguous, mixed)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/3. Peptide G+H+I+K+L+M+N+O+P (ambiguous, mixed).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription:
+      '10. Peptide G,H,I,K,L,M,N,O,P (ambiguous, alternatives)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/4. Peptide G,H,I,K,L,M,N,O,P (ambiguous, alternatives).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription: '11. Sugar UNA, SGNA, RGNA (ambiguous, alternatives)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/5. Sugar UNA, SGNA, RGNA (ambiguous, alternatives).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription: '12. Sugar UNA, SGNA, RGNA (ambiguous, mixed)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/6. Sugar UNA, SGNA, RGNA (ambiguous, mixed).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription:
+      '13. DNA base N (ambiguous, alternatives, from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/7. DNA base N (ambiguous, alternatives, from library).ket',
+    monomerAlias: 'N',
+  },
+  {
+    monomerDescription:
+      '14. RNA base N (ambiguous, alternatives, from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/8. RNA base N (ambiguous, alternatives, from library).ket',
+    monomerAlias: 'N',
+  },
+  {
+    monomerDescription: '15. Base M (ambiguous, alternatives, from library)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/9. Base M (ambiguous, alternatives, from library).ket',
+    monomerAlias: 'M',
+  },
+  {
+    monomerDescription: '16. DNA base A+C+G+T (ambiguous, mixed)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/10. DNA base A+C+G+T (ambiguous, mixed).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription: '17. RNA base A+C+G+U (ambiguous, mixed)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/11. RNA base A+C+G+U (ambiguous, mixed).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription: '18. Base A+C (ambiguous, mixed)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/12. Base A+C (ambiguous, mixed).ket',
+    monomerAlias: '%',
+    pageReloadNeeded: true,
+  },
+  {
+    monomerDescription: '19. Phosphate bnn,cmp,nen (ambiguous, alternatives)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/13. Phosphate bnn,cmp,nen (ambiguous, alternatives).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription: '20. Phosphate bnn+cmp+nen (ambiguous, mixed)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/14. Phosphate bnn+cmp+nen (ambiguous, mixed).ket',
+    monomerAlias: '%',
+    pageReloadNeeded: true,
+  },
+  {
+    monomerDescription: '21. CHEM PEG-2,PEG-4,PEG-6 (ambiguous, alternatives)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/15. CHEM PEG-2,PEG-4,PEG-6 (ambiguous, alternatives).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription: '22. CHEM PEG-2+PEG-4+PEG-6 (ambiguous, mixed)',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/16. CHEM PEG-2+PEG-4+PEG-6 (ambiguous, mixed).ket',
+    monomerAlias: '%',
+  },
+  {
+    monomerDescription: '23. Unknown nucleotide',
+    KETFile:
+      'KET/Micro-Macro-Switcher/Basic-Monomers/Negative/17. Unknown nucleotide.ket',
+    monomerAlias: 'Unknown',
+  },
+];
+
+test.describe('Move collapsed monomer on Micro and Undo: ', () => {
+  test.beforeEach(async () => {
+    await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
+  });
+
+  for (const movableCollapsedMonomer of movableCollapsedMonomers) {
+    test(`${movableCollapsedMonomer.monomerDescription}`, async () => {
+      if (movableCollapsedMonomer.pageReloadNeeded) {
+        await pageReload(page);
+        await CommonTopRightToolbar(page).turnOnMicromoleculesEditor();
+      }
+
+      await openFileAndAddToCanvasAsNewProject(
+        page,
+        movableCollapsedMonomer.KETFile,
+      );
+
+      const monomerLocator = getAbbreviationLocator(page, {
+        name: movableCollapsedMonomer.monomerAlias,
+      });
+      await expect(monomerLocator).toBeVisible();
+
+      await moveMonomerOnMicro(page, monomerLocator, 400, 400);
+      const firstMoveBox = await monomerLocator.boundingBox();
+      if (!firstMoveBox) {
+        throw new Error('The monomer was not visible after the first move.');
+      }
+
+      await moveMonomerOnMicro(page, monomerLocator, 100, 100);
+      await expect
+        .poll(async () => {
+          const box = await monomerLocator.boundingBox();
+          return box
+            ? Math.hypot(box.x - firstMoveBox.x, box.y - firstMoveBox.y)
+            : 0;
+        })
+        .toBeGreaterThan(2);
+      const secondMoveBox = await monomerLocator.boundingBox();
+      if (!secondMoveBox) {
+        throw new Error('The monomer was not visible after the second move.');
+      }
+      await CommonTopLeftToolbar(page).undo();
+
+      await expect
+        .poll(async () => {
+          const box = await monomerLocator.boundingBox();
+          if (!box) return Infinity;
+
+          const distanceToFirstMove = Math.hypot(
+            box.x - firstMoveBox.x,
+            box.y - firstMoveBox.y,
+          );
+          const distanceToSecondMove = Math.hypot(
+            box.x - secondMoveBox.x,
+            box.y - secondMoveBox.y,
+          );
+          return distanceToFirstMove - distanceToSecondMove;
+        })
+        .toBeLessThan(0);
+    });
+  }
+});
 
 async function moveExpandedMonomerOnMicro(page: Page, x: number, y: number) {
   const bondLocator = getBondLocator(page, { bondId: 7 });

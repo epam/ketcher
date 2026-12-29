@@ -170,3 +170,29 @@ describe('Monomer creation from a selection with S-groups (#7637)', () => {
     ).toBe(true);
   });
 });
+
+describe('Monomer creation from a non-continuous selection (#7686)', () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'dispatchEvent').mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('disables creation when the selected atoms are not connected', () => {
+    const editor = createEditor(chainWithSGroups(), [0, 3]);
+
+    expect(isMonomerCreationEnabled(editor)).toBe(false);
+  });
+
+  it.each([
+    ['a single atom', [1]],
+    ['a part of the structure', [1, 2]],
+    ['the whole structure', [0, 1, 2, 3]],
+  ])('enables creation for %s', (_, selectedAtoms) => {
+    const editor = createEditor(chainWithSGroups(), selectedAtoms);
+
+    expect(isMonomerCreationEnabled(editor)).toBe(true);
+  });
+});

@@ -129,6 +129,7 @@ import type {
 } from './tool/Tool';
 import { getSelectionMap, getStructCenter } from './utils/structLayout';
 import { createMonomerCreationWizardZoomCalculator } from './utils/monomerCreationWizardZoom';
+import { isStructureContinuous } from './utils/structureContinuity';
 import { isNumber } from 'lodash';
 import paperjs from 'paper';
 import {
@@ -1082,6 +1083,13 @@ class Editor implements KetcherEditor {
     });
 
     if (selectionInvalid) {
+      return false;
+    }
+
+    if (
+      selection !== null &&
+      !isStructureContinuous(currentStruct, selection)
+    ) {
       return false;
     }
 

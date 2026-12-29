@@ -183,6 +183,9 @@ class TemplatePreview {
     }
 
     const action = this.floatingPreviewAction.perform(this.restruct);
+    // Showing the preview put its atoms among the visible ones, and an update
+    // that ignores history leaves them there for the selection tools to find
+    this.restruct.needRecalculateVisibleAtomsAndBonds = true;
     this.editor.update(action, true);
     this.floatingPreviewAction = null;
     this.floatingPreview = null;

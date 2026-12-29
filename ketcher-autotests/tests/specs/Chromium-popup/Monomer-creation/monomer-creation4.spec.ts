@@ -945,16 +945,14 @@ test(`27. Verify that Aromatize button converts selected rings into aromatic for
    * Case:
    *      1. Open Molecules canvas
    *      2. Add structure to canvas
-   *      3. Make a proper selection
-   *      4. Open Create Monomer wizard
-   *      5. Click on Aromatize button
-   *      6. Click on Dearomatize button
-   *      7. Close the wizard
+   *      3. Open Create Monomer wizard without a selection
+   *      4. Click on Aromatize button
+   *      5. Click on Dearomatize button
+   *      6. Close the wizard
    *
    * Version 3.10
    */
   await pasteFromClipboardAndOpenAsNewProject(page, 'C1C=CC=CC=1.C(C)C');
-  await selectAllStructuresOnCanvas(page);
   await expect(LeftToolbar(page).createMonomerButton).toBeEnabled();
   await LeftToolbar(page).createMonomer();
 

@@ -645,6 +645,7 @@ test.describe('Ketcher bugs in 3.3.0', () => {
       MacroFileType.HELM,
       'RNA1{R(A)P.R(A)}|RNA2{R(U)P}|CHEM1{[4aPEGMal]}$RNA1,RNA2,2:pair-2:pair|RNA2,CHEM1,3:R2-1:R1$$$V2.0',
     );
+    await MacromoleculesTopToolbar(page).turnSyncEditModeOn();
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,

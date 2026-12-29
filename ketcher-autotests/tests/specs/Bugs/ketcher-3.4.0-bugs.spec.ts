@@ -69,7 +69,7 @@ import { PasteFromClipboardDialog } from '@tests/pages/common/PasteFromClipboard
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { MonomerOnMicroOption } from '@tests/pages/constants/contextMenu/Constants';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
-import { pageReload } from '@utils/common/helpers';
+import { pageReload, pageReloadMicro } from '@utils/common/helpers';
 
 async function openPPTXFileAndValidateStructurePreview(
   page: Page,
@@ -442,6 +442,7 @@ test.describe('Ketcher bugs in 3.4.0', () => {
      * 3. Swtch to Macromolecules mode
      * 4. Take screenshot
      */
+    await pageReloadMicro(page);
     await openFileAndAddToCanvasAsNewProject(
       page,
       'KET/Bugs/hundred-monomers.ket',
@@ -828,6 +829,7 @@ test.describe('Ketcher bugs in 3.4.0', () => {
      * 2. Load from KET
      * 3. Save canvas to SDF v3000 and check the result
      */
+    await pageReloadMicro(page);
     await openFileAndAddToCanvasAsNewProject(
       page,
       'KET/Bugs/Saving monomers to SDF v300o works wrong.ket',

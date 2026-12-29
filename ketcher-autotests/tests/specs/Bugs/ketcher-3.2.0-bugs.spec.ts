@@ -47,6 +47,7 @@ import {
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
+import { pageReloadMicro } from '@utils/common/helpers';
 
 let page: Page;
 
@@ -434,6 +435,7 @@ test.describe('Ketcher bugs in 3.2.0', () => {
       MacroFileType.HELM,
       'RNA1{r(A)p.r(A)p.r(A)}|RNA2{p.r(U)}$RNA1,RNA2,2:pair-3:pair|RNA1,RNA2,8:pair-1:pair$$$V2.0',
     );
+    await MacromoleculesTopToolbar(page).turnSyncEditModeOn();
     await getSymbolLocator(page, {
       symbolAlias: 'A',
       nodeIndexOverall: 2,
@@ -757,6 +759,7 @@ test.describe('Ketcher bugs in 3.2.0', () => {
      * 2. Load from MOL
      * 3. Take a screenshot.
      */
+    await pageReloadMicro(page);
     await openFileAndAddToCanvasAsNewProject(
       page,
       'Molfiles-V2000/Bugs/complex-r-group-structure.mol',

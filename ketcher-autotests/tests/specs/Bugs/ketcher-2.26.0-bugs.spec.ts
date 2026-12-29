@@ -585,6 +585,7 @@ test.describe('Ketcher bugs in 2.26.0', () => {
      * 3. Highlight the atom
      * 4. Take screenshot
      */
+    await pageReloadMicro(page);
     await openFileAndAddToCanvasAsNewProject(
       page,
       'KET/chain-with-double-bond.ket',

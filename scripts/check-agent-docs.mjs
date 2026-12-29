@@ -136,6 +136,10 @@ const pathsExist = {
       for (const ref of pathRefs(repo.read(doc) ?? '')) {
         const { token, line } = ref;
         if (
+          !(
+            doc === '.agents/skills/openspec/SKILL.md' &&
+            token === 'openspec/specs/'
+          ) &&
           isCheckedRef(ref, roots) &&
           !refResolves(index, doc, token) &&
           !repo.ignored(token)

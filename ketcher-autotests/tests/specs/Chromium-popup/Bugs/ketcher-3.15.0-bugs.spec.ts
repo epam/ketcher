@@ -613,8 +613,12 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     const calculateVariablesPanel = CalculateVariablesPanel(page);
     await expect(calculateVariablesPanel.panel).toBeVisible();
-    await expect(calculateVariablesPanel.molecularFormula).not.toBeVisible();
-    await expect(calculateVariablesPanel.molecularMassValue).not.toBeVisible();
+    expect(await CalculateVariablesPanel(page).getMolecularMassValue()).toEqual(
+      '-',
+    );
+    expect(await CalculateVariablesPanel(page).getMolecularFormula()).toEqual(
+      '-',
+    );
 
     await takeEditorScreenshot(page);
     await calculateVariablesPanel.closeWindow();
@@ -737,7 +741,6 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     await selectAllStructuresOnCanvas(page);
     await LeftToolbar(page).createMonomer();
-    await shiftCanvas(page, -150, 0);
     const dialog = CreateMonomerDialog(page);
     const presetSection = NucleotidePresetSection(page);
     await dialog.selectType(MonomerType.NucleotidePreset);
@@ -956,12 +959,12 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     await CommonTopRightToolbar(page).selectZoomOutTool(3);
     await shiftCanvas(page, 100, 0);
-    await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Fragment);
+    await selectAllStructuresOnCanvas(page);
 
     const sugar = getMonomerLocator(page, {
       monomerAlias: 'R',
     }).nth(5);
-    await sugar.click();
+
     await ContextMenu(page, sugar).click(MonomerOption.ArrangeAsARing);
 
     await takeEditorScreenshot(page, { maxDiffPixels: 200 });
@@ -989,12 +992,11 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     await CommonTopRightToolbar(page).selectZoomOutTool(3);
     await shiftCanvas(page, 100, 0);
-    await CommonLeftToolbar(page).areaSelectionTool(SelectionToolType.Fragment);
+    await selectAllStructuresOnCanvas(page);
 
     const sugar = getMonomerLocator(page, {
       monomerAlias: 'R',
     }).nth(5);
-    await sugar.click();
 
     await ContextMenu(page, sugar).click(MonomerOption.ArrangeAsARing);
 

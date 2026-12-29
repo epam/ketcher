@@ -9,7 +9,7 @@
         "connections": [],
         "templates": [
             {
-                "$ref": "monomerTemplate-Cy55___Cy55 dye"
+                "$ref": "monomerTemplate-Cy55___Cy5.5 dye"
             }
         ]
     },
@@ -21,9 +21,9 @@
             "y": -1.25
         },
         "alias": "Cy55",
-        "templateId": "Cy55___Cy55 dye"
+        "templateId": "Cy55___Cy5.5 dye"
     },
-    "monomerTemplate-Cy55___Cy55 dye": {
+    "monomerTemplate-Cy55___Cy5.5 dye": {
         "type": "monomerTemplate",
         "atoms": [
             {
@@ -787,7 +787,7 @@
         ],
         "class": "CHEM",
         "classHELM": "CHEM",
-        "id": "Cy55___Cy55 dye",
+        "id": "Cy55___Cy5.5 dye",
         "fullName": "Cy55 dye",
         "alias": "Cy55",
         "attachmentPoints": [

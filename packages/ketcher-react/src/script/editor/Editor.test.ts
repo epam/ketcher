@@ -450,6 +450,7 @@ describe('Editor.options', () => {
     });
 
   beforeEach(() => {
+    vi.useFakeTimers();
     ketcherProvider.addKetcherInstance({
       id: ketcherId,
       changeEvent: new Subscription(),
@@ -457,7 +458,14 @@ describe('Editor.options', () => {
   });
 
   afterEach(() => {
-    ketcherProvider.removeKetcherInstance(ketcherId);
+    try {
+      // Deferred renders can queue a notification of their own.
+      vi.runOnlyPendingTimers();
+    } finally {
+      notifyRenderComplete.cancel();
+      vi.useRealTimers();
+      ketcherProvider.removeKetcherInstance(ketcherId);
+    }
   });
 
   it('keeps the current settings when an unrelated option is applied', () => {

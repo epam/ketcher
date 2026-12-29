@@ -68,8 +68,14 @@ test.describe('Open Ketcher', () => {
     await StructureLibraryDialog(page).openTab(TabSection.SaltsAndSolvents);
     await PasteFromClipboardDialog(page).closeWindowButton.click();
     await BottomToolbar(page).structureLibrary();
+    // Appending a batch resets the previews. Wait for the last tile first.
     await expect(
-      page.getByTestId(SaltsAndSolventsTabItems.TwoEthylhexanol).locator('svg'),
+      page.getByTestId(SaltsAndSolventsTabItems.AmmoniumSulfate),
+    ).toBeAttached();
+    await expect(
+      page
+        .getByTestId(SaltsAndSolventsTabItems.TwoEthylhexanol)
+        .locator('svg:has(path)'),
     ).toBeVisible();
     await takeEditorScreenshot(page);
   });

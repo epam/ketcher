@@ -17,6 +17,7 @@ import {
 import { IndigoFunctionsToolbar } from '@tests/pages/molecules/IndigoFunctionsToolbar';
 import { getBondLocator } from '@utils/macromolecules/polymerBond';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
+import { pageReloadMicro } from '@utils/common/helpers';
 
 let page: Page;
 test.describe('Indigo Tools - Clean Tools', () => {
@@ -462,6 +463,7 @@ test.describe('Indigo Tools - Clean Tools', () => {
     Distort the structures.
     Click the Layout button.
     */
+    await pageReloadMicro(page);
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/benzene-br.mol');
 
     await verifyFileExport(

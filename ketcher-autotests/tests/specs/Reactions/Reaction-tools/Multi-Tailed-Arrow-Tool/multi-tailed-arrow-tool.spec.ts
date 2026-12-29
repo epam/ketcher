@@ -54,6 +54,7 @@ import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocato
 import { getArrowLocator } from '@utils/canvas/arrow-signes/getArrowLocator';
 import { MultiTailedArrow } from '@tests/pages/common/canvas/MultiTailedArrow';
 import { erase } from '@utils/common/canvas/helpers';
+import { pageReloadMicro } from '@utils/common/helpers';
 
 test.describe('Multi-Tailed Arrow Tool', () => {
   let page: Page;
@@ -3664,6 +3665,7 @@ test.describe('Multi-Tailed Arrow Tool', () => {
      * Description: Loaded from KET default Multi-Tailed Arrow with 3 tails, middle tail moved up to 0.35 from top tail,
      * after that changed Multi-Tailed Arrow saved to KET with the correct coordinates of spine, tails and head.
      */
+    await pageReloadMicro(page);
     await openFileAndAddToCanvasAsNewProject(
       page,
       'KET/multi-tailed-arrow-3-tails-default.ket',
@@ -4112,6 +4114,7 @@ test.describe('Multi-Tailed Arrow Tool', () => {
           3. Verify the saved KET file matches the expected KET file.
           4. Load the expected KET file and verify its appearance using screenshots.
        */
+      await pageReloadMicro(page);
       await openFileAndAddToCanvasAsNewProject(page, file);
       await takeEditorScreenshot(page);
       await IndigoFunctionsToolbar(page).layout();

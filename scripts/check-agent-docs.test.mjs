@@ -103,6 +103,21 @@ test('a bare file name in backticks is not checked, a missing repo path is', () 
   ]);
 });
 
+test('the generated OpenSpec overview can describe the optional specs directory', () => {
+  const repo = memoryRepo({
+    [RULE_FILE]: RULES,
+    ...generatedFor(RULES),
+    'openspec/config.yaml': '',
+    '.agents/skills/openspec/SKILL.md':
+      'See `openspec/specs/` and `openspec/missing/`.\n',
+    'AGENTS.md': 'See `openspec/specs/`.\n',
+  });
+  assert.deepEqual(codesAndFiles(check(repo, CHECKS)), [
+    ['path-missing', '.agents/skills/openspec/SKILL.md'],
+    ['path-missing', 'AGENTS.md'],
+  ]);
+});
+
 test('a banned package listed in a manifest is named', () => {
   const rules = RULES.replace(
     'Source: agent-docs',

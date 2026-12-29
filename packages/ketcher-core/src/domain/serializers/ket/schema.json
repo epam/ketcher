@@ -526,6 +526,29 @@
               "FOR",
               "ANY"
             ]
+          },
+          "brackets": {
+            "type": "object",
+            "properties": {
+              "opening": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["square", "parenthetic", "curly"]
+                  }
+                }
+              },
+              "closing": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["square", "parenthetic", "curly"]
+                  }
+                }
+              }
+            }
           }
         },
         "if": {

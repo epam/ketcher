@@ -387,6 +387,9 @@
           "title": "聚合物标签",
           "invalidMessage": "SRU 下标不能为空且不能包含双引号"
         },
+        "brackets": {
+          "title": "括号类型"
+        },
         "repeatPattern": {
           "title": "重复模式",
           "enumHeadToTail": "头对尾",

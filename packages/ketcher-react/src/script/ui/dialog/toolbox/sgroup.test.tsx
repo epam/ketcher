@@ -190,6 +190,30 @@ describe('SRU S-Group defaults', () => {
   });
 });
 
+describe('Bracket type of an S-Group', () => {
+  it('should be square for a new S-Group', () => {
+    renderWithMockStore(<SGroup type="MUL" />);
+
+    expect(screen.getByRole('radio', { name: '[ ]' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '( )' })).not.toBeChecked();
+  });
+
+  it('should be that of an existing S-Group', () => {
+    renderWithMockStore(<SGroup type="MUL" brackets="curly" />);
+
+    expect(screen.getByRole('radio', { name: '{ }' })).toBeChecked();
+  });
+
+  it('should be kept in the form when it is changed', () => {
+    const { store } = renderWithMockStore(<SGroup type="MUL" />);
+    fireEvent.click(screen.getByRole('radio', { name: '( )' }));
+
+    expect(store.getState().modal?.form?.result).toMatchObject({
+      brackets: 'parenthetic',
+    });
+  });
+});
+
 const reducer = combineReducers({
   modal: modalReducer,
 });

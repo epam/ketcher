@@ -14,6 +14,8 @@
  * limitations under the License.
  ***************************************************************************/
 
+import type { BracketShape } from 'domain/entities/bracketShape';
+import { getBracketPath } from './bracketPath';
 import type { RaphaelPaper, Element } from 'raphael';
 import type { HalfBond } from 'domain/entities/halfBond';
 import { RxnArrowMode } from 'domain/entities/rxnArrow';
@@ -1524,6 +1526,7 @@ function bracket(
   bracketWidth: number,
   bracketHeight: number,
   options: RenderOptions,
+  shape: BracketShape = 'square',
 ) {
   bracketWidth = bracketWidth || 0.25;
   bracketHeight = bracketHeight || 1;
@@ -1536,28 +1539,14 @@ function bracket(
     bracketDirection,
     halfBracketHeight * bracketHeight,
   );
-  const bracketArc0 = bracketPoint0.addScaled(
-    bracketAngleDirection,
-    -bracketWidth,
-  );
-  const bracketArc1 = bracketPoint1.addScaled(
-    bracketAngleDirection,
-    -bracketWidth,
+  const path = getBracketPath(
+    shape,
+    bracketPoint0,
+    bracketPoint1,
+    bracketAngleDirection.scaled(-bracketWidth),
   );
 
-  return paper
-    .path(
-      'M{0},{1}L{2},{3}L{4},{5}L{6},{7}',
-      toFixed(bracketArc0.x),
-      toFixed(bracketArc0.y),
-      toFixed(bracketPoint0.x),
-      toFixed(bracketPoint0.y),
-      toFixed(bracketPoint1.x),
-      toFixed(bracketPoint1.y),
-      toFixed(bracketArc1.x),
-      toFixed(bracketArc1.y),
-    )
-    .attr(options.sgroupBracketStyle);
+  return paper.path(path).attr(options.sgroupBracketStyle);
 }
 
 function selectionRectangle(

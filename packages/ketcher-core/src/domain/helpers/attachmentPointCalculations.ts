@@ -270,9 +270,10 @@ export const getNextFreeAttachmentPoint = (
   attachmentPoints: AttachmentPointName[],
   shouldSkipR1AndR2 = false,
 ) => {
-  const orderedAttachmentPointNumbers = attachmentPoints
-    .map(getAttachmentPointNumberFromLabel)
-    .sort((a, b) => a - b);
+  // Names may repeat while the monomer creation wizard is being edited
+  const orderedAttachmentPointNumbers = [
+    ...new Set(attachmentPoints.map(getAttachmentPointNumberFromLabel)),
+  ].sort((a, b) => a - b);
 
   let nextFreeAttachmentPointNumber = shouldSkipR1AndR2 ? 3 : 1;
   for (const number of orderedAttachmentPointNumbers) {

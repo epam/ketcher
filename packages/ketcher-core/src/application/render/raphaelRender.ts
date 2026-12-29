@@ -68,18 +68,37 @@ export type RnaComponentAtoms = Map<
   { atoms: number[]; bonds: number[] }
 >;
 
+export type AssignedAttachmentPoint = {
+  name: AttachmentPointName;
+  attachmentAtomId: number;
+  leavingAtomId: number;
+};
+
+/**
+ * Attachment points of the monomer creation wizard, keyed by their stable id.
+ * The id is the identity of an attachment point; its name is just a property
+ * that may repeat while the user is editing.
+ */
+export type AssignedAttachmentPoints = Map<number, AssignedAttachmentPoint>;
+
+/**
+ * Shared holder (not a plain number) because the state object is spread-copied
+ * while operations keep references to older copies.
+ */
+export type AttachmentPointIdGenerator = { next: number };
+
 export type MonomerCreationState = {
-  // R-label mapping to [attachment atom id, leaving atom id]
-  assignedAttachmentPoints: Map<AttachmentPointName, [number, number]>;
+  assignedAttachmentPoints: AssignedAttachmentPoints;
+  attachmentPointIdGenerator: AttachmentPointIdGenerator;
   // Optional restriction: when set to a subset of assignedAttachmentPoints,
   // only those are drawn on canvas. When undefined, all assigned attachment
   // points are displayed.
-  visibleAssignedAttachmentPoints?: Map<AttachmentPointName, [number, number]>;
+  visibleAssignedAttachmentPoints?: AssignedAttachmentPoints;
   // Attachment atom id to a set of connected leaving atom ids
   potentialAttachmentPoints: Map<number, Set<number>>;
-  problematicAttachmentPoints: Set<AttachmentPointName>;
+  problematicAttachmentPoints: Set<number>;
   problematicAtoms?: Set<number>;
-  clickedAttachmentPoint?: AttachmentPointName | null;
+  clickedAttachmentPoint?: number | null;
   selectedMonomerClass?: KetMonomerClass | 'rnaPreset';
   hasDefaultAttachmentPoints?: boolean;
   // RNA preset component atoms and bonds
@@ -88,11 +107,36 @@ export type MonomerCreationState = {
   // Connection APs: inter-component links (readonly). Maps AP name to [component atom id, other-component atom id]
   connectionAttachmentPoints?: Map<AttachmentPointName, [number, number]>;
   editInstanceInitialValues?: MonomerCreationInitialValues;
-  attachmentAtomIdsWithExternalBonds?: Map<
-    AttachmentPointName,
-    [number, number]
-  >;
+  attachmentAtomIdsWithExternalBonds?: Map<number, [number, number]>;
 } | null;
+
+/** Returns the next unused attachment point id and advances the generator. */
+export const allocateAttachmentPointId = (
+  generator: AttachmentPointIdGenerator,
+): number => generator.next++;
+
+/**
+ * Attachment points are identified by id; the name may repeat while the user is
+ * editing, so every by-name question goes through these helpers.
+ */
+export const findAttachmentPointByName = (
+  attachmentPoints: AssignedAttachmentPoints | undefined,
+  name: AttachmentPointName,
+): AssignedAttachmentPoint | undefined =>
+  attachmentPoints &&
+  [...attachmentPoints.values()].find(
+    (attachmentPoint) => attachmentPoint.name === name,
+  );
+
+export const hasAttachmentPointWithName = (
+  attachmentPoints: AssignedAttachmentPoints | undefined,
+  name: AttachmentPointName,
+): boolean => findAttachmentPointByName(attachmentPoints, name) !== undefined;
+
+export const getAttachmentPointNames = (
+  attachmentPoints: AssignedAttachmentPoints,
+): AttachmentPointName[] =>
+  [...attachmentPoints.values()].map(({ name }) => name);
 
 export class Render {
   private userOpts: Partial<RenderOptions>;

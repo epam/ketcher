@@ -1,48 +1,59 @@
-import { type Bond, AttachmentPointName } from 'ketcher-core';
+import {
+  type AssignedAttachmentPoints,
+  type Bond,
+  AttachmentPointName,
+} from 'ketcher-core';
 
 import { inferPhosphatePosition } from './PhosphatePositionInference';
-
-type AttachmentPointMap = Map<AttachmentPointName, [number, number]>;
+import { createAttachmentPoints } from './attachmentPointsTestUtils';
 
 describe('inferPhosphatePosition', () => {
   it.each<{
     name: string;
-    sugarAttachmentPoints: AttachmentPointMap;
-    phosphateAttachmentPoints: AttachmentPointMap;
+    sugarAttachmentPoints: AssignedAttachmentPoints;
+    phosphateAttachmentPoints: AssignedAttachmentPoints;
     bonds: Array<Pick<Bond, 'begin' | 'end'>>;
     expected: '3' | '5';
   }>([
     {
       name: "5' when phosphate has an external R1 only",
       sugarAttachmentPoints: new Map(),
-      phosphateAttachmentPoints: new Map([[AttachmentPointName.R1, [3, 30]]]),
+      phosphateAttachmentPoints: createAttachmentPoints([
+        [AttachmentPointName.R1, [3, 30]],
+      ]),
       bonds: [{ begin: 3, end: 100 }],
       expected: '5',
     },
     {
       name: "3' when phosphate has an external R2 only",
       sugarAttachmentPoints: new Map(),
-      phosphateAttachmentPoints: new Map([[AttachmentPointName.R2, [3, 30]]]),
+      phosphateAttachmentPoints: createAttachmentPoints([
+        [AttachmentPointName.R2, [3, 30]],
+      ]),
       bonds: [{ begin: 3, end: 100 }],
       expected: '3',
     },
     {
       name: "3' when sugar has an external R1 only",
-      sugarAttachmentPoints: new Map([[AttachmentPointName.R1, [1, 10]]]),
+      sugarAttachmentPoints: createAttachmentPoints([
+        [AttachmentPointName.R1, [1, 10]],
+      ]),
       phosphateAttachmentPoints: new Map(),
       bonds: [{ begin: 1, end: 100 }],
       expected: '3',
     },
     {
       name: "5' when sugar has an external R2 only",
-      sugarAttachmentPoints: new Map([[AttachmentPointName.R2, [1, 10]]]),
+      sugarAttachmentPoints: createAttachmentPoints([
+        [AttachmentPointName.R2, [1, 10]],
+      ]),
       phosphateAttachmentPoints: new Map(),
       bonds: [{ begin: 1, end: 100 }],
       expected: '5',
     },
     {
       name: "3' when sugar exposes both external R1 and R2",
-      sugarAttachmentPoints: new Map([
+      sugarAttachmentPoints: createAttachmentPoints([
         [AttachmentPointName.R1, [1, 10]],
         [AttachmentPointName.R2, [2, 20]],
       ]),
@@ -56,7 +67,7 @@ describe('inferPhosphatePosition', () => {
     {
       name: "3' when phosphate exposes both external R1 and R2",
       sugarAttachmentPoints: new Map(),
-      phosphateAttachmentPoints: new Map([
+      phosphateAttachmentPoints: createAttachmentPoints([
         [AttachmentPointName.R1, [3, 30]],
         [AttachmentPointName.R2, [4, 40]],
       ]),
@@ -75,8 +86,12 @@ describe('inferPhosphatePosition', () => {
     },
     {
       name: "3' when only non-R1 and non-R2 external attachment points exist",
-      sugarAttachmentPoints: new Map([[AttachmentPointName.R3, [1, 10]]]),
-      phosphateAttachmentPoints: new Map([[AttachmentPointName.R3, [3, 30]]]),
+      sugarAttachmentPoints: createAttachmentPoints([
+        [AttachmentPointName.R3, [1, 10]],
+      ]),
+      phosphateAttachmentPoints: createAttachmentPoints([
+        [AttachmentPointName.R3, [3, 30]],
+      ]),
       bonds: [
         { begin: 1, end: 100 },
         { begin: 3, end: 101 },
@@ -85,8 +100,12 @@ describe('inferPhosphatePosition', () => {
     },
     {
       name: "3' when sugar and phosphate infer conflicting positions",
-      sugarAttachmentPoints: new Map([[AttachmentPointName.R2, [1, 10]]]),
-      phosphateAttachmentPoints: new Map([[AttachmentPointName.R2, [3, 30]]]),
+      sugarAttachmentPoints: createAttachmentPoints([
+        [AttachmentPointName.R2, [1, 10]],
+      ]),
+      phosphateAttachmentPoints: createAttachmentPoints([
+        [AttachmentPointName.R2, [3, 30]],
+      ]),
       bonds: [
         { begin: 1, end: 100 },
         { begin: 3, end: 101 },

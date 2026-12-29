@@ -69,12 +69,14 @@ const ReadonlyAttachmentPoint = ({
   // Canvas hover → panel highlight
   useEffect(() => {
     const handleHighlight = (event: Event) => {
-      const apName = (event as CustomEvent<AttachmentPointName>).detail;
+      const apName = (event as CustomEvent<AttachmentPointName | number>)
+        .detail;
       setHighlight(apName === name);
     };
 
     const handleReset = (event: Event) => {
-      const apName = (event as CustomEvent<AttachmentPointName>).detail;
+      const apName = (event as CustomEvent<AttachmentPointName | number>)
+        .detail;
 
       if (apName === name) {
         setHighlight(false);

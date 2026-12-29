@@ -4,6 +4,10 @@ import {
   KetMonomerClass,
 } from 'ketcher-core';
 
+import {
+  createAttachmentPoints,
+  pickAttachmentPoints,
+} from './attachmentPointsTestUtils';
 import type { RnaPresetWizardState } from './MonomerCreationWizard.types';
 import {
   getAttachmentPointsForRnaPresetComponent,
@@ -108,10 +112,7 @@ describe('RnaPresetAttachmentPointsVisibility', () => {
     const wizardState = createWizardState();
     wizardState.base.structure = { atoms: [1, 3], bonds: [] };
     wizardState.sugar.structure = { atoms: [2], bonds: [] };
-    const assignedAttachmentPoints = new Map<
-      AttachmentPointName,
-      [number, number]
-    >([
+    const assignedAttachmentPoints = createAttachmentPoints([
       [AttachmentPointName.R1, [1, 11]],
       [AttachmentPointName.R2, [2, 12]],
       [AttachmentPointName.R3, [3, 13]],
@@ -123,12 +124,7 @@ describe('RnaPresetAttachmentPointsVisibility', () => {
         wizardState,
         'base',
       ),
-    ).toEqual(
-      new Map([
-        [AttachmentPointName.R1, [1, 11]],
-        [AttachmentPointName.R3, [3, 13]],
-      ]),
-    );
+    ).toEqual(pickAttachmentPoints(assignedAttachmentPoints, 0, 2));
   });
 
   it('returns sugar/base connection attachment points on component tabs', () => {
@@ -236,10 +232,7 @@ describe('RnaPresetAttachmentPointsVisibility', () => {
     wizardState.base.structure = { atoms: [1], bonds: [] };
     wizardState.sugar.structure = { atoms: [2, 4], bonds: [] };
     wizardState.phosphate.structure = { atoms: [3], bonds: [] };
-    const assignedAttachmentPoints = new Map<
-      AttachmentPointName,
-      [number, number]
-    >([
+    const assignedAttachmentPoints = createAttachmentPoints([
       [AttachmentPointName.R1, [1, 11]],
       [AttachmentPointName.R2, [2, 12]],
       [AttachmentPointName.R3, [3, 13]],
@@ -259,10 +252,7 @@ describe('RnaPresetAttachmentPointsVisibility', () => {
     );
 
     expect(visibleAttachmentPoints).toEqual(
-      new Map([
-        [AttachmentPointName.R3, [3, 13]],
-        [AttachmentPointName.R4, [4, 14]],
-      ]),
+      pickAttachmentPoints(assignedAttachmentPoints, 2, 3),
     );
   });
 
@@ -270,10 +260,7 @@ describe('RnaPresetAttachmentPointsVisibility', () => {
     const wizardState = createWizardState();
     wizardState.base.structure = { atoms: [1], bonds: [] };
     wizardState.sugar.structure = { atoms: [2], bonds: [] };
-    const assignedAttachmentPoints = new Map<
-      AttachmentPointName,
-      [number, number]
-    >([
+    const assignedAttachmentPoints = createAttachmentPoints([
       [AttachmentPointName.R1, [1, 11]],
       [AttachmentPointName.R2, [2, 12]],
     ]);
@@ -296,10 +283,9 @@ describe('RnaPresetAttachmentPointsVisibility', () => {
     // Atom 3 is the phosphate atom that connects to the sugar; atom 5 is an
     // external leaving group the user added to that same phosphate atom.
     wizardState.phosphate.structure = { atoms: [3, 5], bonds: [] };
-    const assignedAttachmentPoints = new Map<
-      AttachmentPointName,
-      [number, number]
-    >([[AttachmentPointName.R1, [3, 5]]]);
+    const assignedAttachmentPoints = createAttachmentPoints([
+      [AttachmentPointName.R1, [3, 5]],
+    ]);
 
     const visibleAttachmentPoints = getVisibleAttachmentPointsForRnaPreset(
       assignedAttachmentPoints,

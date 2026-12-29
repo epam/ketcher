@@ -16,7 +16,12 @@
 
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { AttachmentPointName, KetMonomerClass } from 'ketcher-core';
+import {
+  type AssignedAttachmentPoints,
+  AttachmentPointName,
+  KetMonomerClass,
+} from 'ketcher-core';
+import { createAttachmentPoints } from './attachmentPointsTestUtils';
 import { Provider } from 'react-redux';
 import { createStore, combineReducers } from 'redux';
 import type { ReactNode } from 'react';
@@ -62,7 +67,7 @@ vi.mock('./MonomerCreationWizardFields', () => ({
     readonlyAttachmentPoints,
     attachmentPointsExtra,
   }: {
-    assignedAttachmentPoints?: Map<string, [number, number]>;
+    assignedAttachmentPoints?: AssignedAttachmentPoints;
     readonlyAttachmentPoints?: Array<{ name: string }>;
     attachmentPointsExtra?: ReactNode;
   }) => (
@@ -70,7 +75,9 @@ vi.mock('./MonomerCreationWizardFields', () => ({
       <div data-testid="attachment-points-section">Attachment points</div>
       <div data-testid="attachment-points-values">
         {[
-          ...Array.from(assignedAttachmentPoints?.keys() ?? []),
+          ...Array.from(assignedAttachmentPoints?.values() ?? []).map(
+            ({ name }) => name,
+          ),
           ...(readonlyAttachmentPoints?.map(({ name }) => name) ?? []),
         ].join(',')}
       </div>
@@ -91,7 +98,7 @@ const createMockStore = (
     bonds?: number[];
   },
   monomerCreationState?: {
-    assignedAttachmentPoints?: Map<AttachmentPointName, [number, number]>;
+    assignedAttachmentPoints?: AssignedAttachmentPoints;
   },
 ) => {
   const resolvedSelection = {
@@ -100,7 +107,7 @@ const createMockStore = (
     ...selection,
   };
   const resolvedMonomerCreationState = {
-    assignedAttachmentPoints: new Map<AttachmentPointName, [number, number]>(),
+    assignedAttachmentPoints: createAttachmentPoints(),
     ...monomerCreationState,
   };
 
@@ -579,7 +586,7 @@ describe('RnaPresetTabs - applyHighlights function', () => {
 
   it('shows only non-occupied attachment points on the preset tab', () => {
     mockStore = createMockStore(undefined, {
-      assignedAttachmentPoints: new Map([
+      assignedAttachmentPoints: createAttachmentPoints([
         [AttachmentPointName.R1, [1, 11]],
         [AttachmentPointName.R2, [2, 12]],
         [AttachmentPointName.R4, [4, 14]],
@@ -636,7 +643,7 @@ describe('RnaPresetTabs - applyHighlights function', () => {
 
   it('passes all component attachment points to the selected component tab', () => {
     mockStore = createMockStore(undefined, {
-      assignedAttachmentPoints: new Map([
+      assignedAttachmentPoints: createAttachmentPoints([
         [AttachmentPointName.R1, [1, 11]],
         [AttachmentPointName.R2, [2, 12]],
         [AttachmentPointName.R3, [3, 13]],
@@ -820,7 +827,7 @@ describe('RnaPresetTabs - applyHighlights function', () => {
 
   it('shows both explicit and connection attachment points when they share the same label', () => {
     mockStore = createMockStore(undefined, {
-      assignedAttachmentPoints: new Map([
+      assignedAttachmentPoints: createAttachmentPoints([
         [AttachmentPointName.R2, [2, 12]],
         [AttachmentPointName.R1, [3, 13]],
       ]),
@@ -864,7 +871,7 @@ describe('RnaPresetTabs - applyHighlights function', () => {
 
   it('keeps connection attachment points hidden on the preset tab', () => {
     mockStore = createMockStore(undefined, {
-      assignedAttachmentPoints: new Map([
+      assignedAttachmentPoints: createAttachmentPoints([
         [AttachmentPointName.R1, [1, 11]],
         [AttachmentPointName.R3, [2, 12]],
       ]),

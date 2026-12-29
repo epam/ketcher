@@ -1,4 +1,4 @@
-import type { KetMonomerClass, AttachmentPointName } from 'ketcher-core';
+import type { KetMonomerClass, AssignedAttachmentPoints } from 'ketcher-core';
 import type { IconName } from 'components';
 import type { Editor } from '../../../../editor';
 import type { Selection } from '../../../../editor/Editor';
@@ -201,7 +201,7 @@ export type RnaPresetWizardAction =
 
 export type AssignedAttachmentPointsByMonomerType = Map<
   WizardState,
-  Map<AttachmentPointName, [number, number]>
+  AssignedAttachmentPoints
 >;
 
 export function isDispatchActionForRnaPreset(

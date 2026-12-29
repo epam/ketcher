@@ -9,20 +9,16 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
+  id: number;
   name: AttachmentPointName;
   editor: Editor;
-  onNameChange: (
-    currentName: AttachmentPointName,
-    newName: AttachmentPointName,
-  ) => void;
-  onLeavingAtomChange: (
-    apName: AttachmentPointName,
-    newLeavingAtomLabel: AtomLabel,
-  ) => void;
-  onRemove: (name: AttachmentPointName) => void;
+  onNameChange: (id: number, newName: AttachmentPointName) => void;
+  onLeavingAtomChange: (id: number, newLeavingAtomLabel: AtomLabel) => void;
+  onRemove: (id: number) => void;
 };
 
 const AttachmentPoint = ({
+  id,
   name,
   editor,
   onNameChange,
@@ -39,7 +35,7 @@ const AttachmentPoint = ({
     }
 
     const mouseOverHandler = () => {
-      editor.highlightAttachmentPoint(name);
+      editor.highlightAttachmentPoint(id);
     };
 
     const mouseLeaveHandler = () => {
@@ -53,20 +49,18 @@ const AttachmentPoint = ({
       element.removeEventListener('mouseover', mouseOverHandler);
       element.removeEventListener('mouseleave', mouseLeaveHandler);
     };
-  }, [editor, name]);
+  }, [editor, id]);
 
   const [highlight, setHighlight] = useState(false);
 
   useEffect(() => {
     const handleAttachmentPointHighlight = (event: Event) => {
-      const attachmentPointName = (event as CustomEvent<AttachmentPointName>)
-        .detail;
-      setHighlight(attachmentPointName === name);
+      const attachmentPointId = (event as CustomEvent<number>).detail;
+      setHighlight(attachmentPointId === id);
     };
     const handleResetAttachmentPointHighlight = (event: Event) => {
-      const attachmentPointName = (event as CustomEvent<AttachmentPointName>)
-        .detail;
-      if (attachmentPointName === name) {
+      const attachmentPointId = (event as CustomEvent<number>).detail;
+      if (attachmentPointId === id) {
         setHighlight(false);
       }
     };
@@ -90,9 +84,9 @@ const AttachmentPoint = ({
         handleResetAttachmentPointHighlight,
       );
     };
-  }, [name]);
+  }, [id]);
 
-  const selectsData = useAttachmentPointSelectsData(editor, name);
+  const selectsData = useAttachmentPointSelectsData(editor, id);
 
   if (!selectsData) {
     return null;
@@ -100,16 +94,16 @@ const AttachmentPoint = ({
 
   const handleNameChange = (newName: AttachmentPointName) => {
     if (newName !== name) {
-      onNameChange(name, newName);
+      onNameChange(id, newName);
     }
   };
 
   const handleLeavingAtomChange = (newLeavingAtomLabel: AtomLabel) => {
-    onLeavingAtomChange(name, newLeavingAtomLabel);
+    onLeavingAtomChange(id, newLeavingAtomLabel);
   };
 
   const handleRemove = () => {
-    onRemove(name);
+    onRemove(id);
   };
 
   return (

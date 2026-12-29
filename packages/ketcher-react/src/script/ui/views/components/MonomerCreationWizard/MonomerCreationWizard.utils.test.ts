@@ -1,3 +1,4 @@
+import { createAttachmentPoints } from './attachmentPointsTestUtils';
 import {
   buildAssignedAttachmentPointsMap,
   getEditAllInstancesInitialValues,
@@ -337,10 +338,7 @@ describe('buildAssignedAttachmentPointsMap', () => {
     structure: { atoms, bonds: [] },
   });
 
-  const assignedAttachmentPoints = new Map<
-    AttachmentPointName,
-    [number, number]
-  >([
+  const assignedAttachmentPoints = createAttachmentPoints([
     [AttachmentPointName.R1, [1, 10]],
     [AttachmentPointName.R2, [2, 20]],
   ]);
@@ -370,8 +368,12 @@ describe('buildAssignedAttachmentPointsMap', () => {
 
     expect(map.size).toBe(2);
     expect(map.get(sugarState)?.size).toBe(1);
-    expect(map.get(sugarState)?.get(AttachmentPointName.R1)).toEqual([1, 10]);
+    expect([...(map.get(sugarState)?.values() ?? [])]).toEqual([
+      { name: AttachmentPointName.R1, attachmentAtomId: 1, leavingAtomId: 10 },
+    ]);
     expect(map.get(baseState)?.size).toBe(1);
-    expect(map.get(baseState)?.get(AttachmentPointName.R2)).toEqual([2, 20]);
+    expect([...(map.get(baseState)?.values() ?? [])]).toEqual([
+      { name: AttachmentPointName.R2, attachmentAtomId: 2, leavingAtomId: 20 },
+    ]);
   });
 });

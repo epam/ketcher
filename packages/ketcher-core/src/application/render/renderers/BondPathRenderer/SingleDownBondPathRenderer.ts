@@ -1,26 +1,39 @@
 import {
   type SVGPathAttributes,
   type BondVectors,
+  type BondGeometry,
   BondWidth,
   StereoBondWidth,
+  HashSpacing,
 } from 'application/render/renderers/BondPathRenderer/constants';
 import type { Vec2 } from 'domain/entities/vec2';
 
 class SingleDownBondPathRenderer {
-  static preparePaths(bondVectors: BondVectors): SVGPathAttributes[] {
+  static preparePaths(
+    bondVectors: BondVectors,
+    geometry?: BondGeometry,
+  ): SVGPathAttributes[] {
     const { startPosition, endPosition, firstHalfEdge } = bondVectors;
+    const bondWidth = geometry?.bondWidth ?? BondWidth;
+    const stereoBondWidth = geometry?.stereoBondWidth ?? StereoBondWidth;
 
     const direction = endPosition.sub(startPosition);
     const bondLength = direction.length() + 0.2;
     const normalizedDirection = direction.normalized();
-    const offsetBetweenLines = 1.2 * BondWidth;
+    // geometry.hashSpacing is the settings-derived multiplier (same unit as
+    // molecules mode's hashSpacing setting), not an absolute pixel gap - see
+    // HashSpacingMultiplier.
+    const offsetBetweenLines =
+      geometry?.hashSpacing !== undefined
+        ? geometry.hashSpacing * bondWidth
+        : HashSpacing;
     const numberOfLines =
       Math.max(
-        Math.floor((bondLength - BondWidth) / (BondWidth + offsetBetweenLines)),
+        Math.floor((bondLength - bondWidth) / (bondWidth + offsetBetweenLines)),
         0,
       ) + 2;
     const step = bondLength / (numberOfLines - 1);
-    const halfOfBondEndWidth = 0.7 * StereoBondWidth;
+    const halfOfBondEndWidth = 0.7 * stereoBondWidth;
 
     let path = '';
 
@@ -47,7 +60,7 @@ class SingleDownBondPathRenderer {
     const svgPath: SVGPathAttributes = {
       d: path,
       attrs: {
-        'stroke-width': '2',
+        'stroke-width': `${bondWidth}`,
       },
     };
 

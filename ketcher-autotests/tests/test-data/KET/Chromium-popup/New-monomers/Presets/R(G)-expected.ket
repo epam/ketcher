@@ -36,7 +36,7 @@
         "id": "0",
         "position": {
             "x": 6.275,
-            "y": -9.700000000000001
+            "y": -9.55
         },
         "alias": "G",
         "templateId": "G___Guanine"
@@ -258,7 +258,7 @@
         "id": "1",
         "position": {
             "x": 6.275,
-            "y": -8.200000000000001
+            "y": -8.05
         },
         "alias": "R",
         "templateId": "R___Ribose"

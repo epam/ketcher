@@ -88,7 +88,10 @@
   },
   "settings": {
     "importFailed": "Import failed: {message}",
-    "exportFailed": "Export failed"
+    "exportFailed": "Export failed",
+    "noMacroEffectTooltip": "This setting has no effect in macromolecules mode",
+    "noMacroFeatureYetTooltip": "Macromolecules mode does not have this feature yet",
+    "atomLabelsOnlyTooltip": "In macromolecules mode this affects atom labels only"
   },
   "confirmationDialog": {
     "defaultTitle": "Confirm your action"

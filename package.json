@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@fission-ai/openspec": "2.3.0",
+    "@fission-ai/openspec": "2.5.0",
     "@octokit/rest": "^22.0.1",
     "@typescript-eslint/parser": "^8.66.0",
     "color-alpha": "^1.1.3",
@@ -85,7 +85,7 @@
   "dependencies": {
     "@playwright/test": "^1.65.0",
     "intl-messageformat": "^10.7.18",
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.28",
     "playwright": "^1.65.0",
     "playwright-core": "^1.65.0",
     "react-router": "^8.5.3",

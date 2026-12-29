@@ -88,7 +88,10 @@
   },
   "settings": {
     "importFailed": "Error al importar: {message}",
-    "exportFailed": "Error al exportar"
+    "exportFailed": "Error al exportar",
+    "noMacroEffectTooltip": "Esta opción no tiene efecto en el modo de macromoléculas",
+    "noMacroFeatureYetTooltip": "El modo de macromoléculas aún no tiene esta función",
+    "atomLabelsOnlyTooltip": "En el modo de macromoléculas esto solo afecta a las etiquetas de los átomos"
   },
   "confirmationDialog": {
     "defaultTitle": "Confirma tu acción"

@@ -19,11 +19,10 @@ import { SELECTION_COLOR } from 'application/render/renderers/constants';
 import type { D3SvgElementSelection } from 'application/render/types';
 import { Coordinates } from 'application/editor/shared/coordinates';
 import { editorEvents } from 'application/editor/editorEvents';
-import { provideEditorInstance } from 'application/editor/editorSingleton';
-import { ketcherProvider } from 'application/ketcherProvider';
 import type { CoreStereoFlag } from 'domain/entities/CoreStereoFlag';
 import { StereoFlag as StereoFlagEnum } from 'domain/entities/fragment';
 import { Vec2 } from 'domain/entities';
+import { SettingsManager } from 'utilities';
 
 export class StereoFlagRenderer extends BaseRenderer {
   private selectionElement:
@@ -41,19 +40,28 @@ export class StereoFlagRenderer extends BaseRenderer {
     return Coordinates.modelToCanvas(this.stereoFlag.position);
   }
 
+  /**
+  TODO pass ketcherId for settings
+  */
+  private get settings() {
+    return SettingsManager.getLiveSettings();
+  }
+
   private get flagLabel(): string {
+    const settings = this.settings;
+
     switch (this.stereoFlag.flagType) {
       case StereoFlagEnum.Abs: {
-        return 'ABS';
+        return settings?.absFlagLabel ?? 'ABS';
       }
       case StereoFlagEnum.And: {
-        return 'AND Enantiomer';
+        return settings?.andFlagLabel ?? 'AND Enantiomer';
       }
       case StereoFlagEnum.Or: {
-        return 'OR Enantiomer';
+        return settings?.orFlagLabel ?? 'OR Enantiomer';
       }
       case StereoFlagEnum.Mixed: {
-        return 'Mixed';
+        return settings?.mixedFlagLabel ?? 'Mixed';
       }
       default: {
         return '';
@@ -62,10 +70,7 @@ export class StereoFlagRenderer extends BaseRenderer {
   }
 
   private shouldDisplayStereoFlag(): boolean {
-    const editor = provideEditorInstance();
-    const settings = ketcherProvider
-      .getKetcher(editor.ketcherId)
-      .settingsService?.getSettings();
+    const settings = this.settings;
 
     return (settings?.showStereoFlags ?? true) && !settings?.ignoreChiralFlag;
   }
@@ -218,10 +223,9 @@ export class StereoFlagRenderer extends BaseRenderer {
   }
 
   public move() {
-    if (!this.rootElement) {
-      return;
-    }
-
+    // No `rootElement` guard: `shouldDisplayStereoFlag()` can flip in either
+    // direction between calls (e.g. the `showStereoFlags` setting toggling),
+    // so a previously hidden flag must be able to show() here too.
     this.remove();
     this.show();
   }

@@ -1,29 +1,35 @@
 import {
   type SVGPathAttributes,
   type BondVectors,
+  type BondGeometry,
   BondWidth,
   BondSpace,
 } from 'application/render/renderers/BondPathRenderer/constants';
 
 class TripleBondPathRenderer {
-  static preparePaths(bondVectors: BondVectors): SVGPathAttributes[] {
+  static preparePaths(
+    bondVectors: BondVectors,
+    geometry?: BondGeometry,
+  ): SVGPathAttributes[] {
     const { startPosition, endPosition, firstHalfEdge } = bondVectors;
+    const bondWidth = geometry?.bondWidth ?? BondWidth;
+    const bondSpace = geometry?.bondSpace ?? BondSpace;
 
     const topLineStartPosition = startPosition.addScaled(
       firstHalfEdge.leftNormal,
-      BondSpace,
+      bondSpace,
     );
     const topLineEndPosition = endPosition.addScaled(
       firstHalfEdge.leftNormal,
-      BondSpace,
+      bondSpace,
     );
     const bottomLineStartPosition = startPosition.addScaled(
       firstHalfEdge.leftNormal,
-      -BondSpace,
+      -bondSpace,
     );
     const bottomLineEndPosition = endPosition.addScaled(
       firstHalfEdge.leftNormal,
-      -BondSpace,
+      -bondSpace,
     );
 
     const svgPath: SVGPathAttributes = {
@@ -36,7 +42,7 @@ class TripleBondPathRenderer {
           L${bottomLineEndPosition.x},${bottomLineEndPosition.y}
         `,
       attrs: {
-        'stroke-width': `${BondWidth}`,
+        'stroke-width': `${bondWidth}`,
       },
     };
 

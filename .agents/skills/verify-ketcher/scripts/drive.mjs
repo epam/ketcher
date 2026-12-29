@@ -332,6 +332,17 @@ async function daemon() {
         .fill(String(f.text));
       return { filled: f.testid ?? `${f.role}:${f.name}` };
     },
+    async select(f) {
+      // Native <select> elements: fill() doesn't work on them (Playwright
+      // throws), and click+keyboard opens a popup that page.screenshot()
+      // can't capture, making that path unverifiable headless. selectOption
+      // sets the value directly and fires the same change event a user's
+      // pick would.
+      await visible(target(f))
+        .nth(Number(f.nth ?? 0))
+        .selectOption(String(f.value));
+      return { selected: f.testid ?? `${f.role}:${f.name}`, value: f.value };
+    },
     async press(f) {
       await page.keyboard.press(f.key);
       await page.waitForTimeout(300);

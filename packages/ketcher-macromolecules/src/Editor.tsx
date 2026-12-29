@@ -382,6 +382,17 @@ function Editor({
     };
   }, [editor, dispatch, updatePasteAvailability]);
 
+  // isMonomerLibraryHidden is local component state, not Redux, so this is
+  // subscribed here rather than in EditorEvents.tsx.
+  useEffect(() => {
+    const onHideLibrary = () => setIsMonomerLibraryHidden(true);
+    editor?.events.hideLibrary.add(onHideLibrary);
+
+    return () => {
+      editor?.events.hideLibrary.remove(onHideLibrary);
+    };
+  }, [editor]);
+
   useEffect(() => {
     editor?.zoomTool.observeCanvasResize();
     return () => {

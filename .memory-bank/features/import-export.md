@@ -64,7 +64,7 @@ The system SHALL ensure that results are shown immediately and the chosen check 
 ## Guarantees
 
 - **Molecules mode** supports: KET, MDL Molfile V2000/V3000, SDF V2000/V3000, RDF V2000/V3000, Daylight SMILES, Extended SMILES, CML, InChI / InChI AuxInfo / InChIKey, SVG, PNG, CDXML, Base64 CDX, and CDX.
-- **Macromolecules mode** supports: KET, MDL Molfile V3000, Sequence (1- and 3-letter), FASTA, IDT, AxoLabs, SVG, HELM, and BILN.
+- **Macromolecules mode** supports: KET, MDL Molfile V3000, SDF (serialized as V3000), Sequence (1- and 3-letter), FASTA, IDT, AxoLabs, SVG, HELM, and BILN.
 - Round-trip fidelity is preserved to the extent the target format allows; lossy conversions are surfaced as warnings.
 
 ## Limitations
@@ -78,4 +78,4 @@ The system SHALL ensure that results are shown immediately and the chosen check 
 ## Related
 
 - Formats & services: [serialization](../modules/serialization.md) · Standalone engine: [ketcher-standalone](../modules/ketcher-standalone.md)
-- See also: [clipboard](./clipboard.md), [reactions](./reactions.md)
+- See also: [clipboard](./clipboard.md), [reactions](./reactions.md), [ketcher-public-api](./ketcher-public-api.md)

@@ -685,6 +685,7 @@ test.describe('Ketcher bugs in 3.2.0', () => {
       MacroFileType.HELM,
       'RNA1{r(A)}|RNA2{r(U)p.r(U)}|RNA3{r(A)}$RNA1,RNA2,2:pair-2:pair|RNA2,RNA3,5:pair-2:pair$$$V2.0',
     );
+    await MacromoleculesTopToolbar(page).rna();
     await getSymbolLocator(page, {
       symbolAlias: 'U',
       nodeIndexOverall: 0,

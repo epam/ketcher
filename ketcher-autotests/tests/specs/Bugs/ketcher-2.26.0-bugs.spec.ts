@@ -95,6 +95,7 @@ import { AttachmentPointsDialog } from '@tests/pages/macromolecules/canvas/Attac
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { getArrowLocator } from '@utils/canvas/arrow-signes/getArrowLocator';
 import { MultiTailedArrow } from '@tests/pages/common/canvas/MultiTailedArrow';
+import { pageReloadMicro } from '@utils/common/helpers';
 
 let page: Page;
 test.beforeAll(async ({ initMoleculesCanvas }) => {
@@ -908,6 +909,7 @@ test.describe('Ketcher bugs in 2.26.0', () => {
      * 4. Select Erase tool
      * 5. Take screenshot
      */
+    await pageReloadMicro(page);
     await openFileAndAddToCanvasAsNewProjectMacro(
       page,
       'KET/monomers-cycled.ket',

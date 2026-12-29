@@ -44,6 +44,7 @@ import { SaltsAndSolventsTabItems } from '@tests/pages/constants/structureLibrar
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { getAbbreviationLocator } from '@utils/canvas/s-group-signes/getAbbreviationLocator';
+import { pageReload } from '@utils/common/helpers';
 
 let page: Page;
 
@@ -122,6 +123,10 @@ test.describe('Ketcher bugs in 3.3.0', () => {
      * 3. Click on any monomer
      * 4. Without clicking again, hover over another monomer in the library
      */
+    await pageReload(page);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Sequence,
+    );
     await Library(page).openRNASection(RNASection.Sugars);
     await Library(page).selectMonomer(Sugar._5R6Sm5);
     await Library(page).hoverMonomer(Sugar.ALmecl);
@@ -361,6 +366,10 @@ test.describe('Ketcher bugs in 3.3.0', () => {
      * 4. Press Enter
      * 5. Observe that nucleotide is turned to nucleoside
      */
+    await pageReload(page);
+    await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
+      LayoutMode.Sequence,
+    );
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
@@ -517,6 +526,7 @@ test.describe('Ketcher bugs in 3.3.0', () => {
       MacroFileType.HELM,
       'RNA1{R(A)P.R(A)P.R(A)P.R(A)P.R(A)}|RNA2{R(U)P.R(U)P.R(U)P.R(U)P.R(U)}$RNA1,RNA2,14:pair-2:pair|RNA1,RNA2,11:pair-5:pair|RNA1,RNA2,8:pair-8:pair|RNA1,RNA2,5:pair-11:pair|RNA1,RNA2,2:pair-14:pair$$$V2.0',
     );
+    await MacromoleculesTopToolbar(page).turnSyncEditModeOn();
     await takeEditorScreenshot(page, {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,

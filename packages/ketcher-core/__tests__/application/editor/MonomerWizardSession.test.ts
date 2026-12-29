@@ -28,7 +28,6 @@ const createEditor = (modeName = 'flex-layout-mode') => {
   ).mockImplementation(() => new Command());
   Object.assign(editor, {
     transientDrawingView: { clear: vi.fn(), update: vi.fn() },
-    staticObjectsPastePreview: { cancel: vi.fn() },
     _type: EditorType.Macromolecules,
     mode: { modeName, initialize: vi.fn() },
     drawingEntitiesManager: manager,

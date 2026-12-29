@@ -56,10 +56,6 @@ export abstract class BaseRenderer implements IBaseRenderer {
     return provideEditorSettings();
   }
 
-  public get rootNode() {
-    return this.rootElement?.node() ?? undefined;
-  }
-
   public get rootBBox() {
     const rootNode = this.rootElement?.node();
     return rootNode ? rootNode.getBBox() : undefined;

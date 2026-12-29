@@ -2201,7 +2201,7 @@ export class SequenceMode extends BaseMode {
   applyAdditionalPasteOperations(
     drawingEntitiesManager: DrawingEntitiesManager,
   ) {
-    if (!this.isEditMode) {
+    if (!this.isEditMode || drawingEntitiesManager.hasOnlyStaticObjects) {
       const command = new Command();
 
       command.addOperation(new ReinitializeModeOperation());

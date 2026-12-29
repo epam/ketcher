@@ -8,7 +8,7 @@ Cross-cutting deep-dive within the macromolecules render layer. Complements [ren
 
 Render ephemeral interaction feedback on top of (or beneath) the live drawing without touching the model. Every transient view is **read-only**: it recomputes its geometry from parameters and current renderer positions, draws SVG, and disappears when dismissed. Nothing it draws is ever persisted, undoable, or exported.
 
-Current feedback drawn this way includes: the selection rectangle/lasso, bond / angle / distance / group-center snapping guides, the rotation handle, the autochain insertion preview (a ghost of the item that would be added), the amino-acid modification highlight, the line-length highlight, the **replacement highlight** used by monomer drag-drop replacement, and the **paste preview** of static objects (shapes, images, text, arrows, pluses) that follows the cursor until a click places them.
+Current feedback drawn this way includes: the selection rectangle/lasso, bond / angle / distance / group-center snapping guides, the rotation handle, the autochain insertion preview (a ghost of the item that would be added), the amino-acid modification highlight, the line-length highlight, and the **replacement highlight** used by monomer drag-drop replacement.
 
 ## Structure
 
@@ -30,7 +30,7 @@ Because `update()` fully redraws, views hold no state between frames — they re
 ## Public interface (conceptual)
 
 - **`TransientView`** — abstract base (`viewName` + static `show`).
-- **`TransientDrawingView`** — the manager, held on the macro editor as `transientDrawingView`. It exposes paired `showX` / `hideX` methods (selection, rotation, the snap guides, autochain preview, modify-amino-acids, line-length highlight, replacement highlight, paste preview) plus `update()` and `clear()`.
+- **`TransientDrawingView`** — the manager, held on the macro editor as `transientDrawingView`. It exposes paired `showX` / `hideX` methods (selection, rotation, the snap guides, autochain preview, modify-amino-acids, line-length highlight, replacement highlight) plus `update()` and `clear()`.
 - Concrete views are added by (a) creating a `TransientView` subclass, (b) exporting it from the transient-view barrel, and (c) adding a `showX` / `hideX` pair on the manager.
 
 ## Dependencies
@@ -44,7 +44,6 @@ Because `update()` fully redraws, views hold no state between frames — they re
 - The macro editor and its **select / rotate tools** (selection, rotation, and snapping feedback).
 - **Autochain insertion** (the preview ghost).
 - **Monomer replacement drag-drop** (the replacement highlight).
-- **Static objects paste preview** — owned by the macro editor, not a tool. While it is active, the editor routes canvas mouse events and `Esc` to it instead of the current mode and tool. The preview draws the pasted objects with their usual renderers inside the transient layer, so nothing enters the model until the click.
 
 ## Assumptions & constraints
 
@@ -52,5 +51,3 @@ Because `update()` fully redraws, views hold no state between frames — they re
 - **Nothing renders until `update()` runs** — every `showX` / `hideX` must be followed by `update()`.
 - Coordinates must be in **canvas space** (angstrom → canvas), matching monomers, because the layers sit inside the zoom transform.
 - The **top layer is always raised last**, so views flagged `topLayer` sit above monomers.
-
-

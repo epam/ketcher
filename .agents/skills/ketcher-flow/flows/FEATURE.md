@@ -16,7 +16,7 @@ A ticket whose work is a wrong behavior, not new behavior, starts with the line 
    - an OpenSpec change named in the conversation or in `openspec/changes/`: read its `proposal.md`, spec deltas, `design.md`, and `tasks.md`, then go to step 3;
    - a `Feature` issue or a goal in the conversation: go to step 2;
 
-2. **Propose.** Run the `openspec-propose` skill ([its SKILL.md](../../openspec-propose/SKILL.md)) on the issue or the goal, with the rules in `openspec/config.yaml`. Read the feature files the change touches in `.memory-bank/features/` first, so each delta names the requirement it changes. Done when `npx openspec validate <change> --strict` passes.
+2. **Propose.** Run the locally installed `openspec-propose` skill on the issue or the goal, with the rules in `openspec/config.yaml`. Read the feature files the change touches in `.memory-bank/features/` first, so each delta names the requirement it changes. Done when `npx openspec validate <change> --strict` passes.
 
 3. **Gate.** Show the user the proposal: why, what changes, the spec deltas as WHEN/THEN, and the task list. Ask in the same message:
    - whether to change anything;
@@ -31,7 +31,7 @@ A ticket whose work is a wrong behavior, not new behavior, starts with the line 
 5. **Tickets.** Slice `tasks.md` into tickets, one file per ticket in `<run dir>/tickets/`. Each names the task numbers it covers, its acceptance lines (the spec scenarios those tasks implement), the tickets it is blocked on, and its **write scope** (the paths it may change). E2E specs are their own tickets, written when the user said yes to them at the step 3 gate. For a new spec file, [testing.md](../../../../.memory-bank/testing/testing.md) also requires an approved E2E test plan, so split it into a plan ticket and a spec ticket blocked on it. When the plan ticket merges, show the plan to the user and dispatch the spec ticket on their approval. Done when every task is in exactly one ticket.
 
 6. **Design.** Give every ticket its **shape**: the types and the structure that organizes them, per _Shape first_ in [QUALITY.md](../shared/QUALITY.md). Start from `design.md`.
-   - A ticket that adds or changes an interface other modules call (the public `Ketcher` API, an editor or operation interface, a serializer) goes through _Design It Twice_ from the vendored `codebase-design` skill ([DESIGN-IT-TWICE.md](../../codebase-design/DESIGN-IT-TWICE.md)), with **designers** as its sub-agents and glossary.md as its `GLOSSARY.md`. Show the user the comparison and your pick, and go on with the pick unless they reply. Write it into the ticket with the usage example the winning design gave, and record a decision that changes `design.md` there too.
+   - A ticket that adds or changes an interface other modules call (the public `Ketcher` API, an editor or operation interface, a serializer) goes through _Design It Twice_ from the locally installed `codebase-design` skill, with **designers** as its sub-agents and glossary.md as its `GLOSSARY.md`. Show the user the comparison and your pick, and go on with the pick unless they reply. Write it into the ticket with the usage example the winning design gave, and record a decision that changes `design.md` there too.
    - A ticket inside one module gets its shape from you directly, in two or three lines.
 
    Done when every ticket names its shape.
@@ -58,7 +58,7 @@ A ticket whose work is a wrong behavior, not new behavior, starts with the line 
 
 11. **Verify** on the task branch: dispatch a **verifier** with [VERIFY.md](../roles/VERIFY.md) and the change's spec deltas as the spec. A `fail` becomes a fix by a new implementer, then verify again. A `could not run` is not a pass: carry it to the PR and the final report. Done when the verdict is `pass`, `n/a`, or `could not run`.
 
-12. **Archive.** Run the `openspec-archive-change` skill ([its SKILL.md](../../openspec-archive-change/SKILL.md)) with `--skip-specs`. Then update the memory bank, as `AGENTS.md` says: fold the deltas into the feature file in `.memory-bank/features/`, and the `modules/`, `domain.md`, or `glossary.md` entries the change made true. Done when `npx openspec validate --all --strict` and `npm run check:agent-docs` pass, and the archive is one commit.
+12. **Archive.** Run the locally installed `openspec-archive-change` skill with `--skip-specs`. Then update the memory bank, as `AGENTS.md` says: fold the deltas into the feature file in `.memory-bank/features/`, and the `modules/`, `domain.md`, or `glossary.md` entries the change made true. Done when `npx openspec validate --all --strict` and `npm run check:agent-docs` pass, and the archive is one commit.
 
 13. **Review.** Follow [REVIEW.md](../shared/REVIEW.md) with the archived change folder as the spec, so the archive and the memory-bank edits are reviewed with the code. A fresh implementer does the cleanup, and a fresh one fixes each round's findings. Done when REVIEW.md's rounds have stopped.
 

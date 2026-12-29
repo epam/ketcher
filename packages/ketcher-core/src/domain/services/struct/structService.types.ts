@@ -185,7 +185,7 @@ export interface StructServiceOptions {
   [key: string]: string | number | boolean | undefined;
 }
 
-export type OutputFormatType = 'png' | 'svg';
+export type OutputFormatType = 'png' | 'svg' | 'pdf';
 export interface GenerateImageOptions extends StructServiceOptions {
   outputFormat: OutputFormatType;
   backgroundColor?: string;

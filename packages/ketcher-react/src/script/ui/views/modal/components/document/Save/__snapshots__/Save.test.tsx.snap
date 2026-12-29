@@ -412,6 +412,16 @@ exports[`Save Dialog should be rendered correctly > should render opened file fo
           <li
             aria-selected="false"
             class="MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters MuiMenuItem-root MuiMenuItem-gutters css-kk1bwy-MuiButtonBase-root-MuiMenuItem-root"
+            data-testid="PDF Document-option"
+            data-value="pdf"
+            role="option"
+            tabindex="-1"
+          >
+            PDF Document
+          </li>
+          <li
+            aria-selected="false"
+            class="MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters MuiMenuItem-root MuiMenuItem-gutters css-kk1bwy-MuiButtonBase-root-MuiMenuItem-root"
             data-testid="CDXML-option"
             data-value="cdxml"
             role="option"

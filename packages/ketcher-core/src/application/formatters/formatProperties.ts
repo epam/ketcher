@@ -201,6 +201,7 @@ const formatProperties: FormatPropertiesMap = {
 const imgFormatProperties = {
   svg: { extension: '.svg', name: 'SVG Document' },
   png: { extension: '.png', name: 'PNG Image' },
+  pdf: { extension: '.pdf', name: 'PDF Document' },
 };
 
 function getPropertiesByImgFormat(format) {

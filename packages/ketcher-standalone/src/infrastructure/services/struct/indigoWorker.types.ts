@@ -155,7 +155,7 @@ export interface ConvertCommandData
 export interface GenerateInchIKeyCommandData extends CommandData, WithStruct {}
 
 export interface GenerateImageCommandData extends CommandData, WithStruct {
-  outputFormat: 'png' | 'svg';
+  outputFormat: 'png' | 'svg' | 'pdf';
   backgroundColor?: string;
   bondThickness?: number;
 }

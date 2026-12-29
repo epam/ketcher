@@ -55,6 +55,7 @@ output.txt
 .ketcher-flow/
 
 # Contributor-local community skills
+/.agents/skills/.openspec-target
 /.agents/skills/codebase-design/
 /.agents/skills/diagnosing-bugs/
 /.agents/skills/tdd/

@@ -38,6 +38,7 @@
     "up": "node ./scripts/build-run.mjs",
     "check:agent-docs": "node scripts/check-agent-docs.mjs",
     "generate:agent-instructions": "node scripts/generate-agent-instructions.mjs",
+    "setup:skills": "node scripts/setup-skills.mjs",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\""
   },
   "devDependencies": {

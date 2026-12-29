@@ -566,7 +566,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
       helmMolecule,
     );
     // Test hotkey "1" to select single bond tool
-    await keyboardPressOnCanvas(page, '1');
+    await page.keyboard.press('1');
 
     await takeEditorScreenshot(page);
     // Test Del hotkey erases when hovering on monomer

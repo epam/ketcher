@@ -1,5 +1,16 @@
 {
   "contextMenu": {
+    "alignMenu": "对齐",
+    "align": {
+      "left": "左对齐",
+      "center": "水平居中",
+      "right": "右对齐",
+      "top": "顶端对齐",
+      "middle": "垂直居中",
+      "bottom": "底端对齐",
+      "across": "水平分布",
+      "down": "垂直分布"
+    },
     "editEllipsis": "编辑…",
     "editSelectedAtomsEllipsis": "编辑选中的原子…",
     "editSelectedBondsEllipsis": "编辑选中的键…",

@@ -4,6 +4,7 @@ import type {
 } from '../contextMenu.types';
 import { Item } from 'react-contexify';
 import { useTranslation } from 'react-i18next';
+import AlignMenuItem from './AlignMenuItem';
 import MenuSeparator from '../MenuSeparator';
 import useMonomerExpansionHandlers, {
   canExpandMonomer,
@@ -222,6 +223,7 @@ const MacromoleculeMenuItems = (
         })}
       </Item>
 
+      <AlignMenuItem {...props} />
       <MenuSeparator />
 
       {/* Group 4: Delete */}

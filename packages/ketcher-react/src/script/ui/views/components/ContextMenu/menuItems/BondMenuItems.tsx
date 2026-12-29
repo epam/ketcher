@@ -5,6 +5,7 @@ import type Editor from 'src/script/editor';
 import tools from '../../../../action/tools';
 import styles from '../ContextMenu.module.less';
 import MenuSeparator from '../MenuSeparator';
+import AlignMenuItem from './AlignMenuItem';
 import useBondEdit from '../hooks/useBondEdit';
 import useBondSGroupAttach from '../hooks/useBondSGroupAttach';
 import useBondSGroupEdit from '../hooks/useBondSGroupEdit';
@@ -171,6 +172,7 @@ const BondMenuItems: FC<MenuItemsProps<BondsContextMenuProps>> = (props) => {
       >
         {t('components:contextMenu.attachSGroupEllipsis')}
       </Item>
+      <AlignMenuItem {...props} />
       <HighlightMenu
         onHighlight={highlightBondWithColor}
         disabled={disabledForMonomerCreation}

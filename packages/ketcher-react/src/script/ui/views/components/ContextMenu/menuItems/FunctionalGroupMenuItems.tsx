@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { Item } from 'react-contexify';
 import { useTranslation } from 'react-i18next';
+import AlignMenuItem from './AlignMenuItem';
 import useFunctionalGroupEoc from '../hooks/useFunctionalGroupEoc';
 import useFunctionalGroupRemove from '../hooks/useFunctionalGroupRemove';
 import type {
@@ -41,6 +42,7 @@ const FunctionalGroupMenuItems: FC<
       >
         {t('dialogs:toolbox.removeFG.removeAbbreviation')}
       </Item>
+      <AlignMenuItem {...props} />
     </>
   );
 };

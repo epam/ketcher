@@ -37,6 +37,7 @@ vi.mock('../hooks/useMarkAs', () => ({
 vi.mock('../hooks/useMakeAttachmentPointMenuItems', () => ({
   default: () => null,
 }));
+vi.mock('./AlignMenuItem', () => ({ default: () => null }));
 vi.mock('./AttachmentGroupActionMenuItem', () => ({ default: () => null }));
 vi.mock('src/script/ui/action/highlightColors/HighlightColors', () => ({
   default: () => <button>Highlight</button>,

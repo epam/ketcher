@@ -1,5 +1,16 @@
 {
   "contextMenu": {
+    "alignMenu": "Alinear",
+    "align": {
+      "left": "Bordes izquierdos",
+      "center": "Centros",
+      "right": "Bordes derechos",
+      "top": "Bordes superiores",
+      "middle": "Centros verticales",
+      "bottom": "Bordes inferiores",
+      "across": "Distribuir horizontalmente",
+      "down": "Distribuir verticalmente"
+    },
     "editEllipsis": "Editar...",
     "editSelectedAtomsEllipsis": "Editar átomos seleccionados...",
     "editSelectedBondsEllipsis": "Editar enlaces seleccionados...",

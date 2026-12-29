@@ -14,6 +14,7 @@ import type {
 import { updateSelectedAtoms } from 'src/script/ui/state/modal/atoms';
 import { useAppContext } from 'src/hooks';
 import type Editor from 'src/script/editor';
+import AlignMenuItem from './AlignMenuItem';
 import ButtonGroup from '../../../../../../components/ToggleButtonGroup/ToggleButtonGroup';
 import {
   type AtomAttributeName,
@@ -322,6 +323,7 @@ const AtomMenuItems: FC<MenuItemsProps<AtomContextMenuProps>> = (props) => {
           );
         })}
       </Submenu>
+      <AlignMenuItem {...props} />
       <HighlightMenu
         onHighlight={highlightAtomWithColor}
         disabled={disabledForMonomerCreation}

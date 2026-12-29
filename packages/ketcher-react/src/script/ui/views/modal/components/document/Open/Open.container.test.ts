@@ -97,7 +97,7 @@ describe('Open dialog onOk', () => {
     const dispatch = vi.fn();
     const { onOk } = mapDispatchToProps(dispatch);
 
-    expect(() => onOk(null as never)).not.toThrow();
+    expect(() => onOk(null)).not.toThrow();
     await vi.runAllTimersAsync();
 
     expect(dispatch).not.toHaveBeenCalled();

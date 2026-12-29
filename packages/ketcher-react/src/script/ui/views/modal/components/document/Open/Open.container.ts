@@ -27,7 +27,8 @@ import { setAnalyzingFile } from '../../../../../state/request';
 type StateProps = OpenProps;
 
 type DispatchProps = {
-  onOk: BaseCallProps<OpenResult>['onOk'];
+  // Null comes from the Dialog's Enter key handler (see onOk below).
+  onOk: BaseCallProps<OpenResult | null>['onOk'];
   onImageUpload: (file: File) => void;
 };
 

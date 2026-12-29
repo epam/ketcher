@@ -17,7 +17,12 @@ import { vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Provider as StoreProvider } from 'react-redux';
 import * as ketcherCore from 'ketcher-core';
-import { EditorHistory, KetSerializer, type CoreEditor } from 'ketcher-core';
+import {
+  Command,
+  EditorHistory,
+  KetSerializer,
+  type CoreEditor,
+} from 'ketcher-core';
 import { configureAppStore } from 'state';
 import { withThemeProvider } from 'src/testUtils/themeProvider';
 import { Open } from './Open';
@@ -40,11 +45,53 @@ globalThis.ketcher = { logging: vi.fn() };
 
 const KET_STRUCT = '{"root":{"nodes":[]}}';
 
-const deleteAllEntities = vi.fn(() => ({}));
+// The CoreEditor members Open.tsx uses on these paths, typed from CoreEditor
+// itself: a renamed or retyped member fails tsc here.
+type OpenEditorFake = {
+  drawingEntitiesManager: Pick<
+    CoreEditor['drawingEntitiesManager'],
+    'hasDrawingEntities' | 'deleteAllEntities'
+  >;
+  renderersContainer: Pick<CoreEditor['renderersContainer'], 'update'>;
+  zoomToStructuresIfNeeded: CoreEditor['zoomToStructuresIfNeeded'];
+  mode: Pick<CoreEditor['mode'], 'modeName'>;
+};
+
+const deleteAllEntities = vi.fn<
+  CoreEditor['drawingEntitiesManager']['deleteAllEntities']
+>(() => new Command());
+
+const createEditorFake = (): OpenEditorFake => ({
+  drawingEntitiesManager: { hasDrawingEntities: false, deleteAllEntities },
+  renderersContainer: { update: vi.fn() },
+  zoomToStructuresIfNeeded: vi.fn(),
+  mode: { modeName: 'flex-layout-mode' },
+});
+
+// provideEditorInstance returns the whole CoreEditor, which needs an SVG
+// canvas and can't be built in jsdom. This is a checked downcast, not
+// `as unknown as`: tsc still rejects it if the fake's members don't match.
+const toCoreEditor = (fake: OpenEditorFake): CoreEditor => fake as CoreEditor;
+
+// A real result for an empty structure, taken before the spy replaces the
+// method: it has no drawing entities, so Open.tsx stops before merging.
+const emptyDeserializedKet = new KetSerializer().deserializeToDrawingEntities(
+  KET_STRUCT,
+);
 const deserializeToDrawingEntities = vi.spyOn(
   KetSerializer.prototype,
   'deserializeToDrawingEntities',
 );
+
+const getFileInput = () => {
+  const input = screen
+    .getByTestId('open-from-file-button')
+    .querySelector('input');
+  if (!(input instanceof HTMLInputElement)) {
+    throw new TypeError('The Open from file card has no file input');
+  }
+  return input;
+};
 
 const renderOpen = () => {
   const store = configureAppStore({});
@@ -67,18 +114,13 @@ const typeKet = () => {
 
 describe('Open dialog loader (macromolecules)', () => {
   beforeEach(() => {
-    vi.spyOn(ketcherCore, 'provideEditorInstance').mockReturnValue({
-      drawingEntitiesManager: { hasDrawingEntities: false, deleteAllEntities },
-      renderersContainer: { update: vi.fn() },
-      zoomToStructuresIfNeeded: vi.fn(),
-      mode: { modeName: 'flex-layout-mode' },
-    } as unknown as CoreEditor);
-    vi.spyOn(EditorHistory, 'getInstance').mockReturnValue({
-      update: vi.fn(),
-    } as unknown as EditorHistory);
-    deserializeToDrawingEntities.mockReturnValue({
-      drawingEntitiesManager: { hasDrawingEntities: false },
-    } as unknown as ReturnType<KetSerializer['deserializeToDrawingEntities']>);
+    vi.spyOn(ketcherCore, 'provideEditorInstance').mockReturnValue(
+      toCoreEditor(createEditorFake()),
+    );
+    // getInstance stays real: it builds a history for the fake editor, and
+    // only update is stubbed.
+    vi.spyOn(EditorHistory.prototype, 'update').mockImplementation(() => {});
+    deserializeToDrawingEntities.mockReturnValue(emptyDeserializedKet);
   });
 
   afterEach(() => {
@@ -91,9 +133,7 @@ describe('Open dialog loader (macromolecules)', () => {
     // Let the effect resolve the file opener.
     await act(async () => {});
 
-    const input = screen
-      .getByTestId('open-from-file-button')
-      .querySelector('input') as HTMLInputElement;
+    const input = getFileInput();
     const file = new File([KET_STRUCT], 'big.ket');
     await act(async () => {
       fireEvent.change(input, { target: { files: [file] } });
@@ -104,9 +144,9 @@ describe('Open dialog loader (macromolecules)', () => {
     const spinner = screen.getByTestId('loading-spinner');
     expect(screen.getByTestId('open-from-file-button')).toBeVisible();
     expect(screen.getByTestId('paste-from-clipboard-button')).toBeVisible();
-    expect(
-      getComputedStyle(spinner.parentElement as HTMLElement).position,
-    ).not.toBe('absolute');
+    const spinnerBlock = spinner.parentElement;
+    if (!spinnerBlock) throw new TypeError('The spinner has no parent block');
+    expect(getComputedStyle(spinnerBlock).position).not.toBe('absolute');
 
     await act(async () => {
       resolveRead(KET_STRUCT);

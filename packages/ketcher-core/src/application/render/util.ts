@@ -17,7 +17,7 @@
 import type { RaphaelAxisAlignedBoundingBox, RaphaelPaper } from 'raphael';
 import { Atom } from 'domain/entities/atom';
 import type { Bond } from 'domain/entities/bond';
-import type { Box2Abs } from 'domain/entities/box2Abs';
+import { Box2Abs } from 'domain/entities/box2Abs';
 import type { HalfBond } from 'domain/entities/halfBond';
 import { Vec2 } from 'domain/entities/vec2';
 import { assert } from 'utilities';
@@ -161,6 +161,39 @@ function getCIPValuePath({
   };
 }
 
+/**
+ * Converts a box drawn on the paper (before the scroll offset is applied)
+ * to model units, so hit-tests can compare it with a model-space pointer.
+ */
+function canvasBoxToModel(
+  box: RaphaelAxisAlignedBoundingBox,
+  options: Pick<RenderOptions, 'microModeScale'>,
+): Box2Abs {
+  const scale = 1 / options.microModeScale;
+  return new Box2Abs(
+    new Vec2(box.x, box.y).scaled(scale),
+    new Vec2(box.x + box.width, box.y + box.height).scaled(scale),
+  );
+}
+
+/**
+ * Adds a stereo label's drag offset (model units, times `scale`) to its
+ * default position; returns the position unchanged when there is no offset.
+ */
+function addLabelOffset(point: Vec2, offset: Vec2 | undefined, scale = 1) {
+  return offset ? point.add(offset.scaled(scale)) : point;
+}
+
+/** Marks a CIP label and its owner for E2E tests, as bonds and atoms are. */
+function setCipLabelTestIds(
+  text: { node?: Element | null },
+  ownerAttribute: 'data-atom-id' | 'data-bond-id',
+  ownerId: number,
+) {
+  text.node?.setAttribute('data-testid', 'cip-label');
+  text.node?.setAttribute(ownerAttribute, String(ownerId));
+}
+
 function drawCIPLabel({
   atomOrBond,
   position,
@@ -190,6 +223,8 @@ function drawCIPLabel({
   }
 
   path.push(cipValuePath.path.toFront());
+  // Read before addReObjectPath shifts the path by the scroll offset.
+  const box = canvasBoxToModel(path.getBBox(), options);
 
   restruct.addReObjectPath(
     LayerMap.additionalInfo,
@@ -199,7 +234,7 @@ function drawCIPLabel({
     true,
   );
 
-  return cipValuePath;
+  return { ...cipValuePath, box };
 }
 
 function updateHalfBondCoordinates(
@@ -290,8 +325,11 @@ function useLabelStyles(
 const util = {
   relBox: relativeBox,
   shiftRayBox,
+  canvasBoxToModel,
+  addLabelOffset,
   calcCoordinates,
   drawCIPLabel,
+  setCipLabelTestIds,
   updateHalfBondCoordinates,
   escapeHtml,
   useLabelStyles,

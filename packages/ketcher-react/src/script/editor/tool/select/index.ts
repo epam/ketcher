@@ -1,8 +1,8 @@
 import type { Tool, ToolConstructorInterface } from '../Tool';
 import type { Editor } from '../../Editor';
 import { SelectViewOnlyTool } from './selectViewOnly';
-import SelectTool from './select';
 import type { SelectMode } from './select.types';
+import { StereoLabelSelectTool } from './stereoLabelSelectTool';
 
 export * from './select.helpers';
 
@@ -10,7 +10,7 @@ function createSelectTool(editor: Editor, mode: SelectMode): Tool {
   const isViewOnlyMode = editor.render.options.viewOnlyMode === true;
   return isViewOnlyMode
     ? new SelectViewOnlyTool(editor, mode)
-    : new SelectTool(editor, mode);
+    : new StereoLabelSelectTool(editor, mode);
 }
 
 // Cast to ToolConstructorInterface to maintain compatibility with toolsMap.

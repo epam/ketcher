@@ -16,6 +16,7 @@
 
 import type { BondEndpoint } from 'domain/entities/bondEndpoint';
 import { Bond } from 'domain/entities/bond';
+import type { Box2Abs } from 'domain/entities/box2Abs';
 import { FunctionalGroup } from 'domain/entities/functionalGroup';
 import type { HalfBond } from 'domain/entities/halfBond';
 import type { SGroup } from 'domain/entities/sgroup';
@@ -138,6 +139,8 @@ class ReBond extends ReObject {
     path: RaphaelSet;
     text: Element;
     rectangle: Element;
+    // Drawn label box in model units, for hit-testing.
+    box: Box2Abs;
   };
 
   constructor(bond: Bond) {
@@ -381,6 +384,8 @@ class ReBond extends ReObject {
   }
 
   show(restruct: ReStruct, bid: number, options: RenderOptions): void {
+    // Drop the last label so a bond drawn without one has no box to hit.
+    this.cip = undefined;
     const render = restruct.render;
     const struct = restruct.molecule;
     const bond = restruct.molecule.bonds.get(bid);
@@ -556,10 +561,11 @@ class ReBond extends ReObject {
     if (bond.cip) {
       this.cip = utility.drawCIPLabel({
         atomOrBond: bond,
-        position: bond.center,
+        position: utility.addLabelOffset(bond.center, bond.cipLabelOffset),
         restruct: render.ctab,
         visel: this.visel,
       });
+      utility.setCipLabelTestIds(this.cip.text, 'data-bond-id', bid);
     }
 
     this.addTestIds(restruct.molecule, bond);

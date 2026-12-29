@@ -20,6 +20,7 @@ export * from './bond';
 export * from './CanvasLoad';
 export * from './descriptors';
 export * from './EnhancedFlagMove';
+export * from './StereoLabelMove';
 export * from './EnhancedFlagClear';
 export * from './ifThen';
 export * from './fragment';

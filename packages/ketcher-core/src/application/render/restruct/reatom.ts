@@ -37,6 +37,7 @@ import {
 
 import ReObject from './reobject';
 import type ReStruct from './restruct';
+import type Visel from './visel';
 import type { Render } from '../raphaelRender';
 import type { Element, RaphaelSet } from 'raphael';
 import {
@@ -76,6 +77,16 @@ interface ElementAttribute {
 
 const DEFAULT_ATOM_COLOR = '#000';
 const DEFAULT_STEREO_COLOR = '#000';
+
+type StereoLabelView = {
+  // Raphael paths: the hover rectangle, plus the label itself once moved.
+  path: RaphaelSet;
+  rectangle: Element;
+  // Drawn label box in model units, for hit-testing.
+  box: Box2Abs;
+};
+
+type PaperBox = { x: number; y: number; width: number; height: number };
 const MAX_LABEL_LENGTH = 8;
 const monomerAttachmentPointNames = new Set(attachmentPointNames);
 
@@ -101,7 +112,12 @@ class ReAtom extends ReObject implements ReBondEndpoint {
     path: RaphaelSet;
     text: Element;
     rectangle: Element;
+    // Drawn label box in model units, for hit-testing.
+    box: Box2Abs;
   };
+
+  // The enhanced-stereo label (&n, orn, abs), when shown.
+  stereo?: StereoLabelView;
 
   static isSelectable(): boolean {
     return true;
@@ -507,6 +523,9 @@ class ReAtom extends ReObject implements ReBondEndpoint {
   }
 
   show(restruct: ReStruct, aid: number, options: RenderOptions): void {
+    // Drop the last label so an atom drawn without one has no box to hit.
+    this.cip = undefined;
+    this.stereo = undefined;
     const struct = restruct.molecule;
     const atom = struct.atoms.get(aid);
     if (!atom) {
@@ -1109,17 +1128,6 @@ class ReAtom extends ReObject implements ReBondEndpoint {
             ? ElementColor[this.a.label]
             : DEFAULT_ATOM_COLOR,
       });
-      if (stereoLabel) {
-        // use dom element to change color of stereo label which is the first element
-        // of just created text
-        // text -> tspan
-        const color = getStereoAtomColor(render.options, stereoLabel);
-        if (color !== undefined) {
-          aamPath.node.firstChild.setAttribute('fill', color);
-        }
-        const opacity = getStereoAtomOpacity(render.options, stereoLabel);
-        aamPath.node.firstChild.setAttribute('fill-opacity', opacity);
-      }
       const aamBox = utility.relBox(aamPath.getBBox());
       draw.recenterText(aamPath, aamBox);
       const visel = this.visel;
@@ -1164,6 +1172,13 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         direction.x + perpShift.x,
         direction.y + perpShift.y,
       );
+      // Before addReObjectPath, which shifts the block by the scroll offset.
+      this.stereo = showEnhancedStereoLabel(restruct, this.visel, aamPath, {
+        label: stereoLabel,
+        isShown: shouldShowStereoLabel,
+        offset: this.a.stereoLabelOffset,
+        aid,
+      });
       restruct.addReObjectPath(LayerMap.data, this.visel, aamPath, ps, true);
 
       if (customQueryTooltipText) {
@@ -1242,13 +1257,19 @@ class ReAtom extends ReObject implements ReBondEndpoint {
           direction.negated(),
           Box2Abs.fromRelBox(cipTextBBox),
         );
-      const shiftVector = direction.scaled(3 + shiftDistance);
+      const shiftVector = utility.addLabelOffset(
+        direction.scaled(3 + shiftDistance),
+        atom.cipLabelOffset,
+        options.microModeScale,
+      );
       pathAndRBoxTranslate(
         cipGroup,
         cipGroupRelativeBox,
         shiftVector.x,
         shiftVector.y,
       );
+      // Read before addReObjectPath shifts the path by the scroll offset.
+      const cipBox = utility.canvasBoxToModel(cipGroup.getBBox(), options);
 
       render.ctab.addReObjectPath(
         LayerMap.additionalInfo,
@@ -1258,7 +1279,13 @@ class ReAtom extends ReObject implements ReBondEndpoint {
         false,
       );
 
-      this.cip = { path: cipGroup, text: cipText, rectangle: rect };
+      this.cip = {
+        path: cipGroup,
+        text: cipText,
+        rectangle: rect,
+        box: cipBox,
+      };
+      utility.setCipLabelTestIds(cipText, 'data-atom-id', aid);
     }
 
     if (this.showLabel && this.showInfoLabel) {
@@ -1469,6 +1496,104 @@ function getStereoAtomOpacity(options: RenderOptions, stereoLabel: string) {
     autoFadeOfStereoLabels: options.autoFadeOfStereoLabels,
     colorStereogenicCenters: options.colorStereogenicCenters,
   });
+}
+
+/**
+ * Colors the enhanced-stereo label (&n, orn, abs), the first line of the
+ * atom's annotation block, and records its box so it can be dragged. A moved
+ * label is drawn on its own at the line's place plus its offset; the line
+ * stays in the block unpainted, so the rest of the block does not shift.
+ * Call it once the block is placed, before addReObjectPath adds the scroll
+ * offset.
+ */
+function showEnhancedStereoLabel(
+  restruct: ReStruct,
+  visel: Visel,
+  block: Element,
+  stereo: {
+    label: string | null | undefined;
+    isShown: boolean;
+    offset: Vec2 | undefined;
+    aid: number;
+  },
+): StereoLabelView | undefined {
+  const { label, isShown, offset, aid } = stereo;
+  if (!label) return undefined;
+
+  const { paper, options } = restruct.render;
+  // The first line gets the stereo colors even when the label is hidden and
+  // the line is the query text, as before.
+  const line = block.node.firstChild as SVGTSpanElement;
+  const color = getStereoAtomColor(options, label);
+  if (color !== undefined) line.setAttribute('fill', color);
+  const opacity = getStereoAtomOpacity(options, label);
+  line.setAttribute('fill-opacity', String(opacity));
+  if (!isShown) return undefined;
+
+  const lineBox = getFirstLineBox(block, line);
+  const path = paper.set();
+  let labelBox: PaperBox = lineBox;
+  let labelNode: SVGElement = line;
+  if (offset) {
+    const moved = paper.text(0, 0, label).attr({
+      font: options.font,
+      'font-size': options.fontszsubInPx,
+      fill: color ?? block.attr('fill'),
+      'fill-opacity': opacity,
+    });
+    moveCentreTo(
+      moved,
+      utility.addLabelOffset(
+        boxCentre(lineBox),
+        offset,
+        options.microModeScale,
+      ),
+    );
+    line.setAttribute('fill-opacity', '0');
+    labelBox = moved.getBBox();
+    labelNode = moved.node;
+    path.push(moved);
+  }
+
+  const rectangle = paper
+    .rect(
+      labelBox.x - 1,
+      labelBox.y - 1,
+      labelBox.width + 2,
+      labelBox.height + 2,
+      3,
+      3,
+    )
+    .attr({ stroke: 'none' });
+  path.push(rectangle);
+  const box = utility.canvasBoxToModel(rectangle.getBBox(), options);
+  restruct.addReObjectPath(LayerMap.data, visel, path, null, false);
+
+  labelNode.dataset.testid = 'stereo-label';
+  labelNode.dataset.atomId = String(aid);
+  return { path, rectangle, box };
+}
+
+// A line's own box is in the block's untransformed coordinates.
+function getFirstLineBox(block: Element, line: SVGGraphicsElement): PaperBox {
+  const placed = block.getBBox();
+  const unplaced = block.getBBox(true);
+  const { x, y, width, height } = line.getBBox();
+  return {
+    x: x + placed.x - unplaced.x,
+    y: y + placed.y - unplaced.y,
+    width,
+    height,
+  };
+}
+
+function boxCentre(box: PaperBox): Vec2 {
+  return new Vec2(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+function moveCentreTo(element: Element, target: Vec2) {
+  const centre = boxCentre(element.getBBox());
+  element.translateAbs(target.x - centre.x, target.y - centre.y);
 }
 
 function shouldDisplayStereoLabel(

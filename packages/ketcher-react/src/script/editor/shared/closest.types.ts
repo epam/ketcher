@@ -1,4 +1,11 @@
-import type { Vec2 } from 'ketcher-core';
+import type { StereoLabelKind, StereoLabelOwner, Vec2 } from 'ketcher-core';
+
+/** A stereo label under the pointer: whose label it is, and which kind. */
+export interface StereoLabelTarget {
+  owner: StereoLabelOwner;
+  id: number;
+  kind: StereoLabelKind;
+}
 
 export interface ClosestItem<T = Vec2> {
   id: number;

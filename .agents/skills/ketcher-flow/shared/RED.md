@@ -6,7 +6,7 @@ The bug's description is evidence of what someone saw, not a diagnosis. A guess 
 
 ## Steps
 
-The loop discipline is the vendored `diagnosing-bugs` skill ([its SKILL.md](../../diagnosing-bugs/SKILL.md)): run its Phases 1 and 2 (build a tight loop, reproduce and minimise), and Phases 3 and 4 when the cause is not plain from the trace. This file adds what Ketcher gives those phases. Where they differ, this file wins.
+The loop discipline is the locally installed `diagnosing-bugs` skill: run its Phases 1 and 2 (build a tight loop, reproduce and minimise), and Phases 3 and 4 when the cause is not plain from the trace. This file adds what Ketcher gives those phases. Where they differ, this file wins.
 
 1. **Read the area.** Its `GLOSSARY.md` is [glossary.md](../../../../.memory-bank/glossary.md) here, and its ADRs live in [adr/](../../../../.memory-bank/adr/). Also read [domain.md](../../../../.memory-bank/domain.md) and the `modules/` doc of the area, and use their terms.
 
@@ -29,6 +29,6 @@ If the loop stays green everywhere you can reach, the behavior is by design (che
 
 ## Turning it green
 
-Fix test-first with the vendored `tdd` skill ([its SKILL.md](../../tdd/SKILL.md)), starting from this red. Its seams count as confirmed when the flow already agreed them: the report's **What** for a bug, the ticket's shape for a task, the triage outcome in a batch. Ask about seams only outside those. The refactoring it leaves out of the loop happens in the cleanup, step 1 of [REVIEW.md](REVIEW.md).
+Fix test-first with the locally installed `tdd` skill, starting from this red. Its seams count as confirmed when the flow already agreed them: the report's **What** for a bug, the ticket's shape for a task, the triage outcome in a batch. Ask about seams only outside those. The refactoring it leaves out of the loop happens in the cleanup, step 1 of [REVIEW.md](REVIEW.md).
 
 Change the code at the root cause (_Fixes_ in [QUALITY.md](QUALITY.md)) until the red test passes, then run the package's whole suite (`cd packages/<name> && npm run test:unit`). Mock only what [testing.md](../../../../.memory-bank/testing/testing.md) allows. Done when the red test and the suite pass, and the `[DEBUG-...]` probes from the diagnosis are gone (`git grep -n "DEBUG-"`).

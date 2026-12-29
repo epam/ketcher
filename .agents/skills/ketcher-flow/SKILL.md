@@ -18,7 +18,7 @@ A file named without a link lives in `flows/` (one per kind), `roles/` (what a d
 - [ROLES.md](roles/ROLES.md): the roles a flow dispatches and the model each one runs on, per tool. Read before the first dispatch.
 - [QUALITY.md](shared/QUALITY.md): how code is shaped, written, tested, fixed, and reviewed. Every implementer and reviewer dispatch carries its path.
 
-The flows call three vendored skills at fixed steps: `diagnosing-bugs` and `tdd` (from [RED.md](shared/RED.md)) and `codebase-design` (for _Design It Twice_). The Ketcher specifics live in the flow file that calls them, and win where the two differ. Call them with your tool's skill command, or read their `SKILL.md` when it has none.
+The flows call three community skills at fixed steps: `diagnosing-bugs` and `tdd` (from [RED.md](shared/RED.md)) and `codebase-design` (for _Design It Twice_). Install them locally as [AGENTS.md](../../../AGENTS.md) says. The Ketcher specifics live in the flow file that calls them, and win where the two differ. Call them with your tool's skill command, or read their `SKILL.md` when it has none.
 
 ## Kinds
 

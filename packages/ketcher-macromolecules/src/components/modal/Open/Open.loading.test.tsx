@@ -69,8 +69,9 @@ const createEditorFake = (): OpenEditorFake => ({
 });
 
 // provideEditorInstance returns the whole CoreEditor, which needs an SVG
-// canvas and can't be built in jsdom. This is a checked downcast, not
-// `as unknown as`: tsc still rejects it if the fake's members don't match.
+// canvas and can't be built in jsdom, so the fake is cast here. Its members
+// are typed from CoreEditor, so renaming or retyping them fails tsc; a member
+// that Open.tsx starts reading later is not in the fake and fails at runtime.
 const toCoreEditor = (fake: OpenEditorFake): CoreEditor => fake as CoreEditor;
 
 // A real result for an empty structure, taken before the spy replaces the

@@ -16,7 +16,6 @@
 
 import {
   type Struct,
-  type Editor,
   FormatterFactory,
   SGroup,
   identifyStructFormat,
@@ -26,6 +25,8 @@ import {
   SettingsManager,
   getSelectionFromStruct,
 } from 'ketcher-core';
+import type Editor from '../../editor/Editor';
+import PasteTool from '../../editor/tool/paste';
 import { showSnackbarNotification } from './notifications';
 
 import { supportedSGroupTypes } from './constants';
@@ -232,6 +233,13 @@ export function load(struct: string | Struct, options?) {
 
       if (!preserveViewport) {
         editor.zoomAccordingContent(parsedStruct);
+
+        // The paste preview was placed before the zoom/scroll changed, so
+        // re-place it at the current cursor position.
+        const tool = editor.tool();
+        if (fragment && tool instanceof PasteTool) {
+          tool.replaceAtCursor();
+        }
       }
 
       const isIndigoFunctionCalled = !!method;

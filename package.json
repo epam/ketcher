@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@fission-ai/openspec": "2.4.2",
+    "@fission-ai/openspec": "2.5.0",
     "@octokit/rest": "^22.0.1",
     "@typescript-eslint/parser": "^8.66.0",
     "color-alpha": "^1.1.3",

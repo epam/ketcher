@@ -51,6 +51,7 @@ import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/Monome
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
 import { bondMonomerPointToMoleculeAtom } from '@utils/macromolecules/polymerBond';
+import { pageReloadMicro } from '@utils/common/helpers';
 
 async function openPPTXFileAndValidateStructurePreview(
   page: Page,
@@ -318,6 +319,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
      * 2. Set the ruler value to 1000
      * 3. Verify that the ruler value is set to 1000
      */
+    await pageReloadMicro(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Sequence,
       {
@@ -467,6 +469,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
     expect(await CalculateVariablesPanel(page).getMolecularFormula()).toEqual(
       'C3H7NO2S',
     );
+    await CalculateVariablesPanel(page).closeWindow();
   });
 
   test('Case 14: System not shows positive charge modificator as extra + in addition to charge modified molecule', async ({
@@ -552,6 +555,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
     expect(
       await CalculateVariablesPanel(page).getMeltingTemperatureValue(),
     ).toEqual('-1.3');
+    await CalculateVariablesPanel(page).closeWindow();
   });
 
   test('Case 17: System not consider closing bracket as part of name', async () => {
@@ -626,6 +630,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
       '99999999999999999999999999999999999999999999999999',
     );
     await takeElementScreenshot(page, CalculateVariablesPanel(page).panel);
+    await CalculateVariablesPanel(page).closeWindow();
   });
 
   test('Case 19: System not allow to export molecules to 3-letter sequence format', async ({

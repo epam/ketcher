@@ -214,11 +214,13 @@ test.describe('Calculate Properties tests', () => {
       symbolAlias: 'A',
       nodeIndexOverall: 14,
     }).dblclick();
-    await page.keyboard.down('Shift');
-    for (let i = 0; i < 2; i++) {
-      await keyboardPressOnCanvas(page, 'ArrowRight');
-    }
-    await page.keyboard.up('Shift');
+    await waitForCalculateProperties(page, async () => {
+      await page.keyboard.down('Shift');
+      for (let i = 0; i < 2; i++) {
+        await keyboardPressOnCanvas(page, 'ArrowRight');
+      }
+      await page.keyboard.up('Shift');
+    });
     await takePageScreenshot(page);
   });
 

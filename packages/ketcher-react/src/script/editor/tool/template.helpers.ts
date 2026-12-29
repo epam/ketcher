@@ -15,14 +15,23 @@
  ***************************************************************************/
 
 import {
+  type Action,
   type Bond,
   type ReStruct,
   type Struct,
+  fromItemsFuse,
+  fromTemplateOnBondAction,
+  getItemsToFuse,
   Vec2,
   vectorUtils,
 } from 'ketcher-core';
+import type Editor from '../Editor';
 import type { ClosestItemWithMap } from '../shared/closest.types';
-import type { Sign } from './template.types';
+import type {
+  InternalTemplate,
+  Sign,
+  TemplateToolInput,
+} from './template.types';
 
 export function getSign(molecule: Struct, bond: Bond, v: Vec2): Sign {
   const begin = molecule.atoms.get(bond.begin)?.pp;
@@ -89,6 +98,67 @@ export function getBondFlipSign(struct: Struct, bond: Bond): 1 | -1 {
 
   const v0 = xy0.scaled(1 / count);
   return getSign(struct, bond, v0) || 1;
+}
+
+/** Works out where and how a template is joined to what is drawn. */
+export function createInternalTemplate(
+  tmpl: TemplateToolInput,
+): InternalTemplate {
+  const sGroup = tmpl.struct.sgroups.values().next().value;
+
+  const frag = tmpl.struct;
+  frag.rescale();
+
+  const xy0 = new Vec2();
+  frag.atoms.forEach((atom) => {
+    xy0.add_(atom.pp);
+  });
+
+  const xy0Center = xy0.scaled(1 / (frag.atoms.size || 1));
+  // Number() is used instead of parseInt() because tmpl.aid/bid are typed
+  // as string | number | undefined, and TypeScript's parseInt() only accepts
+  // string. Number() coerces all three variants: Number(undefined) → NaN,
+  // Number(n: number) → n, Number(s: string) → parsed value or NaN.
+  // NaN is falsy so the || operator falls through to the fallback, giving
+  // identical runtime behaviour to the original parseInt() call.
+  // Note: Number("") returns 0, but aid/bid values come from numeric SDF
+  // fields and will never be an empty string in practice.
+  const aid = (Number(tmpl.aid) || sGroup?.getAttachmentAtomId()) ?? 0;
+  const bid = Number(tmpl.bid) || 0;
+  const templateAtom = frag.atoms.get(aid);
+  const bond = frag.bonds.get(bid);
+
+  return {
+    aid,
+    bid,
+    // template location sign against attachment bond
+    sign: bond ? getSign(frag, bond, xy0Center) : 0,
+    molecule: frag,
+    xy0: xy0Center,
+    angle0: templateAtom
+      ? vectorUtils.calcAngle(templateAtom.pp, xy0Center)
+      : 0,
+  };
+}
+
+/** Fuses a ring to a bond, and to what it then lies on. */
+export function fromTemplateFusedToBond(
+  editor: Editor,
+  template: InternalTemplate,
+  bondId: number,
+  shouldFlip: boolean,
+): Action {
+  const restruct = editor.render.ctab;
+  const [action, pasteItems] = fromTemplateOnBondAction(
+    restruct,
+    template,
+    bondId,
+    editor.event,
+    shouldFlip,
+    true,
+  );
+  const mergeItems = getItemsToFuse(editor, pasteItems);
+  return fromItemsFuse(restruct, mergeItems).mergeWith(action);
 }
 
 export function getAngleFromEvent(

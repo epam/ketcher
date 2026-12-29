@@ -1163,6 +1163,9 @@ _NOTE: `Mod` key is `Command` on OSX and `Ctrl` on PC systems_
 | --------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `Shift+t` | Structure Library                                                                                                         |
 | `t`       | Rotate between: Benzene, Cyclopentadiene, Cyclohexane, Cyclopentane, Cyclopropane, Cyclobutane, Cycloheptane, Cyclooctane |
+| `t`       | Over an atom or bond: attach or fuse the chosen template                                                                  |
+| `5` to `8`| Cyclopentane, Cyclohexane, Cycloheptane, Cyclooctane; over an atom or bond: attach or fuse it                             |
+| `g`       | Over an atom: add two methyl groups                                                                                       |
 
 **Functional Groups**
 | Shortcut  | Action            |

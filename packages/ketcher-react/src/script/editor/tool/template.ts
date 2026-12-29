@@ -18,7 +18,6 @@ import {
   type ReStruct,
   type Struct,
   Vec2,
-  fromItemsFuse,
   fromTemplateOnAtom,
   fromTemplateOnBondAction,
   fromTemplateOnCanvas,
@@ -41,6 +40,8 @@ import { MODES } from 'src/constants';
 import type { Tool } from './Tool';
 import TemplatePreview from './templatePreview';
 import {
+  createInternalTemplate,
+  fromTemplateFusedToBond,
   getAngleFromEvent,
   getBondFlipSign,
   getSign,
@@ -75,38 +76,12 @@ class TemplateTool implements Tool {
     this.mode = getTemplateMode(tmpl);
     this.editor.selection(null);
     this.isSaltOrSolvent = SGroup.isSaltOrSolvent(tmpl.struct.name);
-    const sGroup = tmpl.struct.sgroups.values().next().value;
-
     const frag = tmpl.struct;
-    frag.rescale();
-
-    const xy0 = new Vec2();
-    frag.atoms.forEach((atom) => {
-      xy0.add_(atom.pp);
-    });
-
-    const xy0Center = xy0.scaled(1 / (frag.atoms.size || 1));
-    // Number() is used instead of parseInt() because tmpl.aid/bid are typed
-    // as string | number | undefined, and TypeScript's parseInt() only accepts
-    // string. Number() coerces all three variants: Number(undefined) → NaN,
-    // Number(n: number) → n, Number(s: string) → parsed value or NaN.
-    // NaN is falsy so the || operator falls through to the fallback, giving
-    // identical runtime behaviour to the original parseInt() call.
-    // Note: Number("") returns 0, but aid/bid values come from numeric SDF
-    // fields and will never be an empty string in practice.
-    const aid = (Number(tmpl.aid) || sGroup?.getAttachmentAtomId()) ?? 0;
-    const templateAtom = frag.atoms.get(aid);
-
-    this.template = {
-      aid,
-      bid: Number(tmpl.bid) || 0,
-      sign: 0,
-      molecule: frag,
-      xy0: xy0Center,
-      angle0: templateAtom
-        ? vectorUtils.calcAngle(templateAtom.pp, xy0Center)
-        : 0,
-    };
+    this.template = createInternalTemplate(tmpl);
+    if (this.isModeFunctionalGroup) {
+      this.template.sign = 0;
+    }
+    const templateAtom = frag.atoms.get(this.template.aid);
 
     this.templatePreview = new TemplatePreview(
       editor,
@@ -122,8 +97,6 @@ class TemplateTool implements Tool {
 
     const bond = frag.bonds.get(this.template.bid);
     if (bond && !this.isModeFunctionalGroup) {
-      // template location sign against attachment bond
-      this.template.sign = getSign(frag, bond, xy0Center);
       this.findItems.push('bonds');
     }
 
@@ -458,18 +431,14 @@ class TemplateTool implements Tool {
     if (dragCtx.action && ci?.map === 'bonds' && !this.isModeFunctionalGroup) {
       dragCtx.action.perform(restruct); // revert drag action
 
-      let [action, pasteItems] = fromTemplateOnBondAction(
-        restruct,
-        this.template,
-        ci.id,
-        this.editor.event,
-        dragCtx.sign1 * dragCtx.sign2 > 0,
-        true,
+      this.editor.update(
+        fromTemplateFusedToBond(
+          this.editor,
+          this.template,
+          ci.id,
+          dragCtx.sign1 * dragCtx.sign2 > 0,
+        ),
       );
-
-      const mergeItems = getItemsToFuse(this.editor, pasteItems);
-      action = fromItemsFuse(restruct, mergeItems).mergeWith(action);
-      this.editor.update(action);
       return;
     }
     /*
@@ -568,18 +537,14 @@ class TemplateTool implements Tool {
         }
         dragCtx.action = action;
       } else if (ci.map === 'bonds' && !this.isModeFunctionalGroup) {
-        let [action, pasteItems] = fromTemplateOnBondAction(
-          restruct,
-          this.template,
-          ci.id,
-          this.editor.event,
-          dragCtx.sign1 * dragCtx.sign2 > 0,
-          true,
+        this.editor.update(
+          fromTemplateFusedToBond(
+            this.editor,
+            this.template,
+            ci.id,
+            dragCtx.sign1 * dragCtx.sign2 > 0,
+          ),
         );
-
-        const mergeItems = getItemsToFuse(this.editor, pasteItems);
-        action = fromItemsFuse(restruct, mergeItems).mergeWith(action);
-        this.editor.update(action);
 
         return;
       }

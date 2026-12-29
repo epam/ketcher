@@ -88,6 +88,11 @@ const shortcutKeys = new Set([
   '2',
   '3',
   '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  'g',
   't',
   'h',
   'n',
@@ -219,6 +224,8 @@ function handleSelectTool(newAction, key: string, index: number) {
 function getNextBondTypeAction(hoveredItem, group, render) {
   const hoveredBondId = hoveredItem.bonds;
   if (hoveredBondId === undefined) return null;
+  // A ring is the one chosen in the toolbar, also on a bond.
+  if (actions[group[0]]?.action?.tool === 'template') return null;
 
   const bond = render.ctab.bonds.get(hoveredBondId)?.b;
   if (!bond) return null;

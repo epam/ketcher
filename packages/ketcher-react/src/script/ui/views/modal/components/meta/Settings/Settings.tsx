@@ -31,9 +31,12 @@ import SettingsAccordion from './SettingsAccordion';
 import SettingsPanel from './SettingsPanel';
 import ManageSettingsMenu from './ManageSettingsMenu';
 import {
+  type PresetName,
   type SettingsFormValue,
   type StructService,
   KetcherLogger,
+  normalizeSettingsForForm,
+  PRESETS,
 } from 'ketcher-core';
 import SystemFonts from '../../../../../component/form/systemfonts';
 import classes from './Settings.module.less';
@@ -42,10 +45,7 @@ import { connect } from 'react-redux';
 import { getSelectOptionsFromSchema } from '../../../../../utils';
 import { saveSettings } from '../../../../../state/options';
 import settingsSchema from '../../../../../data/schema/options-schema';
-import {
-  ACS_STYLE_DEFAULT_SETTINGS,
-  KETCHER_ROOT_NODE_CSS_SELECTOR,
-} from 'src/constants';
+import { KETCHER_ROOT_NODE_CSS_SELECTOR } from 'src/constants';
 import { onAction } from 'src/script/ui/state/shared';
 import i18n, { SUPPORTED_LANGUAGES } from 'src/i18n/i18n';
 import { saveAs } from 'file-saver';
@@ -68,7 +68,7 @@ interface SettingsProps extends BaseProps {
 interface SettingsCallProps extends BaseCallProps {
   onOpenFile: (content: File | FileContent) => void;
   onReset: () => void;
-  onACSStyle: (result) => void;
+  onPreset: (result: SettingsFormValue) => void;
 }
 
 type SettingsOwnProps = Pick<SettingsProps, 'ketcherId'> &
@@ -405,10 +405,10 @@ const SettingsDialog = (props: Props) => {
     ),
   };
 
-  const onACSStyle = () => {
-    prop.onACSStyle({
+  const handleLoadPreset = (name: PresetName) => {
+    prop.onPreset({
       ...formState.result,
-      ...ACS_STYLE_DEFAULT_SETTINGS,
+      ...normalizeSettingsForForm(PRESETS[name]),
     });
   };
 
@@ -465,7 +465,7 @@ const SettingsDialog = (props: Props) => {
       footerLeft={
         <ManageSettingsMenu
           onResetToDefault={onReset}
-          onResetToACS={onACSStyle}
+          onLoadPreset={handleLoadPreset}
           onSave={handleSave}
           onLoad={handleLoad}
         />
@@ -518,7 +518,7 @@ const mapDispatchToProps = (dispatch, ownProps: SettingsOwnProps) => ({
       );
     }
   },
-  onACSStyle: (result) => {
+  onPreset: (result: SettingsFormValue) => {
     dispatch(updateFormState({ result }));
   },
 });

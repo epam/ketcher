@@ -3,7 +3,7 @@ Settings schema with defaults, validation schema, and presets
 Migrated from ketcher-react options-schema.ts
 */
 
-import type { Settings, DeepPartial } from './types';
+import type { Settings } from './types';
 
 /**
 Complete default settings in flat format
@@ -102,35 +102,91 @@ export function getDefaultSettings(): Settings {
   return { ...DEFAULT_SETTINGS };
 }
 
+interface JournalMeasures {
+  labelSize: number;
+  marginWidth: number;
+  bondLength: number;
+  // Percentage of the bond length
+  bondSpacing: number;
+  lineWidth: number;
+  boldWidth: number;
+  hashSpacing: number;
+}
+
+// Lengths are in points
+const createJournalPreset = (measures: JournalMeasures): Partial<Settings> => ({
+  atomColoring: false,
+  font: '30px Arial',
+  fontsz: measures.labelSize,
+  fontszUnit: 'pt',
+  fontszsub: measures.labelSize,
+  fontszsubUnit: 'pt',
+  bondLength: measures.bondLength,
+  bondLengthUnit: 'pt',
+  bondSpacing: measures.bondSpacing,
+  bondThickness: measures.lineWidth,
+  bondThicknessUnit: 'pt',
+  stereoBondWidth: measures.boldWidth,
+  stereoBondWidthUnit: 'pt',
+  hashSpacing: measures.hashSpacing,
+  hashSpacingUnit: 'pt',
+  reactionComponentMarginSize: measures.marginWidth,
+  reactionComponentMarginSizeUnit: 'pt',
+  imageResolution: 600,
+});
+
 /**
-Settings presets
+Settings presets: the drawing styles of journals.
+RSC, Wiley and Thieme follow the document settings listed in the ChemDraw 17.1
+user guide. The RSC label size is that of the RSC author guidelines.
 */
-export const PRESETS: Record<string, DeepPartial<Settings>> = {
+export const PRESETS = {
   /**
   American Chemical Society (ACS) style preset
   Based on ACS guidelines for chemical structure drawings
   */
-  acs: {
-    atomColoring: false,
-    font: '30px Arial',
-    fontsz: 10,
-    fontszUnit: 'pt',
-    fontszsub: 10,
-    fontszsubUnit: 'pt',
+  acs: createJournalPreset({
+    labelSize: 10,
+    marginWidth: 1.6,
     bondLength: 14.4,
-    bondLengthUnit: 'pt',
     bondSpacing: 18,
-    bondThickness: 0.6,
-    bondThicknessUnit: 'pt',
-    stereoBondWidth: 2,
-    stereoBondWidthUnit: 'pt',
+    lineWidth: 0.6,
+    boldWidth: 2,
     hashSpacing: 2.5,
-    hashSpacingUnit: 'pt',
-    reactionComponentMarginSize: 1.6,
-    reactionComponentMarginSizeUnit: 'pt',
-    imageResolution: 600,
-  },
-};
+  }),
+  rsc: createJournalPreset({
+    labelSize: 7,
+    marginWidth: 1.25,
+    bondLength: 12.2,
+    bondSpacing: 20,
+    lineWidth: 0.5,
+    boldWidth: 1.6,
+    hashSpacing: 1.76,
+  }),
+  wiley: createJournalPreset({
+    labelSize: 12,
+    marginWidth: 2,
+    bondLength: 17,
+    bondSpacing: 18,
+    lineWidth: 0.75,
+    boldWidth: 2.6,
+    hashSpacing: 2.6,
+  }),
+  thieme: createJournalPreset({
+    labelSize: 10,
+    marginWidth: 1.3,
+    bondLength: 17,
+    bondSpacing: 18,
+    lineWidth: 0.8,
+    boldWidth: 2,
+    hashSpacing: 2.5,
+  }),
+} satisfies Record<string, Partial<Settings>>;
+
+export type PresetName = keyof typeof PRESETS;
+
+export const isPresetName = (name: string): name is PresetName =>
+  Object.hasOwn(PRESETS, name);
 
 /**
 JSON Schema for settings validation

@@ -1,6 +1,7 @@
 declare module 'ketcher-react' {
   import type * as React from 'react';
   import type { i18n as I18nInstance } from 'i18next';
+  import type { PresetName } from 'ketcher-core';
 
   export type IconName = string;
   export type PresetPosition = string;
@@ -68,7 +69,7 @@ declare module 'ketcher-react' {
 
   export interface ManageSettingsMenuProps {
     onResetToDefault: () => void;
-    onResetToACS: () => void;
+    onLoadPreset: (name: PresetName) => void;
     onSave: () => void;
     onLoad: () => void;
   }

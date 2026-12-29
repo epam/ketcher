@@ -20,6 +20,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   KetcherLogger,
+  type PresetName,
   normalizeSettingsForCore,
   normalizeSettingsForForm,
   SettingsFormValue,
@@ -102,17 +103,17 @@ export const SettingsPanelAdapter = ({
     }
   };
 
-  const handleACSStyle = async () => {
+  const handleLoadPreset = async (name: PresetName) => {
     if (!settingsService) return;
 
     setIsLoading(true);
     try {
-      await settingsService.loadPreset('acs');
+      await settingsService.loadPreset(name);
       setCurrentSettings(
         normalizeSettingsForForm(settingsService.getSettings()),
       );
     } catch (error) {
-      KetcherLogger.error('Failed to apply ACS style:', error);
+      KetcherLogger.error('Failed to load a preset:', error);
     } finally {
       setIsLoading(false);
     }
@@ -221,7 +222,7 @@ export const SettingsPanelAdapter = ({
           footerLeft={
             <ManageSettingsMenu
               onResetToDefault={handleReset}
-              onResetToACS={handleACSStyle}
+              onLoadPreset={handleLoadPreset}
               onSave={handleExport}
               onLoad={handleImport}
             />

@@ -42,6 +42,7 @@ export {
   PRESETS,
   SCHEMA,
 } from './schema';
+export type { PresetName } from './schema';
 
 // Format adapters
 export {

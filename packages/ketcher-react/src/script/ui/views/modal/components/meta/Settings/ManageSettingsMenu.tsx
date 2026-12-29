@@ -16,19 +16,22 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PRESETS, type PresetName } from 'ketcher-core';
 import { Icon } from 'components';
 import classes from './SettingsPanel.module.less';
 
+const presetNames = Object.keys(PRESETS) as PresetName[];
+
 export interface ManageSettingsMenuProps {
   onResetToDefault: () => void;
-  onResetToACS: () => void;
+  onLoadPreset: (name: PresetName) => void;
   onSave: () => void;
   onLoad: () => void;
 }
 
 const ManageSettingsMenu = ({
   onResetToDefault,
-  onResetToACS,
+  onLoadPreset,
   onSave,
   onLoad,
 }: ManageSettingsMenuProps) => {
@@ -92,17 +95,20 @@ const ManageSettingsMenu = ({
                 >
                   {t('meta.settings.resetToDefault')}
                 </button>
-                <button
-                  type="button"
-                  className={classes.menuItem}
-                  onClick={() => {
-                    onResetToACS();
-                    closeAll();
-                  }}
-                  data-testid="reset-to-acs-button"
-                >
-                  {t('meta.settings.resetToACS')}
-                </button>
+                {presetNames.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className={classes.menuItem}
+                    onClick={() => {
+                      onLoadPreset(name);
+                      closeAll();
+                    }}
+                    data-testid={`reset-to-${name}-button`}
+                  >
+                    {t(`meta.settings.presets.${name}`)}
+                  </button>
+                ))}
               </div>
             )}
           </div>

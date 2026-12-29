@@ -299,13 +299,13 @@ if (!result.valid) {
 
 ```typescript
 const presets = settingsService.getAvailablePresets();
-console.log(presets); // ['acs']
+console.log(presets); // ['acs', 'rsc', 'wiley', 'thieme']
 ```
 
 ### Load Preset
 
 ```typescript
-// Load ACS (American Chemical Society) style
+// Load ACS (American Chemical Society) style. The others are 'rsc', 'wiley' and 'thieme'.
 await settingsService.loadPreset('acs');
 ```
 

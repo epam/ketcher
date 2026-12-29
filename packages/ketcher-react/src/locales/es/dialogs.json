@@ -106,7 +106,12 @@
       "manageSettings": "Gestionar",
       "resetTo": "Restablecer a...",
       "resetToDefault": "Predeterminado",
-      "resetToACS": "ACS",
+      "presets": {
+        "acs": "ACS",
+        "rsc": "RSC",
+        "wiley": "Wiley",
+        "thieme": "Thieme"
+      },
       "saveSettings": "Guardar configuración",
       "loadSettings": "Cargar configuración"
     },

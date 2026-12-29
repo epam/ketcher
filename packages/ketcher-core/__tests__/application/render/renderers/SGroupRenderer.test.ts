@@ -5,6 +5,7 @@ import { Atom, SGroup, Struct, Vec2 } from 'domain/entities';
 import { Peptide } from 'domain/entities/Peptide';
 import { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import { createPolymerEditorCanvas } from '../../../helpers/dom';
+import { createExpandedMonomerSGroupFixture } from '../../../helpers/expandedMonomerSGroup';
 import { peptideMonomerItem } from '../../../mock-data';
 
 vi.mock('paper', () => ({ default: { setup: vi.fn() } }));
@@ -56,5 +57,23 @@ describe('SGroupRenderer hover', () => {
     area?.dispatchEvent(new MouseEvent('mouseleave'));
     vi.advanceTimersByTime(50);
     expect(onRenderComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('excludes hidden leaving-group atoms when calculating bracketBox', () => {
+    const { monomer, sGroup: group } = createExpandedMonomerSGroupFixture({
+      leavingAtomPosition: new Vec2(0, -10),
+      connectToNeighbor: true,
+    });
+
+    const renderer = new SGroupRenderer(
+      new SGroupDrawingEntity(group, monomer, 0),
+    );
+    renderer.show();
+
+    expect(group.bracketBox).not.toBeNull();
+    expect(group.bracketBox?.p0.x).toBeGreaterThan(9);
+    expect(group.bracketBox?.p0.y).toBeGreaterThan(-1);
+    expect(group.bracketBox?.p1.x).toBeLessThan(11);
+    expect(group.bracketBox?.p1.y).toBeLessThan(1);
   });
 });

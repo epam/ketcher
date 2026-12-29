@@ -89,7 +89,10 @@ import type {
 } from '../../../../editor/Editor';
 import { isNumber } from 'lodash';
 import { showSnackbarNotification } from '../../../state/notifications';
-import { buildAssignedAttachmentPointsMap } from './MonomerCreationWizard.utils';
+import {
+  buildAssignedAttachmentPointsMap,
+  normalizeLeavingGroupAtomPositions,
+} from './MonomerCreationWizard.utils';
 import { useTranslation } from 'react-i18next';
 import i18n from 'src/i18n/i18n';
 import {
@@ -1902,6 +1905,42 @@ const MonomerCreationWizardInternal = ({
     }
   };
 
+  const prepareMonomerStructureForSave = (
+    selection: Selection | undefined,
+    assignedPoints?: Map<AttachmentPointName, [number, number]>,
+  ) => {
+    const atomIdMap = new Map<number, number>();
+    const bondIdMap = new Map<number, number>();
+    const rawStructure = editor.structSelected(selection, atomIdMap, bondIdMap);
+    const remappedAttachmentPoints = new Map<
+      AttachmentPointName,
+      [number, number]
+    >();
+    assignedPoints?.forEach(
+      ([attachmentAtomId, leavingGroupAtomId], attachmentPointKey) => {
+        const mappedAttachmentAtomId = atomIdMap.get(attachmentAtomId);
+        const mappedLeavingGroupAtomId = atomIdMap.get(leavingGroupAtomId);
+
+        if (
+          !isNumber(mappedAttachmentAtomId) ||
+          !isNumber(mappedLeavingGroupAtomId)
+        ) {
+          return;
+        }
+
+        remappedAttachmentPoints.set(attachmentPointKey, [
+          mappedAttachmentAtomId,
+          mappedLeavingGroupAtomId,
+        ]);
+      },
+    );
+    const structure = normalizeLeavingGroupAtomPositions(
+      rawStructure,
+      remappedAttachmentPoints,
+    );
+    return { structure, attachmentPoints: remappedAttachmentPoints, atomIdMap };
+  };
+
   const handleSubmit = async () => {
     if (isSaving) {
       return;
@@ -2109,37 +2148,15 @@ const MonomerCreationWizardInternal = ({
     }
 
     monomersToSave.forEach((monomerToSave) => {
-      const atomIdMap = new Map<number, number>();
-      const bondIdMap = new Map<number, number>();
-      const structure = editor.structSelected(
-        monomerToSave.structure,
-        atomIdMap,
-        bondIdMap,
-      );
       const monomerAssignedAttachmentPoints =
         assignedAttachmentPointsByMonomer.get(monomerToSave);
-
-      const remappedAttachmentPoints = new Map<
-        AttachmentPointName,
-        [number, number]
-      >();
-      monomerAssignedAttachmentPoints?.forEach(
-        ([attachmentAtomId, leavingGroupAtomId], attachmentPointKey) => {
-          const mappedAttachmentAtomId = atomIdMap.get(attachmentAtomId);
-          const mappedLeavingGroupAtomId = atomIdMap.get(leavingGroupAtomId);
-
-          if (
-            !isNumber(mappedAttachmentAtomId) ||
-            !isNumber(mappedLeavingGroupAtomId)
-          ) {
-            return;
-          }
-
-          remappedAttachmentPoints.set(attachmentPointKey, [
-            mappedAttachmentAtomId,
-            mappedLeavingGroupAtomId,
-          ]);
-        },
+      const {
+        structure,
+        attachmentPoints: remappedAttachmentPoints,
+        atomIdMap,
+      } = prepareMonomerStructureForSave(
+        monomerToSave.structure,
+        monomerAssignedAttachmentPoints,
       );
 
       // Determine if this monomer should be hidden
@@ -2379,12 +2396,13 @@ const MonomerCreationWizardInternal = ({
                     structure: selection,
                   });
 
-                  const atomIdMap = new Map<number, number>();
-                  const bondIdMap = new Map<number, number>();
-                  const structure = editor.structSelected(
-                    selection,
+                  const {
+                    structure,
+                    attachmentPoints: remappedAttachmentPoints,
                     atomIdMap,
-                    bondIdMap,
+                  } = prepareMonomerStructureForSave(
+                    selection,
+                    assignedAttachmentPoints,
                   );
                   const monomerData = editor.saveNewMonomer({
                     type: type as KetMonomerClass,
@@ -2397,7 +2415,7 @@ const MonomerCreationWizardInternal = ({
                         : undefined,
                     aliasHELM,
                     aliasBILN,
-                    attachmentPoints: assignedAttachmentPoints,
+                    attachmentPoints: remappedAttachmentPoints,
                     structure,
                   });
 

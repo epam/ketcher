@@ -1,21 +1,15 @@
+import { base64ToBytes } from './base64ToBytes';
+
 export function b64toBlob(
   b64Data: string,
   contentType = '',
   sliceSize = 512,
 ): Blob {
-  const byteCharacters: string = globalThis.atob(b64Data);
+  const bytes = base64ToBytes(b64Data);
   const byteArrays: Array<Uint8Array<ArrayBuffer>> = [];
 
-  for (let offset = 0; offset < byteCharacters.length; offset += sliceSize) {
-    const slice: string = byteCharacters.slice(offset, offset + sliceSize);
-    const byteNumbers: Array<number> = new Array(slice.length);
-
-    for (let i = 0; i < slice.length; i++) {
-      byteNumbers[i] = slice.charCodeAt(i);
-    }
-
-    const byteArray: Uint8Array<ArrayBuffer> = new Uint8Array(byteNumbers);
-    byteArrays.push(byteArray);
+  for (let offset = 0; offset < bytes.length; offset += sliceSize) {
+    byteArrays.push(bytes.subarray(offset, offset + sliceSize));
   }
 
   const blob: Blob = new Blob(byteArrays, { type: contentType });

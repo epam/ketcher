@@ -17,6 +17,7 @@
 export * from './ifDef';
 export * from './toFixed';
 export * from './runAsyncAction';
+export * from './base64ToBytes';
 export * from './b64toBlob';
 export * from './notifyRequestCompleted';
 export * from './KetcherLogger';

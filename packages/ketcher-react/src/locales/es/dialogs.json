@@ -142,6 +142,14 @@
       "mergeMetaFailedError": "No se pudieron conservar los metadatos al aplicar la estructura 3D."
     },
     "analyse": {
+      "polymer": {
+        "endGroups": "Grupos terminales",
+        "notDrawn": "no dibujados",
+        "unit": "Unidad repetitiva",
+        "unitCount": "Número de unidades",
+        "chainWeight": "Peso de la cadena (g/mol)",
+        "unknownWeight": "desconocido: algunos átomos no tienen peso"
+      },
       "dialogTitle": "Valores calculados",
       "chemicalFormula": "Fórmula química",
       "molecularWeight": "Peso molecular",

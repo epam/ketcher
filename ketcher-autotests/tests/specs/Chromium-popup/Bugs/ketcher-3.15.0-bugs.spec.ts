@@ -803,11 +803,10 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      * 5. Verify that system layout monomer in the ring is as expected, distance (e.g. bond length) between monomer has the same standard length
      * Version 3.15.0
      */
-    await pageReload(page);
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
-      'PEPTIDE1{C.C.C.C.C.C.C.C.C.C.C.C.C}$PEPTIDE1,PEPTIDE1,5:R3-8:R3$$$V2.0',
+      'PEPTIDE1{C.C.C.C.C.C.C.C.C.E.C.C.C}$PEPTIDE1,PEPTIDE1,5:R3-8:R3$$$V2.0',
     );
 
     await CommonLeftToolbar(page).areaSelectionTool(
@@ -817,8 +816,17 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     await page.mouse.move(370, 150);
     await dragMouseTo(page, 800, 500);
     await MacromoleculesTopToolbar(page).arrangeAsARing(1000);
+    await CommonLeftToolbar(page).handTool();
+    await page.mouse.move(370, 150);
+    await dragMouseTo(page, 500, 150);
 
-    await takeEditorScreenshot(page);
+    await takeElementScreenshot(
+      page,
+      getMonomerLocator(page, { monomerAlias: 'E' }),
+      {
+        padding: 200,
+      },
+    );
   });
 
   test('Case 17 — System removes bond between monomers when user removes abbreviation on molecules canvas', async ({
@@ -1089,7 +1097,13 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     );
     await MacromoleculesTopToolbar(page).arrangeAsARing();
 
-    await takeEditorScreenshot(page);
+    await takeElementScreenshot(
+      page,
+      getMonomerLocator(page, { monomerAlias: 'E' }),
+      {
+        padding: 100,
+      },
+    );
   });
 
   test('Case 38 — Sequential application of “Create cyclic structure” to different segments of one chain leads to overlapping and distorted topology', async ({

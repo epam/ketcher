@@ -20,6 +20,7 @@ import {
   deleteByKeyboardOnCanvas,
   keyboardPressOnCanvas,
   clickOnCanvas,
+  moveMouseAway,
 } from '@utils';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
@@ -87,6 +88,7 @@ import {
   MicroBondType,
 } from '@tests/pages/constants/bondSelectionTool/Constants';
 import { collectPageErrors } from '@utils/common/collectPageErrors';
+import { pageReload } from '@utils/common/helpers';
 
 let page: Page;
 
@@ -218,7 +220,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      *
      * Version 3.15.0
      */
-
+    await Library(page).goToMonomerLibraryLocation(Preset.dR_5meC_P);
     await Library(page).setSearchValue('(5MdC');
 
     await expect(
@@ -250,6 +252,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     expect(commonTopRightToolbar.helpButton).toBeEnabled();
     expect(commonTopRightToolbar.aboutButton).toBeEnabled();
+    await CreateMonomerDialog(page).discard();
   });
 
   test("Case 6 — System don't show Fullscreen/window mode in correct state if user switches mode being in fullscreen mode", async ({
@@ -800,6 +803,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      * 5. Verify that system layout monomer in the ring is as expected, distance (e.g. bond length) between monomer has the same standard length
      * Version 3.15.0
      */
+    await pageReload(page);
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
@@ -959,6 +963,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     await CommonTopRightToolbar(page).selectZoomOutTool(3);
     await shiftCanvas(page, 100, 0);
+    await moveMouseAway(page);
     await selectAllStructuresOnCanvas(page);
 
     const sugar = getMonomerLocator(page, {

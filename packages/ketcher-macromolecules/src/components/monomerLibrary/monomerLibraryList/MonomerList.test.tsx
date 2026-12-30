@@ -22,6 +22,7 @@ import { MONOMER_LIBRARY_FAVORITES, MONOMER_TYPES } from '../../../constants';
 
 import { MonomerList } from './MonomerList';
 import { preset } from 'src/testMockData/monomerPresets';
+import { defaultMonomerLibraryFilter } from 'state/library';
 
 describe('Monomer List', () => {
   const duplicatePreset = vi.fn();
@@ -32,8 +33,10 @@ describe('Monomer List', () => {
       searchFilter: '',
       favorites: {},
       defaultRnaPresets: [],
+      monomerLibraryFilter: defaultMonomerLibraryFilter,
       monomers: [
         {
+          label: 'Phe4SD',
           props: {
             BranchMonomer: 'false',
             MonomerCaps: { R1: 'H' },
@@ -46,6 +49,7 @@ describe('Monomer List', () => {
           struct: {},
         },
         {
+          label: 'PEG2',
           props: {
             BranchMonomer: 'false',
             MonomerCaps: { R1: 'H' },

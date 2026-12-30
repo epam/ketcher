@@ -189,6 +189,7 @@ export interface IKetMonomerTemplate {
   bonds: [];
   modificationTypes?: string[];
   hidden?: boolean;
+  tags?: string[];
 }
 
 export interface IKetAmbiguousMonomerTemplate {
@@ -215,6 +216,7 @@ export interface IKetMonomerGroupTemplate {
   aliasAxoLabs?: string;
   aliasBILN?: string;
   hidden?: boolean;
+  tags?: string[];
 }
 
 export interface IKetMacromoleculesContentRootProperty {

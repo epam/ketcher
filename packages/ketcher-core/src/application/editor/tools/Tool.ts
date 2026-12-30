@@ -102,6 +102,7 @@ interface ToolEventHandler {
 export type RnaPhosphatePosition = 'left' | 'right';
 
 export interface IRnaPreset {
+  id?: string;
   name?: string;
   nameInList?: string;
   base?: MonomerItemType;
@@ -114,6 +115,7 @@ export interface IRnaPreset {
   readonly aliasAxoLabs?: string;
   editedName?: boolean;
   connections?: IKetTemplateConnection[];
+  tags?: string[];
 }
 
 export interface IRnaLabeledPreset

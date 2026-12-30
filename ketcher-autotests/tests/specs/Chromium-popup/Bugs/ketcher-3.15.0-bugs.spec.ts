@@ -812,7 +812,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     await CommonTopRightToolbar(page).selectZoomOutTool(3);
     await page.mouse.move(370, 150);
     await dragMouseTo(page, 800, 500);
-    await MacromoleculesTopToolbar(page).arrangeAsARing();
+    await MacromoleculesTopToolbar(page).arrangeAsARing(1000);
 
     await takeEditorScreenshot(page);
   });
@@ -1039,7 +1039,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
       canvasBox.x + canvasBox.width - padding,
       canvasBox.y + canvasBox.height - padding,
     );
-    await MacromoleculesTopToolbar(page).arrangeAsARing();
+    await MacromoleculesTopToolbar(page).arrangeAsARing(1000);
 
     await takeEditorScreenshot(page);
   });

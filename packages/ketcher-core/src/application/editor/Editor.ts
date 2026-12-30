@@ -140,6 +140,7 @@ import { SelectBase } from 'application/editor/tools/select/SelectBase';
 import {
   getKetRef,
   getMonomerTemplateReferenceFromMonomerItem,
+  setMonomerGroupTemplatePrefix,
   setMonomerTemplatePrefix,
   KetSerializer,
 } from 'domain/serializers';
@@ -286,6 +287,23 @@ export class CoreEditor {
     editedMonomerRef?: string;
     isUserCreated?: boolean;
   }> = [];
+  private _recentlyAddedTemplateRefs?: Set<string>;
+
+  /*
+  Template refs (monomer and preset/group) added or upserted via a live
+  `updateMonomersLibrary` call during this editor instance's lifetime - i.e.
+  excluding `applyStoredMonomerLibraryUpdates`'s startup replay of a prior
+  session's persisted updates. Backs the "Recently created" filter. Never
+  persisted and never shared across `CoreEditor` instances (see
+  `isRecentlyAddedTemplateRef`).
+
+  Lazily initialized via a getter, rather than a field initializer, so it is
+  still correct for a `CoreEditor` instance created with `Object.create`
+  bypassing the constructor (a pattern some tests use).
+  */
+  private get recentlyAddedTemplateRefs(): Set<string> {
+    return (this._recentlyAddedTemplateRefs ??= new Set<string>());
+  }
   private libraryItemDragCancelled = false;
   /** Handles all drag-and-drop attachment-point logic for library items. */
   private dragDropHandler!: LibraryItemDragDropHandler;
@@ -663,7 +681,7 @@ export class CoreEditor {
         }
       } else if (parsedUpdate.replacement) {
         this.clearMonomersLibrary();
-        this.updateMonomersLibrary(parsedUpdate.data, undefined, true);
+        this.updateMonomersLibrary(parsedUpdate.data, undefined, true, false);
       } else {
         // Every entry in localStorage was placed there by user action
         // (MCW create/edit, or ketcher.updateMonomersLibrary with shouldPersist).
@@ -671,6 +689,7 @@ export class CoreEditor {
           parsedUpdate.data || update,
           parsedUpdate.editedMonomerRef,
           true,
+          false,
         );
       }
     });
@@ -685,6 +704,7 @@ export class CoreEditor {
     monomersDataRaw: string | JSON,
     editedMonomerRef?: string,
     isUserCreated?: boolean,
+    markAsRecentlyAdded = true,
   ) {
     // The library starts empty before defaults are loaded, so synchronous
     // consumers can update it immediately.
@@ -964,6 +984,10 @@ export class CoreEditor {
       const newMonomerTemplateRef =
         getMonomerTemplateReferenceFromMonomerItem(newMonomer);
 
+      if (markAsRecentlyAdded) {
+        this.recentlyAddedTemplateRefs.add(newMonomerTemplateRef);
+      }
+
       if (existingMonomerIndex === -1) {
         this._monomersLibrary.push(newMonomer);
 
@@ -1109,6 +1133,9 @@ export class CoreEditor {
       ) {
         monomersLibraryParsedJson.root.templates.push(templateRef);
       }
+      if (markAsRecentlyAdded) {
+        this.recentlyAddedTemplateRefs.add(templateRef.$ref);
+      }
     });
 
     if (!this.defaultMonomersLibraryInitialized) {
@@ -1189,6 +1216,38 @@ export class CoreEditor {
   public isUserMadeMonomer(monomer: MonomerItemType): boolean {
     const ref = getMonomerTemplateReferenceFromMonomerItem(monomer);
     return persistentUserCreatedMonomerRefs.has(ref);
+  }
+
+  public isTemplateRefInDefaultLibrary(ref: string): boolean {
+    return Boolean(defaultMonomersLibraryParsedJsonSnapshot?.[ref]);
+  }
+
+  public isRecentlyAddedTemplateRef(ref: string): boolean {
+    return this.recentlyAddedTemplateRefs.has(ref);
+  }
+
+  public isMonomerItemInDefaultLibrary(monomer: MonomerItemType): boolean {
+    return this.isTemplateRefInDefaultLibrary(
+      getMonomerTemplateReferenceFromMonomerItem(monomer),
+    );
+  }
+
+  public isMonomerItemRecentlyAdded(monomer: MonomerItemType): boolean {
+    return this.isRecentlyAddedTemplateRef(
+      getMonomerTemplateReferenceFromMonomerItem(monomer),
+    );
+  }
+
+  public isPresetTemplateInDefaultLibrary(presetTemplateId: string): boolean {
+    return this.isTemplateRefInDefaultLibrary(
+      setMonomerGroupTemplatePrefix(presetTemplateId),
+    );
+  }
+
+  public isPresetTemplateRecentlyAdded(presetTemplateId: string): boolean {
+    return this.isRecentlyAddedTemplateRef(
+      setMonomerGroupTemplatePrefix(presetTemplateId),
+    );
   }
 
   public isEditedDefaultMonomer(monomer: MonomerItemType): boolean {

@@ -38,6 +38,7 @@ export function templateToMonomerProps(template: IKetMonomerTemplate) {
     idtAliases: template.idtAliases,
     unresolved: template.unresolved,
     modificationTypes: template.modificationTypes,
+    tags: template.tags,
     ...(template.aliasHELM ? { aliasHELM: template.aliasHELM } : {}),
     ...(template.aliasBILN ? { aliasBILN: template.aliasBILN } : {}),
     ...(template.aliasAxoLabs ? { aliasAxoLabs: template.aliasAxoLabs } : {}),

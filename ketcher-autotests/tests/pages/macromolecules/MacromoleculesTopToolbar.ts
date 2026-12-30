@@ -94,10 +94,14 @@ export const MacromoleculesTopToolbar = (page: Page) => {
       });
     },
 
-    async arrangeAsARing() {
-      await waitForRender(page, async () => {
-        await locators.arrangeAsARingButton.click();
-      });
+    async arrangeAsARing(timeout?: number) {
+      await waitForRender(
+        page,
+        async () => {
+          await locators.arrangeAsARingButton.click();
+        },
+        timeout,
+      );
     },
 
     async calculateProperties(options: { timeout?: number } = {}) {

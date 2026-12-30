@@ -14,19 +14,22 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { ChangeEvent, useCallback, useEffect, useMemo } from 'react';
+import { ChangeEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs } from 'components/shared/Tabs';
 import { tabsContent } from 'components/monomerLibrary/tabsContent';
 import { useAppDispatch, useAppSelector } from 'hooks';
 import {
+  isMonomerLibraryFilterApplied,
   selectCurrentTabIndex,
+  selectMonomerLibraryFilter,
   setSearchFilter,
   setSelectedTabIndex,
 } from 'state/library';
 import { IRnaPreset } from './RnaBuilder/types';
 import {
   selectAllPresets,
+  selectPresetPhosphateFilter,
   setActivePreset,
   startPresetDuplication,
   setIsEditMode,
@@ -44,6 +47,11 @@ import {
 import { Icon } from 'ketcher-react';
 import { selectIsSettingsPanelOpen } from 'state/modal';
 import { MonomerLibraryContextMenu } from './MonomerLibraryContextMenu';
+import {
+  FilterIconButton,
+  FilterTriggerWrapper,
+  MonomerLibraryFilterPanel,
+} from './MonomerLibraryFilterPanel';
 
 const COPY = '_Copy';
 
@@ -57,6 +65,18 @@ const MonomerLibrary = ({ toggleLibraryVisibility }: Props) => {
   const selectedTabIndex = useAppSelector(selectCurrentTabIndex);
   const presets = useAppSelector(selectAllPresets);
   const isSettingsPanelOpen = useAppSelector(selectIsSettingsPanelOpen);
+  const monomerLibraryFilter = useAppSelector(selectMonomerLibraryFilter);
+  const presetPhosphateFilter = useAppSelector(selectPresetPhosphateFilter);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  // The filter icon shows a small indicator dot whenever the current filter
+  // state differs from the default (no filters applied), per spec.
+  const isFilterActive =
+    isMonomerLibraryFilterApplied(monomerLibraryFilter) ||
+    Boolean(
+      presetPhosphateFilter?.fivePrime ||
+      presetPhosphateFilter?.threePrime ||
+      presetPhosphateFilter?.noPhosphate,
+    );
 
   useEffect(() => {
     dispatch(setSearchFilter(''));
@@ -135,6 +155,23 @@ const MonomerLibrary = ({ toggleLibraryVisibility }: Props) => {
             placeholder={t('monomerLibrary.searchPlaceholder')}
           />
         </MonomerLibraryInputContainer>
+        <FilterTriggerWrapper>
+          <FilterIconButton
+            type="button"
+            active={isFilterPanelOpen}
+            hasIndicator={isFilterActive}
+            onClick={() => setIsFilterPanelOpen((prev) => !prev)}
+            aria-label={t('monomerLibrary.filterLibraryAriaLabel')}
+            data-testid="monomer-library-filter-button"
+          >
+            <Icon name="filter" />
+          </FilterIconButton>
+          {isFilterPanelOpen && (
+            <MonomerLibraryFilterPanel
+              onClose={() => setIsFilterPanelOpen(false)}
+            />
+          )}
+        </FilterTriggerWrapper>
         <MonomerLibraryToggle
           title={t('monomerLibrary.hideLibrary')}
           onClick={toggleLibraryVisibility}

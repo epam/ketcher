@@ -24,6 +24,7 @@ import {
   isMonomerItemPhosphate,
   isMonomerItemSugar,
 } from 'domain/helpers/monomerItem';
+import { isMonomerItemModification } from 'domain/helpers/monomers';
 
 export type BaseMonomerConfig = DrawingEntityConfig;
 export const HYDROGEN_BOND_ATTACHMENT_POINT = 'hydrogen';
@@ -584,28 +585,7 @@ export abstract class BaseMonomer extends DrawingEntity {
   }
 
   public get isModification() {
-    const naturalAnalogThreeLettersCode =
-      this.monomerItem.props.MonomerNaturalAnalogThreeLettersCode;
-    const naturalAnalogCode = this.monomerItem.props.MonomerNaturalAnalogCode;
-    const namesToCompareNaturalAnalog = [
-      this.label,
-      this.monomerItem.props.MonomerName,
-    ];
-    const naturalAnaloguesToCompare = [
-      ...(naturalAnalogThreeLettersCode ? [naturalAnalogThreeLettersCode] : []),
-      naturalAnalogCode,
-    ];
-    const naturalAnaloguesToCompareSet = new Set(naturalAnaloguesToCompare);
-
-    return namesToCompareNaturalAnalog.every((nameToCompare) => {
-      if (naturalAnaloguesToCompareSet.has(nameToCompare)) {
-        return false;
-      }
-      // Check if the name is a variation with asterisk (e.g., D* for D)
-      // These are the same monomers with different R groups and should not be marked as modified
-      const nameWithoutAsterisk = nameToCompare.replace(/\*$/, '');
-      return !naturalAnaloguesToCompareSet.has(nameWithoutAsterisk);
-    });
+    return isMonomerItemModification(this.label, this.monomerItem.props);
   }
 
   public get sideConnections() {

@@ -67,6 +67,7 @@ export type MonomerItemType = MonomerItemBase & {
     unresolved?: boolean;
     modificationTypes?: string[];
     hidden?: boolean;
+    tags?: string[];
   };
   attachmentPoints?: IKetAttachmentPoint[];
   isAntisense?: boolean;

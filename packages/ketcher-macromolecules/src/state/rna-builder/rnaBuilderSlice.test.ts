@@ -26,6 +26,7 @@ import {
   startPresetDuplication,
 } from './rnaBuilderSlice';
 import { RootState } from 'state';
+import { defaultMonomerLibraryFilter } from 'state/library';
 
 const presetMonomers = {
   sugar: { label: '5formD', props: { id: 'sugar-template-id' } } as never,
@@ -44,6 +45,7 @@ const buildPresetState = (
       favorites: {},
       defaultRnaPresets: [],
       selectedTabIndex: 0,
+      monomerLibraryFilter: defaultMonomerLibraryFilter,
     },
     rnaBuilder: {
       presetsDefault: presets,
@@ -54,7 +56,8 @@ const buildPresetState = (
         noPhosphate: false,
       },
     },
-  }) as RootState;
+    editor: { editor: undefined },
+  }) as unknown as RootState;
 
 const makePreset = (
   name: string,
@@ -137,6 +140,41 @@ describe('selectFilteredPresets — hyphen and underscore', () => {
     expect(
       selectFilteredPresets(buildPresetState(char, presets)).map((p) => p.name),
     ).toEqual([`name${char}match`]);
+  });
+});
+
+describe('selectFilteredPresets — structured filter combines with free-text search', () => {
+  it('excludes a preset that matches the search text but fails the structured filter', () => {
+    const preset = makePreset('Zorbonine');
+    const state = buildPresetState('Zorbonine', [preset]);
+    state.library.monomerLibraryFilter = {
+      ...defaultMonomerLibraryFilter,
+      tags: ['RequiredTag'],
+    };
+
+    expect(selectFilteredPresets(state)).toHaveLength(0);
+  });
+
+  it('excludes a preset that passes the structured filter but fails the search text', () => {
+    const preset = makePreset('Zorbonine', { tags: ['RequiredTag'] });
+    const state = buildPresetState('NoSuchPreset', [preset]);
+    state.library.monomerLibraryFilter = {
+      ...defaultMonomerLibraryFilter,
+      tags: ['RequiredTag'],
+    };
+
+    expect(selectFilteredPresets(state)).toHaveLength(0);
+  });
+
+  it('includes a preset that matches both the search text and the structured filter', () => {
+    const preset = makePreset('Zorbonine', { tags: ['RequiredTag'] });
+    const state = buildPresetState('Zorbonine', [preset]);
+    state.library.monomerLibraryFilter = {
+      ...defaultMonomerLibraryFilter,
+      tags: ['RequiredTag'],
+    };
+
+    expect(selectFilteredPresets(state)).toHaveLength(1);
   });
 });
 

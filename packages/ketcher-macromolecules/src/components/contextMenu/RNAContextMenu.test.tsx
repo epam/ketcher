@@ -23,6 +23,7 @@ import { RnaBuilder } from 'components/monomerLibrary/RnaBuilder';
 import { MONOMER_TYPES } from 'src/constants';
 import { EditorClassName } from 'ketcher-react';
 import mockedPresets from './mockedPresets.json';
+import { defaultMonomerLibraryFilter } from 'state/library';
 
 vi.mock('../../../src/helpers/dom.ts', () => {
   return {
@@ -31,6 +32,7 @@ vi.mock('../../../src/helpers/dom.ts', () => {
 });
 const monomerData = [
   {
+    label: 'R',
     struct: {},
     props: {
       Name: 'Ribose',
@@ -43,6 +45,7 @@ const monomerData = [
     },
   },
   {
+    label: 'P',
     struct: {},
     props: {
       Name: 'Phosphate',
@@ -55,6 +58,7 @@ const monomerData = [
     },
   },
   {
+    label: 'A',
     props: {
       Name: 'Adenine',
       MonomerType: 'RNA',
@@ -75,6 +79,7 @@ describe('RNA ContextMenu', () => {
       favorites: {},
       monomers: monomerData,
       defaultRnaPresets: mockedPresets,
+      monomerLibraryFilter: defaultMonomerLibraryFilter,
     },
     rnaBuilder: {
       presetsDefault: mockedPresets,

@@ -20,6 +20,19 @@ export interface IErrorsContext {
   errorHandler: (message: string) => void;
 }
 
+type ErrorHandler = IErrorsContext['errorHandler'];
+
+const isErrorHandler = (value: unknown): value is ErrorHandler =>
+  typeof value === 'function';
+
+/**
+ * The host's errorHandler, or undefined when the host passed something that
+ * is not a function. Every place that calls the host's handler goes through
+ * this, so they all accept and reject the same values.
+ */
+export const toErrorHandler = (value: unknown): ErrorHandler | undefined =>
+  isErrorHandler(value) ? value : undefined;
+
 const errorsContext = React.createContext<IErrorsContext>({} as IErrorsContext);
 
 export default errorsContext;

@@ -14,7 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 
 import type { BaseCallProps, ModalContainerProps } from './modal.types';
 import classes from './Modal.module.less';
@@ -26,6 +26,8 @@ import useResizeObserver from 'use-resize-observer/polyfilled';
 import { ketcherProvider } from 'ketcher-core';
 import type Editor from '../../../editor';
 import type { ModalState } from '../../state/modal';
+import { ErrorsContext } from '../../../../contexts';
+import { KetcherErrorBoundary } from '../../../../components/ErrorBoundary';
 
 interface ModalProps extends BaseCallProps {
   modal: Pick<ModalState, 'name' | 'form' | 'prop'>;
@@ -119,8 +121,30 @@ function ModalContent({ modal, ketcherId, ...rest }: ModalContentProps) {
 
 function Modal(props: Props) {
   const { modal, ...rest } = props;
+  const { errorHandler } = useContext(ErrorsContext);
 
-  return modal ? <ModalContent modal={modal} {...rest} /> : null;
+  if (!modal) return null;
+
+  // A dialog that throws while rendering is closed (onCaught runs onCancel
+  // after the host is told); the canvas lives outside this subtree and keeps
+  // the structure.
+  //
+  // resetKeys, not a key: a key would remount ModalContent on every nested
+  // dialog switch (atom props -> periodic table -> atom props), and its
+  // unmount cleanup would move focus to the canvas behind the new dialog.
+  // Closing a crashed nested dialog restores its parent under another name,
+  // and the changed name clears the caught error.
+  return (
+    <KetcherErrorBoundary
+      resetKeys={[modal.name]}
+      scope={`dialog:${modal.name}`}
+      fallback={null}
+      onError={errorHandler}
+      onCaught={rest.onCancel}
+    >
+      <ModalContent modal={modal} {...rest} />
+    </KetcherErrorBoundary>
+  );
 }
 
 export type { ModalProps };

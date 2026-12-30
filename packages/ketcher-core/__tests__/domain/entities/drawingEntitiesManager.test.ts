@@ -483,7 +483,7 @@ describe('Drawing Entities Manager', () => {
         drawingEntitiesManager.addMonomer(item, new Vec2(index, 0));
         const monomer = [...drawingEntitiesManager.monomers.values()].at(-1);
         if (!(monomer instanceof Peptide)) {
-          throw new Error(`Expected ${item.label} to be added as a peptide`);
+          throw new TypeError(`Expected ${item.label} to be added as a peptide`);
         }
         return monomer;
       });

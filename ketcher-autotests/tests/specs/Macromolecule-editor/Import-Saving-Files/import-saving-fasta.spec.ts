@@ -24,6 +24,7 @@ import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Cons
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
 import { ErrorMessageDialog } from '@tests/pages/common/ErrorMessageDialog';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
+import { NotificationBannerOnMacro } from '@tests/pages/macromolecules/canvas/NotificationBannerOnMacro';
 
 let page: Page;
 test.beforeAll(async ({ initFlexCanvas }) => {
@@ -317,21 +318,29 @@ test.describe('Import-Saving .fasta Files', () => {
     },
   );
 
-  test(
-    'Create cycled chain and side chain - save it to FASTA and sequence - verify that it is not supported and warning message occures',
-    { tag: ['@IncorrectResultBecauseOfBug'] },
-    async () => {
-      /* Test working incorrect now because we have bug https://github.com/epam/ketcher/issues/4332
-    Warning message NOT occures.
-    After fix screenshot should be updated.
-    */
-      await openFileAndAddToCanvasMacro(page, 'KET/peptides-chain-cycled.ket');
-      await MacromoleculesTopToolbar(page).selectLayoutModeTool(
-        LayoutMode.Sequence,
-      );
-      await verifyFASTAExport(page, '>Sequence1\nCCCAAATTT');
-    },
-  );
+  test('Create cycled chain and side chain - save it to FASTA and sequence - verify that it is not supported and warning message occures', async () => {
+    /*
+     * Test task: https://github.com/epam/ketcher/issues/4280
+     * Description: Saving a peptide chain with a side-chain connection to FASTA
+     * shows a notice that the side-chain connections will be lost (#4332)
+     * Scenario:
+     * 1. Open a peptide chain with a side-chain connection
+     * 2. Switch to Sequence mode
+     * 3. Save as FASTA and verify the exported sequence
+     * 4. Verify the side-chain connections notice
+     *
+     * Version 3.24.0
+     */
+    await openFileAndAddToCanvasMacro(page, 'KET/peptides-chain-cycled.ket');
+    await MacromoleculesTopToolbar(page).selectLayoutModeTool(
+      LayoutMode.Sequence,
+    );
+    await verifyFASTAExport(page, '>Sequence1\nCCCAAATTT');
+    expect(await NotificationBannerOnMacro(page).getNotificationText()).toBe(
+      "The chosen format doesn't support side-chain connections. These connections will be lost.",
+    );
+    await NotificationBannerOnMacro(page).close();
+  });
 
   test('Validate that unsplit nucleotides connected with another nucleotides could be saved to fasta file and loaded back', async () => {
     /*

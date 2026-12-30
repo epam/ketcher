@@ -16,6 +16,7 @@
 
 import { useMemo, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import { Modal } from 'components/shared/modal';
 import { Option } from 'components/shared/dropDown/dropDown';
@@ -27,6 +28,7 @@ import { ActionButton } from 'components/shared/actionButton';
 import { IconButton, IndigoProvider } from 'ketcher-react';
 import {
   ChemicalMimeType,
+  type CoreEditor,
   KetSerializer,
   StructService,
   KetcherLogger,
@@ -94,6 +96,35 @@ const StyledModal = styled(Modal)({
     height: '100%',
   },
 });
+
+const notifySequenceFormatDataLoss = (
+  fileFormat: SupportedFormats,
+  editor: CoreEditor,
+  t: TFunction,
+) => {
+  if (
+    fileFormat !== 'fasta' &&
+    fileFormat !== 'sequence' &&
+    fileFormat !== 'sequence-3-letter'
+  ) {
+    return;
+  }
+  if (editor.drawingEntitiesManager.hasModificationsLostInSequenceFormats()) {
+    editor.events.error.dispatch(
+      t('save.sequenceModifiedMonomersExportNotice'),
+    );
+  }
+  if (editor.drawingEntitiesManager.hasConnectionsLostInSequenceFormats()) {
+    editor.events.error.dispatch(t('save.sequenceSideChainsExportNotice'));
+  }
+};
+
+const getErrorText = (error: unknown) => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return typeof error === 'string' ? error : JSON.stringify(error);
+};
 
 export const Save = ({
   onClose,
@@ -169,6 +200,7 @@ export const Save = ({
       ) {
         throw new Error(t('save.sequenceTypeRecognitionError'));
       }
+      notifySequenceFormatDataLoss(fileFormat, editor, t);
       const formatProperties = getPropertiesByFormat(fileFormat);
       // Pass format-specific options (e.g., 'molfile-saving-mode': '3000' for MOL V3000)
       // to ensure correct format version is used during conversion
@@ -182,13 +214,9 @@ export const Save = ({
       );
       setStruct(result.struct);
     } catch (error) {
-      let stringError;
-      if (error instanceof Error) {
-        stringError = error.message;
-      } else {
-        stringError = typeof error === 'string' ? error : JSON.stringify(error);
-      }
-      const errorMessage = t('save.convertError', { error: stringError });
+      const errorMessage = t('save.convertError', {
+        error: getErrorText(error),
+      });
       dispatch(openErrorModal(errorMessage));
       KetcherLogger.error(errorMessage);
       setCurrentFileFormat('ket');

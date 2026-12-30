@@ -56,6 +56,7 @@ import { Coordinates } from 'application/editor/shared/coordinates';
 import {
   getAllConnectedMonomersRecursively,
   isAmbiguousMonomerLibraryItem,
+  isPeptideOrAmbiguousPeptide,
   isRnaBaseOrAmbiguousRnaBase,
   isPhosphateOrAmbiguousPhosphate,
   isSugarOrAmbiguousSugar,
@@ -3337,6 +3338,47 @@ export class DrawingEntitiesManager {
     });
 
     return hasRnaContent && hasDnaContent;
+  }
+
+  // FASTA and sequence formats keep only the backbone order of each chain
+  public hasConnectionsLostInSequenceFormats() {
+    const hasSideChainConnections = [...this.polymerBonds.values()].some(
+      (polymerBond) =>
+        !(polymerBond instanceof HydrogenBond) &&
+        polymerBond.isSideChainConnection,
+    );
+
+    if (hasSideChainConnections) {
+      return true;
+    }
+
+    return ChainsCollection.fromMonomers([
+      ...this.monomers.values(),
+    ]).chains.some((chain) => chain.isCyclic);
+  }
+
+  public hasModificationsLostInSequenceFormats() {
+    // The class checks read the monomer class metadata rather than the entity
+    // class: a peptide or RNA base entity without that metadata is not counted
+    return [...this.monomers.values()].some((monomer) => {
+      if (monomer instanceof AmbiguousMonomer) {
+        return false;
+      }
+      if (isSugarOrAmbiguousSugar(monomer)) {
+        // DNA sugar is natural for sequence formats, though its analog is R
+        return (
+          monomer.label !== RNA_DNA_NON_MODIFIED_PART.SUGAR_DNA &&
+          monomer.isModification
+        );
+      }
+      return (
+        (isPeptideOrAmbiguousPeptide(monomer) ||
+          isRnaBaseOrAmbiguousRnaBase(monomer) ||
+          isPhosphateOrAmbiguousPhosphate(monomer) ||
+          monomer instanceof UnsplitNucleotide) &&
+        monomer.isModification
+      );
+    });
   }
 
   public moveMonomer(monomer: BaseMonomer, position: Vec2) {

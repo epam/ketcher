@@ -10,12 +10,17 @@ import { Box2Abs } from 'domain/entities/box2Abs';
 import { Vec2 } from 'domain/entities/vec2';
 import type { HalfEdge } from 'application/render/view-model/HalfEdge';
 import type { ViewModel } from 'application/render/view-model/ViewModel';
-import { KetcherLogger } from 'utilities';
+import { KetcherLogger, SettingsManager } from 'utilities';
 import type { D3SvgElementSelection } from 'application/render/types';
-import type {
-  SVGPathAttributes,
-  BondVectors,
+import {
+  BondSpace,
+  StereoBondWidth,
+  type SVGPathAttributes,
+  type BondVectors,
+  type BondGeometry,
 } from 'application/render/renderers/BondPathRenderer/constants';
+import { getStereoCenterColor } from 'application/render/renderers/stereoCenterColor';
+import { getOptionsWithConvertedUnits } from 'application/render/options';
 import {
   DoubleBondPathRenderer,
   DoubleCisTransBondPathRenderer,
@@ -34,6 +39,7 @@ import {
   SELECTION_HOVERED_COLOR,
 } from 'application/render/renderers/constants';
 
+const DEFAULT_BOND_COLOR = '#000';
 const BOND_WIDTH = 2;
 // Use same scale factor as Molecules mode (microModeScale = 40)
 const SCALE_FACTOR = 40;
@@ -55,6 +61,51 @@ export class BondRenderer extends BaseRenderer {
   constructor(public bond: Bond) {
     super(bond);
     bond.setRenderer(this);
+  }
+
+  /**
+  No explicit `getKetcherId` to pass: this renderer has no per-instance
+  editor reference, only the currently active `CoreEditor` singleton that
+  `getLiveSettings`'s default already resolves to (see `AtomRenderer`'s
+  own `settings` getter).
+  */
+  private get settings() {
+    return SettingsManager.getLiveSettings();
+  }
+
+  /**
+  Resolves bond geometry settings once per render, threaded into the
+  path-renderer helpers instead of each reading `SettingsService` itself.
+  `bondSpacing` is stored as a percentage of `bondLength` (and the other
+  fields carry their own CSS length unit), so this runs the settings
+  through the same unit-conversion molecules mode uses (`options.ts`)
+  instead of treating the raw values as pixels.
+  */
+  private get bondGeometry(): BondGeometry {
+    const settings = this.settings;
+
+    if (!settings) {
+      return {};
+    }
+
+    const converted = getOptionsWithConvertedUnits({
+      bondSpacing: settings.bondSpacing,
+      bondLength: settings.bondLength,
+      bondLengthUnit: settings.bondLengthUnit,
+      bondThickness: settings.bondThickness,
+      bondThicknessUnit: settings.bondThicknessUnit,
+      stereoBondWidth: settings.stereoBondWidth,
+      stereoBondWidthUnit: settings.stereoBondWidthUnit,
+      hashSpacing: settings.hashSpacing,
+      hashSpacingUnit: settings.hashSpacingUnit,
+    });
+
+    return {
+      bondWidth: converted.bondThicknessInPx,
+      stereoBondWidth: converted.stereoBondWidthInPx,
+      bondSpace: converted.bondSpacingInPx,
+      hashSpacing: converted.hashSpacingInPx,
+    };
   }
 
   public get labelTooltipText(): string | null {
@@ -357,8 +408,9 @@ export class BondRenderer extends BaseRenderer {
     const firstHalfEdge = halfEdges?.[0];
     const secondHalfEdge = halfEdges?.[1];
     const bond: Bond = this.bond;
-    const bondSpacingInPx = 6;
-    const stereoBondWidth = 6;
+    const geometry = this.bondGeometry;
+    const bondSpacingInPx = geometry.bondSpace ?? BondSpace;
+    const stereoBondWidth = geometry.stereoBondWidth ?? StereoBondWidth;
     const regularSelectionThikness = bondSpacingInPx + BOND_WIDTH;
 
     if (!firstHalfEdge || !secondHalfEdge) {
@@ -523,16 +575,60 @@ export class BondRenderer extends BaseRenderer {
     this.move();
   }
 
+  /**
+  Mirrors micro mode's `getStereoBondColor` (rebond.ts): a stereo (wedge/hash)
+  bond takes the color of whichever end atom carries a stereo label, per
+  `colorStereogenicCenters`. Label coloring excludes `BondsOnly`; bond
+  coloring excludes `LabelsOnly` (the opposite exclusion), matching
+  `AtomRenderer.getStereoLabelColor`.
+  */
+  private getStereoBondColor(): string {
+    if (this.bond.stereo === BondStereo.None) {
+      return DEFAULT_BOND_COLOR;
+    }
+
+    const settings = this.settings;
+    if (
+      settings?.colorStereogenicCenters === 'Off' ||
+      settings?.colorStereogenicCenters === 'LabelsOnly'
+    ) {
+      return DEFAULT_BOND_COLOR;
+    }
+
+    const beginStereoLabel = this.bond.firstAtom.properties.stereoLabel;
+    const endStereoLabel = this.bond.secondAtom.properties.stereoLabel;
+
+    let stereoLabel: string | null | undefined;
+    if (beginStereoLabel && !endStereoLabel) {
+      stereoLabel = beginStereoLabel;
+    } else if (!beginStereoLabel && endStereoLabel) {
+      stereoLabel = endStereoLabel;
+    }
+
+    if (!stereoLabel) {
+      return DEFAULT_BOND_COLOR;
+    }
+
+    const stereoLabelType = stereoLabel.match(/\D+/g)?.[0];
+
+    return (
+      getStereoCenterColor(stereoLabelType, settings) ?? DEFAULT_BOND_COLOR
+    );
+  }
+
   private createBondHoverablePath(paths: SVGPathAttributes[]): void {
     if (!this.rootElement) {
       return;
     }
 
+    const stereoBondColor = this.getStereoBondColor();
+
     paths.forEach(({ d, attrs }) => {
       const path = this.rootElement
         ?.append('path')
         .attr('d', d)
-        .attr('stroke', 'black')
+        .attr('stroke', stereoBondColor)
+        .attr('fill', stereoBondColor)
         .attr('stroke-linecap', 'round')
         .attr('stroke-linejoin', 'round');
 
@@ -614,6 +710,8 @@ export class BondRenderer extends BaseRenderer {
   show() {
     const editor = provideEditorInstance();
     const viewModel = editor.viewModel;
+    const geometry = this.bondGeometry;
+    const aromaticCircle = this.settings?.aromaticCircle ?? true;
 
     this.rootElement = this.rootElement || this.appendRootElement();
 
@@ -630,13 +728,24 @@ export class BondRenderer extends BaseRenderer {
           bondSVGPaths = SingleUpBondPathRenderer.preparePaths(
             bondVectors,
             viewModel,
+            geometry,
           );
         } else if (this.bond.stereo === BondStereo.Down) {
-          bondSVGPaths = SingleDownBondPathRenderer.preparePaths(bondVectors);
+          bondSVGPaths = SingleDownBondPathRenderer.preparePaths(
+            bondVectors,
+            geometry,
+          );
         } else if (this.bond.stereo === BondStereo.Either) {
-          bondSVGPaths = SingleUpDownBondPathRenderer.preparePaths(bondVectors);
+          bondSVGPaths = SingleUpDownBondPathRenderer.preparePaths(
+            bondVectors,
+            geometry,
+          );
         } else {
-          bondSVGPaths = SingleBondPathRenderer.preparePaths(bondVectors);
+          bondSVGPaths = SingleBondPathRenderer.preparePaths(
+            bondVectors,
+            undefined,
+            geometry,
+          );
         }
         break;
       }
@@ -644,7 +753,7 @@ export class BondRenderer extends BaseRenderer {
       case BondType.Double: {
         bondSVGPaths =
           this.bond.stereo === BondStereo.CisTrans
-            ? DoubleCisTransBondPathRenderer.preparePaths(bondVectors)
+            ? DoubleCisTransBondPathRenderer.preparePaths(bondVectors, geometry)
             : DoubleBondPathRenderer.preparePaths(
                 bondVectors,
                 this.getDoubleBondShift(
@@ -652,12 +761,17 @@ export class BondRenderer extends BaseRenderer {
                   bondVectors.firstHalfEdge,
                   bondVectors.secondHalfEdge,
                 ),
+                undefined,
+                geometry,
               );
         break;
       }
 
       case BondType.Triple: {
-        bondSVGPaths = TripleBondPathRenderer.preparePaths(bondVectors);
+        bondSVGPaths = TripleBondPathRenderer.preparePaths(
+          bondVectors,
+          geometry,
+        );
         break;
       }
 
@@ -676,13 +790,18 @@ export class BondRenderer extends BaseRenderer {
             ? viewModel.loops.get(secondHalfEdge.loopId)
             : undefined;
         const isInConvexAromaticLoop =
-          (firstLoop?.aromatic && firstLoop?.isConvex) ||
-          (secondLoop?.aromatic && secondLoop?.isConvex);
+          aromaticCircle &&
+          ((firstLoop?.aromatic && firstLoop?.isConvex) ||
+            (secondLoop?.aromatic && secondLoop?.isConvex));
 
         // If in a convex aromatic loop, render as a single bond (the aromatic circle will be drawn separately)
         // Otherwise, render as a dashed double bond
         bondSVGPaths = isInConvexAromaticLoop
-          ? SingleBondPathRenderer.preparePaths(bondVectors)
+          ? SingleBondPathRenderer.preparePaths(
+              bondVectors,
+              undefined,
+              geometry,
+            )
           : DoubleBondPathRenderer.preparePaths(
               bondVectors,
               this.getDoubleBondShift(
@@ -691,12 +810,16 @@ export class BondRenderer extends BaseRenderer {
                 bondVectors.secondHalfEdge,
               ),
               this.bond.type,
+              geometry,
             );
         break;
       }
 
       case BondType.SingleDouble: {
-        bondSVGPaths = SingleDoubleBondPathRenderer.preparePaths(bondVectors);
+        bondSVGPaths = SingleDoubleBondPathRenderer.preparePaths(
+          bondVectors,
+          geometry,
+        );
         break;
       }
 
@@ -706,6 +829,7 @@ export class BondRenderer extends BaseRenderer {
         bondSVGPaths = SingleBondPathRenderer.preparePaths(
           bondVectors,
           this.bond.type,
+          geometry,
         );
         break;
       }

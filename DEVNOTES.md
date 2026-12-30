@@ -218,6 +218,16 @@ npm test
 
 A new git worktree gets the hooks when you run `npm install` or `npx husky` in it.
 
+### Agent skills
+
+Custom Ketcher skills live in `.agents/skills/` and are committed to the repo. Community skills (`skills-lock.json`) and generated OpenSpec skills (`@fission-ai/openspec`) are gitignored and installed locally:
+
+```sh
+npm run setup:skills
+```
+
+Run it from the repo root after `npm install`. Pass `-- --openspec-tools <tools>` or `-- --skills-agent <agent>` to target agents other than the default (`agents,claude` and `claude-code`).
+
 ## Simple server
 
 Place this docker-compose.yml file at the root of your repository

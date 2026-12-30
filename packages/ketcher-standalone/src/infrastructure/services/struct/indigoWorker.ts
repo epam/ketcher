@@ -62,6 +62,7 @@ function handle(
   options?: CommandOptions,
   messageType?: Command,
   inputData?: string,
+  requestId?: number,
 ) {
   void (async () => {
     const indigo = await indigoModulePromise;
@@ -75,6 +76,7 @@ function handle(
         payload,
         hasError: false,
         inputData,
+        requestId,
       };
     } catch (error) {
       const errorMessage = normalizeError(error).message;
@@ -83,6 +85,7 @@ function handle(
         hasError: true,
         error: errorMessage,
         inputData,
+        requestId,
       };
     } finally {
       indigoOptions.delete();
@@ -252,6 +255,7 @@ globalThis.onmessage = (e: MessageEvent<InputMessage<CommandData>>) => {
         data.options,
         Command.Convert,
         data.struct,
+        message.requestId,
       );
       break;
     }

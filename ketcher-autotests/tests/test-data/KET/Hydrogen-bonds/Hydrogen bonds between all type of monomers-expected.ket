@@ -1438,7 +1438,7 @@
         "id": "0",
         "position": {
             "x": 6.403523645615426,
-            "y": -2.544745074591617
+            "y": -2.394745074591617
         },
         "alias": "A",
         "templateId": "A___Alanine"
@@ -1586,7 +1586,7 @@
         "id": "1",
         "position": {
             "x": 6.416023645615425,
-            "y": -4.5072450745916175
+            "y": -4.357245074591617
         },
         "alias": "R",
         "templateId": "R___Ribose"
@@ -1830,7 +1830,7 @@
         "id": "2",
         "position": {
             "x": 6.453523645615427,
-            "y": -6.557245074591616
+            "y": -6.407245074591616
         },
         "alias": "A",
         "templateId": "A___Adenine"
@@ -2036,7 +2036,7 @@
         "id": "3",
         "position": {
             "x": 6.4800702522297335,
-            "y": -8.651185795219902
+            "y": -8.501185795219902
         },
         "alias": "P",
         "templateId": "P___Phosphate"
@@ -2155,7 +2155,7 @@
         "id": "4",
         "position": {
             "x": 6.516023645615423,
-            "y": -10.765486696005253
+            "y": -10.615486696005252
         },
         "alias": "5hMedC",
         "templateId": "5hMedC___5-Hydroxymethyl dC"
@@ -2562,7 +2562,7 @@
         "id": "5",
         "position": {
             "x": 6.541023645615429,
-            "y": -11.940486696005246
+            "y": -11.790486696005246
         },
         "alias": "4aPEGMal",
         "templateId": "4aPEGMal___4-Arm PEG-Maleimide"
@@ -3858,7 +3858,7 @@
         "id": "6",
         "position": {
             "x": 6.541023645615429,
-            "y": -14.153113843090766
+            "y": -14.003113843090766
         },
         "alias": "Unknown",
         "templateId": "unknown_monomer_with_idt_alias_Unknown",
@@ -3971,7 +3971,7 @@
         "id": "7",
         "position": {
             "x": 6.403523645615426,
-            "y": -3.5447450745916127
+            "y": -3.3947450745916123
         },
         "alias": "%",
         "templateId": "alternatives__Aad___L-2-aminoadipic acid__2Nal___3-(2-naphthyl)-alanine_"
@@ -4511,7 +4511,7 @@
         "id": "8",
         "position": {
             "x": 6.453523645615423,
-            "y": -7.6697450745916225
+            "y": -7.519745074591622
         },
         "alias": "%",
         "templateId": "alternatives__oC64m5___4-Hexan-6-ol-5-methylcytosine__nC65U___5-Aminohexyluracil_"
@@ -5126,7 +5126,7 @@
         "id": "9",
         "position": {
             "x": 6.516023645615427,
-            "y": -9.640486696005246
+            "y": -9.490486696005245
         },
         "alias": "%",
         "templateId": "alternatives__cm___Carbonylmethyl__P___Phosphate_"
@@ -5251,7 +5251,7 @@
         "id": "10",
         "position": {
             "x": 6.44102364561542,
-            "y": -5.544745074591619
+            "y": -5.394745074591619
         },
         "alias": "%",
         "templateId": "alternatives__R___Ribose__25mo3r___3-O-Methylribose (2,5 connectivity)_"
@@ -5524,7 +5524,7 @@
         "id": "11",
         "position": {
             "x": 6.541023645615425,
-            "y": -13.05298669600524
+            "y": -12.90298669600524
         },
         "alias": "%",
         "templateId": "alternatives__4aPEGMal___4-Arm PEG-Maleimide__4FB___4-Formylbenzamide_"
@@ -5745,7 +5745,7 @@
         "id": "12",
         "position": {
             "x": 17.25897635438455,
-            "y": -2.4968861569092358
+            "y": -2.3468861569092354
         },
         "alias": "A",
         "templateId": "A___Alanine"
@@ -5755,7 +5755,7 @@
         "id": "13",
         "position": {
             "x": 17.271476354384554,
-            "y": -4.45938615690924
+            "y": -4.309386156909239
         },
         "alias": "R",
         "templateId": "R___Ribose"
@@ -5765,7 +5765,7 @@
         "id": "14",
         "position": {
             "x": 17.308976354384555,
-            "y": -6.509386156909239
+            "y": -6.359386156909238
         },
         "alias": "A",
         "templateId": "A___Adenine"
@@ -5775,7 +5775,7 @@
         "id": "15",
         "position": {
             "x": 17.335522960998865,
-            "y": -8.603326877537524
+            "y": -8.453326877537524
         },
         "alias": "P",
         "templateId": "P___Phosphate"
@@ -5785,7 +5785,7 @@
         "id": "16",
         "position": {
             "x": 17.37147635438457,
-            "y": -10.717627778322873
+            "y": -10.567627778322873
         },
         "alias": "5hMedC",
         "templateId": "5hMedC___5-Hydroxymethyl dC"
@@ -5795,7 +5795,7 @@
         "id": "17",
         "position": {
             "x": 17.396476354384568,
-            "y": -11.892627778322867
+            "y": -11.742627778322866
         },
         "alias": "4aPEGMal",
         "templateId": "4aPEGMal___4-Arm PEG-Maleimide"
@@ -5805,7 +5805,7 @@
         "id": "18",
         "position": {
             "x": 17.396476354384554,
-            "y": -14.105254925408387
+            "y": -13.955254925408386
         },
         "alias": "Unknown",
         "templateId": "unknown_monomer_with_idt_alias_Unknown",
@@ -5816,7 +5816,7 @@
         "id": "19",
         "position": {
             "x": 17.258976354384544,
-            "y": -3.4968861569092313
+            "y": -3.346886156909231
         },
         "alias": "%",
         "templateId": "alternatives__Aad___L-2-aminoadipic acid__2Nal___3-(2-naphthyl)-alanine_"
@@ -5826,7 +5826,7 @@
         "id": "20",
         "position": {
             "x": 17.308976354384555,
-            "y": -7.621886156909245
+            "y": -7.471886156909244
         },
         "alias": "%",
         "templateId": "alternatives__oC64m5___4-Hexan-6-ol-5-methylcytosine__nC65U___5-Aminohexyluracil_"
@@ -5836,7 +5836,7 @@
         "id": "21",
         "position": {
             "x": 17.371476354384555,
-            "y": -9.592627778322866
+            "y": -9.442627778322866
         },
         "alias": "%",
         "templateId": "alternatives__cm___Carbonylmethyl__P___Phosphate_"
@@ -5846,7 +5846,7 @@
         "id": "22",
         "position": {
             "x": 17.29647635438456,
-            "y": -5.496886156909241
+            "y": -5.346886156909241
         },
         "alias": "%",
         "templateId": "alternatives__R___Ribose__25mo3r___3-O-Methylribose (2,5 connectivity)_"
@@ -5856,7 +5856,7 @@
         "id": "23",
         "position": {
             "x": 17.396476354384575,
-            "y": -13.00512777832286
+            "y": -12.85512777832286
         },
         "alias": "%",
         "templateId": "alternatives__4aPEGMal___4-Arm PEG-Maleimide__4FB___4-Formylbenzamide_"

@@ -1,0 +1,99 @@
+name: npm Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      is_patch_for_previous_public_version:
+        description: >-
+          Publish as a patch for a previous public release (npm dist-tag
+          "patch" instead of the version-derived tag)
+        type: boolean
+        required: false
+        default: false
+
+run-name: Publish ketcher ${{ github.ref_name }} to npm
+
+permissions: {}
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # required for npm OIDC trusted publishing
+    steps:
+      - name: Checkout ${{ github.ref_name }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use Node.js 24.20.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.20.0
+
+      - name: Ensure npm supports trusted publishing (>= 11.5.1)
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify package versions match the tag
+        id: version
+        run: |
+          set -eu
+          version="${GITHUB_REF_NAME#v}"
+          for package in ketcher-core ketcher-standalone ketcher-macromolecules ketcher-react; do
+            pkg_version=$(node -p "require('./packages/${package}/package.json').version")
+            if [ "${pkg_version}" != "${version}" ]; then
+              echo "::error::packages/${package} version (${pkg_version}) does not match tag ${GITHUB_REF_NAME}"
+              exit 1
+            fi
+          done
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Determine npm dist-tag
+        id: dist-tag
+        env:
+          IS_PATCH_FOR_PREVIOUS_PUBLIC_VERSION: ${{ inputs.is_patch_for_previous_public_version }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -eu
+          if [ "${IS_PATCH_FOR_PREVIOUS_PUBLIC_VERSION}" = "true" ]; then
+            tag=patch
+          elif [[ "${VERSION}" == *"dev."* ]]; then
+            tag=dev
+          elif [[ "${VERSION}" == *"rc."* ]]; then
+            tag=beta
+          else
+            tag=latest
+          fi
+          echo "Publishing ${VERSION} with dist-tag: ${tag}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Build packages
+        run: npm run build:packages
+
+      - name: Check packed package metadata
+        run: npm run check:package-metadata
+
+      - name: Check ketcher-standalone consumer builds (Vite + webpack 5)
+        run: node scripts/check-standalone-consumer.mjs
+
+      - name: Publish ketcher-core
+        run: npm stage publish -w ketcher-core --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
+
+      - name: Publish ketcher-standalone
+        run: npm stage publish -w ketcher-standalone --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
+
+      - name: Publish ketcher-macromolecules
+        run: npm stage publish -w ketcher-macromolecules --tag "${{ steps.dist-tag.outputs.tag }}" --provenance
+
+      - name: Publish ketcher-react
+        run: npm stage publish -w ketcher-react --tag "${{ steps.dist-tag.outputs.tag }}" --provenance

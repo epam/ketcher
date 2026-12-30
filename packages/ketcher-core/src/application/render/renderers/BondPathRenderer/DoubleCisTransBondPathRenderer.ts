@@ -1,19 +1,24 @@
 import {
   type SVGPathAttributes,
   type BondVectors,
+  type BondGeometry,
   BondWidth,
 } from 'application/render/renderers/BondPathRenderer/constants';
 
 class DoubleCisTransBondPathRenderer {
-  static preparePaths(bondVectors: BondVectors): SVGPathAttributes[] {
+  static preparePaths(
+    bondVectors: BondVectors,
+    geometry?: BondGeometry,
+  ): SVGPathAttributes[] {
     const { startPosition, endPosition, firstHalfEdge } = bondVectors;
+    const bondWidth = geometry?.bondWidth ?? BondWidth;
 
     const normal = firstHalfEdge.leftNormal;
 
-    const firstLineStart = startPosition.addScaled(normal, BondWidth);
-    const firstLineEnd = endPosition.addScaled(normal, -BondWidth);
-    const secondLineStart = startPosition.addScaled(normal, -BondWidth);
-    const secondLineEnd = endPosition.addScaled(normal, BondWidth);
+    const firstLineStart = startPosition.addScaled(normal, bondWidth);
+    const firstLineEnd = endPosition.addScaled(normal, -bondWidth);
+    const secondLineStart = startPosition.addScaled(normal, -bondWidth);
+    const secondLineEnd = endPosition.addScaled(normal, bondWidth);
 
     const svgPath: SVGPathAttributes = {
       d: `
@@ -23,7 +28,7 @@ class DoubleCisTransBondPathRenderer {
           L${secondLineEnd.x},${secondLineEnd.y}
         `,
       attrs: {
-        'stroke-width': `${BondWidth}`,
+        'stroke-width': `${bondWidth}`,
       },
     };
 

@@ -204,6 +204,7 @@ export interface CalculateMacromoleculePropertiesCommandData
 interface OutputMessageBase {
   type?: Command;
   hasError?: boolean;
+  requestId?: number;
 }
 
 interface OutputMessageWithError extends OutputMessageBase {
@@ -225,6 +226,7 @@ export type OutputMessage<T> =
 export interface InputMessage<T> {
   type: Command;
   data: T;
+  requestId?: number;
 }
 
 export interface OutputMessageWrapper<T = string> {

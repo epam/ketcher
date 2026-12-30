@@ -24,6 +24,7 @@ import {
   waitForRender,
   zoomInByKeyboard,
   zoomOutByKeyboard,
+  resetZoomLevelToDefault,
 } from '@utils/index';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { ContextMenu } from '@tests/pages/common/ContextMenu';
@@ -588,6 +589,7 @@ test('22. Verify the star atom remains visible and functional after switching be
   await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
     LayoutMode.Sequence,
   );
+  await resetZoomLevelToDefault(page);
   await takeEditorScreenshot(page);
   await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
   await takeEditorScreenshot(page);

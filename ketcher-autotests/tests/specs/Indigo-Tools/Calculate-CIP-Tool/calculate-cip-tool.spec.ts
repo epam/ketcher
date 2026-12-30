@@ -54,7 +54,6 @@ import {
 } from '@utils/macromolecules/polymerBond';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
-import { pageReloadMicro } from '@utils/common/helpers';
 
 test.describe('Indigo Tools - Calculate CIP Tool', () => {
   let page: Page;
@@ -809,7 +808,6 @@ test.describe('Indigo Tools - Calculate CIP Tool', () => {
      * https://github.com/epam/ketcher/issues/7240
      * After fix we need update screenshots.
      */
-    await pageReloadMicro(page);
     await openFileAndAddToCanvasAsNewProject(
       page,
       'KET/ring-and-chains-with-stereo.ket',

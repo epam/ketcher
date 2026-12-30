@@ -372,7 +372,7 @@ test.describe('Tests for API setMolecule/getMolecule', () => {
     await getAtomLocator(page, { atomLabel: 'C', atomId: 4 }).hover({
       force: true,
     });
-    await page.keyboard.press('Delete');
+    await deleteByKeyboardOnCanvas(page);
     await getAtomLocator(page, { atomLabel: 'C', atomId: 3 }).hover({
       force: true,
     });

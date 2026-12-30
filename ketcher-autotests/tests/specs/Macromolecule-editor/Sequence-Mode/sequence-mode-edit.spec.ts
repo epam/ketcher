@@ -9,7 +9,6 @@ import { Page, test, expect } from '@fixtures';
 import {
   clickInTheMiddleOfTheCanvas,
   clickOnCanvas,
-  copyFromCanvasToClipboardByContextMenu,
   copyFromCanvasToClipboardByKeyboard,
   MacroFileType,
   MolFileFormat,
@@ -197,7 +196,6 @@ test.describe('Sequence edit mode', () => {
     Test case: #3650
     Description: Added 'U' in the end of sequence.
     */
-    await MacromoleculesTopToolbar(page).rna();
     await openFileAndAddToCanvasMacro(page, 'KET/rna-sequence.ket');
     const symbolG = getSymbolLocator(page, {
       symbolAlias: 'G',
@@ -1435,11 +1433,7 @@ test.describe('Sequence edit mode', () => {
     await keyboardTypeOnCanvas(page, 'ACGTU');
     await selectAllStructuresOnCanvas(page);
     const anySymbol = getSymbolLocator(page, {}).first();
-    await copyFromCanvasToClipboardByContextMenu(
-      page,
-      anySymbol,
-      SequenceSymbolOption.Copy,
-    );
+    await ContextMenu(page, anySymbol).click(SequenceSymbolOption.Copy);
     await exitFromEditMode(page);
     await ContextMenu(page, anySymbol).click(SequenceSymbolOption.Paste);
     await takeEditorScreenshot(page, {
@@ -1508,11 +1502,7 @@ test.describe('Sequence edit mode', () => {
     await keyboardTypeOnCanvas(page, 'ACGTU');
     await selectAllStructuresOnCanvas(page);
     const anySymbol = getSymbolLocator(page, {}).first();
-    await copyFromCanvasToClipboardByContextMenu(
-      page,
-      anySymbol,
-      SequenceSymbolOption.Copy,
-    );
+    await ContextMenu(page, anySymbol).click(SequenceSymbolOption.Copy);
     await exitFromEditMode(page);
     await ContextMenu(page, anySymbol).click(SequenceSymbolOption.Paste);
     await takeEditorScreenshot(page, {
@@ -1550,11 +1540,7 @@ test.describe('Sequence edit mode', () => {
     await keyboardTypeOnCanvas(page, 'ACGTU');
     await selectAllStructuresOnCanvas(page);
     const anySymbol = getSymbolLocator(page, {}).first();
-    await copyFromCanvasToClipboardByContextMenu(
-      page,
-      anySymbol,
-      SequenceSymbolOption.Copy,
-    );
+    await ContextMenu(page, anySymbol).click(SequenceSymbolOption.Copy);
     await exitFromEditMode(page);
     await ContextMenu(page, anySymbol).click(SequenceSymbolOption.Paste);
     await takeEditorScreenshot(page, {
@@ -1596,11 +1582,7 @@ test.describe('Sequence edit mode', () => {
     await keyboardTypeOnCanvas(page, 'ACGTU');
     await selectAllStructuresOnCanvas(page);
     const anySymbol = getSymbolLocator(page, {}).first();
-    await copyFromCanvasToClipboardByContextMenu(
-      page,
-      anySymbol,
-      SequenceSymbolOption.Copy,
-    );
+    await ContextMenu(page, anySymbol).click(SequenceSymbolOption.Copy);
     await keyboardPressOnCanvas(page, 'Escape');
     await CommonTopLeftToolbar(page).clearCanvas();
     await ContextMenu(page, { x: 400, y: 400 }).click(

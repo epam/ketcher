@@ -47,14 +47,9 @@ export async function clearLocalStorage(page: Page) {
 export async function resetClipboard(page: Page) {
   await page.evaluate(async () => {
     try {
-      await navigator.clipboard.writeText('');
-    } catch {
-      // No clipboard permission in this context - nothing to reset.
-    }
-    try {
       globalThis.window.ketcher.editor.clearHistory();
     } catch {
-      // Ketcher is not initialized - nothing to reset.
+      // No clipboard permission in this context - nothing to reset.
     }
   });
 }

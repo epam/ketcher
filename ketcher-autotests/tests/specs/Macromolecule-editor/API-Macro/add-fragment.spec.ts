@@ -21,7 +21,7 @@ async function shiftStructure(page: Page) {
   const startX = 100;
   const startY = 100;
   const endX = 800;
-  const endY = 600;
+  const endY = 750;
   const toShiftToCoordinates = 400;
 
   await selectRectangleArea(page, startX, startY, endX, endY);

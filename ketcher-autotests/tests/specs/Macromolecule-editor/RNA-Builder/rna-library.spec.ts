@@ -196,7 +196,6 @@ test.describe('RNA Library', () => {
       Test case: #2748, #2751 - RNA Builder. Accordion component
       */
       await Library(page).openRNASection(data.component);
-      await moveMouseAway(page);
 
       await takeMonomerLibraryScreenshot(page);
 
@@ -1372,7 +1371,6 @@ test.describe('RNA Library', () => {
      *  Case 16:
      *    Check that after hiding library panel that there is no residual strip remains (which concealing content on the canvas)
      */
-    await reloadPageAndConfigureInitialState(page);
     await Library(page).hideLibrary();
     await takePageScreenshot(page);
 
@@ -1586,10 +1584,6 @@ test.describe('RNA Library', () => {
   ];
 
   test.describe('Search by IDT alias: ', () => {
-    test.beforeAll(async () => {
-      await reloadPageAndConfigureInitialState(page);
-    });
-
     for (const IDTSearchString of IDTSearchStrings) {
       test(`${IDTSearchString.testDescription}`, async () => {
         /*

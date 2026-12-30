@@ -737,7 +737,6 @@ for (const monomer of monomerToDrag) {
      *
      * Version 3.6
      */
-    await pageReload(page);
     await Library(page).addMonomerToFavorites(monomer);
     await Library(page).dragMonomerOnCanvas(monomer, { x: 100, y: 100 });
     await Library(page).dragMonomerOnCanvas(monomer, { x: 250, y: 100 });

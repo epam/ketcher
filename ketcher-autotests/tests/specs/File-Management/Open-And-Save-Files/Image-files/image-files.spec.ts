@@ -50,7 +50,6 @@ import { ReactionAutoMappingDialog } from '@tests/pages/molecules/canvas/Reactio
 import { ReactionMappingType } from '@tests/pages/constants/reactionMappingTool/Constants';
 import { MiewDialog } from '@tests/pages/molecules/canvas/MiewDialog';
 import { getAtomLocator } from '@utils/canvas/atoms/getAtomLocator/getAtomLocator';
-import { pageReloadMicro } from '@utils/common/helpers';
 
 test.describe('Image files', () => {
   let page: Page;
@@ -1417,7 +1416,6 @@ test.describe('Image files', () => {
      * Description: Images of (PNG, SVG) are on the same positions after Calculate CIP (Ctrl+P) action, CIP is calculated for elements, they can be
      * saved together to .ket file with correct coordinates, after that loaded from .ket file with correct positions and layer levels.
      */
-    await pageReloadMicro(page);
     await openFileAndAddToCanvasAsNewProject(
       page,
       'KET/images-png-svg-with-benzene-for-calculateCIP.ket',

@@ -10,7 +10,6 @@ import {
   zoomOutByKeyboard,
   dragMouseTo,
   copyContentToClipboard,
-  copyFromCanvasToClipboardByContextMenu,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
@@ -447,11 +446,7 @@ test(`7. Verify Undo/Redo after using Copy, Paste from right-click menu`, async 
     'PEPTIDE1{A.C.D.E.F}|RNA1{R(A)P}$PEPTIDE1,RNA1,5:R2-1:R1$$$V2.0',
   );
   await selectAllStructuresOnCanvas(page);
-  await copyFromCanvasToClipboardByContextMenu(
-    page,
-    peptideA,
-    MonomerOption.Copy,
-  );
+  await ContextMenu(page, peptideA).click(MonomerOption.Copy);
   await clickInTheMiddleOfTheCanvas(page);
   await ContextMenu(page, canvas).click(MonomerOption.Paste);
   await takeEditorScreenshot(page, {

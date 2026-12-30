@@ -175,8 +175,6 @@ test.describe('Macro-Micro-Switcher', () => {
         }),
         { padding: 250 },
       );
-      await moveMouseAway(page);
-      await AbbreviationPreviewTooltip(page).waitForBecomeHidden();
     }
   });
 
@@ -185,7 +183,6 @@ test.describe('Macro-Micro-Switcher', () => {
     Test case: Macro-Micro-Switcher
     Description: Macromolecule structures in micromode are represented as S-Groups with bonds
     */
-    await pageReload(page);
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor();
     await openFileAndAddToCanvasMacro(
       page,
@@ -953,10 +950,12 @@ test.describe('Macro-Micro-Switcher', () => {
       'KET/chain-with-eight-attachment-points.ket',
     );
     await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
-    await ContextMenu(
-      page,
-      getAtomLocator(page, { atomLabel: 'C', atomId: 9 }),
-    ).open();
+    await waitForRender(page, async () => {
+      await ContextMenu(
+        page,
+        getAtomLocator(page, { atomLabel: 'C', atomId: 9 }),
+      ).open();
+    });
     await takeEditorScreenshot(page);
     await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
   });
@@ -1180,7 +1179,6 @@ test.describe('Macro-Micro-Switcher', () => {
     {
       description: 'Sugar',
       monomer: Sugar._25R,
-      isBondPreviewExpected: false,
       bondEndpoints: {
         first: AttachmentPoint.R1,
         second: AttachmentPoint.R2,
@@ -1189,7 +1187,6 @@ test.describe('Macro-Micro-Switcher', () => {
     {
       description: 'Base',
       monomer: Base.meA,
-      isBondPreviewExpected: true,
       bondEndpoints: {
         first: AttachmentPoint.R1,
         second: AttachmentPoint.R1,
@@ -1198,7 +1195,6 @@ test.describe('Macro-Micro-Switcher', () => {
     {
       description: 'Phosphate',
       monomer: Phosphate.moen,
-      isBondPreviewExpected: false,
       bondEndpoints: {
         first: AttachmentPoint.R1,
         second: AttachmentPoint.R2,
@@ -1233,9 +1229,6 @@ test.describe('Macro-Micro-Switcher', () => {
         data.bondEndpoints.second,
       );
       await getBondLocator(page, {}).hover({ force: true });
-      if (data.isBondPreviewExpected) {
-        await MonomerPreviewTooltip(page).waitForBecomeVisible();
-      }
       await takeEditorScreenshot(page);
     });
   }

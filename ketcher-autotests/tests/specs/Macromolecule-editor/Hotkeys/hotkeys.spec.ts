@@ -85,7 +85,7 @@ test.describe('Hotkeys', () => {
     Test case: Hotkeys https://github.com/epam/ketcher/issues/3713
     Description: Appropriate tools are selected by hotkeys.
     */
-    await page.keyboard.press('Delete');
+    await deleteByKeyboardOnCanvas(page);
     await takeLeftToolbarMacromoleculeScreenshot(page);
     await CommonLeftToolbar(page).bondTool(MacroBondTool.Single);
     await page.keyboard.press('Backspace');

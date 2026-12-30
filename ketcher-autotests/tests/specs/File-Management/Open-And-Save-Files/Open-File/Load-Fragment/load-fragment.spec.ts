@@ -24,7 +24,6 @@ import {
   FileType,
   verifyFileExport,
 } from '@utils/files/receiveFileComparisonData';
-import { pageReloadMicro } from '@utils/common/helpers';
 
 const testCasesForOpeningFiles = [
   {
@@ -238,7 +237,6 @@ test.describe('load as fragment (Add to Canvas) srtuctures from files with diffe
      * Test case: EPMLSOPKET-4702 (opening file)
      * Test is related to the existing bug: https://github.com/epam/ketcher/issues/3153
      */
-    await pageReloadMicro(page);
     await openFileAndAddToCanvas(
       page,
       'KET/hydrogen-plus-oxygen-arrow-hydrogen.ket',

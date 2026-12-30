@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { expect, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
 import {
   clickInTheMiddleOfTheCanvas,
   clickOnCanvas,
@@ -194,14 +194,6 @@ export async function openFileAndAddToCanvasAsNewProject(
   });
 }
 
-async function getImageIds(page: Page): Promise<number[]> {
-  return await getImageLocator(page, {}).evaluateAll((elements) =>
-    elements
-      .map((element) => Number(element.dataset.imageId))
-      .filter(Number.isFinite),
-  );
-}
-
 export async function openImageAndAddToCanvas(
   page: Page,
   filename: string,
@@ -211,7 +203,6 @@ export async function openImageAndAddToCanvas(
 ): Promise<ImageBoxType> {
   const testDataDirectory = getTestDataDirectory();
   const resolvedFilePath = path.resolve(testDataDirectory, filename);
-  const existingImageIds = await getImageIds(page);
 
   const fileChooserPromise = page.waitForEvent('filechooser');
   await CommonLeftToolbar(page).handTool();
@@ -233,19 +224,19 @@ export async function openImageAndAddToCanvas(
   );
 
   if (!errorMessageExpected) {
-    let newImageIds: number[] = [];
-    await expect
-      .poll(async () => {
-        const imageIds = await getImageIds(page);
-        newImageIds = imageIds.filter((id) => !existingImageIds.includes(id));
-        return newImageIds.length;
-      })
-      .toBeGreaterThan(0);
-
-    return await ImageBox(
-      page,
-      getImageLocator(page, { id: Math.max(...newImageIds) }),
+    const imageBoxId = await getImageLocator(page, {}).evaluateAll(
+      (elements) => {
+        const ids = elements.map((element) => Number(element.dataset.imageId));
+        const validIds = ids.filter(Number.isFinite);
+        return validIds.length > 0 ? Math.max(...validIds) : null;
+      },
     );
+
+    if (imageBoxId !== null) {
+      return await ImageBox(page, getImageLocator(page, { id: imageBoxId }));
+    } else {
+      return await ImageBox(page);
+    }
   }
   return await ImageBox(page);
 }

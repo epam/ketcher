@@ -62,7 +62,6 @@ test(`Verify that undo/redo functionality restores deleted bonds correctly in ma
    * 4. Undo every deletion and take screenshot after each undo
    * 5. Redo every deletion and take screenshot after each redo
    */
-  await pageReload(page);
   await openFileAndAddToCanvasAsNewProject(
     page,
     'KET/Micro-Macro-Switcher/Deleting a bonds in macromolecules mode test.ket',
@@ -658,7 +657,6 @@ test(`Verify that selecting a bond highlights it properly, even in complex struc
    * 2. Click on every bond one by one
    * 3. Take screenshot to witness bond selection
    */
-  await pageReload(page);
   await openFileAndAddToCanvasAsNewProject(
     page,
     'KET/Micro-Macro-Switcher/Deleting a bonds in macromolecules mode test.ket',

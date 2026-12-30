@@ -17,7 +17,6 @@ import {
   deleteByKeyboardOnCanvas,
   clickOnCanvas,
   keyboardPressOnCanvas,
-  copyFromCanvasToClipboardByContextMenu,
 } from '@utils';
 import { selectAllStructuresOnCanvas } from '@utils/canvas/selectSelection';
 import { pageReload } from '@utils/common/helpers';
@@ -3263,11 +3262,7 @@ test(`12. Check that option "Copy" copies the selected monomers and any bonds be
   ).first();
 
   await selectAllStructuresOnCanvas(page);
-  await copyFromCanvasToClipboardByContextMenu(
-    page,
-    monomerLocator,
-    MonomerOption.Copy,
-  );
+  await ContextMenu(page, monomerLocator).click(MonomerOption.Copy);
   await pasteFromClipboardToCanvasByKeyboard(page);
 
   await takeEditorScreenshot(page);

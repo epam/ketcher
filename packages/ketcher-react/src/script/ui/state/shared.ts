@@ -232,12 +232,17 @@ export function load(struct: string | Struct, options?) {
       }
 
       if (!preserveViewport) {
+        const zoomBefore = editor.zoom();
         editor.zoomAccordingContent(parsedStruct);
 
-        // The paste preview was placed before the zoom/scroll changed, so
-        // re-place it at the current cursor position.
+        // Zoom changed after the preview was placed: re-place it at the cursor.
+        // Skip otherwise, rebuilding would shift the pasted items ids.
         const tool = editor.tool();
-        if (fragment && tool instanceof PasteTool) {
+        if (
+          fragment &&
+          tool instanceof PasteTool &&
+          editor.zoom() !== zoomBefore
+        ) {
           tool.replaceAtCursor();
         }
       }

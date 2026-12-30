@@ -1372,6 +1372,7 @@ test.describe('RNA Library', () => {
      *  Case 16:
      *    Check that after hiding library panel that there is no residual strip remains (which concealing content on the canvas)
      */
+    await reloadPageAndConfigureInitialState(page);
     await Library(page).hideLibrary();
     await takePageScreenshot(page);
 

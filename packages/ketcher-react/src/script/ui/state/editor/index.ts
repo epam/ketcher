@@ -27,6 +27,8 @@ import {
   type ElementFormData,
   type SGroupFormData,
   type SGroupInput,
+  type SGroupRemoveResult,
+  isSGroupRemoveResult,
 } from '../../data/convert/structconv';
 
 import {
@@ -255,11 +257,12 @@ export default function initEditor(
     },
     onSgroupEdit: async (sgroup: SGroupInput) => {
       await sleep(0); // hack to open dialog after dispatch sgroup tool action
-      const res = await openDialog(dispatch, 'sgroup', {
+      const res = (await openDialog(dispatch, 'sgroup', {
         ...fromSgroup(sgroup),
         selectedSruCount: getSelectedSruCount(sgroup.type),
-      });
-      return toSgroup(res as SGroupFormData);
+        canRemove: sgroup.canRemove,
+      })) as SGroupFormData | SGroupRemoveResult;
+      return isSGroupRemoveResult(res) ? res : toSgroup(res);
     },
     onRemoveFG: async (result: Record<string, unknown>) => {
       await sleep(0);

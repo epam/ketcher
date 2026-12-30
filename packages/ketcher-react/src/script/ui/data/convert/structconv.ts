@@ -84,6 +84,7 @@ S-group data as it comes from the editor (pre-dialog).
 */
 export interface SGroupInput {
   type?: string;
+  canRemove?: boolean;
   attrs: {
     context: string;
     fieldName: string;
@@ -134,6 +135,19 @@ export interface SGroupFormData {
   query?: string;
   queryOp?: string;
   selectedSruCount?: number;
+}
+
+/**
+Result of the S-group dialog when the user presses Remove.
+*/
+export interface SGroupRemoveResult {
+  remove: true;
+}
+
+export function isSGroupRemoveResult(
+  result: SGroupFormData | SGroupRemoveResult,
+): result is SGroupRemoveResult {
+  return 'remove' in result && result.remove === true;
 }
 
 export function fromElement(selem: Atom) {

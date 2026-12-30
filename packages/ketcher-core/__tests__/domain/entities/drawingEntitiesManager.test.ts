@@ -481,7 +481,11 @@ describe('Drawing Entities Manager', () => {
     ) => {
       const monomers = items.map((item, index) => {
         drawingEntitiesManager.addMonomer(item, new Vec2(index, 0));
-        return [...drawingEntitiesManager.monomers.values()].at(-1) as Peptide;
+        const monomer = [...drawingEntitiesManager.monomers.values()].at(-1);
+        if (!(monomer instanceof Peptide)) {
+          throw new Error(`Expected ${item.label} to be added as a peptide`);
+        }
+        return monomer;
       });
       monomers.slice(1).forEach((monomer, index) => {
         drawingEntitiesManager.finishPolymerBondCreationModelChange(

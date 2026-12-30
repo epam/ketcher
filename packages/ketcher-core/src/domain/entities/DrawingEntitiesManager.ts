@@ -3358,21 +3358,27 @@ export class DrawingEntitiesManager {
   }
 
   public hasModificationsLostInSequenceFormats() {
-    return [...this.monomers.values()].some(
-      (monomer) =>
-        !(monomer instanceof AmbiguousMonomer) &&
+    // The class checks read the monomer class metadata rather than the entity
+    // class: a peptide or RNA base entity without that metadata is not counted
+    return [...this.monomers.values()].some((monomer) => {
+      if (monomer instanceof AmbiguousMonomer) {
+        return false;
+      }
+      if (isSugarOrAmbiguousSugar(monomer)) {
+        // DNA sugar is natural for sequence formats, though its analog is R
+        return (
+          monomer.label !== RNA_DNA_NON_MODIFIED_PART.SUGAR_DNA &&
+          monomer.isModification
+        );
+      }
+      return (
         (isPeptideOrAmbiguousPeptide(monomer) ||
           isRnaBaseOrAmbiguousRnaBase(monomer) ||
-          isSugarOrAmbiguousSugar(monomer) ||
           isPhosphateOrAmbiguousPhosphate(monomer) ||
           monomer instanceof UnsplitNucleotide) &&
-        // DNA sugar is natural for sequence formats, though its analog is R
-        !(
-          isSugarOrAmbiguousSugar(monomer) &&
-          monomer.label === RNA_DNA_NON_MODIFIED_PART.SUGAR_DNA
-        ) &&
-        monomer.isModification,
-    );
+        monomer.isModification
+      );
+    });
   }
 
   public moveMonomer(monomer: BaseMonomer, position: Vec2) {

@@ -50,6 +50,7 @@ export const MonomerLibraryInputContainer = styled.div`
   height: 24px;
   display: flex;
   flex-grow: 1;
+  min-width: 0;
   gap: 4px;
   align-items: center;
   padding: 4px;
@@ -65,6 +66,7 @@ export const MonomerLibraryInputContainer = styled.div`
 
 export const MonomerLibraryToggle = styled.button`
   height: 24px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -86,6 +88,9 @@ export const MonomerLibrarySearchIcon = styled(Icon)`
 
 export const MonomerLibraryInput = styled(Input)`
   flex-grow: 1;
+  /* The native <input>'s own default min-width: auto (its intrinsic content
+     width) would otherwise win over the parent's min-width: 0, undoing it. */
+  min-width: 0;
   padding: 0;
   margin: 0;
   background-color: transparent;

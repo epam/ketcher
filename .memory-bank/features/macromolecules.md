@@ -321,4 +321,4 @@ The system SHALL group monomers with no defined natural analogue under `X` in th
 ## Related
 
 - Library: [monomer-library](../modules/monomer-library.md) · UI: [ketcher-macromolecules](../modules/ketcher-macromolecules.md) · Bridge: [editor-engine](../modules/editor-engine.md)
-- See also: [import-export](./import-export.md), [clipboard](./clipboard.md), [monomer-replacement-drag-drop](../../openspec/changes/archive/2026-08-13-monomer-replacement-drag-drop/), [settings](./settings.md), [ketcher-public-api](./ketcher-public-api.md)
+- See also: [import-export](./import-export.md), [clipboard](./clipboard.md), [monomer-replacement-drag-drop](./monomer-replacement-drag-drop.md), [monomer-library-filtering](./monomer-library-filtering.md), [settings](./settings.md), [ketcher-public-api](./ketcher-public-api.md)

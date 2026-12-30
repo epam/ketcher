@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   RnaTabContent,
@@ -9,10 +9,8 @@ import {
   RnaTabWrapper,
   NewPresetButton,
   PresetToolbar,
-  FilterIconButton,
   CompactDetailsContainer,
 } from 'components/monomerLibrary/RnaBuilder/RnaElementsView/styles';
-import { PresetPhosphateFilterPopup } from 'components/monomerLibrary/RnaBuilder/RnaElementsView/PresetPhosphateFilterPopup';
 import { groupNameToTabLabelKey } from 'components/monomerLibrary/RnaBuilder/RnaElementsView/groupNameToTabLabelKey';
 import { resolveLocalizedTitle } from 'helpers/resolveLocalizedTitle';
 import {
@@ -28,7 +26,6 @@ import {
   selectFilteredPresets,
   isActiveRnaPresetNewAndEmpty,
   isRnaBuilderEditMode,
-  selectPresetPhosphateFilter,
   setActiveRnaBuilderItem,
 } from 'state/rna-builder';
 import { RnaPresetGroup } from 'components/monomerLibrary/RnaPresetGroup/RnaPresetGroup';
@@ -55,17 +52,6 @@ const RnaElementsTabsView = ({
     isActiveRnaPresetNewAndEmpty,
   );
   const activeMonomerKey = useAppSelector(selectActiveMonomerKey);
-  const presetPhosphateFilter = useAppSelector(selectPresetPhosphateFilter);
-  // The filter icon shows a small indicator dot whenever the current filter
-  // state differs from the default ("all options off"), per spec.
-  const isFilterActive = Boolean(
-    presetPhosphateFilter?.fivePrime ||
-    presetPhosphateFilter?.threePrime ||
-    presetPhosphateFilter?.noPhosphate,
-  );
-  // Local UI state for the phosphate-position filter popup. Kept here (rather
-  // than in Redux) because it's purely a transient UI concern.
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   return (
     <>
@@ -121,24 +107,6 @@ const RnaElementsTabsView = ({
                 >
                   {t('monomerLibrary.addNewPreset')}
                 </NewPresetButton>
-                <FilterIconButton
-                  type="button"
-                  active={isFilterOpen}
-                  hasIndicator={isFilterActive}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setIsFilterOpen((prev) => !prev);
-                  }}
-                  aria-label={t('monomerLibrary.filterPresetsAriaLabel')}
-                  data-testid="preset-filter-button"
-                >
-                  <Icon name="filter" />
-                </FilterIconButton>
-                {isFilterOpen && (
-                  <PresetPhosphateFilterPopup
-                    onClose={() => setIsFilterOpen(false)}
-                  />
-                )}
               </PresetToolbar>
               <RnaPresetGroup
                 duplicatePreset={duplicatePreset}

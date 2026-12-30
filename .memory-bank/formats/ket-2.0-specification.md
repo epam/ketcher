@@ -469,6 +469,7 @@ All fields from description of "atom" type except label.
 | naturalAnalogShort | no | string | | | | |
 | unresolved | no | bool | | | | |
 | modificationTypes | no | array of string | | List of modification types | | |
+| tags | no | array of string | | Free-form labels a caller can attach to a monomer, surfaced as filter options in the monomer library's filter panel | `"tags": ["My Library", "internal"]` | Not interpreted by Ketcher beyond filtering; purely caller-defined |
 | idtAliases | no | object | | | | |
 | • base | yes | string | | IDT alias base. standard modifications 5+base, i+base, 3+base | `"idtAliases": { "base": "ZEN", "modifications": { "internal": "iZEN", "endpoint3": "3ZEN", "endpoint5": "5ZEN" } }` | |
 | • modifications | no | object | | specified for nonstandard modifications, should contains all modifiations defined for IDT monomer | | |
@@ -607,6 +608,7 @@ Connections can be defined outside the root block using reference connection\<N\
 | id | yes | string | | | | |
 | name | yes | string | | | | |
 | class | no | string | RNA | class of templates group | `"class": "RNA"` | |
+| tags | no | array of string | | Free-form labels a caller can attach to a preset, surfaced as filter options in the monomer library's filter panel | `"tags": ["My Library"]` | Not interpreted by Ketcher beyond filtering; purely caller-defined |
 | templates | yes | array of string | | | | |
 | aliasAxoLabs | no | string | | | | |
 | idtAliases | no | object | | | | |

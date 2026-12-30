@@ -23,7 +23,19 @@ import {
 } from 'ketcher-core';
 import { AMINO_ACID_ONE_TO_THREE_LETTER_CODE } from 'src/constants';
 import { RootState } from 'state';
-import { selectFilteredMonomers, selectMonomerGroups } from './librarySlice';
+import {
+  defaultMonomerLibraryFilter,
+  libraryReducer,
+  loadMonomerLibrary,
+  MonomerLibraryFilterPropertyKind,
+  resetMonomerLibraryFilter,
+  selectAvailableAttachmentPointNames,
+  selectAvailableMonomerTags,
+  selectFilteredMonomers,
+  selectMonomerGroups,
+  selectMonomerLibraryFilter,
+  setMonomerLibraryFilter,
+} from './librarySlice';
 
 const sortLabels = (labels: string[]) =>
   labels.sort((firstLabel, secondLabel) =>
@@ -144,8 +156,10 @@ const buildState = (
       favorites: {},
       defaultRnaPresets: [],
       selectedTabIndex: 0,
+      monomerLibraryFilter: defaultMonomerLibraryFilter,
     },
-  }) as RootState;
+    editor: { editor: undefined },
+  }) as unknown as RootState;
 
 const getMatchedLabels = (searchFilter: string) =>
   selectFilteredMonomers(buildState(searchFilter)).map((item) =>
@@ -405,5 +419,231 @@ describe('selectMonomerGroups', () => {
     expect(groups[0].groupItems.map(({ props }) => props.MonomerName)).toEqual([
       'Y88',
     ]);
+  });
+});
+
+describe('monomerLibraryFilter reducers/selectors', () => {
+  it('defaults every field to off/empty', () => {
+    const state = libraryReducer(undefined, { type: '@@INIT' });
+
+    expect(selectMonomerLibraryFilter({ library: state } as RootState)).toEqual(
+      defaultMonomerLibraryFilter,
+    );
+  });
+
+  it('sets every field via setMonomerLibraryFilter', () => {
+    const applied = {
+      defaultLibrary: true,
+      naturalMonomers: true,
+      recentlyCreated: true,
+      tags: ['My Library'],
+      properties: [MonomerLibraryFilterPropertyKind.IdtAlias],
+      attachmentPoints: { names: ['R1', 'R2'] },
+    };
+
+    const state = libraryReducer(undefined, setMonomerLibraryFilter(applied));
+
+    expect(selectMonomerLibraryFilter({ library: state } as RootState)).toEqual(
+      applied,
+    );
+  });
+
+  it('resets every field back to off/empty via resetMonomerLibraryFilter', () => {
+    const applied = {
+      defaultLibrary: true,
+      naturalMonomers: true,
+      recentlyCreated: true,
+      tags: ['My Library'],
+      properties: [MonomerLibraryFilterPropertyKind.IdtAlias],
+      attachmentPoints: { names: ['R1', 'R2'] },
+    };
+    const withFilterApplied = libraryReducer(
+      undefined,
+      setMonomerLibraryFilter(applied),
+    );
+
+    const state = libraryReducer(
+      withFilterApplied,
+      resetMonomerLibraryFilter(undefined),
+    );
+
+    expect(selectMonomerLibraryFilter({ library: state } as RootState)).toEqual(
+      defaultMonomerLibraryFilter,
+    );
+  });
+});
+
+describe('selectFilteredMonomers — structured filter combines with free-text search', () => {
+  it('excludes a monomer that matches the search text but fails the structured filter', () => {
+    const monomer = createAminoAcid('Z', 'Zorbonine');
+    const state = buildState('Zorbonine', [monomer]);
+    state.library.monomerLibraryFilter = {
+      ...defaultMonomerLibraryFilter,
+      tags: ['RequiredTag'],
+    };
+
+    expect(selectFilteredMonomers(state)).toHaveLength(0);
+  });
+
+  it('excludes a monomer that passes the structured filter but fails the search text', () => {
+    const monomer = createAminoAcid('Z', 'Zorbonine');
+    monomer.props = { ...monomer.props, tags: ['RequiredTag'] };
+    const state = buildState('NoSuchMonomer', [monomer]);
+    state.library.monomerLibraryFilter = {
+      ...defaultMonomerLibraryFilter,
+      tags: ['RequiredTag'],
+    };
+
+    expect(selectFilteredMonomers(state)).toHaveLength(0);
+  });
+
+  it('includes a monomer that matches both the search text and the structured filter', () => {
+    const monomer = createAminoAcid('Z', 'Zorbonine');
+    monomer.props = { ...monomer.props, tags: ['RequiredTag'] };
+    const state = buildState('Zorbonine', [monomer]);
+    state.library.monomerLibraryFilter = {
+      ...defaultMonomerLibraryFilter,
+      tags: ['RequiredTag'],
+    };
+
+    expect(selectFilteredMonomers(state)).toHaveLength(1);
+  });
+});
+
+describe('selectFilteredMonomers — Natural monomers excludes ambiguous monomers', () => {
+  const naturalComponent = (oneLetter: string, name: string) => ({
+    monomerItem: {
+      label: oneLetter,
+      props: {
+        MonomerName: oneLetter,
+        Name: name,
+        MonomerNaturalAnalogCode: oneLetter,
+        MonomerClass: KetMonomerClass.AminoAcid,
+      },
+    },
+  });
+
+  it('excludes an ambiguous monomer even when every component is natural', () => {
+    const ambiguousOfNaturalComponents = createAmbiguous('X2', [
+      naturalComponent('A', 'Alanine'),
+      naturalComponent('W', 'Tryptophan'),
+    ]);
+    const state = buildState('', [ambiguousOfNaturalComponents]);
+    state.library.monomerLibraryFilter = {
+      ...defaultMonomerLibraryFilter,
+      naturalMonomers: true,
+    };
+
+    expect(selectFilteredMonomers(state)).toHaveLength(0);
+  });
+
+  it('still shows that ambiguous monomer when Natural monomers is not checked', () => {
+    const ambiguousOfNaturalComponents = createAmbiguous('X2', [
+      naturalComponent('A', 'Alanine'),
+      naturalComponent('W', 'Tryptophan'),
+    ]);
+    const state = buildState('', [ambiguousOfNaturalComponents]);
+
+    expect(selectFilteredMonomers(state)).toHaveLength(1);
+  });
+});
+
+describe('selectAvailableMonomerTags', () => {
+  it('includes a newly added tag after loading the library', () => {
+    const monomer = createAminoAcid('Z', 'Zorbonine');
+    monomer.props = { ...monomer.props, tags: ['My Library'] };
+
+    const state = libraryReducer(undefined, loadMonomerLibrary([monomer]));
+
+    expect(selectAvailableMonomerTags({ library: state } as RootState)).toEqual(
+      ['My Library'],
+    );
+  });
+
+  it('removes a tag once the only monomer carrying it is gone from the next library update', () => {
+    const tagged = createAminoAcid('Z', 'Zorbonine');
+    tagged.props = { ...tagged.props, tags: ['My Library'] };
+    const withTag = libraryReducer(undefined, loadMonomerLibrary([tagged]));
+    expect(
+      selectAvailableMonomerTags({ library: withTag } as RootState),
+    ).toEqual(['My Library']);
+
+    const untagged = createAminoAcid('Y', 'Yttrine');
+    const withoutTag = libraryReducer(withTag, loadMonomerLibrary([untagged]));
+
+    expect(
+      selectAvailableMonomerTags({ library: withoutTag } as RootState),
+    ).toEqual([]);
+  });
+});
+
+describe('selectAvailableAttachmentPointNames', () => {
+  const withAttachmentPoints = (
+    monomer: MonomerItemType,
+    labels: string[],
+  ): MonomerItemType => ({
+    ...monomer,
+    attachmentPoints: labels.map((label) => ({
+      attachmentAtom: 0,
+      leavingGroup: { atoms: [] },
+      label,
+    })),
+  });
+
+  it('is empty when no loaded monomer has attachment points', () => {
+    const monomer = createAminoAcid('Z', 'Zorbonine');
+    const state = libraryReducer(undefined, loadMonomerLibrary([monomer]));
+
+    expect(
+      selectAvailableAttachmentPointNames({ library: state } as RootState),
+    ).toEqual([]);
+  });
+
+  it('returns only the Rn names present across the loaded monomers, sorted R1..Rmax (per issue #12607 4.2)', () => {
+    const monomerWithR1R3 = withAttachmentPoints(
+      createAminoAcid('Z', 'Zorbonine'),
+      ['R1', 'R3'],
+    );
+    const monomerWithR6 = withAttachmentPoints(
+      createAminoAcid('Y', 'Yttrine'),
+      ['R6'],
+    );
+    const state = libraryReducer(
+      undefined,
+      loadMonomerLibrary([monomerWithR1R3, monomerWithR6]),
+    );
+
+    expect(
+      selectAvailableAttachmentPointNames({ library: state } as RootState),
+    ).toEqual(['R1', 'R3', 'R6']);
+  });
+
+  it('recomputes after a library update removes the only monomer with a given Rn', () => {
+    const monomerWithR6 = withAttachmentPoints(
+      createAminoAcid('Z', 'Zorbonine'),
+      ['R6'],
+    );
+    const withR6 = libraryReducer(
+      undefined,
+      loadMonomerLibrary([monomerWithR6]),
+    );
+    expect(
+      selectAvailableAttachmentPointNames({ library: withR6 } as RootState),
+    ).toEqual(['R6']);
+
+    const monomerWithR1 = withAttachmentPoints(
+      createAminoAcid('Y', 'Yttrine'),
+      ['R1'],
+    );
+    const withoutR6 = libraryReducer(
+      withR6,
+      loadMonomerLibrary([monomerWithR1]),
+    );
+
+    expect(
+      selectAvailableAttachmentPointNames({
+        library: withoutR6,
+      } as RootState),
+    ).toEqual(['R1']);
   });
 });

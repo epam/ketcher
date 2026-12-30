@@ -621,6 +621,10 @@ test.describe('Bond Tool', () => {
      * - If both APs have a stereo bond between LGA and AA, and the narrow ends of the bonds are at the AAa, the bond between the monomers should be a simple single bond.
      * Expected result: The schema with different connection should save in KET format
      */
+    test.fail(
+      true,
+      'Incorrect behaviour because of bug: https://github.com/epam/Indigo/issues/4161',
+    );
 
     await openFileAndAddToCanvasAsNewProject(
       page,
@@ -712,6 +716,10 @@ test('Allow for stereo-bonds (up and down) to be a bond between AA and LGA for P
    * - If both APs have a stereo bond between LGA and AA, and the narrow ends of the bonds are at the AAa, the bond between the monomers should be a simple single bond.
    * Expected result: The schema with different connection should save in PNG and SVG format
    */
+  test.fail(
+    true,
+    'Incorrect behaviour because of bug: https://github.com/epam/Indigo/issues/4161',
+  );
 
   await openFileAndAddToCanvasAsNewProject(
     page,

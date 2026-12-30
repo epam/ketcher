@@ -1434,6 +1434,10 @@ test.describe('Ketcher bugs in 2.26.0', () => {
      * 4. Load exported file
      * 5. Take screenshot
      */
+    test.fail(
+      true,
+      'Incorrect behaviour because of bug: https://github.com/epam/Indigo/issues/4160',
+    );
     await openFileAndAddToCanvasAsNewProject(
       page,
       'KET/Chromium-popup/4 mol.ket',
@@ -1523,6 +1527,10 @@ test.describe('Ketcher bugs in 2.26.0', () => {
      * 4. Load exported file
      * 5. Take screenshot
      */
+    test.fail(
+      true,
+      'Incorrect behaviour because of bug: https://github.com/epam/Indigo/issues/4160',
+    );
     await openFileAndAddToCanvasAsNewProject(
       page,
       'KET/Chromium-popup/4 mol.ket',

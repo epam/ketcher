@@ -118,6 +118,10 @@ test('Case 4: Adding hydrogens causes S-Group label positions far away from thei
    * Expected result: S-group labels stay near the structures
    * Version 3.16.0
    */
+  test.fail(
+    true,
+    'Incorrect behaviour because of bug: https://github.com/epam/Indigo/issues/4162',
+  );
   await openFileAndAddToCanvas(
     page,
     'KET/Chromium-popup/Bugs/ketcher-3.16.0-bugs/All types of bond - Either topology - Unmarked - S-Group - Data - Bond.ket',

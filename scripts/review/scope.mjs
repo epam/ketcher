@@ -11,7 +11,6 @@ import { filePath } from './diff.mjs';
  *   base: string,
  *   head: string,
  *   previousHead?: string,
- *   previousHeadIsAncestor?: boolean,
  *   baseMoved?: boolean,
  * }} RangeInput
  * @typedef {{ from: string, to: string, kind: 'full' | 'incremental' }} Range
@@ -29,19 +28,13 @@ import { filePath } from './diff.mjs';
  * commits, charge for them, and leave inline comments on lines the pull
  * request diff does not hold, which GitHub refuses. So a round takes the
  * incremental range only when the previous head is still on the branch (no
- * force push) and the merge base is the one that round saw.
+ * force push) and the merge base is the one that round saw. The caller
+ * passes `previousHead` only after it checked that the head still has it.
  * @param {RangeInput} input
  * @returns {Range}
  */
-export function reviewRange({
-  round,
-  base,
-  head,
-  previousHead,
-  previousHeadIsAncestor,
-  baseMoved,
-}) {
-  if (round > 1 && previousHead && previousHeadIsAncestor && !baseMoved) {
+export function reviewRange({ round, base, head, previousHead, baseMoved }) {
+  if (round > 1 && previousHead && !baseMoved) {
     return { from: previousHead, to: head, kind: 'incremental' };
   }
   return { from: base, to: head, kind: 'full' };

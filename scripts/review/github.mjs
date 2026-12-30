@@ -57,6 +57,7 @@ const reviewComment = ({ path, line, body }) => ({
  * @param {Octokit} [options.octokit] replaced in tests
  * @param {string} [options.token] used when no octokit is given
  * @param {typeof execa} [options.exec] replaced in tests
+ * @param {Pick<Console, 'info' | 'warn'>} [options.logger] replaced in tests
  */
 export function createGitHub({
   repo: fullName,
@@ -65,6 +66,7 @@ export function createGitHub({
   secrets = secretValues(process.env),
   octokit = new Octokit({ auth: token }),
   exec = execa,
+  logger = console,
 }) {
   const [owner, repo] = fullName.split('/');
 
@@ -198,6 +200,22 @@ export function createGitHub({
     },
 
     /**
+     * Adds a label. A label the pull request already has is not an error:
+     * GitHub answers with its labels as they are. An error, such as a label
+     * the token may not create, is thrown for the caller to log.
+     * @param {number} number
+     * @param {string} label
+     */
+    async addLabel(number, label) {
+      await octokit.rest.issues.addLabels({
+        owner,
+        repo,
+        issue_number: number,
+        labels: [label],
+      });
+    },
+
+    /**
      * Removes a label. A label that is already gone is not an error.
      * @param {number} number
      * @param {string} label
@@ -243,8 +261,11 @@ export function createGitHub({
     },
 
     /**
-     * Whether `ancestor` is in the history of `commit`. False after a force
-     * push that dropped it.
+     * Whether `ancestor` is in the history of `commit`. Never throws: false
+     * after a force push that dropped it, and false on any git failure, so
+     * the caller falls back to the whole pull request. Exit code 1 is the
+     * plain "not an ancestor"; any other failure, such as 128 for a commit
+     * the checkout does not have, is logged as a warning.
      * @param {string} ancestor
      * @param {string} commit
      */
@@ -254,7 +275,20 @@ export function createGitHub({
         ['-C', prDir, 'merge-base', '--is-ancestor', ancestor, commit],
         { reject: false },
       );
-      return result.exitCode === 0;
+      if (result.exitCode === 0) {
+        return true;
+      }
+      if (result.exitCode === 1) {
+        logger.info(
+          `${ancestor.slice(0, 7)} is no longer on the branch; reviewing the whole pull request.`,
+        );
+      } else {
+        const reason = safe(String(result.stderr ?? '').split('\n')[0]);
+        logger.warn(
+          `git merge-base --is-ancestor failed (exit code ${result.exitCode}): ${reason}; reviewing the whole pull request.`,
+        );
+      }
+      return false;
     },
   };
 }

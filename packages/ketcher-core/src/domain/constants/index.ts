@@ -8,3 +8,5 @@ export * from './multitailArrow';
 export * from './chains';
 export * from './monomers';
 export * from './layout';
+export { MACROMOLECULES_BOND_TYPES } from './bonds';
+export { SgContexts } from './sgroup';

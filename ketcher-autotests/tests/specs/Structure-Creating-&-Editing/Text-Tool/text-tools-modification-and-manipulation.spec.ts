@@ -101,7 +101,7 @@ test.describe('Text tools test cases', () => {
     await TextEditorDialog(page).cancel();
     await getTextLabelLocator(page, { text: 'TEST' }).dblclick();
     await TextEditorDialog(page).selectAllText();
-    await deleteByKeyboardOnCanvas(page);
+    await page.keyboard.press('Delete');
     await TextEditorDialog(page).apply();
     await takeEditorScreenshot(page);
     await CommonTopLeftToolbar(page).undo();

@@ -21,7 +21,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-      issues: write # the hub removes the label that started the run
+      issues: write # the hub removes the label that started the run and adds Reviewed by agent
     steps:
       # The hub, the lens and role prompts, scripts/review-panel.mjs and the
       # .memory-bank documents all come from the base branch, so a pull

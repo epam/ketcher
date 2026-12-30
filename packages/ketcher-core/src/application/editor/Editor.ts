@@ -48,6 +48,7 @@ import {
   SequenceRenderer,
 } from 'application/render/renderers/sequence/SequenceRenderer';
 import { ketcherProvider } from 'application/ketcherProvider';
+import type { Ketcher } from '../ketcher';
 import {
   type MonomerToAtomBond,
   type SubChainNode,
@@ -300,6 +301,7 @@ export class CoreEditor {
   private keydownEventHandler: (event: KeyboardEvent) => void = () => {};
   private contextMenuEventHandler: (event: MouseEvent) => void = () => {};
   private readonly cleanupsForDomEvents: Array<() => void> = [];
+  private unsubscribeFromSettingsChanges?: () => void;
   private readonly handleVisibilityChange = (): void => {
     if (document.hidden) {
       this.cancelActiveDrag();
@@ -415,6 +417,30 @@ export class CoreEditor {
     setEditorInstance(this);
     this.micromoleculesEditor = ketcher?.editor;
     this.initializeGlobalEventListeners();
+    this.subscribeToSettingsChanges(ketcher);
+  }
+
+  /**
+  Macro mode's renderers already read `SettingsService` live at render time
+  (see `AtomRenderer`/`BondRenderer`/`StereoFlagRenderer`), but that only
+  picks up the new value on the next Command-driven redraw - already-rendered
+  atom labels (text, color, font), bonds (geometry, stereo wedges/hashes,
+  aromatic circles), and stereo flags (ABS/AND/OR/Mixed box visibility and
+  label text) never get touched by a settings change alone. Subscribing here
+  forces that redraw on every settings change.
+  */
+  private subscribeToSettingsChanges(ketcher?: Ketcher) {
+    if (!ketcher?.settingsService) {
+      return;
+    }
+
+    this.unsubscribeFromSettingsChanges = ketcher.settingsService.subscribe(
+      () => {
+        this.renderersContainer.redrawAtomLabels();
+        this.renderersContainer.redrawBonds();
+        this.renderersContainer.redrawStereoFlags();
+      },
+    );
   }
 
   private resetCanvasOffset() {
@@ -3039,11 +3065,13 @@ export class CoreEditor {
       struct,
       'macroToMicro',
     );
+    const zoomLevel = zoomTool.getZoomLevel();
 
     this.drawingEntitiesManager.clearCanvas();
     zoomTool.resetZoom();
     struct.applyMonomersTransformations(scaleFactor);
     this.micromoleculesEditor.render.setMolecule(struct);
+    this.micromoleculesEditor.zoom(zoomLevel);
 
     this._type = EditorType.Micromolecules;
     this.drawingEntitiesManager = new DrawingEntitiesManager();
@@ -3123,8 +3151,13 @@ export class CoreEditor {
       this.renderersContainer.update(modelChanges);
     }
 
+    const zoomLevel = this.micromoleculesEditor?.zoom();
+
     this.micromoleculesEditor?.render.setMolecule(new Struct());
     this.micromoleculesEditor?.zoom(1);
+    if (zoomLevel) {
+      this.zoomTool.zoomTo(zoomLevel);
+    }
     this._type = EditorType.Macromolecules;
     this.micromoleculesEditor?.addHistoryAction(
       new EditorHistoryAction(restorePreviousMode, this.captureModeState()),
@@ -3265,6 +3298,7 @@ export class CoreEditor {
     }
     EditorHistory.getInstance(this).destroy();
     this.unsubscribeEvents();
+    this.unsubscribeFromSettingsChanges?.();
     resetEditorInstance();
   }
 }

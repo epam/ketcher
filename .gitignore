@@ -54,6 +54,19 @@ output.txt
 # ketcher-flow skill: run directories and worktrees
 .ketcher-flow/
 
+# Contributor-local community skills
+/.agents/skills/.openspec-target
+/.agents/skills/codebase-design/
+/.agents/skills/diagnosing-bugs/
+/.agents/skills/tdd/
+/.agents/skills/openspec/
+/.agents/skills/openspec-*/
+/.claude/skills/codebase-design
+/.claude/skills/diagnosing-bugs
+/.claude/skills/tdd
+/.claude/skills/openspec
+/.claude/skills/openspec-*
+
 # CodeMie analytics reports
 docs/codemie/analytics/
 

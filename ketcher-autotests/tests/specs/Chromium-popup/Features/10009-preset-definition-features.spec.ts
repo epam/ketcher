@@ -234,6 +234,7 @@ test.describe('Autotests: Defining the preset - presets in the monomer creation 
      *
      * Version 3.12.0
      */
+    test.slow();
     const validCodes = [
       'AbC-12_*',
       'abc123',

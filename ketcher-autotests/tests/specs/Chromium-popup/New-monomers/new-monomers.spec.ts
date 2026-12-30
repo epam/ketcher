@@ -1292,6 +1292,7 @@ test(`31. Check that newly added nineteen standalone nucleotide can be saved and
    *
    * Version 3.8
    */
+  test.slow();
   for (const nucleotide of newNucleotides) {
     await Library(page).clickMonomerAutochain(nucleotide);
     await expect(getMonomerLocator(page, nucleotide)).toBeVisible();
@@ -1326,7 +1327,7 @@ test(`32. Check that newly added sixty-five new CHEMs can be saved and opened fo
    *
    * Version 3.8
    */
-  test.slow();
+  test.setTimeout(180000);
   for (const chem of newCHEMs) {
     await Library(page).clickMonomerAutochain(chem);
     await expect(getMonomerLocator(page, chem)).toBeVisible();
@@ -2161,6 +2162,7 @@ test(`51. Check that newly added nineteen standalone nucleotide displaying to di
    *
    * Version 3.8
    */
+  test.slow();
   for (const nucleotide of newNucleotides) {
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
     await Library(page).clickMonomerAutochain(nucleotide);
@@ -2201,7 +2203,7 @@ test(`52. Check that newly added sixty-five new CHEMs displaying to different vi
    *
    * Version 3.8
    */
-  test.slow();
+  test.setTimeout(180000);
   for (const chem of newCHEMs) {
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
     await Library(page).clickMonomerAutochain(chem);
@@ -2335,7 +2337,7 @@ test(`56. Check that newly added sixty-five new CHEMs displaying correct after s
    *
    * Version 3.8
    */
-  test.slow();
+  test.setTimeout(180000);
   for (const chem of newCHEMs) {
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,

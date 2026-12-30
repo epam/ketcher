@@ -618,6 +618,10 @@ test.describe('SMILES files', () => {
      * Test case: #2071
      * Description: Validate that the schema with retrosynthetic arrow could be saved to SMILE file and loaded back
      */
+    test.fail(
+      true,
+      'Incorrect behaviour because of bug: https://github.com/epam/Indigo/issues/4160',
+    );
 
     await openFileAndAddToCanvas(
       page,

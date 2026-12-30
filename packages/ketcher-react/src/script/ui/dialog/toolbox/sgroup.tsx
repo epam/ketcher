@@ -23,6 +23,7 @@ import SDataFieldset from './SDataFieldset';
 import classes from './sgroup.module.less';
 import SGroupFieldset from './SGroupFieldset';
 import { useMemo } from 'react';
+import type { SGroupRemoveResult } from '../../data/convert/structconv';
 
 interface SgroupFormResult {
   type: string;
@@ -86,7 +87,9 @@ function Sgroup({ formState, canRemove, ...props }: Readonly<SgroupProps>) {
                 type="button"
                 className={classes.remove}
                 value={t('dialogs:toolbox.sgroupDialog.removeButton')}
-                onClick={() => props.onOk?.({ remove: true })}
+                onClick={() =>
+                  props.onOk?.({ remove: true } satisfies SGroupRemoveResult)
+                }
                 data-testid="remove-sgroup-button"
               />,
             ]

@@ -120,10 +120,21 @@ describe('Remove S-Group in the bond context menu', () => {
     });
   });
 
-  it('is disabled for several bonds at once', () => {
-    const { disabled } = setUp([DATA_SGROUP]);
+  it('is shown but disabled for several bonds when one is in an S-group', () => {
+    const { disabled, hidden } = setUp([DATA_SGROUP]);
 
-    expect(disabled(params([BOND_ID, BOND_ID + 1]))).toBe(true);
+    expect(showMenu(disabled, hidden, [BOND_ID, BOND_ID + 1])).toEqual({
+      isDisabled: true,
+      isHidden: false,
+    });
+  });
+
+  it('is hidden for several bonds when none is in an S-group', () => {
+    const { disabled, hidden } = setUp([]);
+
+    expect(showMenu(disabled, hidden, [BOND_ID, BOND_ID + 1]).isHidden).toBe(
+      true,
+    );
   });
 
   it('is disabled while the monomer creation wizard is open', () => {

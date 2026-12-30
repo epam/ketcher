@@ -137,6 +137,19 @@ export interface SGroupFormData {
   selectedSruCount?: number;
 }
 
+/**
+Result of the S-group dialog when the user presses Remove.
+*/
+export interface SGroupRemoveResult {
+  remove: true;
+}
+
+export function isSGroupRemoveResult(
+  result: SGroupFormData | SGroupRemoveResult,
+): result is SGroupRemoveResult {
+  return 'remove' in result && result.remove === true;
+}
+
 export function fromElement(selem: Atom) {
   if (selem.label === 'R#') {
     const rglabel = typeof selem.rglabel === 'number' ? selem.rglabel : 0;

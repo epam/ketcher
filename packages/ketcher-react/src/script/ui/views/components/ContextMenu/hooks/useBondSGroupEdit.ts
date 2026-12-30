@@ -3,6 +3,7 @@ import { useCallback, useRef } from 'react';
 import { useAppContext } from 'src/hooks';
 import type Editor from 'src/script/editor';
 import SGroupTool from 'src/script/editor/tool/sgroup';
+import { getBondsSGroupIds } from './bondSGroups';
 import type {
   BondsContextMenuProps,
   ItemEventParams,
@@ -35,12 +36,7 @@ const useBondSGroupEdit = () => {
         return true;
       }
 
-      const bond = struct.bonds.get(bondIds[0]);
-      if (!bond) {
-        return true;
-      }
-
-      sGroupsRef.current = bond.b.getAttachedSGroups(struct.molecule);
+      sGroupsRef.current = getBondsSGroupIds(struct, bondIds);
 
       return sGroupsRef.current.size > 1;
     },

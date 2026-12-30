@@ -12,6 +12,7 @@ import type {
   BondsContextMenuProps,
   ItemEventParams,
 } from '../contextMenu.types';
+import { getBondsSGroupIds } from './bondSGroups';
 
 type Params = ItemEventParams<BondsContextMenuProps>;
 
@@ -39,45 +40,32 @@ const useBondSGroupRemove = () => {
   // In react-contexify, `disabled` is executed before `hidden`
   const disabled = useCallback(
     ({ props }: Params) => {
-      sGroupsRef.current = new Pile<number>();
-      const bondIds = props?.bondIds;
-      if (!bondIds || bondIds.length !== 1) {
-        return true;
-      }
-
+      const bondIds = props?.bondIds ?? [];
       const editor = getEditor();
-      const struct: ReStruct = editor.render.ctab;
-      const bond = struct.bonds.get(bondIds[0]);
-      if (!bond) {
-        return true;
-      }
-
-      sGroupsRef.current = bond.b.getAttachedSGroups(struct.molecule);
+      sGroupsRef.current = getBondsSGroupIds(editor.render.ctab, bondIds);
 
       return (
-        sGroupsRef.current.size > 1 || editor.isMonomerCreationWizardActive
+        bondIds.length !== 1 ||
+        sGroupsRef.current.size > 1 ||
+        editor.isMonomerCreationWizardActive
       );
     },
     [getEditor],
   );
 
+  // Shown when at least one of the bonds is in an S-group this item can remove
   const hidden = useCallback(() => {
-    const [sGroupId] = sGroupsRef.current;
-    if (sGroupId === undefined) {
-      return true;
-    }
-
     const struct: ReStruct = getEditor().render.ctab;
-    const sGroup = struct.sgroups.get(sGroupId)?.item;
-    if (!sGroup) {
-      return true;
-    }
 
-    return (
-      sGroup.isSuperatomWithoutLabel ||
-      sGroup.isMonomer ||
-      FunctionalGroup.isFunctionalGroup(sGroup)
-    );
+    return ![...sGroupsRef.current].some((sGroupId) => {
+      const sGroup = struct.sgroups.get(sGroupId)?.item;
+      return (
+        sGroup !== undefined &&
+        !sGroup.isSuperatomWithoutLabel &&
+        !sGroup.isMonomer &&
+        !FunctionalGroup.isFunctionalGroup(sGroup)
+      );
+    });
   }, [getEditor]);
 
   return [handler, disabled, hidden] as const;

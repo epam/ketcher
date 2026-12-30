@@ -7,7 +7,10 @@ import {
   updateMonomersLibrary,
   SdfFileFormat,
 } from '@utils';
-import { FileType, verifyFileExport } from '@utils/files/receiveFileComparisonData';
+import {
+  FileType,
+  verifyFileExport,
+} from '@utils/files/receiveFileComparisonData';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { Preset } from '@tests/pages/constants/monomers/Presets';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
@@ -132,7 +135,9 @@ test.describe('Update KET and SDF format to include preset phosphate position', 
       page,
       `${FEATURE_DATA_FOLDER}/preset-with-left-phosphate.ket`,
     );
-    await takeEditorScreenshot(page, { hideMacromoleculeEditorScrollBars: true });
+    await takeEditorScreenshot(page, {
+      hideMacromoleculeEditorScrollBars: true,
+    });
   });
 
   test('Case 6 - Test KET file handling with a preset having Phosphate on the right/at the 3-prime terminal', async () => {
@@ -152,7 +157,9 @@ test.describe('Update KET and SDF format to include preset phosphate position', 
       page,
       `${FEATURE_DATA_FOLDER}/preset-with-right-phosphate.ket`,
     );
-    await takeEditorScreenshot(page, { hideMacromoleculeEditorScrollBars: true });
+    await takeEditorScreenshot(page, {
+      hideMacromoleculeEditorScrollBars: true,
+    });
   });
 
   test('Case 7 - Test KET file handling when the phosphate property is absent (interpreted as Phosphate absent)', async () => {
@@ -171,7 +178,9 @@ test.describe('Update KET and SDF format to include preset phosphate position', 
       page,
       `${FEATURE_DATA_FOLDER}/preset-with-absent-phosphate.ket`,
     );
-    await takeEditorScreenshot(page, { hideMacromoleculeEditorScrollBars: true });
+    await takeEditorScreenshot(page, {
+      hideMacromoleculeEditorScrollBars: true,
+    });
   });
 
   test.skip('Case 8 - Verify that updating a monomer with a left phosphate correctly updates the KET format', async () => {
@@ -269,7 +278,9 @@ test.describe('Update KET and SDF format to include preset phosphate position', 
       page,
       `${FEATURE_DATA_FOLDER}/preset-without-phosphate-position-property.ket`,
     );
-    await takeEditorScreenshot(page, { hideMacromoleculeEditorScrollBars: true });
+    await takeEditorScreenshot(page, {
+      hideMacromoleculeEditorScrollBars: true,
+    });
   });
 
   test.skip('Case 13 - Test correct rendering of a molecule when switching phosphate positions between 5-prime and 3-prime terminal in the KET editor', async () => {

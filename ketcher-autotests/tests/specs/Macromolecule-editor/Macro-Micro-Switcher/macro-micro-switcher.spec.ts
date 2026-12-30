@@ -950,12 +950,10 @@ test.describe('Macro-Micro-Switcher', () => {
       'KET/chain-with-eight-attachment-points.ket',
     );
     await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
-    await waitForRender(page, async () => {
-      await ContextMenu(
-        page,
-        getAtomLocator(page, { atomLabel: 'C', atomId: 9 }),
-      ).open();
-    });
+    await ContextMenu(
+      page,
+      getAtomLocator(page, { atomLabel: 'C', atomId: 9 }),
+    ).open();
     await takeEditorScreenshot(page);
     await setSettingsOption(page, AtomsSetting.DisplayCarbonExplicitly);
   });

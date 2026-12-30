@@ -1,5 +1,6 @@
 import { Atom, StereoLabel } from 'domain/entities/atom';
 import { Bond } from 'domain/entities/bond';
+import { Image } from 'domain/entities/image';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import { Peptide } from 'domain/entities/Peptide';
 import { SGroup } from 'domain/entities/sgroup';
@@ -387,5 +388,37 @@ describe('Struct.applyMonomersTransformations', () => {
     struct.applyMonomersTransformations();
 
     expectPositions(struct, atomIds, [new Vec2(3, -2), new Vec2(0.5, 3)]);
+  });
+});
+
+function structWithImage(): Struct {
+  const struct = new Struct();
+  struct.images.add(
+    new Image('data:image/png;base64,AA==', new Vec2(4, 6), new Vec2(1, 2)),
+  );
+  return struct;
+}
+
+describe('Struct image scaling', () => {
+  it('scale resizes an image but keeps its center', () => {
+    const struct = structWithImage();
+
+    struct.scale(0.5);
+
+    const image = struct.images.get(0);
+    expect(image?.center()).toEqual(new Vec2(4, 6));
+    expect(image?.getTopLeftPosition()).toEqual(new Vec2(3.5, 5));
+    expect(image?.getBottomRightPosition()).toEqual(new Vec2(4.5, 7));
+  });
+
+  it('scaleImageCenters moves the image center only', () => {
+    const struct = structWithImage();
+
+    struct.scaleImageCenters(0.5);
+
+    const image = struct.images.get(0);
+    expect(image?.center()).toEqual(new Vec2(2, 3));
+    expect(image?.getTopLeftPosition()).toEqual(new Vec2(1, 1));
+    expect(image?.getBottomRightPosition()).toEqual(new Vec2(3, 5));
   });
 });

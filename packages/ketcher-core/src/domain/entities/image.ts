@@ -18,7 +18,12 @@ import { BaseMicromoleculeEntity } from 'domain/entities/BaseMicromoleculeEntity
 import { Vec2 } from 'domain/entities/vec2';
 import type { KetFileNode } from 'domain/serializers/serializers.types';
 import { getNodeWithInvertedYCoord } from 'domain/serializers/ket/helpers';
-import { IMAGE_SERIALIZE_KEY } from 'domain/constants';
+import {
+  IMAGE_MIN_DIMENSION_SIZE,
+  IMAGE_MIN_SIZELESS_SRC_LENGTH,
+  IMAGE_SERIALIZE_KEY,
+  IMAGE_SUPPORTED_MIME_TYPES,
+} from 'domain/constants';
 
 export interface KetFileImageNode extends KetFileNode<string> {
   format: string;
@@ -47,6 +52,79 @@ export type ImageReferenceName = keyof ImageReferencePositions;
 export interface ImageReferencePositionInfo {
   name: ImageReferenceName;
   offset: Vec2;
+}
+
+const moveLeftPositions = new Set<ImageReferenceName>([
+  'topLeftPosition',
+  'leftMiddlePosition',
+  'bottomLeftPosition',
+]);
+
+const moveRightPositions = new Set<ImageReferenceName>([
+  'topRightPosition',
+  'rightMiddlePosition',
+  'bottomRightPosition',
+]);
+
+const moveTopPositions = new Set<ImageReferenceName>([
+  'topLeftPosition',
+  'topMiddlePosition',
+  'topRightPosition',
+]);
+
+const moveBottomPositions = new Set<ImageReferenceName>([
+  'bottomLeftPosition',
+  'bottomMiddlePosition',
+  'bottomRightPosition',
+]);
+
+export function getResizedImageCorners(
+  topLeft: Vec2,
+  bottomRight: Vec2,
+  referenceName: ImageReferenceName,
+  referencePosition: Vec2,
+  position: Vec2,
+): [Vec2, Vec2] {
+  const diff = Vec2.diff(position, referencePosition);
+  const topLeftPosition = new Vec2(topLeft);
+  const bottomRightPosition = new Vec2(bottomRight);
+
+  if (moveTopPositions.has(referenceName)) {
+    topLeftPosition.add_(new Vec2(0, diff.y));
+  } else if (moveBottomPositions.has(referenceName)) {
+    bottomRightPosition.add_(new Vec2(0, diff.y));
+  }
+  if (moveLeftPositions.has(referenceName)) {
+    topLeftPosition.add_(new Vec2(diff.x, 0));
+  } else if (moveRightPositions.has(referenceName)) {
+    bottomRightPosition.add_(new Vec2(diff.x, 0));
+  }
+
+  return [topLeftPosition, bottomRightPosition];
+}
+
+export function isSupportedImageType(type: string): boolean {
+  return IMAGE_SUPPORTED_MIME_TYPES.includes(type);
+}
+
+export function getImageHalfSizeInPixels(
+  width: number,
+  height: number,
+  srcLength: number,
+): Vec2 | null {
+  if (width >= IMAGE_MIN_DIMENSION_SIZE && height >= IMAGE_MIN_DIMENSION_SIZE) {
+    return new Vec2(width / 2, height / 2);
+  }
+
+  if (
+    width === 0 &&
+    height === 0 &&
+    srcLength >= IMAGE_MIN_SIZELESS_SRC_LENGTH
+  ) {
+    return new Vec2(IMAGE_MIN_DIMENSION_SIZE, IMAGE_MIN_DIMENSION_SIZE);
+  }
+
+  return null;
 }
 
 export class Image extends BaseMicromoleculeEntity {
@@ -148,6 +226,10 @@ export class Image extends BaseMicromoleculeEntity {
 
   rescaleSize(scale: number): void {
     this.halfSize = this.halfSize.scaled(scale);
+  }
+
+  scaleCenter(scale: number): void {
+    this._center = this._center.scaled(scale);
   }
 
   center(): Vec2 {

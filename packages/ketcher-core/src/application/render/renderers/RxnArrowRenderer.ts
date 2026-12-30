@@ -342,6 +342,8 @@ export class RxnArrowRenderer extends BaseRenderer {
   }
 
   public appendSelection(): void {
+    this.removeSelection();
+
     const selectionPathDAttribute = this.getSelectionContour(
       this.scaledPosition.startPosition,
     );

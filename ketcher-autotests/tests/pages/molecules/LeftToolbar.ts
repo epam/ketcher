@@ -36,9 +36,15 @@ export const LeftToolbar = (page: Page) => {
       'reaction-mapping-tools-drop-down-button',
     ),
     reactionMappingToolSelectionPanel: page.getByTestId('multi-tool-dropdown'),
-    shapeToolsButton: page.getByTestId('shapes-drop-down-button'),
-    addTextButton: page.getByTestId('text'),
-    addImageButton: page.getByTestId('images'),
+    shapeToolsButton: page
+      .getByTestId('shapes-drop-down-button')
+      .filter({ has: page.locator(':visible') }),
+    addTextButton: page
+      .getByTestId('text')
+      .filter({ has: page.locator(':visible') }),
+    addImageButton: page
+      .getByTestId('images')
+      .filter({ has: page.locator(':visible') }),
   };
 
   const pageObject = {
@@ -150,7 +156,11 @@ export const LeftToolbar = (page: Page) => {
 
     async selectShapeTool(shapeType: ShapeType) {
       await pageObject.expandShapeToolsDropdown();
-      await page.getByTestId(shapeType).first().click();
+      await page
+        .getByTestId(shapeType)
+        .filter({ visible: true })
+        .first()
+        .click();
     },
 
     async text() {

@@ -1250,6 +1250,12 @@ export class Struct {
     });
   }
 
+  scaleImageCenters(scale: number) {
+    if (scale === 1) return;
+
+    this.images.forEach((image) => image.scaleCenter(scale));
+  }
+
   scaleMonomerMicromoleculeSgroups(scale: number) {
     if (scale === 1) return;
 

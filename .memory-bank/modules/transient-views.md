@@ -51,5 +51,3 @@ Because `update()` fully redraws, views hold no state between frames — they re
 - **Nothing renders until `update()` runs** — every `showX` / `hideX` must be followed by `update()`.
 - Coordinates must be in **canvas space** (angstrom → canvas), matching monomers, because the layers sit inside the zoom transform.
 - The **top layer is always raised last**, so views flagged `topLayer` sit above monomers.
-
-

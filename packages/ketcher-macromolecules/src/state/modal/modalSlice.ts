@@ -44,6 +44,7 @@ export type ModalName =
   | 'monomerConnection'
   | 'insertionConnection'
   | 'confirmationDialog'
+  | 'textEditor'
   | 'settings';
 
 export const modalSlice = createSlice({

@@ -28,6 +28,7 @@ import { SupportedFormat } from 'application/formatters/structFormatter.types';
 import { KetSerializer } from 'domain/serializers/ket/ketSerializer';
 import { ChemicalMimeType } from 'domain/services/struct/structService.types';
 import { ketcherProvider } from 'application/ketcherProvider';
+import { Coordinates } from 'application/editor/shared/coordinates';
 import type { DrawingEntitiesManager } from 'domain/entities/DrawingEntitiesManager';
 
 type KeyboardEventHandler = {
@@ -91,17 +92,42 @@ export abstract class BaseMode {
   private updateEntitiesPosition(
     drawingEntitiesManager: DrawingEntitiesManager,
   ): void {
-    const newNodePosition = this.getNewNodePosition();
-    const firstEntityPosition =
-      drawingEntitiesManager.allEntities[0]?.[1].position;
-    const offset = Vec2.diff(newNodePosition, new Vec2(firstEntityPosition));
+    const firstEntity = drawingEntitiesManager.allEntitiesArray[0];
 
-    drawingEntitiesManager.allEntities.forEach(([, drawindEntity]) => {
+    if (!firstEntity) {
+      return;
+    }
+
+    const anchor = firstEntity.center;
+    const structureOffset = Vec2.diff(this.getNewNodePosition(), anchor);
+    const staticObjectsOffset = Vec2.diff(
+      drawingEntitiesManager.hasOnlyStaticObjects
+        ? this.staticObjectsOnlyPosition
+        : this.getNewStaticObjectsPosition(),
+      anchor,
+    );
+    const staticObjects = new Set(drawingEntitiesManager.staticObjects);
+
+    drawingEntitiesManager.allEntitiesArray.forEach((drawingEntity) => {
       drawingEntitiesManager.moveDrawingEntityModelChange(
-        drawindEntity,
-        offset,
+        drawingEntity,
+        staticObjects.has(drawingEntity)
+          ? staticObjectsOffset
+          : structureOffset,
       );
     });
+  }
+
+  private get staticObjectsOnlyPosition(): Vec2 {
+    const editor = provideEditorInstance();
+    const cursor = editor.lastCursorPosition;
+    const { width, height } = editor.zoomTool.canvasWrapperSize;
+    const isCursorOverCanvas =
+      cursor.x > 0 && cursor.y > 0 && cursor.x < width && cursor.y < height;
+
+    return Coordinates.viewToModel(
+      isCursorOverCanvas ? cursor : new Vec2(width / 2, height / 2),
+    );
   }
 
   private checkIfTargetIsInput(event: Event): boolean {
@@ -195,6 +221,10 @@ export abstract class BaseMode {
   }
 
   abstract getNewNodePosition(): Vec2;
+
+  protected getNewStaticObjectsPosition(): Vec2 {
+    return this.getNewNodePosition();
+  }
 
   abstract applyAdditionalPasteOperations(
     _drawingEntitiesManager: DrawingEntitiesManager,
@@ -446,7 +476,9 @@ export abstract class BaseMode {
     }
 
     this.updateEntitiesPosition(drawingEntitiesManager);
-    editor.calculateAndStoreNextAutochainPosition(drawingEntitiesManager);
+    if (drawingEntitiesManager.hasMonomers) {
+      editor.calculateAndStoreNextAutochainPosition(drawingEntitiesManager);
+    }
 
     const { command: modelChanges, mergedDrawingEntities } =
       drawingEntitiesManager.mergeInto(editor.drawingEntitiesManager);

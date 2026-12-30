@@ -1,32 +1,11 @@
 import { BaseOperation } from 'application/editor/operations/BaseOperation';
-import type { ImageReferenceName } from 'domain/entities/image';
-import { Vec2 } from 'domain/entities/vec2';
+import {
+  getResizedImageCorners,
+  type ImageReferenceName,
+} from 'domain/entities/image';
+import type { Vec2 } from 'domain/entities/vec2';
 import type { ReStruct } from 'application/render';
 import { OperationType } from 'application/editor/operations/OperationType';
-
-const moveLeftPositions = new Set<ImageReferenceName>([
-  'topLeftPosition',
-  'leftMiddlePosition',
-  'bottomLeftPosition',
-]);
-
-const moveRightPositions = new Set<ImageReferenceName>([
-  'topRightPosition',
-  'rightMiddlePosition',
-  'bottomRightPosition',
-]);
-
-const moveTopPositions = new Set<ImageReferenceName>([
-  'topLeftPosition',
-  'topMiddlePosition',
-  'topRightPosition',
-]);
-
-const moveBottomPositions = new Set<ImageReferenceName>([
-  'bottomLeftPosition',
-  'bottomMiddlePosition',
-  'bottomRightPosition',
-]);
 
 export class ImageResize extends BaseOperation {
   private previousPosition: Vec2 | undefined;
@@ -47,22 +26,13 @@ export class ImageResize extends BaseOperation {
     }
     const referencePositions = item.getReferencePositions();
     this.previousPosition = referencePositions[this.referencePositionName];
-    const diff = Vec2.diff(this.position, this.previousPosition);
-    const topLeftPosition = new Vec2(referencePositions.topLeftPosition);
-    const bottomRightPosition = new Vec2(
+    const [topLeftPosition, bottomRightPosition] = getResizedImageCorners(
+      referencePositions.topLeftPosition,
       referencePositions.bottomRightPosition,
+      this.referencePositionName,
+      this.previousPosition,
+      this.position,
     );
-
-    if (moveTopPositions.has(this.referencePositionName)) {
-      topLeftPosition.add_(new Vec2(0, diff.y));
-    } else if (moveBottomPositions.has(this.referencePositionName)) {
-      bottomRightPosition.add_(new Vec2(0, diff.y));
-    }
-    if (moveLeftPositions.has(this.referencePositionName)) {
-      topLeftPosition.add_(new Vec2(diff.x, 0));
-    } else if (moveRightPositions.has(this.referencePositionName)) {
-      bottomRightPosition.add_(new Vec2(diff.x, 0));
-    }
 
     item.resize(topLeftPosition, bottomRightPosition);
     const next = renderItem.visel.paths[0].next;

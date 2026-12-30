@@ -4,6 +4,7 @@ import { BaseMode } from 'application/editor/modes/BaseMode';
 import type { LayoutMode } from 'application/editor/modes/types';
 import { isTwoStrandedNodeRestrictedForHydrogenBondCreation } from './helpers';
 import ZoomTool from 'application/editor/tools/Zoom';
+import { Coordinates } from 'application/editor/shared/coordinates';
 import { BaseSequenceItemRenderer } from 'application/render/renderers/sequence/BaseSequenceItemRenderer';
 import {
   type TwoStrandedNodeSelection,
@@ -2107,7 +2108,7 @@ export class SequenceMode extends BaseMode {
     const chainsCollection = ChainsCollection.fromMonomers([
       ...drawingEntitiesManager.monomers.values(),
     ]);
-    if (!this.isEditMode) {
+    if (!this.isEditMode || drawingEntitiesManager.hasOnlyStaticObjects) {
       return true;
     }
 
@@ -2164,7 +2165,7 @@ export class SequenceMode extends BaseMode {
   }
 
   isPasteAvailable(drawingEntitiesManager: DrawingEntitiesManager) {
-    if (!this.isEditMode) {
+    if (!this.isEditMode || drawingEntitiesManager.hasOnlyStaticObjects) {
       return true;
     }
 
@@ -2200,7 +2201,7 @@ export class SequenceMode extends BaseMode {
   applyAdditionalPasteOperations(
     drawingEntitiesManager: DrawingEntitiesManager,
   ) {
-    if (!this.isEditMode) {
+    if (!this.isEditMode || drawingEntitiesManager.hasOnlyStaticObjects) {
       const command = new Command();
 
       command.addOperation(new ReinitializeModeOperation());
@@ -3564,6 +3565,14 @@ export class SequenceMode extends BaseMode {
     }
   }
 
+  protected override getNewStaticObjectsPosition() {
+    const newNodePosition = this.getNewNodePosition();
+
+    return this.isEditMode
+      ? newNodePosition
+      : Coordinates.canvasToModel(newNodePosition);
+  }
+
   private deleteSelectedDrawingEntities() {
     const editor = provideEditorInstance();
     const modelChanges = new Command();
@@ -3604,7 +3613,9 @@ export class SequenceMode extends BaseMode {
   }
 
   scrollForView() {
-    if (this.isEditMode) {
+    const editor = provideEditorInstance();
+
+    if (this.isEditMode || editor.drawingEntitiesManager.monomers.size === 0) {
       return;
     }
 

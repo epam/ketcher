@@ -274,6 +274,8 @@ export class MultitailArrowRenderer extends BaseRenderer {
   }
 
   public appendSelection(): void {
+    this.removeSelection();
+
     const selectionPathDAttribute = this.getSelectionContour();
     const arrowId =
       typeof this.arrow.arrowId === 'number'

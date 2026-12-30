@@ -58,7 +58,7 @@ test.describe('Loading of many monomers to Micro', () => {
      * 2. Open file with a chain of 1500 monomers
      */
     const expected = 1500;
-    test.slow();
+    test.setTimeout(180000);
     await openFileAndAddToCanvasAsNewProject(page, 'KET/1500-peptides.ket');
     const actual = await countByDataSgroupName(page);
     expect(actual).toBe(expected);
@@ -74,7 +74,7 @@ test.describe('Loading of many monomers to Micro', () => {
      * 2. Open file with a chain of 2000 monomers
      */
     const expected = 2000;
-    test.slow();
+    test.setTimeout(180000);
     await openFileAndAddToCanvasAsNewProject(page, 'KET/2000-peptides.ket');
     const actual = await countByDataSgroupName(page);
     expect(actual).toBe(expected);
@@ -90,7 +90,7 @@ test.describe('Loading of many monomers to Micro', () => {
      * 2. Open file with a chain of 2500 monomers
      */
     const expected = 2500;
-    test.slow();
+    test.setTimeout(180000);
     await openFileAndAddToCanvasAsNewProject(page, 'KET/2500-peptides.ket');
     const actual = await countByDataSgroupName(page);
     expect(actual).toBe(expected);

@@ -467,7 +467,12 @@ Object.values(monomers).forEach((leftMonomer) => {
         MacroBondTool.Single,
       );
 
-      if (await AttachmentPointsDialog(page).window.isVisible()) {
+      const isDialogOpened = await AttachmentPointsDialog(page)
+        .window.waitFor({ state: 'visible', timeout: 3000 })
+        .then(() => true)
+        .catch(() => false);
+
+      if (isDialogOpened) {
         await AttachmentPointsDialog(page).selectAttachmentPoints({
           leftMonomer: AttachmentPoint.R1,
           rightMonomer: AttachmentPoint.R1,

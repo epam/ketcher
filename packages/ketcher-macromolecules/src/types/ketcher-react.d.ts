@@ -44,6 +44,13 @@ declare module 'ketcher-react' {
   };
   export const PresetPosition: string;
 
+  export interface TextEditorDialogProps {
+    content?: string;
+    onOk: (result: unknown) => void;
+    onCancel: () => void;
+  }
+  export const TextEditorDialog: React.ComponentType<TextEditorDialogProps>;
+
   // Shared Settings window, mounted here over SettingsService
   export interface SettingsGroup {
     key: string;

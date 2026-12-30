@@ -20,6 +20,7 @@ import {
   deleteByKeyboardOnCanvas,
   keyboardPressOnCanvas,
   clickOnCanvas,
+  moveMouseAway,
 } from '@utils';
 import { Library } from '@tests/pages/macromolecules/Library';
 import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/MacromoleculesTopToolbar';
@@ -87,6 +88,7 @@ import {
   MicroBondType,
 } from '@tests/pages/constants/bondSelectionTool/Constants';
 import { collectPageErrors } from '@utils/common/collectPageErrors';
+import { pageReload } from '@utils/common/helpers';
 
 let page: Page;
 
@@ -218,7 +220,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      *
      * Version 3.15.0
      */
-
+    await Library(page).goToMonomerLibraryLocation(Preset.dR_5meC_P);
     await Library(page).setSearchValue('(5MdC');
 
     await expect(
@@ -250,6 +252,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     expect(commonTopRightToolbar.helpButton).toBeEnabled();
     expect(commonTopRightToolbar.aboutButton).toBeEnabled();
+    await CreateMonomerDialog(page).discard();
   });
 
   test("Case 6 — System don't show Fullscreen/window mode in correct state if user switches mode being in fullscreen mode", async ({
@@ -800,10 +803,11 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      * 5. Verify that system layout monomer in the ring is as expected, distance (e.g. bond length) between monomer has the same standard length
      * Version 3.15.0
      */
+    await pageReload(page);
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
-      'PEPTIDE1{C.C.C.C.C.C.C.C.C.C.C.C.C}$PEPTIDE1,PEPTIDE1,5:R3-8:R3$$$V2.0',
+      'PEPTIDE1{C.C.C.C.C.C.C.C.C.E.C.C.C}$PEPTIDE1,PEPTIDE1,5:R3-8:R3$$$V2.0',
     );
 
     await CommonLeftToolbar(page).areaSelectionTool(
@@ -813,8 +817,17 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     await page.mouse.move(370, 150);
     await dragMouseTo(page, 800, 500);
     await MacromoleculesTopToolbar(page).arrangeAsARing(1000);
+    await CommonLeftToolbar(page).handTool();
+    await page.mouse.move(370, 150);
+    await dragMouseTo(page, 500, 150);
 
-    await takeEditorScreenshot(page);
+    await takeElementScreenshot(
+      page,
+      getMonomerLocator(page, { monomerAlias: 'E' }),
+      {
+        padding: 200,
+      },
+    );
   });
 
   test('Case 17 — System removes bond between monomers when user removes abbreviation on molecules canvas', async ({
@@ -951,6 +964,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      * 4. Verify that system locates bases inside of the circular structure and the bond length between the base and the sugar should be 75% of the standard bond length
      * Version 3.15.0
      */
+    await CommonTopLeftToolbar(page).clearCanvas();
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
@@ -959,6 +973,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
 
     await CommonTopRightToolbar(page).selectZoomOutTool(3);
     await shiftCanvas(page, 100, 0);
+    await moveMouseAway(page);
     await selectAllStructuresOnCanvas(page);
 
     const sugar = getMonomerLocator(page, {
@@ -1041,7 +1056,13 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     );
     await MacromoleculesTopToolbar(page).arrangeAsARing(1000);
 
-    await takeEditorScreenshot(page);
+    await takeElementScreenshot(
+      page,
+      getMonomerLocator(page, { monomerAlias: 'E' }),
+      {
+        padding: 100,
+      },
+    );
   });
 
   test('Case 37 — Fixed monomer of cycle on layout should be top left monomer', async ({
@@ -1083,7 +1104,13 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     );
     await MacromoleculesTopToolbar(page).arrangeAsARing();
 
-    await takeEditorScreenshot(page);
+    await takeElementScreenshot(
+      page,
+      getMonomerLocator(page, { monomerAlias: 'E' }),
+      {
+        padding: 100,
+      },
+    );
   });
 
   test('Case 38 — Sequential application of “Create cyclic structure” to different segments of one chain leads to overlapping and distorted topology', async ({

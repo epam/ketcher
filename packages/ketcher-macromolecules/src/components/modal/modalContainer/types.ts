@@ -21,6 +21,12 @@ export interface ConfirmationDialogOnlyProps {
   onConfirm?: () => void;
 }
 
+export interface TextEditorOnlyProps {
+  content?: string;
+  onSubmit?: (content: string) => void;
+  onCancel?: () => void;
+}
+
 export interface RequiredModalProps {
   onClose: () => void;
   isModalOpen: boolean;
@@ -34,8 +40,11 @@ export type InsertionConnectionProps = InsertionConnectionOnlyProps &
 export type ConfirmationDialogProps = ConfirmationDialogOnlyProps &
   RequiredModalProps;
 
+export type TextEditorProps = TextEditorOnlyProps & RequiredModalProps;
+
 export type AdditionalModalProps = Partial<
   MonomerConnectionProps &
     ConfirmationDialogProps &
-    InsertionConnectionOnlyProps
+    InsertionConnectionOnlyProps &
+    TextEditorOnlyProps
 >;

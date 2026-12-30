@@ -118,6 +118,7 @@ export class RxnPlusRenderer extends BaseRenderer {
       return;
     }
 
+    this.removeSelection();
     this.selectionElement = this.canvas
       ?.insert('rect', ':first-child')
       .attr('fill', SELECTION_COLOR)

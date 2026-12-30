@@ -6,6 +6,11 @@ import { Pile } from 'domain/entities/pile';
 import { RxnArrow as MicromoleculesRxnArrow } from 'domain/entities/rxnArrow';
 import { MultitailArrow as MicromoleculesMultitailArrow } from 'domain/entities/multitailArrow';
 import { RxnPlus as MicromoleculesRxnPlus } from 'domain/entities/rxnPlus';
+import { SimpleObject as MicromoleculesSimpleObject } from 'domain/entities/simpleObject';
+import { Image as MicromoleculesImage } from 'domain/entities/image';
+import { ReImage } from 'application/render/restruct/reImage';
+import { Text as MicromoleculesText } from 'domain/entities/text';
+import ReText from 'application/render/restruct/retext';
 import { SGroup } from 'domain/entities/sgroup';
 import { Fragment } from 'domain/entities/fragment';
 import { SGroupAttachmentPoint } from 'domain/entities/sGroupAttachmentPoint';
@@ -20,6 +25,7 @@ import {
   ReRxnArrow,
   ReRxnPlus,
   ReSGroup,
+  ReSimpleObject,
 } from 'application/render/restruct';
 import type { BaseMonomer } from 'domain/entities/BaseMonomer';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
@@ -35,6 +41,8 @@ import { cloneDeepWith, invert, isNumber } from 'lodash';
 import type { IKetAttachmentPoint } from 'application/formatters/types/ket';
 import type { MonomerToAtomBond } from 'domain/entities/MonomerToAtomBond';
 import type { Atom } from 'domain/entities/CoreAtom';
+import type { Image } from 'domain/entities/CoreImage';
+import type { Text } from 'domain/entities/CoreText';
 import type { CoreAtomLabel } from 'domain/constants';
 import { isMonomerSgroupWithAttachmentPoints } from '../../utilities/monomers';
 import { HydrogenBond } from 'domain/entities/HydrogenBond';
@@ -145,6 +153,27 @@ export class MacromoleculesConverter {
         );
       },
     );
+  }
+
+  public static convertImageToStruct(image: Image) {
+    const micromoleculeImage = new MicromoleculesImage(
+      image.bitmap,
+      image.center,
+      image.halfSize,
+    );
+
+    micromoleculeImage.initiallySelected = image.initiallySelected;
+
+    return micromoleculeImage;
+  }
+
+  public static convertTextToStruct(text: Text) {
+    return new MicromoleculesText({
+      content: text.content,
+      position: text.position,
+      pos: text.pos,
+      initiallySelected: text.initiallySelected,
+    });
   }
 
   public static convertDrawingEntitiesToStruct(
@@ -391,6 +420,38 @@ export class MacromoleculesConverter {
       const rxnPlusId = struct.rxnPluses.add(micromoleculeRxnPlus);
 
       reStruct?.rxnPluses.set(rxnPlusId, new ReRxnPlus(micromoleculeRxnPlus));
+    });
+
+    drawingEntitiesManager.simpleObjects.forEach((simpleObject) => {
+      const micromoleculeSimpleObject = new MicromoleculesSimpleObject({
+        mode: simpleObject.mode,
+        pos: simpleObject.pos,
+        initiallySelected: simpleObject.initiallySelected,
+      });
+      const simpleObjectId = struct.simpleObjects.add(
+        micromoleculeSimpleObject,
+      );
+
+      reStruct?.simpleObjects.set(
+        simpleObjectId,
+        new ReSimpleObject(micromoleculeSimpleObject),
+      );
+    });
+
+    drawingEntitiesManager.images.forEach((image) => {
+      const micromoleculeImage =
+        MacromoleculesConverter.convertImageToStruct(image);
+      const imageId = struct.images.add(micromoleculeImage);
+
+      reStruct?.images.set(imageId, new ReImage(micromoleculeImage));
+    });
+
+    drawingEntitiesManager.texts.forEach((text) => {
+      const micromoleculeText =
+        MacromoleculesConverter.convertTextToStruct(text);
+      const textId = struct.texts.add(micromoleculeText);
+
+      reStruct?.texts.set(textId, new ReText(micromoleculeText));
     });
 
     struct.findConnectedComponents();
@@ -942,6 +1003,37 @@ export class MacromoleculesConverter {
       );
 
       command.merge(rxnPlusAddCommand);
+    });
+
+    struct.simpleObjects.forEach((simpleObject) => {
+      command.merge(
+        drawingEntitiesManager.addSimpleObject(
+          simpleObject.mode,
+          [simpleObject.pos[0], simpleObject.pos[1]],
+          simpleObject.initiallySelected,
+        ),
+      );
+    });
+
+    struct.images.forEach((image) => {
+      command.merge(
+        drawingEntitiesManager.addImage(
+          image.bitmap,
+          [image.getTopLeftPosition(), image.getBottomRightPosition()],
+          image.initiallySelected,
+        ),
+      );
+    });
+
+    struct.texts.forEach((text) => {
+      command.merge(
+        drawingEntitiesManager.addText(
+          text.content,
+          text.position,
+          text.initiallySelected,
+          text.pos,
+        ),
+      );
     });
 
     // R-group definitions: one macro overlay per R-group number, spanning

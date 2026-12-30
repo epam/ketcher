@@ -106,6 +106,9 @@ import { Coordinates } from './shared/coordinates';
 import ZoomTool from './tools/Zoom';
 import { ViewModel } from 'application/render/view-model/ViewModel';
 import { HandTool } from 'application/editor/tools/Hand';
+import { ImageTool } from 'application/editor/tools/Image';
+import { SimpleObjectTool } from 'application/editor/tools/SimpleObject';
+import { TextTool } from 'application/editor/tools/Text';
 import { HydrogenBond } from 'domain/entities/HydrogenBond';
 import type { ToolName } from 'application/editor/tools/types';
 import { BaseMonomerRenderer } from 'application/render';
@@ -275,6 +278,12 @@ const findDefaultMonomerTemplateByRef = (
 
 const loadDefaultMonomersData = async () =>
   (await import('./data/monomers.ket')).default;
+
+const STATIC_OBJECT_TOOLS = new Set<ToolConstructorInterface>([
+  SimpleObjectTool,
+  TextTool,
+  ImageTool,
+]);
 
 export class CoreEditor {
   private _monomersLibraryParsedJson: IKetMacromoleculesContent =
@@ -2699,6 +2708,12 @@ export class CoreEditor {
     );
   }
 
+  public exitSequenceEditMode() {
+    if (this.isSequenceEditMode) {
+      this.sequenceMode.turnOffEditMode(false);
+    }
+  }
+
   public get isSequenceEditInRNABuilderMode() {
     return (
       this.mode.modeName === 'sequence-layout-mode' &&
@@ -2732,11 +2747,21 @@ export class CoreEditor {
     const oldTool = this.tool;
 
     this.clearTransientViews();
+    if (STATIC_OBJECT_TOOLS.has(ToolConstructor)) {
+      this.exitSequenceEditMode();
+    }
     this.tool = new ToolConstructor(this, options);
 
     if (isBaseTool(oldTool)) {
       oldTool?.destroy();
     }
+  }
+
+  private get isStaticObjectToolSelected() {
+    return (
+      this.tool !== undefined &&
+      STATIC_OBJECT_TOOLS.has(this.tool.constructor as ToolConstructorInterface)
+    );
   }
 
   public get isHandToolSelected() {
@@ -2896,6 +2921,14 @@ export class CoreEditor {
     event: Event,
   ) {
     if (this.isHandToolSelected) {
+      return;
+    }
+
+    if (
+      event instanceof MouseEvent &&
+      this.isStaticObjectToolSelected &&
+      !this.isSequenceEditInRNABuilderMode
+    ) {
       return;
     }
 
@@ -3304,6 +3337,7 @@ export class CoreEditor {
     const scaleFactor = sourceScale / targetScale;
 
     struct.scale(scaleFactor);
+    struct.scaleImageCenters(scaleFactor);
 
     if (direction === 'microToMacro') {
       // MonomerMicromolecule centers are skipped by Struct.scale() and need

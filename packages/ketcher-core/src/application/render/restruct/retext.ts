@@ -23,63 +23,24 @@ import { LayerMap } from './generalEnumTypes';
 import ReObject from './reobject';
 import type ReStruct from './restruct';
 import { removeFirstLineVerticalShift } from './retext.utils';
+import {
+  getTextContentRows,
+  getTextNodeStyles,
+  normalizeTextWhitespace,
+} from '../textContent';
 import { Scale } from 'domain/helpers';
 import type { Element, RaphaelBaseElement, RaphaelPaper } from 'raphael';
 import type { Render } from '../raphaelRender';
-import type { RenderOptionStyles, RenderOptions } from '../render.types';
+import type { RenderOptions } from '../render.types';
 
-export interface SerializedTextNode {
-  detail?: number;
-  format: number;
-  mode?: string;
-  style: string;
-  text: string;
-  type: string;
-  version?: number;
-  font?: string;
-}
-
-export interface SerializedParagraphNode {
-  children: Array<SerializedTextNode | { type: string }>;
-  direction?: string;
-  format?: string | number;
-  indent?: number;
-  type: string;
-  version?: number;
-  textFormat?: number;
-  textStyle?: string;
-}
-
-export interface SerializedRootNode {
-  children: Array<SerializedParagraphNode>;
-  direction?: string;
-  format?: string | number;
-  indent?: number;
-  type: string;
-  version?: number;
-}
-
-export interface SerializedEditorState {
-  root: SerializedRootNode;
-}
-
-type TextStyles = RenderOptionStyles & { shiftY?: number };
-
-const BOLD_FLAG = 1;
-const ITALIC_FLAG = 2;
-const SUBSCRIPT_FLAG = 32;
-const SUPERSCRIPT_FLAG = 64;
+export type {
+  SerializedTextNode,
+  SerializedParagraphNode,
+  SerializedRootNode,
+  SerializedEditorState,
+} from '../textContent';
 
 const SCALE = 40; // from ketcher-core
-
-function normalizeTextWhitespace(text: string): string {
-  return text
-    .split(/([^\S\r\n]+)/)
-    .map((part, index) =>
-      index % 2 === 1 ? '\u00a0'.repeat(part.length) : part,
-    )
-    .join('');
-}
 
 class ReText extends ReObject {
   static isSelectable() {
@@ -196,39 +157,14 @@ class ReText extends ReObject {
 
     let shiftY = 0;
     this.paths = [];
-    // TODO: create parser in ketcher-core package
+    const rows = getTextContentRows(this.item.content);
 
-    let editorState: SerializedEditorState | undefined;
-    try {
-      if (this.item.content) {
-        const parsed = JSON.parse(this.item.content);
-        // Support Lexical format only (convert at import time).
-        if (parsed?.root) {
-          editorState = parsed as SerializedEditorState;
-        } else {
-          console.warn(
-            'Unsupported editor state format in text content; expected Lexical JSON.',
-          );
-        }
-      }
-    } catch (error) {
-      console.error('Error processing text content:', error);
-    }
-
-    if (!editorState?.root) {
+    if (!rows) {
       console.log('No valid editorState, skipping render');
       return;
     }
 
-    const paragraphs = editorState.root.children.filter(
-      (child) => child.type === 'paragraph',
-    );
-
-    paragraphs.forEach((paragraph: SerializedParagraphNode) => {
-      const textNodes = paragraph.children.filter(
-        (child): child is SerializedTextNode => child.type === 'text',
-      );
-
+    rows.forEach((textNodes) => {
       let shiftX = 0;
       const row: Array<RaphaelBaseElement> = [];
 
@@ -246,8 +182,12 @@ class ReText extends ReObject {
         path.translateAbs(0, shiftY);
         row.push(path);
       } else {
-        textNodes.forEach((textNode: SerializedTextNode) => {
-          const styles = this.getStylesFromTextNode(textNode, options);
+        textNodes.forEach((textNode) => {
+          const styles = getTextNodeStyles(
+            textNode,
+            options.fontszInPx,
+            options.fontszsubInPx,
+          );
           const text = normalizeTextWhitespace(textNode.text) || '\u00a0';
 
           const path = paper.text(paperScale.x, paperScale.y, text).attr({
@@ -283,49 +223,6 @@ class ReText extends ReObject {
       undefined,
       true,
     );
-  }
-
-  getStylesFromTextNode(
-    textNode: SerializedTextNode,
-    options: RenderOptions,
-  ): TextStyles {
-    const styles: TextStyles = {};
-    const format = textNode.format || 0;
-
-    // Parse font-size from style string
-    let customFontSize: number | undefined;
-    if (textNode.style) {
-      const fontSizeMatch = /font-size:\s*(\d+(?:\.\d+)?)px/.exec(
-        textNode.style,
-      );
-      if (fontSizeMatch) {
-        customFontSize = Number.parseFloat(fontSizeMatch[1]);
-        styles['font-size'] = customFontSize + 'px';
-      }
-    }
-
-    if (format & BOLD_FLAG) {
-      styles['font-weight'] = 'bold';
-    }
-
-    if (format & ITALIC_FLAG) {
-      styles['font-style'] = 'italic';
-    }
-
-    const fontsz = customFontSize ?? options.fontszInPx;
-    const fontszsub = (customFontSize ?? options.fontszsubInPx) * 0.5;
-
-    if (format & SUBSCRIPT_FLAG) {
-      styles['font-size'] = fontszsub + 'px';
-      styles.shiftY = fontsz / 4;
-    }
-
-    if (format & SUPERSCRIPT_FLAG) {
-      styles['font-size'] = fontszsub + 'px';
-      styles.shiftY = -fontsz / 3;
-    }
-
-    return styles;
   }
 }
 

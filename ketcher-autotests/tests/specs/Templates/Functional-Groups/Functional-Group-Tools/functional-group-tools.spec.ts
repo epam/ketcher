@@ -173,7 +173,9 @@ test.describe('Templates - Functional Group Tools', () => {
     await openFileAndAddToCanvas(page, 'Molfiles-V2000/expanded-fg-CO2Et.mol');
 
     await LeftToolbar(page).chargeMinus();
-    await clickInTheMiddleOfTheCanvas(page);
+    await clickInTheMiddleOfTheCanvas(page, 'left', {
+      waitForRenderTimeOut: 50,
+    });
     await EditAbbreviationDialog(page).removeAbbreviation();
 
     await LeftToolbar(page).chargePlus();

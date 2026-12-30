@@ -87,6 +87,7 @@ import {
   MicroBondType,
 } from '@tests/pages/constants/bondSelectionTool/Constants';
 import { collectPageErrors } from '@utils/common/collectPageErrors';
+import { pageReload } from '@utils/common/helpers';
 
 let page: Page;
 
@@ -800,6 +801,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      * 5. Verify that system layout monomer in the ring is as expected, distance (e.g. bond length) between monomer has the same standard length
      * Version 3.15.0
      */
+    await pageReload(page);
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,

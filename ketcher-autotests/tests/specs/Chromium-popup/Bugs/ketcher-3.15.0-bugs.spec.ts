@@ -803,6 +803,7 @@ test.describe('Bugs: ketcher-3.15.0', () => {
      * 5. Verify that system layout monomer in the ring is as expected, distance (e.g. bond length) between monomer has the same standard length
      * Version 3.15.0
      */
+    await pageReload(page);
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
@@ -1055,7 +1056,13 @@ test.describe('Bugs: ketcher-3.15.0', () => {
     );
     await MacromoleculesTopToolbar(page).arrangeAsARing(1000);
 
-    await takeEditorScreenshot(page);
+    await takeElementScreenshot(
+      page,
+      getMonomerLocator(page, { monomerAlias: 'E' }),
+      {
+        padding: 100,
+      },
+    );
   });
 
   test('Case 37 — Fixed monomer of cycle on layout should be top left monomer', async ({

@@ -81,6 +81,12 @@ test.describe('1. User can expand hydrogens for ', () => {
     'Single Up-Down/Single Up-Down - Three hydrogens (S).ket',
   ]);
 
+  const incorrectResultFileNames = new Set([
+    'Double/Double - Two hydrogens.ket',
+    'Triple/Triple - One hydrogens.ket',
+    'Triple/Triple - Two hydrogens.ket',
+  ]);
+
   const fileNames = [
     'Any/Any (Ring Topology) - Any Valenece Atom (Any Atom).ket',
     // ^-- https://github.com/epam/Indigo/issues/1611
@@ -171,6 +177,7 @@ test.describe('1. User can expand hydrogens for ', () => {
     'Double/Double - One hydrogens.ket',
     'Double/Double - Three hydrogens.ket',
     'Double/Double - Two hydrogens.ket',
+    // ^-- https://github.com/epam/Indigo/issues/4160
     'Double/Double - Zero hydrogens (Any atom).ket',
     'Double/Double - Zero hydrogens.ket',
     'Double CIS-Trans/Double CIS-Trans (Ring Topology) - One hydrogens.ket',
@@ -296,9 +303,9 @@ test.describe('1. User can expand hydrogens for ', () => {
     'Triple/Triple (Ring Topology) - Zero hydrogens (Any Atom).ket',
     'Triple/Triple (Ring Topology) - Zero hydrogens (S).ket',
     'Triple/Triple - One hydrogens.ket',
-    // ^-- https://github.com/epam/Indigo/issues/1833
+    // ^-- https://github.com/epam/Indigo/issues/1833, https://github.com/epam/Indigo/issues/4160
     'Triple/Triple - Two hydrogens.ket',
-    // ^-- https://github.com/epam/Indigo/issues/1834, https://github.com/epam/Indigo/issues/1833
+    // ^-- https://github.com/epam/Indigo/issues/1834, https://github.com/epam/Indigo/issues/1833, https://github.com/epam/Indigo/issues/4160
     'Triple/Triple - Zero hydrogens (Any Atom).ket',
     'Triple/Triple - Zero hydrogens (S).ket',
   ];
@@ -308,6 +315,12 @@ test.describe('1. User can expand hydrogens for ', () => {
       if (temporaryFailedTestsFileNames.has(fileName)) {
         // These tests are not stable
         test.skip();
+      }
+      if (incorrectResultFileNames.has(fileName)) {
+        test.fail(
+          true,
+          'Incorrect behaviour because of bug: https://github.com/epam/Indigo/issues/4160',
+        );
       }
 
       test.setTimeout(180000);

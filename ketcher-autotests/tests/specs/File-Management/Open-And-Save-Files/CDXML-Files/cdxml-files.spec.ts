@@ -312,6 +312,10 @@ test.describe('Tests for API setMolecule/getMolecule', () => {
 
     Valence is not displayed. After fixing https://github.com/epam/Indigo/issues/2205 need to update a screenshot.
     */
+    test.fail(
+      true,
+      'Incorrect behaviour because of bug: https://github.com/epam/Indigo/issues/4160',
+    );
 
     await openFileAndAddToCanvas(
       page,

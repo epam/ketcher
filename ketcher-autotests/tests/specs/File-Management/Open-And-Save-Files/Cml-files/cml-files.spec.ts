@@ -289,6 +289,10 @@ test.describe('CML files', () => {
     Test working not in proper way because we have bug https://github.com/epam/Indigo/issues/2206
     After fix we need update file and screenshot.
     */
+    test.fail(
+      true,
+      'Incorrect behaviour because of bug: https://github.com/epam/Indigo/issues/4160',
+    );
 
     await openFileAndAddToCanvas(
       page,

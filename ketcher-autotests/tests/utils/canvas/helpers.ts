@@ -21,6 +21,11 @@ import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Cons
 import { Library } from '@tests/pages/macromolecules/Library';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { CommonTopLeftToolbar } from '@tests/pages/common/CommonTopLeftToolbar';
+import { ContextMenu } from '@tests/pages/common/ContextMenu';
+import {
+  ClickTarget,
+  ContextMenuOption,
+} from '@tests/pages/constants/contextMenu/Constants';
 
 const scrollBarHideCssPath = './tests/utils/hideScroll.css';
 
@@ -245,6 +250,22 @@ export async function copyFromCanvasToClipboardByKeyboard(
     | undefined,
 ) {
   await pressClipboardShortcut(page, 'KeyC', 'copyOrCutComplete', options);
+}
+
+export async function copyFromCanvasToClipboardByContextMenu(
+  page: Page,
+  element: ClickTarget,
+  option: ContextMenuOption,
+) {
+  const copied = await waitForCustomEvent(
+    page,
+    'copyOrCutComplete',
+    5000,
+    async () => {
+      await ContextMenu(page, element).click(option);
+    },
+  );
+  expect(copied).toBe(true);
 }
 
 export async function cutFromCanvasToClipboardByKeyboard(

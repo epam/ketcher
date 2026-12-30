@@ -60,6 +60,12 @@ export class SnakeMode extends BaseMode {
   }
 
   async scrollForView() {
+    const editor = provideEditorInstance();
+
+    if (editor.drawingEntitiesManager.monomers.size === 0) {
+      return;
+    }
+
     const zoom = ZoomTool.instance;
     const drawnEntitiesBoundingBox = getRenderedStructuresBbox();
 

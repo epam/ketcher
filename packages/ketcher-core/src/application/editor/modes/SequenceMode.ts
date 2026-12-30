@@ -3613,7 +3613,9 @@ export class SequenceMode extends BaseMode {
   }
 
   scrollForView() {
-    if (this.isEditMode) {
+    const editor = provideEditorInstance();
+
+    if (this.isEditMode || editor.drawingEntitiesManager.monomers.size === 0) {
       return;
     }
 

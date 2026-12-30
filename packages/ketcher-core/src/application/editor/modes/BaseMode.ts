@@ -40,7 +40,6 @@ type KeyboardEventHandlers = Record<string, KeyboardEventHandler>;
 
 export abstract class BaseMode {
   private _pasteIsInProgress = false;
-  private hasPastedOnlyStaticObjects = false;
 
   protected constructor(
     public modeName: LayoutMode,
@@ -425,7 +424,6 @@ export abstract class BaseMode {
   }
 
   async pasteFromClipboard(clipboardData: ClipboardData): Promise<void> {
-    this.hasPastedOnlyStaticObjects = false;
     let pasteOperations: Command | undefined;
     const editor = provideEditorInstance();
     const pastedString = await getStructStringFromClipboardData(clipboardData);
@@ -449,9 +447,7 @@ export abstract class BaseMode {
     editor.renderersContainer.update(pasteOperations);
     EditorHistory.getInstance(editor).update(pasteOperations);
     editor.events.mouseLeaveSequenceItem.dispatch();
-    if (!this.hasPastedOnlyStaticObjects) {
-      await this.scrollForView();
-    }
+    await this.scrollForView();
   }
 
   pasteKetFormatFragment(pastedString: string): Command | undefined {
@@ -479,10 +475,8 @@ export abstract class BaseMode {
       return;
     }
 
-    this.hasPastedOnlyStaticObjects =
-      drawingEntitiesManager.hasOnlyStaticObjects;
     this.updateEntitiesPosition(drawingEntitiesManager);
-    if (!this.hasPastedOnlyStaticObjects) {
+    if (drawingEntitiesManager.hasMonomers) {
       editor.calculateAndStoreNextAutochainPosition(drawingEntitiesManager);
     }
 

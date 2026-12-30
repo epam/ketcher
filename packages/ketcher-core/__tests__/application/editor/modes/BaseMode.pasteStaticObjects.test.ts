@@ -160,17 +160,16 @@ describe('Pasting static objects', () => {
       },
     );
 
-    it('places a pasted line at the cursor without scrolling when there are monomers', async () => {
+    it('places a pasted line at the cursor when there are monomers', async () => {
       createEditor(createMode());
       addMonomer(new Vec2(5, 5));
       editor.mode.initialize();
       editor.lastCursorPosition = CURSOR;
-      const scroll = vi.spyOn(editor.mode, 'scrollForView');
+      const expectedPosition = Coordinates.viewToModel(CURSOR);
 
       await paste(serializeLine());
 
-      expectPosition(getPastedLine().center, Coordinates.viewToModel(CURSOR));
-      expect(scroll).not.toHaveBeenCalled();
+      expectPosition(getPastedLine().center, expectedPosition);
     });
   });
 
@@ -184,6 +183,16 @@ describe('Pasting static objects', () => {
       getPastedLine().center,
       Coordinates.viewToModel(new Vec2(250, 200)),
     );
+  });
+
+  it('keeps the next autochain position when only a line is pasted', async () => {
+    createEditor(new FlexMode());
+    const nextAutochainPosition = new Vec2(6.5, 5);
+    editor.nextAutochainPosition = nextAutochainPosition;
+
+    await paste(serializeLine());
+
+    expect(editor.nextAutochainPosition).toBe(nextAutochainPosition);
   });
 
   it('pastes a line while a sequence is being edited', async () => {

@@ -80,7 +80,7 @@ A build change keeps these true, or records the exception here. Each rule names 
 means check `dist/` by hand after changing it.
 
 - **Browser target** is `baseline-widely-available`: Chrome/Edge 111+, Firefox 114+, Safari 16.4+ at
-  Vite 8.3.1 (re-check when Vite changes). It sets syntax only and adds no polyfills. Changing it is a
+  Vite 8.4.6 (re-check when Vite changes). It sets syntax only and adds no polyfills. Changing it is a
   support decision. Guard: none.
 - **Published outputs are stable by default**: package file names, output formats, and JavaScript
   `import`/`require` mappings stay the same across ordinary build changes. A correctness or consumer
@@ -128,7 +128,7 @@ means check `dist/` by hand after changing it.
   `example`, so consumers that match class names keep working. Guard: none.
 - **Declarations come from `tsc`**, so a broken `tsconfig` fails the build.
 - **Transpilation is Vite's own.** `@rolldown/plugin-emotion` covers Emotion.
-- **One Vite version.** The four packages declare `^8.3.1`, `example` and `demo` pin `8.3.1`, and the
+- **One Vite version.** The four packages declare `^8.4.6`, `example` and `demo` pin `8.4.6`, and the
   lockfile holds a single entry. `check-standalone-consumer` installs its consumers at the locked
   version.
 

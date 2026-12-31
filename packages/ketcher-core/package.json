@@ -50,32 +50,32 @@
     "typedoc": "typedoc"
   },
   "dependencies": {
-    "ajv": "^8.10.0",
-    "d3": "^7.8.5",
+    "ajv": "^8.21.0",
+    "d3": "^7.9.2",
     "events": "^3.3.0",
     "file-saver": "^2.0.5",
     "jsonschema": "^1.5.0",
     "lodash": "^4.18.1",
-    "paper": "^0.12.18",
+    "paper": "^0.12.20",
     "raphael": "^2.3.0",
     "react-device-detect": "^2.2.2",
-    "svgpath": "^2.3.1"
+    "svgpath": "^2.8.0"
   },
   "devDependencies": {
-    "@rollup/plugin-strip": "^3.0.4",
+    "@rollup/plugin-strip": "^3.1.0",
     "@types/d3": "^7.4.0",
-    "@types/node": "^20.0.0",
-    "ajv": "^8.18.0",
+    "@types/node": "^20.19.43",
+    "ajv": "^8.21.0",
     "cross-env": "^7.0.3",
-    "dpdm-fast": "^2.0.1",
+    "dpdm-fast": "^2.0.2",
     "happy-dom": "^21.0.4",
-    "npm-run-all2": "^9.0.3",
-    "tsc-alias": "^1.8.17",
-    "typedoc": "^0.28.19",
-    "typedoc-plugin-markdown": "^4.11.0",
+    "npm-run-all2": "^9.1.0",
+    "tsc-alias": "^1.9.13",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.2",
     "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vitest": "^5.0.3"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "files": [
     "dist"

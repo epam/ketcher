@@ -406,6 +406,10 @@
           "title": "名称",
           "invalidMessage": "请为超原子提供一个名称"
         },
+        "variantComponent": "组分",
+        "componentOrder": {
+          "title": "组分顺序"
+        },
         "variantQueryComponent": "查询组件",
         "variantNucleotideComponent": "核苷酸组件",
         "component": {

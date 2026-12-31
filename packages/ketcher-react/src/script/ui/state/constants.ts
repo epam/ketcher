@@ -21,5 +21,6 @@ export const supportedSGroupTypes = {
   DAT: 'DAT',
   GEN: 'GEN',
   COP: 'COP',
+  COM: 'COM',
   queryComponent: 'queryComponent',
 } as const;

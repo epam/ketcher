@@ -148,6 +148,10 @@ export class SGroupRenderer extends BaseRenderer {
         }
         break;
       }
+      case SGroup.TYPES.COM: {
+        options.lowerIndexText = SGroup.getComponentAbbreviation(this.sgroup);
+        break;
+      }
       case SGroup.TYPES.SUP: {
         options.lowerIndexText = this.sgroup.superatomLabel;
         options.indexAttribute = { 'font-style': 'italic' };

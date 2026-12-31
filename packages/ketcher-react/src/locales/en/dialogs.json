@@ -406,6 +406,10 @@
           "title": "Name",
           "invalidMessage": "Please, provide a name for the superatom"
         },
+        "variantComponent": "Component",
+        "componentOrder": {
+          "title": "Component order"
+        },
         "variantQueryComponent": "Query component",
         "variantNucleotideComponent": "Nucleotide Component",
         "component": {

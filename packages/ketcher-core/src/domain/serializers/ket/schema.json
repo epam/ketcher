@@ -526,6 +526,9 @@
               "FOR",
               "ANY"
             ]
+          },
+          "componentOrder": {
+            "type": "integer"
           }
         },
         "if": {

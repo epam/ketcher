@@ -1,0 +1,23 @@
+@import '../../../../../../../../../style/variables.less';
+
+.chain {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin-top: 12px;
+
+  & + & {
+    padding-top: 12px;
+    border-top: 1px solid @color-grey-3;
+  }
+
+  & input {
+    width: 110px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid @color-grey-4;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+}

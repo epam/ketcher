@@ -16,3 +16,4 @@
 
 export { default as FormulaInput } from './FormulaInput';
 export { default as FrozenInput } from './FrozenInput';
+export { default as PolymerValues } from './PolymerValues';

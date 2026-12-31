@@ -14,9 +14,10 @@
  * limitations under the License.
  ***************************************************************************/
 
-import { FormulaInput, FrozenInput } from './components';
+import { FormulaInput, FrozenInput, PolymerValues } from './components';
+import { getPolymerChains, type PolymerChain } from 'ketcher-core';
 
-import { type ReactElement, useEffect, useMemo } from 'react';
+import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import type { Action } from 'redux';
 import { useTranslation } from 'react-i18next';
 import { connect } from 'react-redux';
@@ -53,6 +54,7 @@ interface AnalyseDialogProps extends DialogParams {
   values: AnalyseValues | null;
   round: RoundSettings;
   loading: boolean;
+  getChains: () => PolymerChain[];
 }
 
 interface AnalyseDialogCallProps {
@@ -158,6 +160,7 @@ function AnalyseDialog({
   loading,
   onAnalyse,
   onChangeRound,
+  getChains,
   ...props
 }: Props) {
   const { t } = useTranslation(['common', 'dialogs']);
@@ -172,6 +175,8 @@ function AnalyseDialog({
       ),
     [t],
   );
+  // What is drawn does not change while the dialog is open.
+  const [polymerChains] = useState(getChains);
 
   return (
     <Dialog
@@ -214,6 +219,10 @@ function AnalyseDialog({
           </li>
         ))}
       </ul>
+      <PolymerValues
+        chains={polymerChains}
+        decimalPlaces={Number(round.roundWeight)}
+      />
     </Dialog>
   );
 }
@@ -221,6 +230,13 @@ function AnalyseDialog({
 const mapStateToProps = (state: StoreState) => ({
   values: state.options.analyse.values,
   loading: state.options.analyse.loading,
+  getChains: () => {
+    const { editor } = state;
+    return getPolymerChains(
+      editor.struct(),
+      editor.selection() ? editor.explicitSelected().atoms : undefined,
+    );
+  },
   round: {
     roundWeight: state.options.analyse.roundWeight,
     roundMass: state.options.analyse.roundMass,

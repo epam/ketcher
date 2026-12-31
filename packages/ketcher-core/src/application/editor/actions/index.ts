@@ -18,6 +18,7 @@ export * from './rgroup';
 export * from './rgroupAttachmentPoint';
 export * from './rotate';
 export * from './sgroup';
+export * from './arrange';
 export * from './simpleobject';
 export * from './template';
 export * from './text';

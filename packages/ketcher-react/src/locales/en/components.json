@@ -1,5 +1,16 @@
 {
   "contextMenu": {
+    "alignMenu": "Align",
+    "align": {
+      "left": "Left edges",
+      "center": "Centers",
+      "right": "Right edges",
+      "top": "Top edges",
+      "middle": "Middles",
+      "bottom": "Bottom edges",
+      "across": "Distribute horizontally",
+      "down": "Distribute vertically"
+    },
     "editEllipsis": "Edit...",
     "editSelectedAtomsEllipsis": "Edit selected atoms...",
     "editSelectedBondsEllipsis": "Edit selected bonds...",

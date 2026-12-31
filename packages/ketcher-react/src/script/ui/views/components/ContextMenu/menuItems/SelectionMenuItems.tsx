@@ -29,6 +29,7 @@ import isHidden from '../../../../action/isHidden';
 import { useSelector } from 'react-redux';
 import { optionsSelector } from '../../../../state/options/selectors';
 import clsx from 'clsx';
+import AlignMenuItem from './AlignMenuItem';
 import AttachmentGroupActionMenuItem from './AttachmentGroupActionMenuItem';
 
 const bondNames = getBondNamesForSelectionContextMenu(tools);
@@ -167,6 +168,8 @@ const SelectionMenuItems: FC<MenuItemsProps<SelectionContextMenuProps>> = (
           {t('components:contextMenu.createMonomerAction')}
         </Item>
       )}
+
+      <AlignMenuItem {...props} />
 
       <AttachmentGroupActionMenuItem {...props} showCreate />
 

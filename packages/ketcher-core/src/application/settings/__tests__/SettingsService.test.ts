@@ -261,6 +261,33 @@ describe('SettingsService', () => {
       expect(settings.bondThicknessUnit).toBe('pt');
     });
 
+    it.each([
+      ['acs', 10, 14.4, 0.6],
+      ['rsc', 7, 12.2, 0.5],
+      ['wiley', 12, 17, 0.75],
+      ['thieme', 10, 17, 0.8],
+    ])(
+      'should load the %s journal style in points',
+      async (name, fontsz, bondLength, bondThickness) => {
+        await service.loadPreset(name);
+
+        expect(service.getSettings()).toMatchObject({
+          fontsz,
+          fontszUnit: 'pt',
+          bondLength,
+          bondLengthUnit: 'pt',
+          bondThickness,
+          bondThicknessUnit: 'pt',
+        });
+      },
+    );
+
+    it('should not take an inherited property for a preset', async () => {
+      await expect(service.loadPreset('toString')).rejects.toThrow(
+        'Unknown preset',
+      );
+    });
+
     it('should throw error for unknown preset', async () => {
       await expect(service.loadPreset('unknown')).rejects.toThrow(
         'Unknown preset',

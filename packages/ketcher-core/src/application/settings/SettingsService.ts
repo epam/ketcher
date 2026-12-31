@@ -16,7 +16,7 @@ import {
   type ISettingsStorage,
   type ISettingsValidator,
 } from './types';
-import { getDefaultSettings, PRESETS } from './schema';
+import { getDefaultSettings, isPresetName, PRESETS } from './schema';
 import { LocalStorageAdapter } from './LocalStorageAdapter';
 import { SchemaValidator } from './SchemaValidator';
 import { SettingsMigration } from './SettingsMigration';
@@ -233,12 +233,11 @@ export class SettingsService implements ISettingsService {
   async loadPreset(name: string): Promise<Settings> {
     this.assertInitialized();
 
-    const preset = PRESETS[name];
-    if (!preset) {
+    if (!isPresetName(name)) {
       throw new Error(`Unknown preset: ${name}`);
     }
 
-    return this.updateSettings(preset);
+    return this.updateSettings(PRESETS[name]);
   }
 
   /**

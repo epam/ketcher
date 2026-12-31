@@ -118,13 +118,13 @@ test.describe('Bugs: ketcher-3.12.0', () => {
     await pasteFromClipboardAndAddToMacromoleculesCanvas(
       page,
       MacroFileType.HELM,
-      'RNA1{[Unknown sugar](A)P.R([Unknown base])P.[Unknown sugar]([Unknown base])P.[Unknown sugar](A)C.[Unknown phosphate].R([Unknown base])[Unknown phosphate].[Unknown sugar]([Unknown base])[Unknown phosphate].[Unknown sugar](A)}|RNA2{R([Unknown base]).[Unknown sugar]([Unknown base])}$RNA1,RNA2,18:R2-1:R1$$$V2.0',
+      'RNA1{[Unknown sugar](A)P.R([Unknown base1])P.[Unknown sugar]([Unknown base2])P.[Unknown sugar](A)C.[Unknown phosphate].R([Unknown base3])[Unknown phosphate].[Unknown sugar]([Unknown base4])[Unknown phosphate].[Unknown sugar](A).R([Unknown base5]).[Unknown sugar]([Unknown base6])}$$$$V2.0',
     );
-    await clickInTheMiddleOfTheCanvas(page);
+    await CommonTopRightToolbar(page).selectZoomOutTool(3);
     await takeElementScreenshot(
       page,
-      getMonomerLocator(page, { monomerAlias: 'C' }),
-      { padding: 180 },
+      getMonomerLocator(page, { monomerAlias: 'Unknown base3' }),
+      { padding: 150 },
     );
   });
 

@@ -80,6 +80,11 @@ export interface KetSGroupAttachmentPointNode {
   attachmentId?: string;
 }
 
+export interface KetSGroupBracketsNode {
+  opening?: { type?: string };
+  closing?: { type?: string };
+}
+
 export interface KetSGroupNode {
   type?: string;
   atoms?: number[];
@@ -87,6 +92,7 @@ export interface KetSGroupNode {
   subscript?: string;
   connectivity?: string;
   subtype?: string | null;
+  brackets?: KetSGroupBracketsNode;
   name?: string;
   expanded?: boolean;
   id?: number;

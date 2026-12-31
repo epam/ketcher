@@ -387,6 +387,9 @@
           "title": "Etiqueta del polímero",
           "invalidMessage": "El subíndice SRU no debe estar vacío ni contener comillas dobles"
         },
+        "brackets": {
+          "title": "Tipo de corchete"
+        },
         "repeatPattern": {
           "title": "Patrón de repetición",
           "enumHeadToTail": "Cabeza-cola",

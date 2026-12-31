@@ -17,7 +17,7 @@
 import { mapOf } from './schema-helper';
 import { range } from 'lodash/fp';
 import { sdataCustomSchema } from './sdata-schema';
-import { CUSTOM_QUERY_MAX_LENGTH } from 'ketcher-core';
+import { BRACKET_SHAPES, CUSTOM_QUERY_MAX_LENGTH } from 'ketcher-core';
 import i18n from 'src/i18n/i18n';
 
 export { CUSTOM_QUERY_MAX_LENGTH } from 'ketcher-core';
@@ -420,6 +420,13 @@ export const bond: StructSchema = {
   },
 };
 
+const bracketsSchema = {
+  title: 'dialogs:toolbox.structSchema.sgroup.brackets.title',
+  enum: [...BRACKET_SHAPES],
+  enumNames: ['[ ]', '( )', '{ }'],
+  default: 'square',
+};
+
 const sgroup: Omit<StructSchema, 'properties'> & {
   oneOf?: Partial<StructSchema>[];
 } = {
@@ -443,6 +450,7 @@ const sgroup: Omit<StructSchema, 'properties'> & {
           minimum: 1,
           maximum: 200,
         },
+        brackets: bracketsSchema,
       },
       required: ['mul'],
     },
@@ -473,6 +481,7 @@ const sgroup: Omit<StructSchema, 'properties'> & {
           ],
           default: 'ht',
         },
+        brackets: bracketsSchema,
       },
       required: ['subscript', 'connectivity'],
     },
@@ -502,6 +511,7 @@ const sgroup: Omit<StructSchema, 'properties'> & {
           ],
           default: 'ht',
         },
+        brackets: bracketsSchema,
       },
       required: ['connectivity'],
     },
@@ -519,6 +529,7 @@ const sgroup: Omit<StructSchema, 'properties'> & {
           invalidMessage: () =>
             i18n.t('dialogs:toolbox.structSchema.sgroup.name.invalidMessage'),
         },
+        brackets: bracketsSchema,
       },
       required: ['name'],
     },
@@ -528,6 +539,7 @@ const sgroup: Omit<StructSchema, 'properties'> & {
       type: 'object',
       properties: {
         type: { enum: ['queryComponent'] },
+        brackets: bracketsSchema,
       },
     },
     {
@@ -546,6 +558,7 @@ const sgroup: Omit<StructSchema, 'properties'> & {
           ],
           default: 'Sugar',
         },
+        brackets: bracketsSchema,
       },
       required: ['class'],
     },

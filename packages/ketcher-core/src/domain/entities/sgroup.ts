@@ -14,6 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
+import type { BracketShape } from './bracketShape';
 import type { Atom } from './atom';
 import type { Bond, StructBondEndpointAccess } from './bond';
 import { Box2Abs } from './box2Abs';
@@ -88,6 +89,8 @@ interface SGroupData {
   context?: SGroupContext;
   subtype?: string;
   class?: SUPERATOM_CLASS | string;
+  // Square when absent, see bracketShape.ts
+  brackets?: BracketShape;
 }
 
 type AtomIdRemap = Record<number, number> | number[];

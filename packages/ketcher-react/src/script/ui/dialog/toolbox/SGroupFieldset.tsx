@@ -21,6 +21,7 @@ import { Field } from '../../component/form/form/form';
 import Select from '../../component/form/Select';
 import { sgroupMap as schemes } from '../../data/schema/struct-schema';
 import { getSelectOptionsFromSchema } from '../../utils';
+import BracketTypePicker from './BracketTypePicker';
 import classes from './sgroup.module.less';
 import type { BaseProps } from '../../views/modal/modal.types';
 
@@ -33,6 +34,7 @@ enum SGroupPropType {
   Connectivity = 'connectivity',
   Class = 'class',
   Subtype = 'subtype',
+  Brackets = 'brackets',
 }
 
 const propMapping: Record<string, PropMappingValue> = {
@@ -61,6 +63,21 @@ const content = (type: string, t: TFunction): JSX.Element[] =>
               t,
             )}
             data-testid={prop}
+          />
+        );
+      }
+
+      if (prop === SGroupPropType.Brackets) {
+        return (
+          <Field
+            name={prop}
+            key={`${type}-${prop}`}
+            component={BracketTypePicker}
+            labelPos={false}
+            options={getSelectOptionsFromSchema(
+              schemes[type].properties[prop],
+              t,
+            )}
           />
         );
       }

@@ -8,7 +8,8 @@ import {
 } from 'application/render/renderers/constants';
 import { Scale } from 'domain/helpers';
 import { Box2Abs } from 'domain/entities/box2Abs';
-import { SGroup, Vec2 } from 'domain/entities';
+import { getBracketShape, SGroup, Vec2 } from 'domain/entities';
+import { getBracketPath } from 'application/render/bracketPath';
 import type { SGroupDrawingEntity } from 'domain/entities/SGroupDrawingEntity';
 import { SgContexts } from 'domain/constants/sgroup';
 import type { AtomRenderer } from 'application/render/renderers/AtomRenderer';
@@ -377,14 +378,17 @@ export class SGroupRenderer extends BaseRenderer {
       -0.5 * height,
     );
     const bracketPoint1 = scaledCenter.addScaled(scaledDirection, 0.5 * height);
-    const bracketArc0 = bracketPoint0.addScaled(scaledAngleDirection, -width);
-    const bracketArc1 = bracketPoint1.addScaled(scaledAngleDirection, -width);
 
     this.rootElement
       ?.append('path')
       .attr(
         'd',
-        `M${bracketArc0.x},${bracketArc0.y}L${bracketPoint0.x},${bracketPoint0.y}L${bracketPoint1.x},${bracketPoint1.y}L${bracketArc1.x},${bracketArc1.y}`,
+        getBracketPath(
+          getBracketShape(this.sgroup),
+          bracketPoint0,
+          bracketPoint1,
+          scaledAngleDirection.scaled(-width),
+        ),
       )
       .attr('fill', 'none')
       .attr('stroke', BRACKET_STROKE)

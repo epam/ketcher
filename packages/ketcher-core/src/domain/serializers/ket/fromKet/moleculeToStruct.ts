@@ -14,6 +14,7 @@
  * limitations under the License.
  ***************************************************************************/
 
+import { isBracketShape } from 'domain/entities/bracketShape';
 import { SGroup } from 'domain/entities/sgroup';
 import { Struct } from 'domain/entities/struct';
 import { Vec2 } from 'domain/entities/vec2';
@@ -175,6 +176,13 @@ export function sgroupToStruct(source: KetSGroupNode): SGroup {
     default: {
       break;
     }
+  }
+  const openingShape = source.brackets?.opening?.type;
+  if (
+    isBracketShape(openingShape) &&
+    openingShape === source.brackets?.closing?.type
+  ) {
+    sgroup.data.brackets = openingShape;
   }
   return sgroup;
 }

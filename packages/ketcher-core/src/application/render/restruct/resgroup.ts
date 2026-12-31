@@ -15,6 +15,7 @@
  ***************************************************************************/
 
 import { FunctionalGroup } from 'domain/entities/functionalGroup';
+import { getBracketShape } from 'domain/entities/bracketShape';
 import { SGroup, SUPERATOM_CLASS } from 'domain/entities/sgroup';
 import { MonomerMicromolecule } from 'domain/entities/monomerMicromolecule';
 import { Box2Abs } from 'domain/entities/box2Abs';
@@ -358,6 +359,7 @@ class ReSGroup extends ReObject {
 function SGroupdrawBrackets({
   set,
   render,
+  sgroup,
   bracketBox,
   direction,
   lowerIndexText,
@@ -378,6 +380,7 @@ function SGroupdrawBrackets({
       bracket.width,
       bracket.height,
       render.options,
+      getBracketShape(sgroup),
     );
     set.push(path);
     if (
@@ -400,16 +403,16 @@ function SGroupdrawBrackets({
   ): void {
     let path: Vec2;
     let lowerPath: Vec2;
-    const bracketPoint1 = new Vec2(
-      set[rightBracketIndex].getPath()[1][1],
-      set[rightBracketIndex].getPath()[1][2],
-      0,
-    );
-    const bracketPoint2 = new Vec2(
-      set[rightBracketIndex].getPath()[2][1],
-      set[rightBracketIndex].getPath()[2][2],
-      0,
-    );
+    const [bracketPoint1, bracketPoint2] = [-0.5, 0.5].map((side) => {
+      const { x, y } = Scale.modelToCanvas(
+        bracketR.center.addScaled(
+          bracketR.bracketDirection,
+          side * bracketR.height,
+        ),
+        render.options,
+      );
+      return new Vec2(Number(toFixed(x)), Number(toFixed(y)));
+    });
     if (bracketPoint2.y === bracketPoint1.y) {
       lowerPath =
         bracketPoint2.x > bracketPoint1.x ? bracketPoint1 : bracketPoint2;

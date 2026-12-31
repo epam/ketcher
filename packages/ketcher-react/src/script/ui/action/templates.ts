@@ -40,11 +40,19 @@ const templateLib: Record<string, UiAction> = {
   },
 };
 
+// Rings that also have a key of their own, by their size
+const ringKeys: Record<string, string> = {
+  Cyclopentane: '5',
+  Cyclohexane: '6',
+  Cycloheptane: '7',
+  Cyclooctane: '8',
+};
+
 const templateActions = templateStructs.reduce<Record<string, UiAction>>(
   (res, struct, i) => {
     res[`template-${i}`] = {
       title: `${struct.name}`,
-      shortcut: 't',
+      shortcut: struct.name in ringKeys ? ['t', ringKeys[struct.name]] : 't',
       action: {
         tool: 'template',
         opts: { struct },

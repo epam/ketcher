@@ -5,6 +5,8 @@ import {
   fromBondAddition,
   fromBondsAttributes,
   fromFragmentDeletion,
+  fromTemplateOnAtom,
+  fromTwoMethylsAddition,
   FunctionalGroup,
   Atom,
   Action,
@@ -29,6 +31,12 @@ import {
 import SGroupTool from '../../editor/tool/sgroup';
 import { deleteFunctionalGroups } from '../../editor/tool/helper/deleteFunctionalGroups';
 import TemplateTool from '../../editor/tool/template';
+import {
+  createInternalTemplate,
+  fromTemplateFusedToBond,
+  getBondFlipSign,
+} from '../../editor/tool/template.helpers';
+import type { TemplateToolInput } from '../../editor/tool/template.types';
 import { dispatchMonomerOrGroupDialog } from '../../editor/tool/monomerDialog.helpers';
 import { runDeleteWithAttachmentGroupSplitConfirm } from '../../editor/utils/attachmentGroupSplit';
 
@@ -54,7 +62,16 @@ type HandleHotkeyOverItemProps = {
   dispatch: Dispatch;
 };
 
+/** Takes back the ring that the template tool shows where it would go. */
+function hideTemplatePreview(editor: Editor) {
+  const activeTool = editor.tool();
+  if (activeTool instanceof TemplateTool) {
+    activeTool.templatePreview?.hideConnectedPreview();
+  }
+}
+
 export function handleHotkeyOverItem(props: HandleHotkeyOverItemProps) {
+  hideTemplatePreview(props.editor);
   if (props.newAction.tool === 'eraser') {
     handleEraser(props);
   } else if (props.newAction.dialog) {
@@ -96,11 +113,6 @@ function handleEraser({
 }: HandleHotkeyOverItemProps) {
   const item = mapItemsToArrays(hoveredItem);
   const itemType = Object.keys(hoveredItem)[0];
-  const activeTool = editor.tool();
-
-  if (activeTool instanceof TemplateTool) {
-    activeTool.templatePreview?.hideConnectedPreview();
-  }
 
   if ([STRUCT_TYPE.atoms, STRUCT_TYPE.bonds].includes(itemType)) {
     void (async () => {
@@ -281,6 +293,7 @@ function getToolHandler(itemType: string, toolName = '') {
     atoms: {
       atom: (props: HandlersProps) => handleAtomTool(props),
       bond: (props: HandlersProps) => handleBondTool(props),
+      template: (props: HandlersProps) => handleTemplateOnAtom(props),
       charge: (props: HandlersProps) => handleChargeTool(props),
       rgroupatom: (props: HandlersProps) => handleRGroupAtomTool(props),
       sgroup: ({ editor, hoveredItemId }: HandlersProps) => {
@@ -291,6 +304,7 @@ function getToolHandler(itemType: string, toolName = '') {
     },
     bonds: {
       bond: (props: HandlersProps) => handleBondTypeChangeTool(props),
+      template: (props: HandlersProps) => handleTemplateOnBond(props),
     },
     sgroups: {
       atom: (props: HandlersProps) => handleSgroupsTool(props),
@@ -351,6 +365,51 @@ function handleBondTool({ hoveredItemId, newAction, editor }: HandlersProps) {
     { label: 'C' },
   )[0];
   editor.update(newBond);
+}
+
+// A ring hangs on the atom, where a click makes the atom part of it.
+function handleTemplateOnAtom({
+  hoveredItemId,
+  newAction,
+  editor,
+}: HandlersProps) {
+  const [action] = fromTemplateOnAtom(
+    editor.render.ctab,
+    createInternalTemplate(newAction.opts as TemplateToolInput),
+    hoveredItemId,
+    null,
+    true,
+  );
+  editor.update(action);
+}
+
+function handleTemplateOnBond({
+  hoveredItemId,
+  newAction,
+  editor,
+}: HandlersProps) {
+  const struct = editor.render.ctab.molecule;
+  const bond = struct.bonds.get(hoveredItemId);
+  if (!bond) return;
+
+  const template = createInternalTemplate(newAction.opts as TemplateToolInput);
+  const shouldFlip = getBondFlipSign(struct, bond) * template.sign > 0;
+  editor.update(
+    fromTemplateFusedToBond(editor, template, hoveredItemId, shouldFlip),
+  );
+}
+
+export async function growTwoMethyls(editor: Editor, dispatch: Dispatch) {
+  const hoveredItemId = [...editor.render.ctab.atoms].find(
+    ([, atom]) => atom.hover,
+  )?.[0];
+  if (hoveredItemId === undefined) return;
+
+  hideTemplatePreview(editor);
+  const props = { hoveredItemId, newAction: {}, editor, dispatch };
+  if (await isChangingFunctionalGroup(props, 'atoms')) {
+    editor.update(fromTwoMethylsAddition(editor.render.ctab, hoveredItemId));
+  }
 }
 
 function handleBondTypeChangeTool({

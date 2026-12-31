@@ -16,7 +16,7 @@
 
 import type { AtomAttributes } from 'domain/entities/atom';
 import { type BondAttributes, Bond } from 'domain/entities/bond';
-import type { Vec2 } from 'domain/entities/vec2';
+import { Vec2 } from 'domain/entities/vec2';
 import { FunctionalGroup } from 'domain/entities/functionalGroup';
 import {
   isBondTypeAllowedForEndpoints,
@@ -525,4 +525,47 @@ export function removeAttachmentPointFromSuperatom(
       ),
     );
   });
+}
+
+/** Two new carbons, in the widest gap between the bonds an atom has. */
+export function fromTwoMethylsAddition(
+  restruct: ReStruct,
+  atomId: number,
+): Action {
+  const action = new Action();
+  const struct = restruct.molecule;
+  const atom = struct.atoms.get(atomId);
+  if (!atom) {
+    return action;
+  }
+
+  const angles = (struct.atomGetNeighbors(atomId) ?? [])
+    .flatMap(({ aid }) => {
+      const neighbor = struct.atoms.get(aid);
+      return neighbor ? [Vec2.diff(neighbor.pp, atom.pp).oxAngle()] : [];
+    })
+    .sort((a, b) => a - b);
+  if (angles.length === 0) {
+    angles.push(Math.PI / 2);
+  }
+  const [gap, start] = angles
+    .map((angle, i) => [
+      (angles[i + 1] ?? angles[0] + 2 * Math.PI) - angle,
+      angle,
+    ])
+    .reduce((widest, next) => (next[0] > widest[0] ? next : widest));
+
+  [1, 2].forEach((third) => {
+    const end = new Vec2(1, 0).rotate(start + (gap * third) / 3).add(atom.pp);
+    const [bondAction] = fromBondAddition(
+      restruct,
+      { type: Bond.PATTERN.TYPE.SINGLE, stereo: Bond.PATTERN.STEREO.NONE },
+      atomId,
+      { label: 'C' },
+      undefined,
+      end,
+    );
+    action.mergeWith(bondAction);
+  });
+  return action;
 }

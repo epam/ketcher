@@ -27,6 +27,7 @@ import zoom from './zoom';
 import help from './help';
 import functionalGroups from './functionalGroups';
 import fullscreen from './fullscreen';
+import { growTwoMethyls } from '../state/handleHotkeysOverItem';
 import { removeStructAction, openInfoModal } from '../state/shared';
 import type { Tools, UiAction } from './action.types';
 import type Editor from '../../editor/Editor';
@@ -95,6 +96,16 @@ const config: Record<string, UiAction> = {
     title: 'toolbar:menu.bondProps',
     action: { dialog: 'bondProps' },
     hidden: (options) => isHidden(options, 'bond-props'),
+  },
+  'grow-two-methyls': {
+    shortcut: 'g',
+    title: 'toolbar:menu.growTwoMethyls',
+    action: {
+      thunk: (dispatch, getState) => {
+        void growTwoMethyls(getState().editor, dispatch);
+      },
+    },
+    hidden: (options) => isHidden(options, 'grow-two-methyls'),
   },
   undo: {
     shortcut: 'Mod+z',

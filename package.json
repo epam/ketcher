@@ -54,11 +54,11 @@
     "eslint-plugin-react-you-might-not-need-an-effect": "^1.0.1",
     "eslint-plugin-testing-library": "^7.0.0",
     "execa": "^10.2.1",
-    "glob": "^14.0.6",
+    "glob": "^14.0.9",
     "globals": "^16.5.0",
     "husky": "^9.1.7",
     "lint-staged": "^16.1.0",
-    "npm-run-all2": "^9.0.3",
+    "npm-run-all2": "^9.1.0",
     "oxfmt": "0.76.0",
     "oxlint": "1.91.0",
     "p-map": "^7.1.1",
@@ -84,13 +84,13 @@
     "cross-spawn": "^7.1.0"
   },
   "dependencies": {
-    "@playwright/test": "^1.65.0",
+    "@playwright/test": "^1.66.1",
     "intl-messageformat": "^10.7.18",
     "minimatch": "^11.0.28",
     "playwright": "^1.65.0",
     "playwright-core": "^1.65.0",
     "react-router": "^8.5.3",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "serve-handler": "^6.1.7"
   }
 }

@@ -171,6 +171,10 @@ interface AppState {
   };
 }
 
+// An image element cannot show a PDF, whose drawing is the same as the SVG.
+const getPreviewFormat = (format: OutputFormatType): OutputFormatType =>
+  format === 'pdf' ? 'svg' : format;
+
 // Extracted components for better performance and React best practices
 const LoadingState = ({ classes }: LoadingStateProps) => (
   <div className={classes.loadingCirclesContainer}>
@@ -269,6 +273,7 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
           '<----secondDivider--->', // for dividers in select list
           'svg',
           'png',
+          'pdf',
           SupportedFormat.cdxml,
           SupportedFormat.cdx,
           SupportedFormat.binaryCdx,
@@ -357,7 +362,7 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
       });
       const serverOptions = { ...options };
 
-      serverOptions.outputFormat = type;
+      serverOptions.outputFormat = getPreviewFormat(type);
 
       try {
         const base64 = await server.generateImageAsBase64(
@@ -566,7 +571,7 @@ class SaveDialog extends Component<SaveDialogProps, SaveDialogState> {
       return (
         <ImageContent
           classes={classes}
-          format={format}
+          format={getPreviewFormat(format)}
           imageSrc={imageSrc || ''}
           isCleanStruct={isCleanStruct}
         />

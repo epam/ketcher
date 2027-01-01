@@ -2,7 +2,7 @@ import { test, expect, Page } from '@fixtures';
 import { CommonLeftToolbar } from '@tests/pages/common/CommonLeftToolbar';
 import { CommonTopRightToolbar } from '@tests/pages/common/CommonTopRightToolbar';
 import { ContextMenu } from '@tests/pages/common/ContextMenu';
-import { SelectionTypePanel } from '@tests/pages/common/SelectionTypePanel';
+import { ToolSelectionPanel } from '@tests/pages/common/SelectionTypePanel';
 import { SelectionToolType } from '@tests/pages/constants/areaSelectionTool/Constants';
 import { MonomerWizardOption } from '@tests/pages/constants/contextMenu/Constants';
 import { MonomerType } from '@tests/pages/constants/createMonomerDialog/Constants';
@@ -54,7 +54,7 @@ test.describe('Fragment Selection tool in Molecules mode', () => {
      *
      * Version 3.13.0
      */
-    const selectionTypePanel = SelectionTypePanel(page);
+    const selectionTypePanel = ToolSelectionPanel(page);
 
     await selectionTypePanel.expand();
 
@@ -80,7 +80,7 @@ test.describe('Fragment Selection tool in Molecules mode', () => {
      *
      * Version 3.13.0
      */
-    const selectionTypePanel = SelectionTypePanel(page);
+    const selectionTypePanel = ToolSelectionPanel(page);
 
     await selectionTypePanel.expand();
 
@@ -103,7 +103,7 @@ test.describe('Fragment Selection tool in Molecules mode', () => {
      *
      * Version 3.13.0
      */
-    const selectionTypePanel = SelectionTypePanel(page);
+    const selectionTypePanel = ToolSelectionPanel(page);
 
     await selectionTypePanel.expand();
 
@@ -133,7 +133,7 @@ test.describe('Fragment Selection tool in Molecules mode', () => {
       await page.keyboard.press('Shift+Tab');
     }
 
-    await expect(SelectionTypePanel(page).currentToolButton).toHaveAttribute(
+    await expect(ToolSelectionPanel(page).currentToolButton).toHaveAttribute(
       'data-testid',
       SelectionToolType.Fragment,
     );
@@ -151,7 +151,7 @@ test.describe('Fragment Selection tool in Molecules mode', () => {
      *
      * Version 3.13.0
      */
-    const selectionTypePanel = SelectionTypePanel(page);
+    const selectionTypePanel = ToolSelectionPanel(page);
     const structureSelectionTooltip = 'Structure Selection (Shift+Tab)';
 
     await selectionTypePanel.expand();
@@ -364,7 +364,7 @@ test.describe('Fragment Selection tool in Molecules mode', () => {
       SelectionToolType.Rectangle,
     ]) {
       await page.keyboard.press('Shift+Tab');
-      await expect(SelectionTypePanel(page).currentToolButton).toHaveAttribute(
+      await expect(ToolSelectionPanel(page).currentToolButton).toHaveAttribute(
         'data-testid',
         toolType,
       );

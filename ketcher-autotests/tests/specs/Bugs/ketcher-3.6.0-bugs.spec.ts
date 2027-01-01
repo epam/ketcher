@@ -213,6 +213,7 @@ test.describe('Ketcher bugs in 3.6.0', () => {
     await selectAllStructuresOnCanvas(page);
     const Peptides = getMonomerLocator(page, Peptide.Cys_Bn).first();
     await ContextMenu(page, Peptides).open();
+    await moveMouseAway(page);
     await takeEditorScreenshot(page, {
       hideMonomerPreview: false,
       hideMacromoleculeEditorScrollBars: true,

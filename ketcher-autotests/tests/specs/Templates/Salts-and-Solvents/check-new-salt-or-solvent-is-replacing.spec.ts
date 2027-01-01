@@ -9,6 +9,7 @@ import { StructureLibraryDialog } from '@tests/pages/molecules/canvas/StructureL
 import { RightToolbar } from '@tests/pages/molecules/RightToolbar';
 import {
   clickInTheMiddleOfTheCanvas,
+  moveMouseAway,
   takeEditorScreenshot,
   waitForPageInit,
 } from '@utils';
@@ -99,6 +100,7 @@ Test case: EPMLSOPKET-12969 - 'Check that in all cases, there must be a replacem
       SaltsAndSolventsTabItems.MethaneSulphonicAcid,
     );
     await clickInTheMiddleOfTheCanvas(page);
+    await moveMouseAway(page);
     await takeEditorScreenshot(page);
   });
 });

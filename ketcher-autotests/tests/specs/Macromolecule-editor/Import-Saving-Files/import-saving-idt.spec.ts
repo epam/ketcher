@@ -467,6 +467,7 @@ test.describe('Import-Saving .idt Files', () => {
       /52MOErA/*/i2MOErC/*/i2MOErG/*/i2MOErC/*/i2MOErG/*/iMe-dC2/*G*A*/iMe-dC2/*T*A*T*A*/iMe-dC2/*G*/i2MOErC/*/i2MOErG/*/i2MOErC/*/i2MOErC/*/32MOErT/
       `,
     );
+    await moveMouseAway(page);
     await takeEditorScreenshot(page);
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(
       LayoutMode.Sequence,
@@ -588,6 +589,8 @@ test.describe('Import-Saving .idt Files', () => {
     const expectedErrorMessage =
       'Convert error! Sequence saver: IDT alias for group sugar:5formD base:form5C phosphate:cm not found.';
     expect(convertErrorMessage).toEqual(expectedErrorMessage);
+    await ErrorMessageDialog(page).close();
+    await SaveStructureDialog(page).cancel();
   });
 
   test('Verify that if * is specified, Phosphorothioate (sP) is included in nucleotide if not it is (P)', async () => {
@@ -1033,6 +1036,8 @@ test.describe('Import-Saving .idt Files', () => {
       const expectedErrorMessage =
         'Convert error! Error during sequence type recognition(RNA, DNA or Peptide)';
       expect(convertErrorMessage).toEqual(expectedErrorMessage);
+      await ErrorMessageDialog(page).close();
+      await SaveStructureDialog(page).cancel();
     });
   }
 

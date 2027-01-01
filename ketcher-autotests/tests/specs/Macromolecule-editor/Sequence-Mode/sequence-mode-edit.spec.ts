@@ -47,6 +47,7 @@ import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/Macromolec
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { exitFromEditMode } from '@utils/macromolecules/sequence';
+import { NotificationBannerOnMacro } from '@tests/pages/macromolecules/canvas/NotificationBannerOnMacro';
 
 async function hoverMouseOverMonomer(page: Page, monomer: Monomer, nth = 0) {
   await CommonLeftToolbar(page).bondTool(MacroBondTool.Single);
@@ -1025,6 +1026,9 @@ test.describe('Sequence edit mode', () => {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
     });
+    if (await NotificationBannerOnMacro(page).isVisible()) {
+      await NotificationBannerOnMacro(page).close();
+    }
   });
 
   test('Verify that a created structure with an antisense DNA chain can be copied and pasted onto the canvas', async () => {

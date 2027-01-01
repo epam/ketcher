@@ -43,6 +43,9 @@ import {
   Scale,
   isAttachmentGroupWithHapticBond,
   getRGroupAtomLabel,
+  getContractedGroupLabel,
+  getGroupLabelShifts,
+  SUBSCRIPT_SHIFT_FACTOR,
 } from 'domain/helpers';
 import draw, {
   AP_PATH_SCALE,
@@ -538,27 +541,54 @@ class ReAtom extends ReObject implements ReBondEndpoint {
           );
           const fontFamily = utility.getFontFamily(options.font);
           const sGroupName = sgroup.superatomLabel;
-          const path = render.paper
-            .text(position.x, position.y, sGroupName)
-            .attr({
-              'font-weight': 700,
-              'font-size': options.fontszInPx,
-              'font-family': fontFamily,
-            });
-
-          path.node?.setAttribute('data-testid', 's-group-label');
-          path.node?.setAttribute('data-label-text', sGroupName);
-          path.node?.setAttribute('data-sgroup-id', String(sgroup.id));
-          path.node?.setAttribute('data-sgroup-name', sGroupName);
-          path.node?.setAttribute('data-sgroup-type', String(sgroup.type));
-
-          restruct.addReObjectPath(
-            LayerMap.data,
-            this.visel,
-            path,
-            position,
-            true,
+          const { parts, anchorIndex } = getContractedGroupLabel(
+            restruct.molecule,
+            sgroup,
           );
+          const paths = parts.map(({ text, isSubscript }) =>
+            render.paper.text(position.x, position.y, text).attr({
+              'font-weight': 700,
+              'font-size': isSubscript
+                ? options.fontszsubInPx
+                : options.fontszInPx,
+              'font-family': fontFamily,
+            }),
+          );
+
+          if (parts.length > 1) {
+            const boxes = paths.map((path) => path.getBBox());
+            const mainPartIndex = anchorIndex ?? 0;
+            const subscriptShift =
+              SUBSCRIPT_SHIFT_FACTOR * boxes[mainPartIndex].height;
+
+            getGroupLabelShifts(
+              boxes.map(({ width }) => width),
+              anchorIndex,
+            ).forEach((shift, index) => {
+              paths[index].translateAbs(
+                shift,
+                parts[index].isSubscript ? subscriptShift : 0,
+              );
+            });
+          }
+
+          // One element stands for the whole label.
+          const labelNode = paths[anchorIndex ?? 0].node;
+          labelNode?.setAttribute('data-testid', 's-group-label');
+          labelNode?.setAttribute('data-label-text', sGroupName);
+          labelNode?.setAttribute('data-sgroup-id', String(sgroup.id));
+          labelNode?.setAttribute('data-sgroup-name', sGroupName);
+          labelNode?.setAttribute('data-sgroup-type', String(sgroup.type));
+
+          paths.forEach((path) => {
+            restruct.addReObjectPath(
+              LayerMap.data,
+              this.visel,
+              path,
+              position,
+              true,
+            );
+          });
         }
         return;
       }

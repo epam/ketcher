@@ -10,6 +10,7 @@ import {
 import { AttachmentPoint, getAttachmentPointLocator } from './monomer';
 import { AttachmentPointsDialog } from '@tests/pages/macromolecules/canvas/AttachmentPointsDialog';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
+import { waitForRender } from '..';
 
 export enum BondType {
   None = 0,
@@ -44,20 +45,23 @@ export async function bondTwoMonomers(
   await firstMonomer.hover({ force: true });
   await page.mouse.down();
   await secondMonomer.hover({ force: true });
-  await page.mouse.up();
-  await MonomerPreviewTooltip(page).hide();
-  const attachmentPointsDialog = AttachmentPointsDialog(page);
-  if (
-    (attachmentPoint1 || attachmentPoint2) &&
-    (await attachmentPointsDialog.isVisible())
-  ) {
-    await attachmentPointsDialog.selectAttachmentPoints({
-      leftMonomer: attachmentPoint1,
-      rightMonomer: attachmentPoint2,
-    });
+  await waitForRender(page, async () => {
+    await page.mouse.up();
 
-    await attachmentPointsDialog.connect();
-  }
+    await MonomerPreviewTooltip(page).hide();
+    const attachmentPointsDialog = AttachmentPointsDialog(page);
+    if (
+      (attachmentPoint1 || attachmentPoint2) &&
+      (await attachmentPointsDialog.isVisible())
+    ) {
+      await attachmentPointsDialog.selectAttachmentPoints({
+        leftMonomer: attachmentPoint1,
+        rightMonomer: attachmentPoint2,
+      });
+
+      await attachmentPointsDialog.connect();
+    }
+  });
 
   return getBondLocator(page, {
     fromMonomerId:

@@ -22,6 +22,7 @@ export const test = mergeTests(utils, pageObjects).extend<
     use,
   ) => {
     const page = ketcher.page as Page;
+    await page.keyboard.press('Escape');
     if (await SettingsDialog(page).window.isVisible()) {
       await SettingsDialog(page).close();
     }

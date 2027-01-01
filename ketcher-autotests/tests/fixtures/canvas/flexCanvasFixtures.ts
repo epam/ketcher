@@ -33,9 +33,8 @@ export const test = mergeTests(utils, pageObjects).extend<
       LayoutMode.Flex,
     );
     await CommonTopLeftToolbar(page).clearCanvas();
-    const banner = NotificationBannerOnMacro(page);
-    while (await banner.isVisible()) {
-      await banner.waitForBecomeHidden();
+    while (await NotificationBannerOnMacro(page).isVisible()) {
+      await NotificationBannerOnMacro(page).close();
     }
     await resetZoomLevelToDefault(page);
     await clearLocalStorage(page);

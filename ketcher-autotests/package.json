@@ -26,7 +26,7 @@
   "author": "Nitvex",
   "license": "ISC",
   "devDependencies": {
-    "@playwright/test": "^1.66.1",
+    "@playwright/test": "1.65.0",
     "@types/node": "^20.19.43",
     "cross-env": "^7.0.3",
     "glob": "^14.0.9",

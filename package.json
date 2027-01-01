@@ -84,11 +84,11 @@
     "cross-spawn": "^7.1.0"
   },
   "dependencies": {
-    "@playwright/test": "^1.66.1",
+    "@playwright/test": "1.65.0",
     "intl-messageformat": "^10.7.18",
     "minimatch": "^11.0.28",
-    "playwright": "^1.65.0",
-    "playwright-core": "^1.65.0",
+    "playwright": "1.65.0",
+    "playwright-core": "1.65.0",
     "react-router": "^8.5.3",
     "react-router-dom": "^7.18.8",
     "serve-handler": "^6.1.7"

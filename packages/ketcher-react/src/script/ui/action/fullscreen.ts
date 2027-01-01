@@ -15,7 +15,6 @@
  ***************************************************************************/
 
 import isHidden from './isHidden';
-import { getFullscreenElement } from '../../../utils';
 
 const requestFullscreen = (element: HTMLElement) => {
   if (element.requestFullscreen) {
@@ -51,11 +50,13 @@ const isFullScreen = () => {
 };
 
 const toggleFullscreen = () => {
-  const fullscreenElement = getFullscreenElement();
   if (isFullScreen()) {
     exitFullscreen();
   } else {
-    requestFullscreen(fullscreenElement);
+    // The whole page goes fullscreen, as with F11: a popup or host container
+    // keeps its size (#13063), and dropdowns portaled to <body> stay inside
+    // the fullscreen element (#7553).
+    requestFullscreen(document.documentElement);
   }
 };
 

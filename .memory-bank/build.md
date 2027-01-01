@@ -95,6 +95,8 @@ means check `dist/` by hand after changing it.
     `./package.json`.
   - `ketcher-standalone` `main` is `dist/cjs/main.js`, `module` is `dist/main.js`, matching the `.`
     export.
+  - `ketcher-macromolecules` exports `./dist/index.js`, its CJS build, under every condition, so
+    `ketcher-react`'s CJS build can `import()` it (see the CJS rule below).
 - **The four packages share one version and pin each other to it.** Every `ketcher-*` dependency
   of a package equals that version exactly. A range such as `*` lets a consumer's npm pair a new
   package with an older published one (for example `ketcher-macromolecules@latest` next to a
@@ -118,6 +120,15 @@ means check `dist/` by hand after changing it.
   `BUNDLED_DEPENDENCIES` in `build-config/external-predicate.mjs`. Guard: `test:build-config`.
 - **CJS output carries `__esModule`** (`esModule: true`); without it TypeScript and Babel interop
   build namespaces of non-configurable getters. Guard: none.
+- **A CJS build loads the CJS build of each package it `import()`s.** A bundler resolves `import()`
+  with the `import` condition even inside a CJS file. `ketcher-react`'s CJS output therefore names
+  `ketcher-macromolecules/dist/index.js` (Rolldown `output.paths`, CJS output only) in place of the
+  bare package: a bare `import()` gave apps that `require()` `ketcher-react` the ESM build of
+  `ketcher-macromolecules`, which imported the ESM build of `ketcher-react`, so the app held two
+  `ketcher-react` copies with separate i18n instances (#13133). It stays `import()`
+  (Rolldown's default `dynamicImportInCjs: true`): with `false` Rolldown emits `require()`, which
+  bundlers inline into the entry chunk, so Macromolecules mode would lose its own chunk. Guard: `check:package-metadata`, for
+  the single-file `require` targets in `exports`.
 - **`example` does not apply CSS in `dist/index.css` order.** It bundles the packages' styles from
   source, so their order follows the example's module graph (chunk order in a production build, load
   order in the dev server), with or without CSS code splitting. Of two equally specific rules in
@@ -140,8 +151,9 @@ script.
 
 - `npm run check:package-metadata` packs the four libraries and checks metadata, `exports`, and
   declaration resolution with publint and Are The Types Wrong. It fails when a runtime `.d.ts` has
-  lost its `.js`, and, before packing, when the packages' versions differ or a `ketcher-*`
-  dependency does not pin that version. See [testing/testing.md](./testing/testing.md).
+  lost its `.js`, and, before packing, when the packages' versions differ, a `ketcher-*`
+  dependency does not pin that version, or a `require` target in `exports` `import()`s a package
+  whose `exports` give `import` and `require` different files. See [testing/testing.md](./testing/testing.md).
 - `node scripts/check-standalone-consumer.mjs` installs packed `ketcher-core` and `ketcher-standalone`
   tarballs into Vite and webpack 5 consumers in an OS temp directory, asserts each emits a worker
   file and a matching `.wasm` for both binaryWasm variants, then loads each bundle in jsdom. The

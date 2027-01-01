@@ -100,6 +100,9 @@ function main() {
   log('Checking internal dependencies pin the release version...');
   checkInternalDependencyVersions();
 
+  log('Checking CommonJS entries load the CJS builds of packages...');
+  checkCjsEntriesLoadCjsBuilds();
+
   try {
     for (const packageName of PACKAGE_NAMES) {
       const pkgDir = join(repoRoot, 'packages', packageName);
@@ -378,6 +381,103 @@ function checkInternalDependencyVersions() {
       `Internal dependencies must pin the release version:\n  ${problems.join('\n  ')}`,
     );
   }
+}
+
+// A bundler resolves `import()` with the `import` export condition, even inside
+// a CommonJS file. When a CJS entry loads a package through `import()` and that
+// package's `exports` give `import` and `require` different files, an app that
+// `require()`s the entry bundles the package's ESM build next to its CJS one:
+// ketcher-react's CJS build loaded ketcher-macromolecules' ESM build, which
+// imported ketcher-react's ESM build, so the app held two ketcher-react copies
+// with separate i18n instances (#13133). Relative imports are the package's own
+// chunks and are fine. Only single-file `require` targets in `exports` are
+// read: ketcher-core publishes one CJS file per module through `main`.
+const BARE_DYNAMIC_IMPORT =
+  /\bimport\(\s*(?:\/\*[\s\S]*?\*\/\s*)*["']([^"'./][^"']*)["']\s*\)/g;
+
+function checkCjsEntriesLoadCjsBuilds() {
+  const problems = [];
+
+  for (const packageName of PACKAGE_NAMES) {
+    const pkgDir = join(repoRoot, 'packages', packageName);
+    const { exports } = readJson(join(pkgDir, 'package.json'));
+    for (const file of collectRequireTargets(exports)) {
+      if (!file.endsWith('.js')) continue;
+      const source = readFileSync(join(pkgDir, file), 'utf8');
+      for (const [, specifier] of source.matchAll(BARE_DYNAMIC_IMPORT)) {
+        const importTarget = resolveExport(pkgDir, specifier, 'import');
+        const requireTarget = resolveExport(pkgDir, specifier, 'require');
+        const site = `${packageName}/${file.replace(/^\.\//, '')}: import("${specifier}")`;
+        if (importTarget === null || requireTarget === null) {
+          problems.push(`${site} names a subpath its package does not export`);
+        } else if (importTarget !== requireTarget) {
+          problems.push(
+            `${site} resolves to ${importTarget}, require() to ${requireTarget}`,
+          );
+        }
+      }
+    }
+  }
+
+  if (problems.length) {
+    throw new Error(
+      'CommonJS entries must import() the CJS build of each package: name ' +
+        'an exported CJS file (Rolldown `output.paths`) when `import` and ' +
+        `\`require\` resolve apart:\n  ${problems.join('\n  ')}`,
+    );
+  }
+}
+
+// Files reached through a `require` condition, at any depth of `exports`.
+function collectRequireTargets(exportsField, underRequire = false) {
+  if (typeof exportsField === 'string')
+    return underRequire ? [exportsField] : [];
+  if (!exportsField || typeof exportsField !== 'object') return [];
+  return Object.entries(exportsField).flatMap(([key, value]) =>
+    key === 'types'
+      ? []
+      : collectRequireTargets(value, underRequire || key === 'require'),
+  );
+}
+
+// The file `exports` maps `specifier` to under `condition`; null when the
+// package has `exports` but none matches; undefined when it has no `exports`
+// (webpack and rspack then read the same `mainFields` for `import()` and
+// `require()`). Reads only the `import`, `require` and `default` conditions,
+// not subpath patterns (`*`), arrays, or `module`/`browser`/`node`; none of the
+// packages these entries load needs them.
+function resolveExport(fromDir, specifier, condition) {
+  const segments = specifier.split('/');
+  const nameLength = specifier.startsWith('@') ? 2 : 1;
+  const name = segments.slice(0, nameLength).join('/');
+  const subpath = ['.', ...segments.slice(nameLength)].join('/');
+  const manifestPath = [
+    join(fromDir, 'node_modules'),
+    join(repoRoot, 'node_modules'),
+  ]
+    .map((dir) => join(dir, name, 'package.json'))
+    .find((path) => existsSync(path));
+  if (!manifestPath) throw new Error(`Cannot find package "${name}".`);
+  const { exports } = readJson(manifestPath);
+  if (exports === undefined) return undefined;
+  const isSubpathMap =
+    typeof exports === 'object' && Object.keys(exports)[0]?.startsWith('.');
+  const entry = isSubpathMap
+    ? exports[subpath]
+    : subpath === '.'
+      ? exports
+      : undefined;
+  return pickCondition(entry, condition) ?? null;
+}
+
+function pickCondition(entry, condition) {
+  if (typeof entry === 'string' || !entry) return entry;
+  for (const [key, value] of Object.entries(entry)) {
+    if (key !== condition && key !== 'default') continue;
+    const target = pickCondition(value, condition);
+    if (target) return target;
+  }
+  return undefined;
 }
 
 function run(command, args) {

@@ -24,8 +24,20 @@ const rootDir = fileURLToPath(new URL('.', import.meta.url));
 // `ketcher-macromolecules` is listed in `dependencies`, so the predicate
 // externalizes it. It is reached through the dynamic
 // `import('ketcher-macromolecules')` in `src/Editor.tsx`, which stays a plain
-// dynamic import (see `build.lib` below).
+// dynamic import (see `build.lib` below) in both outputs.
 const { external } = createExternalPredicate({ pkg });
+
+// Bundlers resolve `import()` with the `import` export condition, even in a CJS
+// file. A bare `import('ketcher-macromolecules')` in the CJS output loaded its
+// ES build into apps that `require()` this package, and that build imported
+// this package's ES build: two ketcher-react copies with separate i18n
+// instances, so Macromolecules mode showed translation keys (#13133). The CJS
+// output names ketcher-macromolecules' CJS file instead, which requires this
+// same file. It stays `import()`, not `require()`, so bundlers keep
+// Macromolecules mode in its own lazily loaded chunk.
+const cjsPaths = {
+  'ketcher-macromolecules': 'ketcher-macromolecules/dist/index.js',
+};
 
 const valuesToReplace = createReplaceValues({
   version: pkg.version,
@@ -44,8 +56,9 @@ const output = (format, entryFileNames) => ({
   // behaviour for every CJS consumer using interop. Restored explicitly.
   // (Ignored for the `es` output, where it has no meaning.)
   esModule: true,
+  paths: format === 'cjs' ? cjsPaths : undefined,
   // No code-split chunks are emitted today: `ketcher-macromolecules` is
-  // external, so its dynamic import stays a bare `import()`. This is a guard
+  // external, so its dynamic import stays an `import()`. This is a guard
   // for when one appears. For the `es` format Rolldown names code-split chunks
   // `*.mjs` by default, while the Rollup baseline used `.js` for every emitted
   // file, so chunks are pinned to `.js`.

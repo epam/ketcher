@@ -33,10 +33,11 @@ import {
   provideEditorInstance,
   SequenceRenderer,
   Vec2,
+  waitForPaint,
 } from 'ketcher-core';
 import { IndigoProvider } from 'ketcher-react';
 import { RequiredModalProps } from '../modalContainer';
-import { OpenFileWrapper } from './Open.styles';
+import { OpenFileWrapper, ReadingFileSpinner } from './Open.styles';
 import {
   Loader,
   StyledDropdown as SaveDropdown,
@@ -257,26 +258,34 @@ const hasAddedStructureToCanvas = ({
   return true;
 };
 
-// TODO: replace after the implementation of the function for processing the structure from the file
-const onOk = async ({
-  struct,
-  formatSelection,
-  additionalSelection,
-  peptideLettersFormatSelection,
-  onCloseCallback,
-  setIsLoading,
-  dispatch,
-  t,
-}: {
+type LoadStructureParams = {
   struct: string;
   formatSelection: string;
   additionalSelection: string;
   peptideLettersFormatSelection: string;
   onCloseCallback: () => void;
-  setIsLoading: (isLoading: boolean) => void;
   dispatch: Dispatch<AnyAction>;
   t: TFunction;
-}) => {
+};
+
+// #3761: a KET file that refers to a monomer template it doesn't define shows
+// that error's own message; any other parse error shows the generic one.
+const getKetParsingErrorMessage = (error: unknown, t: TFunction) => {
+  const missingTemplateError =
+    error instanceof Error &&
+    error.message.startsWith('File doesn\'t contain definition for "');
+  return missingTemplateError ? error.message : t('open.fileParsingError');
+};
+
+const loadStructure = async ({
+  struct,
+  formatSelection,
+  additionalSelection,
+  peptideLettersFormatSelection,
+  onCloseCallback,
+  dispatch,
+  t,
+}: LoadStructureParams) => {
   const isKet = formatSelection === KET;
   const isSeq = formatSelection === SEQ;
   const isFasta = formatSelection === FASTA;
@@ -307,12 +316,7 @@ const onOk = async ({
       }
       onCloseCallback();
     } catch (error) {
-      const missingTemplateError =
-        error instanceof Error &&
-        error.message.startsWith('File doesn\'t contain definition for "');
-      showParsingError(
-        missingTemplateError ? error.message : t('open.fileParsingError'),
-      );
+      showParsingError(getKetParsingErrorMessage(error, t));
     }
     return;
   } else if (
@@ -329,8 +333,6 @@ const onOk = async ({
   const indigo = IndigoProvider.getIndigo() as StructService;
 
   try {
-    setIsLoading(true);
-
     const ketStruct = await indigo.convert({
       struct: fileData,
       output_format: ChemicalMimeType.KET,
@@ -349,6 +351,32 @@ const onOk = async ({
     const stringError = normalizeError(error).message;
     showParsingError(stringError);
     KetcherLogger.error(error);
+  }
+};
+
+const onOk = async ({
+  setIsLoading,
+  clearCanvas = false,
+  ...params
+}: LoadStructureParams & {
+  setIsLoading: (isLoading: boolean) => void;
+  clearCanvas?: boolean;
+}) => {
+  setIsLoading(true);
+  try {
+    // Let the loader paint before the main thread is blocked: KET is parsed,
+    // merged and rendered synchronously, and so is clearing a large canvas.
+    await waitForPaint();
+    if (clearCanvas) {
+      const editor = provideEditorInstance();
+      const history = EditorHistory.getInstance(editor);
+      const modelChanges = editor.drawingEntitiesManager.deleteAllEntities();
+
+      history.update(modelChanges);
+      editor.renderersContainer.update(modelChanges);
+      editor.zoomToStructuresIfNeeded();
+    }
+    await loadStructure(params);
   } finally {
     setIsLoading(false);
   }
@@ -371,6 +399,7 @@ const Open = ({ isModalOpen, onClose }: RequiredModalProps) => {
   const [structStr, setStructStr] = useState<string>('');
   const [fileName, setFileName] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isReadingFile, setIsReadingFile] = useState(false);
   const [opener, setOpener] = useState<
     { chosenOpener: FileOpener } | undefined
   >();
@@ -425,11 +454,14 @@ const Open = ({ isModalOpen, onClose }: RequiredModalProps) => {
     }
 
     if (opener) {
+      setIsReadingFile(true);
       void (async () => {
         try {
           onLoad(await opener.chosenOpener(files[0]));
         } catch {
           onError();
+        } finally {
+          setIsReadingFile(false);
         }
       })();
     }
@@ -449,15 +481,8 @@ const Open = ({ isModalOpen, onClose }: RequiredModalProps) => {
   };
 
   const openHandler = () => {
-    const editor = provideEditorInstance();
-    const history = EditorHistory.getInstance(editor);
-    const modelChanges = editor.drawingEntitiesManager.deleteAllEntities();
-
-    history.update(modelChanges);
-    editor.renderersContainer.update(modelChanges);
-    editor.zoomToStructuresIfNeeded();
-
     onOk({
+      clearCanvas: true,
       struct: structStr,
       formatSelection,
       additionalSelection,
@@ -501,7 +526,7 @@ const Open = ({ isModalOpen, onClose }: RequiredModalProps) => {
       <FooterButtonContainer>
         <FooterButton
           key="openButton"
-          disabled={!structStr.trim()}
+          disabled={!structStr.trim() || isLoading}
           clickHandler={openHandler}
           label={t('open.openAsNew')}
           styleType="secondary"
@@ -509,7 +534,7 @@ const Open = ({ isModalOpen, onClose }: RequiredModalProps) => {
         />
         <FooterButton
           key="copyButton"
-          disabled={!structStr.trim()}
+          disabled={!structStr.trim() || isLoading}
           clickHandler={addToCanvasHandler}
           label={t('open.addToCanvas')}
           title={t('open.addToCanvasTooltip')}
@@ -542,6 +567,11 @@ const Open = ({ isModalOpen, onClose }: RequiredModalProps) => {
             value={structStr}
             inputHandler={setStructStr}
           />
+          {isReadingFile && (
+            <ReadingFileSpinner>
+              <LoadingCircles />
+            </ReadingFileSpinner>
+          )}
           {isLoading && (
             <Loader>
               <LoadingCircles />

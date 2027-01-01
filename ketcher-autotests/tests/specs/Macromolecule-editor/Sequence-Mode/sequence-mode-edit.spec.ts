@@ -1026,9 +1026,6 @@ test.describe('Sequence edit mode', () => {
       hideMonomerPreview: true,
       hideMacromoleculeEditorScrollBars: true,
     });
-    if (await NotificationBannerOnMacro(page).isVisible()) {
-      await NotificationBannerOnMacro(page).close();
-    }
   });
 
   test('Verify that a created structure with an antisense DNA chain can be copied and pasted onto the canvas', async () => {
@@ -1054,6 +1051,12 @@ test.describe('Sequence edit mode', () => {
     });
     await selectAllStructuresOnCanvas(page);
     await copyFromCanvasToClipboardByKeyboard(page);
+
+    // Close notification banner that appears
+    // because of bug https://github.com/epam/ketcher/issues/13213
+    if (await NotificationBannerOnMacro(page).isVisible()) {
+      await NotificationBannerOnMacro(page).close();
+    }
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
     await pasteFromClipboardToCanvasByKeyboard(page);
     await takeEditorScreenshot(page, {

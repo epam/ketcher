@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { BOT_LOGIN, LABELS } from './config.mjs';
 import { runReview } from './flow.mjs';
 import { fingerprint } from './merge.mjs';
+import { NO_TOKENS, sumTokens } from './runner.mjs';
 import { readMarker, writeMarker } from './state.mjs';
 
 const fixture = (name) =>
@@ -72,14 +73,24 @@ const lensOf = (input) => /through the `([^`]+)` lens/.exec(input)?.[1];
 /** What a run answers when the account has run out of usage. */
 const LOGGED_OUT = 'run failed (HTTP 401): Not logged in · Please run /login';
 
+/** What a run answers when it used up its budget, as on a large diff. */
+const OVER_BUDGET = 'run ended with error_max_budget_usd';
+
+/** The tokens of each fake run that answers. */
+const RUN_TOKENS = { input: 10, output: 200, cacheRead: 3000, cacheWrite: 400 };
+
 /**
  * A fake model runner: a finder answers the given findings of its lens, the
  * other roles a fixed answer. Every call is recorded with its role and input.
- * A run that `fail` gives an error for fails with that error.
+ * A run that `fail` gives an error for fails with that error, after it spent
+ * `spent`: nothing by default, as a run that cannot log in.
  * @param {Record<string, object[]>} [findings] findings per lens
- * @param {{ fail?: (call: { role: string, lens?: string }) => string | undefined }} [options]
+ * @param {{ fail?: (call: { role: string, lens?: string }) => string | undefined, spent?: { costUsd: number, tokens: import('./runner.mjs').Tokens } }} [options]
  */
-function fakeRunner(findings = {}, { fail = () => undefined } = {}) {
+function fakeRunner(
+  findings = {},
+  { fail = () => undefined, spent = { costUsd: 0, tokens: NO_TOKENS } } = {},
+) {
   const calls = [];
   const outputs = {
     finder: (input) => ({ findings: findings[lensOf(input)] ?? [] }),
@@ -93,10 +104,17 @@ function fakeRunner(findings = {}, { fail = () => undefined } = {}) {
     calls.push({ ...call, input });
     const error = fail(call);
     if (error) {
-      return { ok: false, error, costUsd: 0, durationMs: 1, models: [] };
+      return { ok: false, error, durationMs: 1, models: [], ...spent };
     }
     const output = outputs[role](input);
-    return { ok: true, output, costUsd: 0.01, durationMs: 1, models: [MODEL] };
+    return {
+      ok: true,
+      output,
+      costUsd: 0.01,
+      durationMs: 1,
+      models: [MODEL],
+      tokens: RUN_TOKENS,
+    };
   };
   return { run, calls };
 }
@@ -490,6 +508,41 @@ test('findings that no verifier could check are no result either', async () => {
 
   assert.deepEqual(writes, []);
   assert.equal(log.noResult, 'no verifier run gave a verdict');
+});
+
+test('the run log keeps the tokens of each run and sums them next to the cost, also when every verifier ran out of budget', async () => {
+  const { github } = fakeGitHub();
+  const spent = {
+    costUsd: 0.5,
+    tokens: { input: 5, output: 900, cacheRead: 60000, cacheWrite: 140000 },
+  };
+  const { run, calls } = fakeRunner(
+    { correctness: [FINDING] },
+    {
+      fail: ({ role }) => (role === 'verifier' ? OVER_BUDGET : undefined),
+      spent,
+    },
+  );
+  const log = {};
+  await assert.rejects(
+    runReview({ ...roundOptions({ github, run }), log }),
+    /no verifier run gave a verdict/,
+  );
+
+  const verifierCalls = calls.filter((call) => call.role === 'verifier');
+  const answeredCalls = calls.length - verifierCalls.length;
+  assert.equal(verifierCalls.length, 1);
+  assert.ok(answeredCalls > 0);
+  // The per-run record of the failed verifier keeps what it spent.
+  assert.equal(log.verifierRuns.length, 1);
+  assert.equal(log.verifierRuns[0].error, OVER_BUDGET);
+  assert.deepEqual(log.verifierRuns[0].tokens, spent.tokens);
+  // The round totals count every run, the failed one included.
+  assert.deepEqual(
+    log.tokens,
+    sumTokens([...Array(answeredCalls).fill(RUN_TOKENS), spent.tokens]),
+  );
+  assert.ok(Math.abs(log.costUsd - (answeredCalls * 0.01 + 0.5)) < 1e-9);
 });
 
 test('a round that fails in part posts its brief, and names each failed pass with its reason in the brief and the log', async () => {

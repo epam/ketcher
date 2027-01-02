@@ -1,7 +1,7 @@
 {
   "*.{js,jsx,ts,tsx,mjs,cjs}": [
     "oxfmt --no-error-on-unmatched-pattern",
-    "oxlint --quiet"
+    "oxlint --quiet --no-error-on-unmatched-pattern"
   ],
   "*.json": ["oxfmt --no-error-on-unmatched-pattern"],
   "*.{css,less}": ["stylelint --formatter verbose --fix --allow-empty-input"]

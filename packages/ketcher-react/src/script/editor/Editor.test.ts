@@ -13,6 +13,10 @@ import Editor from './Editor';
 
 vi.mock('paper', () => ({ default: { setup: vi.fn() } }));
 
+afterEach(() => {
+  notifyRenderComplete.cancel();
+});
+
 type MockBond = {
   begin: number;
   end: number;

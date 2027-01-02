@@ -80,24 +80,55 @@ class PasteTool implements Tool {
       struct.isSingleGroup() && !struct.functionalGroups.get(0)?.isExpanded;
 
     const rnd = this.editor.render;
-    const { clientHeight, clientWidth } = rnd.clientArea;
-    const clientAreaRect = rnd.clientArea.getBoundingClientRect();
-    // Always center the pasted element initially. The mousemove handler will
-    // update the position as the user moves the mouse. Using lastEvent here
-    // would place the element at the position of a previous mouse event,
-    // which could be over an existing element and cause unwanted movement.
-    const point = CoordinateTransformation.pageToModel(
-      {
-        clientX: clientAreaRect.left + clientWidth / 2,
-        clientY: clientAreaRect.top + clientHeight / 2,
-      },
-      rnd,
+    const [action, pasteItems] = fromPaste(
+      rnd.ctab,
+      this.struct,
+      this.getStartPoint(),
     );
-
-    const [action, pasteItems] = fromPaste(rnd.ctab, this.struct, point);
     this.action = action;
     this.editor.update(this.action, true);
 
+    debouncedSetAndHoverMergeItems(this.editor, pasteItems, this, true);
+  }
+
+  // Last cursor position if known and inside the canvas, otherwise viewport center
+  private getStartPoint(): Vec2 {
+    const rnd = this.editor.render;
+    const { clientHeight, clientWidth } = rnd.clientArea;
+    const clientAreaRect = rnd.clientArea.getBoundingClientRect();
+    const { x: cursorX, y: cursorY } = this.editor.lastCursorPosition;
+    // lastCursorPosition is initialized to (0, 0) before any mouse event
+    const isCursorKnown = cursorX !== 0 || cursorY !== 0;
+    const isCursorInsideClientArea =
+      cursorX >= 0 &&
+      cursorY >= 0 &&
+      cursorX <= clientWidth &&
+      cursorY <= clientHeight;
+    const hasCursor = isCursorKnown && isCursorInsideClientArea;
+
+    return CoordinateTransformation.pageToModel(
+      {
+        clientX: clientAreaRect.left + (hasCursor ? cursorX : clientWidth / 2),
+        clientY: clientAreaRect.top + (hasCursor ? cursorY : clientHeight / 2),
+      },
+      rnd,
+    );
+  }
+
+  // Re-places the preview at the start point. Used when zoom or scroll changed
+  // after the tool was created (e.g. zoom-to-content on load).
+  public replaceAtCursor() {
+    if (!this.action || this.dragCtx) {
+      return;
+    }
+
+    this.action.perform(this.restruct); // revert the current preview
+    const [action, pasteItems] = fromPaste(
+      this.restruct,
+      this.struct,
+      this.getStartPoint(),
+    );
+    this.action = action;
     this.editor.update(this.action, true);
 
     debouncedSetAndHoverMergeItems(this.editor, pasteItems, this, true);

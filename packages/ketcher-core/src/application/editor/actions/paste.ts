@@ -362,7 +362,51 @@ export function fromPaste(
   return [action, pasteItems, items];
 }
 
-function getStructCenter(struct: Struct): Vec2 {
+function getNonAtomItemsCount(struct: Struct): number {
+  return (
+    struct.rxnArrows.size +
+    struct.rxnPluses.size +
+    struct.simpleObjects.size +
+    struct.texts.size +
+    struct.images.size +
+    struct.multitailArrows.size
+  );
+}
+
+// Center of the bounding box of all content (atom, arrows, texts, images, etc.)
+// Used for mixed content so the whole group lands under the cursor.
+function getAllContentCenter(struct: Struct): Vec2 {
+  const points: Vec2[] = [];
+
+  struct.atoms.forEach((atom) => points.push(atom.pp));
+  struct.rxnArrows.forEach((arrow) => points.push(...arrow.pos));
+  struct.rxnPluses.forEach((plus) => points.push(plus.pp));
+  struct.simpleObjects.forEach((object) => points.push(...object.pos));
+  struct.texts.forEach((text) => {
+    // `pos` holds the text box corners; it is all zeros when not provided
+    const hasBox = text.pos.some((p) => p.x !== 0 || p.y !== 0);
+    points.push(...(hasBox ? text.pos : [text.position]));
+  });
+  struct.images.forEach((image) => points.push(image.center()));
+  struct.multitailArrows.forEach((arrow) => points.push(arrow.center()));
+
+  const min = points.reduce((acc, p) => Vec2.min(acc, p));
+  const max = points.reduce((acc, p) => Vec2.max(acc, p));
+  return new Vec2((min.x + max.x) / 2, (min.y + max.y) / 2);
+}
+
+export function getStructCenter(struct: Struct): Vec2 {
+  const nonAtomItemsCount = getNonAtomItemsCount(struct);
+  const hasMixedContent =
+    struct.atoms.size > 0 ? nonAtomItemsCount > 0 : nonAtomItemsCount > 1;
+  const isContractedGroup =
+    struct.sgroups.size === 1 &&
+    struct.sgroups.values().next().value?.isContracted();
+
+  if (hasMixedContent && !isContractedGroup) {
+    return getAllContentCenter(struct);
+  }
+
   const isOnlyOneSGroup = struct.sgroups.size === 1;
   if (isOnlyOneSGroup) {
     const sgroupIterator = struct.sgroups.keys().next();

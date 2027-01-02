@@ -398,6 +398,8 @@ test.describe('', () => {
           MacroBondTool.Hydrogen,
         );
 
+        // Wait for a short period to ensure the first bond is established before attempting the second bond
+        await page.waitForTimeout(20);
         await bondTwoMonomers(
           page,
           getMonomerLocator(page, {

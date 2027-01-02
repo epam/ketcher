@@ -47,6 +47,7 @@ import { MacromoleculesTopToolbar } from '@tests/pages/macromolecules/Macromolec
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 import { MonomerPreviewTooltip } from '@tests/pages/macromolecules/canvas/MonomerPreviewTooltip';
 import { exitFromEditMode } from '@utils/macromolecules/sequence';
+import { NotificationBannerOnMacro } from '@tests/pages/macromolecules/canvas/NotificationBannerOnMacro';
 
 async function hoverMouseOverMonomer(page: Page, monomer: Monomer, nth = 0) {
   await CommonLeftToolbar(page).bondTool(MacroBondTool.Single);
@@ -1050,6 +1051,12 @@ test.describe('Sequence edit mode', () => {
     });
     await selectAllStructuresOnCanvas(page);
     await copyFromCanvasToClipboardByKeyboard(page);
+
+    // Close notification banner that appears
+    // because of bug https://github.com/epam/ketcher/issues/13213
+    if (await NotificationBannerOnMacro(page).isVisible()) {
+      await NotificationBannerOnMacro(page).close();
+    }
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(LayoutMode.Flex);
     await pasteFromClipboardToCanvasByKeyboard(page);
     await takeEditorScreenshot(page, {

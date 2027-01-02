@@ -48,6 +48,7 @@ import {
 } from '@utils/files/receiveFileComparisonData';
 import { RotationTool } from '@tests/pages/common/canvas/RotationTool';
 import { getSGroupLabelLocator } from '@utils/canvas/s-group-signes/getSGroupLabelLocator';
+import { ToolSelectionPanel } from '@tests/pages/common/SelectionTypePanel';
 
 test.describe('Selection tools', () => {
   let page: Page;
@@ -1027,7 +1028,12 @@ test.describe('Selection tools', () => {
     Description: Selection palette should contain Rectangle Selection, Lasso Selection, Fragment Selection tools.
     */
     await CommonLeftToolbar(page).areaSelectionDropdownButton.click();
-    await expect(page).toHaveScreenshot();
+    expect(await ToolSelectionPanel(page).getToolTypes()).toEqual([
+      SelectionToolType.Rectangle,
+      SelectionToolType.Lasso,
+      SelectionToolType.Structure,
+      SelectionToolType.Fragment,
+    ]);
   });
 
   test('Selection when hovering atom and bond', async () => {

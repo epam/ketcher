@@ -811,7 +811,9 @@ test.describe('Plus and Arrows tools ', () => {
     await LeftToolbar(page).selectArrowTool(ArrowTool.RetrosyntheticArrow);
     await clickOnCanvas(page, xOffsetFromCenter, 0, { from: 'pageCenter' });
     const { x, y } = await getCoordinatesOfTheMiddleOfTheScreen(page);
-    await dragMouseTo(page, x + 200, y + 200);
+    await dragMouseTo(page, x + 200, y + 200, {
+      waitForRenderTimeOut: 100,
+    });
   });
 
   test('Copy/paste retrosynthetic arrow', async () => {

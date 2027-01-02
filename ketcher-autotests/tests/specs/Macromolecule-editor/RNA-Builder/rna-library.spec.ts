@@ -1603,6 +1603,7 @@ test.describe('RNA Library', () => {
         );
 
         await Library(page).searchEditbox.blur();
+        await moveMouseAway(page);
         await takeMonomerLibraryScreenshot(page);
 
         // Test should be skipped if related bug exists

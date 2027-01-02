@@ -379,8 +379,6 @@ test.describe('', () => {
        *              5. Take screenshot to witness error message
        */
       test(`3. Connect with hydrogen bond ${leftMonomer.monomerType}(${leftMonomer.alias}) and ${rightMonomer.monomerType}(${rightMonomer.alias}) twice`, async () => {
-        test.setTimeout(25000);
-
         await loadTwoMonomers(page, leftMonomer, rightMonomer);
 
         await bondTwoMonomers(
@@ -400,9 +398,8 @@ test.describe('', () => {
           MacroBondTool.Hydrogen,
         );
 
-        const banner = NotificationBannerOnMacro(page);
-        const notificationAppeared = banner.waitForBecomeVisible();
-
+        // Wait for a short period to ensure the first bond is established before attempting the second bond
+        await page.waitForTimeout(20);
         await bondTwoMonomers(
           page,
           getMonomerLocator(page, {
@@ -420,7 +417,7 @@ test.describe('', () => {
           MacroBondTool.Hydrogen,
         );
 
-        await notificationAppeared;
+        await NotificationBannerOnMacro(page).waitForBecomeVisible();
         await zoomWithMouseWheel(page, -600);
 
         await takeEditorScreenshot(page, {

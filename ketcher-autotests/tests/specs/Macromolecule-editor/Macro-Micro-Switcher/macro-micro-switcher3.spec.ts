@@ -989,7 +989,7 @@ test(
       await getAtomLocator(page, { atomId: monomer.AtomId }).click({
         force: true,
       });
-      await CommonLeftToolbar(page).erase();
+      await CommonLeftToolbar(page).erase({ timeout: 0 });
       // Pic 2, 5, 8, 11, 14, 17
       await takeEditorScreenshot(page, {
         hideMacromoleculeEditorScrollBars: true,

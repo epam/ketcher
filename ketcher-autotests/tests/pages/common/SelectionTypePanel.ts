@@ -1,7 +1,7 @@
 import { Page, Locator } from '@playwright/test';
 import { SelectionToolType } from '../constants/areaSelectionTool/Constants';
 
-type SelectionTypePanelLocators = {
+type ToolSelectionPanelLocators = {
   currentToolButton: Locator;
   expandButton: Locator;
   dropdown: Locator;
@@ -13,7 +13,7 @@ type SelectionTypePanelLocators = {
  * the button of the currently selected tool and the dropdown with all
  * selection tools (Rectangle, Lasso, Structure, Fragment).
  */
-export const SelectionTypePanel = (page: Page) => {
+export const ToolSelectionPanel = (page: Page) => {
   const toolbarGroup = page
     .getByTestId('select-drop-down-button')
     .filter({ visible: true });
@@ -23,7 +23,7 @@ export const SelectionTypePanel = (page: Page) => {
     .filter({ visible: true })
     .filter({ has: page.getByTestId(SelectionToolType.Rectangle) });
 
-  const locators: SelectionTypePanelLocators = {
+  const locators: ToolSelectionPanelLocators = {
     currentToolButton: toolbarGroup.getByRole('button'),
     expandButton: toolbarGroup.getByTestId('dropdown-expand'),
     dropdown,
@@ -75,4 +75,4 @@ export const SelectionTypePanel = (page: Page) => {
   };
 };
 
-export type SelectionTypePanelType = ReturnType<typeof SelectionTypePanel>;
+export type SelectionTypePanelType = ReturnType<typeof ToolSelectionPanel>;

@@ -364,7 +364,7 @@ test.describe('Tests for API setMolecule/getMolecule', () => {
   test('Verify that editing-related hotkeys (e.g., adding or modifying elements) are disabled in view-only mode', async () => {
     /*
     Test case: https://github.com/epam/ketcher/issues/4965
-    Description: Eiting-related hotkeys (e.g., adding or modifying elements) are disabled in view-only mode
+    Description: Editing-related hotkeys (e.g., adding or modifying elements) are disabled in view-only mode
     */
     await BottomToolbar(page).clickRing(RingButton.Benzene);
     await clickInTheMiddleOfTheCanvas(page);
@@ -372,7 +372,7 @@ test.describe('Tests for API setMolecule/getMolecule', () => {
     await getAtomLocator(page, { atomLabel: 'C', atomId: 4 }).hover({
       force: true,
     });
-    await deleteByKeyboardOnCanvas(page);
+    await page.keyboard.press('Delete');
     await getAtomLocator(page, { atomLabel: 'C', atomId: 3 }).hover({
       force: true,
     });

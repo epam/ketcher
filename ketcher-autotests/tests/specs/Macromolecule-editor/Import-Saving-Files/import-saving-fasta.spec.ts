@@ -117,6 +117,8 @@ test.describe('Import-Saving .fasta Files', () => {
     const expectedErrorMessage =
       'Convert error! Error during sequence type recognition(RNA, DNA or Peptide)';
     expect(convertErrorMessage).toEqual(expectedErrorMessage);
+    await ErrorMessageDialog(page).close();
+    await SaveStructureDialog(page).cancel();
   });
 
   // Should not convert to Fasta type in case of there is any CHEM
@@ -131,6 +133,8 @@ test.describe('Import-Saving .fasta Files', () => {
     const expectedErrorMessage =
       'Convert error! Error during sequence type recognition(RNA, DNA or Peptide)';
     expect(convertErrorMessage).toEqual(expectedErrorMessage);
+    await ErrorMessageDialog(page).close();
+    await SaveStructureDialog(page).cancel();
   });
 
   // Should not convert to Fasta type when canvas has a mix of RNA and DNA sequences
@@ -146,6 +150,8 @@ test.describe('Import-Saving .fasta Files', () => {
     const expectedErrorMessage =
       'Convert error! Error during sequence type recognition(RNA, DNA or Peptide)';
     expect(convertErrorMessage).toEqual(expectedErrorMessage);
+    await ErrorMessageDialog(page).close();
+    await SaveStructureDialog(page).cancel();
   });
 
   // const testData = [
@@ -314,6 +320,8 @@ test.describe('Import-Saving .fasta Files', () => {
       const expectedErrorMessage =
         'Convert error! Error during sequence type recognition(RNA, DNA or Peptide)';
       expect(convertErrorMessage).toEqual(expectedErrorMessage);
+      await ErrorMessageDialog(page).close();
+      await SaveStructureDialog(page).cancel();
     },
   );
 

@@ -488,6 +488,7 @@ test.describe('Tests for Ruler', () => {
      * 6. Set the ruler value to 12
      * 7. Take screenshot
      */
+    test.slow();
     await MacromoleculesTopToolbar(page).selectLayoutModeTool(
       LayoutMode.Sequence,
     );

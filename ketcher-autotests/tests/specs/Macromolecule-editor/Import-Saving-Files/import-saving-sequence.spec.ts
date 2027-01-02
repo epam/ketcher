@@ -169,6 +169,8 @@ test.describe('Import-Saving .seq Files', () => {
     const expectedErrorMessage =
       'Convert error! Error during sequence type recognition(RNA, DNA or Peptide)';
     expect(convertErrorMessage).toEqual(expectedErrorMessage);
+    await ErrorMessageDialog(page).close();
+    await SaveStructureDialog(page).cancel();
   });
 
   // Should not convert to Sequence type in case of there is any CHEM
@@ -183,6 +185,8 @@ test.describe('Import-Saving .seq Files', () => {
     const expectedErrorMessage =
       'Convert error! Error during sequence type recognition(RNA, DNA or Peptide)';
     expect(convertErrorMessage).toEqual(expectedErrorMessage);
+    await ErrorMessageDialog(page).close();
+    await SaveStructureDialog(page).cancel();
   });
 
   test(

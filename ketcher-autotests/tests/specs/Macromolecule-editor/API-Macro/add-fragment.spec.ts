@@ -15,8 +15,6 @@ import { selectRectangleArea } from '@utils/canvas/tools/helpers';
 import { getMonomerLocator } from '@utils/macromolecules/monomer';
 import { LayoutMode } from '@tests/pages/constants/macromoleculesTopToolbar/Constants';
 
-const fileName = 'KET/alanine-monomers-bonded.ket';
-
 async function shiftStructure(page: Page) {
   const startX = 100;
   const startY = 100;
@@ -36,7 +34,7 @@ test.describe('addFragment', () => {
     await CommonTopRightToolbar(page).turnOnMacromoleculesEditor(
       LayoutMode.Flex,
     );
-    await openFileAndAddToCanvasMacro(page, fileName);
+    await openFileAndAddToCanvasMacro(page, 'KET/alanine-monomers-bonded.ket');
     await shiftStructure(page);
   });
 
@@ -55,13 +53,14 @@ test.describe('addFragment', () => {
   });
 
   test('ket with two monomers bonded', async ({ page }) => {
-    const fileContents = await readFileContent(`${fileName}`);
+    const fileContents = await readFileContent(
+      'KET/alanine-monomers-bonded.ket',
+    );
     await waitForSpinnerFinishedWork(
       page,
       async () => await addFragment(page, fileContents),
     );
-    const numberOfPressZoomOut = 6;
-    await CommonTopRightToolbar(page).selectZoomOutTool(numberOfPressZoomOut);
+    await CommonTopRightToolbar(page).selectZoomOutTool(6);
     await clickInTheMiddleOfTheCanvas(page);
     await page.mouse.move(0, 0);
     await takeEditorScreenshot(page);
